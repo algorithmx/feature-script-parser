@@ -7,6 +7,7 @@ removed. Consumers should ignore unknown fields.
 {
   "schema": "fs-lint/1",
   "files": 1,
+  "std_dirs": ["/path/to/onshape-std-library-mirror"],
   "diagnostics": [
     {
       "file": "feature.fs",
@@ -21,7 +22,7 @@ removed. Consumers should ignore unknown fields.
       "doc": "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec (...)"
     }
   ],
-  "summary": { "error": 1, "warning": 0, "info": 0, "syntax_only_files": 0 }
+  "summary": { "error": 1, "warning": 0, "info": 0, "syntax_only_files": 0, "recovered_files": 0 }
 }
 ```
 
@@ -29,6 +30,7 @@ removed. Consumers should ignore unknown fields.
 |---|---|---|
 | `schema` | string | always `"fs-lint/1"` for this version |
 | `files` | integer | number of `.fs` files linted |
+| `std_dirs` | array of strings | Standard Library copies used (explicit or auto-detected); empty when none was found (added in milestone 2) |
 | `diagnostics[].file` | string | path as given on the command line (directories are expanded) |
 | `diagnostics[].rule` | string | rule id; see `docs/RULES.md` or `fscript rules` |
 | `diagnostics[].severity` | `"error"` \| `"warning"` \| `"info"` | effective severity after configuration |
@@ -40,7 +42,8 @@ removed. Consumers should ignore unknown fields.
 | `basis` | string | `doc-derived`, `unverified` or `convention` (see RULES.md) |
 | `doc` | string | the official documentation the rule is based on |
 | `summary.error/warning/info` | integer | counts by effective severity |
-| `summary.syntax_only_files` | integer | files with hard syntax errors, for which semantic analysis was skipped |
+| `summary.syntax_only_files` | integer | deprecated, always 0: semantic analysis now runs on recovered trees |
+| `summary.recovered_files` | integer | files with hard syntax errors whose semantic findings come from the recovered tree, filtered near the errors (added in milestone 2) |
 
 Diagnostics are sorted by file, then by position.
 

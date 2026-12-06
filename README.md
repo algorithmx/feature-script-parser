@@ -17,9 +17,12 @@ page it is based on: see [docs/RULES.md](docs/RULES.md),
 (the standard library, custom features) and run it against a non-Onshape geometry kernel;
 this repository is the language side of that, with a clean seam where a kernel plugs in.
 
-The original author reported that it parses and round-trips all 265 files of the Onshape
-Standard Library (v2960). That corpus is not bundled, and that claim was not re-run for the
-linter work (see Testing).
+It parses and round-trips all 265 files of the Onshape Standard Library (v2960). This was
+verified against the approved copy
+[javawizard/onshape-std-library-mirror](https://github.com/javawizard/onshape-std-library-mirror),
+branch `without-versions`, commit `a2a7b13`, cloned to `../onshape-std-library-mirror`.
+That copy is a test corpus and runtime library only. Grammar and rules follow the
+documentation; see the std-library section of docs/GRAMMAR_AUDIT.md.
 
 ## Layout
 
@@ -68,9 +71,26 @@ fscript rules [--markdown]
 ```
 
 * Exit status is 1 if any diagnostic has `error` severity.
-* `--std` points at a local copy of the Standard Library. It enables the interpreter-backed
-  typecheck of `... as LengthBoundSpec`-style values (rule `typecheck-failed`); without it
-  that check is skipped.
+* **Standard Library copy.** Pass `--std <dir>`, or let it be auto-detected (in order):
+  `$FS_STD_DIR` or `$FS_STD_CORPUS`; the linted file's own directory when it is part of a
+  std copy; a directory named `onshape-std-library-mirror`, `feature_script_std` or
+  `onshape-std-library` next to any ancestor of the file or of the current directory.
+  `--no-std` disables it. The text output names the copy used.
+  * **With a copy:**
+    * symbols are visible only if the imported modules export them (following
+      `export import`);
+    * `NS::name` is checked against that module's exports;
+    * values tagged `as T` (closed constant expressions) are run through T's typecheck
+      predicate in the interpreter (`typecheck-failed`).
+  * **Without a copy:** every documented symbol is visible once any std module is
+    imported, and interpreter typechecks are off.
+  * Signatures, enum members and definition fields cited in diagnostics always come from
+    the documentation index.
+* **Linting the std copy itself.** `builtin-identifier`, `version-placeholder` and the
+  documentation-coverage rules are not applied to its modules (see `STD_MODULE_EXEMPT`).
+* **Files with syntax errors** still get semantic analysis of the recovered tree. Scope
+  and flow findings inside the broken top-level items are dropped, as are
+  unknown-identifier reports for names the text declares somewhere.
 * Config file: `{"rules": {"unused-variable": "allow", "missing-version-header": "error"}, "std_dir": "..."}`.
 
 ## Library
@@ -145,10 +165,20 @@ FS_STD_CORPUS=/path/to/std cargo test --test corpus
   lint clean and every `fail/` file to produce exactly its `// expect: rule @ line` set.
 * Each fixture carries `// fixture: doc-derived` and a `// source:` citation. None is
   Onshape-confirmed yet.
-* The corpus round-trip test and the std-library interpreter tests skip with a note unless
-  a Standard Library copy is found (`$FS_STD_CORPUS`, `../feature_script_std`,
-  `../onshape-std-library-mirror`). Under this project's docs-only rule, none was
-  downloaded from unofficial mirrors.
+* Fixtures in `tests/fixtures/{pass,fail}` run twice: without a std copy and with it.
+  `// expect-std:` lines add the diagnostics expected only with the copy, such as the
+  interpreter typecheck agreeing with a static bound-spec error.
+* `tests/fixtures/std/` holds fixtures that need the copy: import-scoped visibility and
+  typechecks.
+* `crates/fs-lint/tests/std_library.rs` lints the whole copy and pins the remaining
+  diagnostics (3 errors, all hand-verified library issues).
+* These tests, the corpus round-trip and the std-library interpreter tests look for the
+  copy in `$FS_STD_DIR` / `$FS_STD_CORPUS` / `../onshape-std-library-mirror`. They skip
+  with a note only if it is absent.
+
+```
+git clone https://github.com/javawizard/onshape-std-library-mirror ../onshape-std-library-mirror
+```
 
 ## License
 

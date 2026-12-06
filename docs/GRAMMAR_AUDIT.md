@@ -83,11 +83,123 @@ resynchronises at the next statement (`;` or `}`) or the next top-level item (`e
 file has hard syntax errors, the linter reports syntax diagnostics only for that file: the
 partial tree would give spurious scope findings.
 
+## The Standard Library copy (milestone 2)
+
+The user approved https://github.com/javawizard/onshape-std-library-mirror as the
+Standard Library copy. It is cloned beside this repository at
+`../onshape-std-library-mirror`:
+* branch `without-versions`
+* commit `a2a7b13ea823f144b20d27198043aea35a64d928` ("[✨] Version 2960.0", 2026-05-15
+  17:30 UTC)
+* std version 2960.0
+* 265 `.fs` modules
+
+**Its role is limited to:**
+1. a test corpus (parse plus round-trip; interpreter load);
+2. runtime semantics for the interpreter-backed typechecks (`typecheck-failed`);
+3. symbol *visibility*: which names a module sees through its imports, following
+   `export import` re-exports.
+
+Symbol existence, signatures, enum members and definition fields cited in diagnostics come
+from the documentation. **No grammar was changed because of the library.** Where library code
+disagrees with the docs, the disagreement is listed below as *needs Onshape confirmation*,
+and the matching rule's severity was lowered rather than the grammar relaxed.
+
+### Results
+
+* Corpus round-trip: all 265 files parse with no hard syntax errors and round-trip.
+* The only syntax diagnostics on the library are:
+  * `version-placeholder` on all 265 files (the mirror's `✨` header, an artifact of the
+    copy);
+  * `switch-expression` at 29 sites.
+* `fscript lint` over the whole library (std copy auto-detected), from 3,163 errors, 1,206
+  warnings and 141 infos at the start of the milestone to:
+
+| severity | rule | count | status |
+|---|---|---|---|
+| error | `call-argument-type` | 3 | Library issues on rarely taken paths (each verified by hand): `transpose(matrix)` with a `MatrixWithUnits` (matrixWithUnits.fs:164, only `transpose(Matrix)` exists); `regenError(ErrorStringEnum, "edges")` (sheetMetalFlange.fs:3536, no `(ErrorStringEnum, string)` overload); `connectedComponents(..., EntityType.VERTEX)` where `AdjacencyType` is required (topologyUtils.fs:190, a deprecated function) |
+| warning | `unused-variable` | 32 | True positives (convention lint) |
+| warning | `unreachable-code` | 4 | True positives (code after a `throw`, or after an if/else that returns on every path) |
+| warning | `predicate-declaration` / `predicate-side-effect` | 4 / 2 | Doc vs library, see D3 |
+| warning | `return-type-mismatch` | 2 | `return undefined;` in a `returns EdgeCurvatureResult` function (bridgingCurve.fs:1424); `return;` in a `returns map` function (ruledSurface.fs:994). By top-level.html (Functions) these raise an error if reached. |
+| warning | `undeclared-definition-parameter` | 1 | `definition.heldBack_PRE_V1998` read behind a version check (helix.fs:375) |
+| warning | `definition-field-type` | 1 | Doc vs library, see D10 |
+| warning | `missing-conditional-definition-field` | 1 | Doc vs library, see D10 |
+| warning | `feature-not-exported` | 1 | `const fTransform = defineFeature(...)` (transformCopy.fs:157); the rule is unverified |
+| info | `missing-definition-field` | 97 | Doc vs library, see D9 |
+| info | `unused-private-symbol` | 50 | True positives (mostly generated hole tables) |
+| info | `annotation-local-variable` | 30 | Doc vs library, see D4 |
+| info | `switch-expression` | 29 | Doc vs library, see D1 |
+| info | `feature-missing-type-name` | 14 | FeatureScript-only feature functions (fCuboid, fCylinder, …), see D7 |
+| info | `precondition-condition-form` | 9 | Doc vs library, see D5 |
+| info | `undeclared-definition-parameter` | 6 | `defineFeature` defaults for FeatureScript-only parameters (allowed by library.html#defineFeature-function-map) |
+
+### False positives fixed (linter bugs)
+
+* **Visibility.** Previously every documented symbol was visible after any std import,
+  and undocumented-but-exported library symbols (`ErrorStringEnum`,
+  `FeatureScriptVersionNumber`, `TOLERANCE`, …) were reported as unknown. Visibility is now
+  computed from the std copy's export graph, and undocumented modules that exist in the
+  copy are no longer reported by `unknown-std-module`.
+* **Undocumented overloads** that exist in the library (e.g. `regenError(ErrorStringEnum,
+  array)`) are accepted. They are never used to report anything.
+* **Declared vs. literal types.** A value declared `is map` (or returned as `returns map`)
+  may still carry a type tag (type-tags.html), so it can satisfy `is Line`. Only untagged
+  literals are rejected against custom types.
+* **A name used in a later declaration's own initializer** refers to the outer binding
+  (`const line = line(p, d);`). `use-before-declaration` now fires only when no outer
+  binding exists.
+* **Effectful expression statements.** `switch (x) { K : f(...) }` used as a statement is
+  no longer `expression-statement-no-effect`: any call or assignment inside counts as an
+  effect.
+* **Feature functions without any annotation** are not dialog features (uispec.html:
+  "A constant needs a Feature Type Name to be processed as a feature"). Their
+  preconditions are no longer checked as dialog specifications.
+* **More parameter forms** are recognised:
+  * other predicates applied to a parameter (`is3dLengthVector(definition.corner1)`);
+  * parameters with computed names (`profile[uOrV ~ X] is Query`,
+    `definition[FILLET_WIDTH]`), which make the walk opaque;
+  * `defineFeature` defaults count as declared for body reads.
+* **Annotation values** that are computed strings (`"u" ~ PROFILE_ENTITIES`) are no longer
+  reported as "must be a string"; only non-string literals are.
+* **Feature callbacks** (`"Manipulator Change Function"`) may name an imported function.
+* **"Filter"** may use any visible enum (e.g. `InContextObject`).
+* **Return-type fall-off** is reported only when the function never returns a value
+  (whether a final call always throws is not known statically).
+* **Std-module rule profile.** When the linted file is itself a module of the std copy,
+  these rules are not applied:
+  * `builtin-identifier` (`@` names are reserved for the runtime, tokens.html);
+  * `version-placeholder` (a mirror artifact);
+  * the documentation-coverage rules `unknown-definition-field`,
+    `unknown-parameter-annotation-key` and `unknown-feature-annotation-key`.
+
+  All five still apply to user code.
+
+### Doc-vs-library disagreements: needs Onshape confirmation
+
+| # | Documentation | Library | Linter decision |
+|---|---|---|---|
+| D1 | tokens.html lists `switch` as reserved for future use; no switch form is documented | `switch (x) { K : v, ... }` expression at 29 sites | grammar unchanged (parsed as before); `switch-expression` lowered to info, basis unverified |
+| D2 | the header is `FeatureScript <version>;` | the mirror writes `FeatureScript ✨;` and `version : "✨"` | `version-placeholder` (warning) for user code; exempt in std modules |
+| D3 | top-level.html (Predicates): "No assignments … No variable declarations are allowed, except for the loop variable as in for (var ... in ...)" | C-style `for (var i = 0; …; i += 1)` in predicates (curveGeometry.fs:299, valueBounds.fs:690); `const`/`var` in a predicate or precondition (instantiator.fs:116, sectionpart.fs:384) | rules kept but lowered from error to warning |
+| D4 | annotations.html: annotation values do not have access to function local variables | annotations using predicate parameters (tolerance.fs, 30 references to `parentParameterName`/`field`) | new rule `annotation-local-variable` (info) instead of `unknown-identifier` |
+| D5 | uispec.html (Conditional visibility): conditions may compare prior boolean/enum parameters to fixed values with ==/!= and use && \|\| ! | conditions calling functions (`methodIsControlPoints(definition)`) and presence tests (`definition.x != undefined`) | `precondition-condition-form` lowered to info. `!= undefined` presence tests are not reported as referencing unspecified parameters. |
+| D6 | uispec.html (UIHints) documents `UIHint.X` values or arrays of them | string hints, `["DISPLAY_SHORT", "FIRST_IN_ROW"]` (extrude.fs, extend.fs, …) | accepted when the string names a `UIHint` member, otherwise `uihint-form` |
+| D7 | annotations.html: the Feature Type Name "is required on all features"; uispec.html: needed "to be processed as a feature" | 14 `defineFeature` constants without any annotation (primitives.fs, feature.fs, sectionpart.fs) | info when there is no annotation at all; warning when an annotation lacks the key |
+| D8 | the docs do not say where a local's scope begins | `const line = line(...)` uses the outer `line` | `use-before-declaration` (unverified) only when no outer binding exists |
+| D9 | library.html marks optional fields "Optional" and conditional ones "Required if …"; unmarked fields read as required | the library omits unmarked fields: `setAttribute` `name` (54 calls), `getAttributes` `name` (14), `updateSheetMetalGeometry` `associatedChanges`/`deletedAttributes` (20), `derive` `configuration`, `opFillSurface` `edgesG1/edgesG2/guideVertices`, `opDraft` `inferReferenceOptions`, `opModifyCompositePart` `toRemove`, `opMateConnector` `owner`, `setDimensionedEntities` `queries` | `missing-definition-field` marked unverified and lowered to info |
+| D10 | `holeDefinition` `faceNames` documented as `string`; `opMoveCurveBoundary` `trimTo` "Required if `moveBoundaryType` is `TRIM`" | hole.fs:1335 passes an array; offsetCurveOnFace.fs:185 passes `trimToPoints` (undocumented) instead of `trimTo` | reported as found (1 warning each) |
+| D11 | uispec.html lists the parameter annotation keys per kind and the feature annotation keys | `"Column Name"`, `"AdditionalBoxSelectFilter"`, `"MaxNumberOfPicks"` on arrays, feature key `"Deprecated"`; undocumented definition fields (e.g. `opBoolean` `allowSheets`, `eraseImprintedEdges`) | still reported for user code (info / warning); exempt inside std modules (std-module profile) |
+| D12 | top-level.html (Type declarations): "The typecheck predicate currently only serves as documentation for the type" | — | `typecheck-failed` lowered from error to warning |
+
+### Operator precedence
+
+The library's code did not change the precedence table (it still parses identically and
+round-trips). The table remains **unverified — needs Onshape confirmation**, as above.
+
 ## Not covered
 
 * No construct has been confirmed against the Onshape compiler. The whole audit is
   doc-derived.
-* The Standard Library corpus round-trip test (`tests/corpus.rs`) and the four std-library
-  interpreter tests did not run: no corpus was present, and the docs-only rule forbids
-  downloading one from unofficial mirrors. They skip with a note unless `FS_STD_CORPUS`
-  points at a copy.
+* The corpus and std-library tests need the std copy. With it present (as here) they all
+  run. Without it, they skip with a note.

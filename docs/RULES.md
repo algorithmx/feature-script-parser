@@ -19,6 +19,12 @@ title in parentheses.
 No rule has been checked against the Onshape compiler itself ("Onshape-confirmed"): every
 rule is backed by the documentation only.
 
+The approved Standard Library copy (`../onshape-std-library-mirror`, commit `a2a7b13`, v2960)
+is used only for symbol visibility through imports, for interpreter-run typechecks
+(`typecheck-failed`) and as a regression corpus. Several severities were lowered where
+library code disagrees with the docs; docs/GRAMMAR_AUDIT.md lists each disagreement
+(D1–D12) as needing Onshape confirmation.
+
 Severities are defaults. Change them with `--allow/--info/--warn/--deny <rule>` or a
 `.fslint.json` config (`{"rules": {"<rule>": "allow|info|warning|error"}}`).
 
@@ -29,7 +35,7 @@ Severities are defaults. Change them with `--allow/--info/--warn/--deny <rule>` 
 | `increment-operator` | error | syntax | doc-derived | https://cad.onshape.com/FsDoc/tokens.html (Tokens and Keywords) | `++` / `--` are not supported. |
 | `undocumented-escape` | warning | syntax | doc-derived | https://cad.onshape.com/FsDoc/tokens.html (Tokens and Keywords) | String escape outside the documented set (\b \t \n \f \r \uXXXX, matching quote). |
 | `reserved-word` | error | syntax | doc-derived | https://cad.onshape.com/FsDoc/tokens.html (Reserved for future use) | `assert` `case` `default` `do` `switch` used as a name (warning when used as a `.key`). |
-| `switch-expression` | warning | syntax | doc-derived | https://cad.onshape.com/FsDoc/tokens.html (Reserved for future use) | `switch` is reserved for future use; the `switch (x) {..}` form is not documented. |
+| `switch-expression` | info | syntax | unverified | https://cad.onshape.com/FsDoc/tokens.html (Reserved for future use) | `switch` is listed as reserved for future use; the `switch (x) {..}` form is undocumented but used throughout the std library (needs Onshape confirmation). |
 | `enum-trailing-comma` | error | syntax | doc-derived | https://cad.onshape.com/FsDoc/type-tags.html (Enumerations) | "trailing comma and semicolon are not allowed" in enum declarations. |
 | `enum-trailing-semicolon` | error | syntax | doc-derived | https://cad.onshape.com/FsDoc/type-tags.html (Enumerations) | "trailing comma and semicolon are not allowed" in enum declarations. |
 | `operator-not-overloadable` | error | syntax | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Operator Overloads) | Only + - * / % ^ < can be overloaded. |
@@ -59,12 +65,13 @@ Severities are defaults. Change them with `--allow/--info/--warn/--deny <rule>` 
 | `use-before-declaration` | warning | scope | unverified | https://cad.onshape.com/FsDoc/variables.html (Statement blocks) | Local used before its `var`/`const` in the same scope. |
 | `redeclared-variable` | warning | scope | unverified | https://cad.onshape.com/FsDoc/variables.html | Same name declared twice in one scope. |
 | `assign-to-constant` | error | scope | doc-derived | https://cad.onshape.com/FsDoc/variables.html (Variables and constants) | "cannot assign to constant". |
+| `annotation-local-variable` | info | scope | doc-derived | https://cad.onshape.com/FsDoc/annotations.html | Annotation value uses a local variable; the docs say annotation values do not have access to function locals (the std library does this in tolerance.fs: needs Onshape confirmation). |
 | `unused-variable` | warning | scope | convention | https://cad.onshape.com/FsDoc/variables.html | Local variable/constant never read (prefix with `_` to silence). |
 | `unused-private-symbol` | info | scope | convention | https://cad.onshape.com/FsDoc/top-level.html | Non-exported top-level symbol never used in the module. |
 | `builtin-identifier` | warning | scope | doc-derived | https://cad.onshape.com/FsDoc/tokens.html | "Identifiers prefixed with @ are reserved for functions provided by the runtime." |
 | `unreachable-code` | warning | flow | convention | https://cad.onshape.com/FsDoc/syntax.html (Statement types) | Statement after return/throw/break/continue never executes. |
-| `predicate-declaration` | error | flow | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Predicates) | No variable declarations in a predicate or precondition (except a for-in loop variable). |
-| `predicate-side-effect` | error | flow | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Predicates) | No assignments in a predicate or precondition. |
+| `predicate-declaration` | warning | flow | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Predicates) | No variable declarations in a predicate or precondition (except a for-in loop variable). The std library violates this in 4 places (needs Onshape confirmation of enforcement). |
+| `predicate-side-effect` | warning | flow | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Predicates) | No assignments in a predicate or precondition. The std library has C-style for-loops in predicates (needs Onshape confirmation of enforcement). |
 | `expression-statement-no-effect` | warning | flow | doc-derived | https://cad.onshape.com/FsDoc/syntax.html (Statement types) | Expression statement that is not a call or assignment "probably won't have any effect". |
 | `non-boolean-condition` | warning | flow | doc-derived | https://cad.onshape.com/FsDoc/syntax.html; https://cad.onshape.com/FsDoc/type-tags.html (Booleans) | Literal non-boolean where a boolean is required (no implicit conversion). |
 | `for-increment-form` | error | flow | doc-derived | https://cad.onshape.com/FsDoc/syntax.html (Statement types) | For-loop increment must be a function call or an assignment. |
@@ -74,17 +81,19 @@ Severities are defaults. Change them with `--allow/--info/--warn/--deny <rule>` 
 | `duplicate-map-key` | warning | flow | convention | https://cad.onshape.com/FsDoc/type-tags.html (Maps) | Same literal key twice in a map literal (last one wins). |
 | `unknown-enum-member` | error | types | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Enumeration declarations); https://cad.onshape.com/FsDoc/library.html | `E.X` where X is not a member of enum E. |
 | `invalid-enum-cast` | error | types | doc-derived | https://cad.onshape.com/FsDoc/type-tags.html (Enumerations) | `"Z" as E` / `0 as E`: only strings naming a member convert. |
+| `return-type-mismatch` | warning | types | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Functions) | A `returns T` function returns a value whose static type cannot satisfy T, or returns without a value (undefined) where T excludes undefined. |
 | `call-arity` | error | types | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Overload resolution); https://cad.onshape.com/FsDoc/library.html | No overload (local or documented std) takes this many arguments. |
 | `call-argument-type` | error | types | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Overload resolution); https://cad.onshape.com/FsDoc/library.html | Statically known argument type satisfies no overload's `is` constraints. |
 | `unknown-definition-field` | warning | types | doc-derived | https://cad.onshape.com/FsDoc/library.html | Key in a definition-map literal not documented for that std function. |
-| `missing-definition-field` | warning | types | doc-derived | https://cad.onshape.com/FsDoc/library.html | Documented required definition-map field missing. |
+| `missing-definition-field` | info | types | unverified | https://cad.onshape.com/FsDoc/library.html | Definition-map field without an "Optional"/"Required if" note missing. The docs mark optional fields explicitly; treating unmarked fields as required is an inference. |
+| `missing-conditional-definition-field` | warning | types | doc-derived | https://cad.onshape.com/FsDoc/library.html ("Required if ..." field notes) | A field documented as "Required if `f` is `V`" is missing while the literal map sets `f` to `V` (e.g. opExtrude endDepth with endBound BLIND). |
 | `definition-field-type` | warning | types | doc-derived | https://cad.onshape.com/FsDoc/library.html | Literal value of a definition-map field conflicts with the documented field type. |
-| `typecheck-failed` | error | types | doc-derived | https://cad.onshape.com/FsDoc/library.html (typecheck predicates) | Interpreter evaluation: value tagged `as T` fails T's documented typecheck (needs --std). |
+| `typecheck-failed` | warning | types | doc-derived | https://cad.onshape.com/FsDoc/library.html (typecheck predicates); https://cad.onshape.com/FsDoc/top-level.html (Type declarations) | Interpreter evaluation against the std library: a value tagged `as T` fails T's documented typecheck. (The docs note typechecks are not currently executed by Onshape on tagging, so this is a warning.) |
 | `bound-spec-unit` | error | types | doc-derived | https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec (also AngleBoundSpec, IntegerBoundSpec, RealBoundSpec; units module) | Bound-spec key unit has the wrong dimension for the spec type. |
 | `bound-spec-shape` | error | types | doc-derived | https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec | First bound-spec entry must be [min, default, max]; others a default number; keys `(unit)`. |
 | `bound-spec-range` | error | types | doc-derived | https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec | Bound spec needs min <= default <= max. |
 | `bound-spec-integer` | error | types | doc-derived | https://cad.onshape.com/FsDoc/library.html#IntegerBoundSpec | IntegerBoundSpec values must be integers. |
-| `feature-missing-type-name` | error | feature | doc-derived | https://cad.onshape.com/FsDoc/annotations.html; https://cad.onshape.com/FsDoc/uispec.html (Feature annotations) | "The Feature Type Name is required on all features." |
+| `feature-missing-type-name` | warning | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (Feature annotations); https://cad.onshape.com/FsDoc/annotations.html | "A constant needs a Feature Type Name to be processed as a feature." Warning when an annotation exists without it; info when there is no annotation (a FeatureScript-only feature function). |
 | `feature-not-exported` | warning | feature | unverified | https://cad.onshape.com/FsDoc/uispec.html (Defining a feature dialog) | The minimal valid feature declaration is `export const`. |
 | `feature-signature` | warning | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (Defining a feature dialog) | Feature function should be `function(context is Context, id is Id, definition is map)`. |
 | `feature-missing-precondition` | warning | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (Defining a feature dialog) | Feature function has no precondition block. |
@@ -96,9 +105,9 @@ Severities are defaults. Change them with `--allow/--info/--warn/--deny <rule>` 
 | `enum-parameter-not-exported` | error | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (Enums) | Enum parameter "must refer to an enum that this module exports". |
 | `max-picks-not-integer-literal` | error | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (Queries) | "MaxNumberOfPicks" must be an integer literal. |
 | `query-filter-form` | warning | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (Queries) | "Filter" may only combine values of the documented filter enums with && \|\| !. |
-| `uihint-form` | warning | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (UIHints) | "UIHint" must be a UIHint value or an array of them. |
+| `uihint-form` | warning | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (UIHints) | "UIHint" must be a UIHint value or an array of them; string hints (std-library usage, undocumented) must name a UIHint member. |
 | `duplicate-parameter` | error | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (Conditional visibility; Arrays) | A parameter specification can only appear once per feature; inner names unique across the feature. |
-| `precondition-condition-form` | warning | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (Conditional visibility) | Visibility conditions may only compare boolean/enum parameters with ==/!= and use && \|\| !. |
+| `precondition-condition-form` | info | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (Conditional visibility) | Visibility conditions may compare boolean/enum parameters with ==/!= to fixed values and use && \|\| !. The std library uses other forms (calls, `!= undefined`), so info only (needs Onshape confirmation). |
 | `condition-references-unspecified-parameter` | warning | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (Conditional visibility) | Visibility condition references a parameter not specified earlier. |
 | `quantity-missing-bounds` | error | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (Quantities) | isLength/isAngle/isInteger/isReal parameters require a bounds argument. |
 | `precondition-unrecognized-statement` | info | feature | doc-derived | https://cad.onshape.com/FsDoc/uispec.html (Defining a feature dialog) | Statement in a feature precondition that is not a documented parameter form. |

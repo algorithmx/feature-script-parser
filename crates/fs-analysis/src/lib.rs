@@ -18,6 +18,7 @@
 //!    documented typecheck predicate is run — only when a std-library
 //!    directory is supplied (the library source is not bundled).
 
+pub mod ast_util;
 pub mod bounds;
 pub mod eval;
 pub mod feature;
@@ -46,12 +47,27 @@ pub struct Finding {
     /// name, enum member, type or signature), which may differ between the
     /// file's FeatureScript version and the loaded std copy.
     pub std_api: bool,
+    /// The name the finding is about (unknown identifiers and types), for
+    /// consumers that relate findings to declarations (recovered-tree filtering).
+    pub subject: Option<String>,
 }
 
 impl Finding {
     pub fn new(rule: &'static str, span: Span, message: impl Into<String>) -> Finding {
         let severity = rules::rule(rule).map_or(Severity::Warning, |r| r.severity);
-        Finding { rule, severity, span, message: message.into(), basis: None, std_api: false }
+        Finding { rule, severity, span, message: message.into(), basis: None, std_api: false, subject: None }
+    }
+
+    /// Override the rule's default severity for this finding.
+    pub fn with_severity(mut self, severity: Severity) -> Finding {
+        self.severity = severity;
+        self
+    }
+
+    /// Record the name this finding is about.
+    pub fn about(mut self, name: &str) -> Finding {
+        self.subject = Some(name.to_string());
+        self
     }
 
     /// Mark as a Standard Library API finding when `std` holds.

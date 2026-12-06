@@ -141,124 +141,10 @@ pub fn bound_kind_for_predicate(p: &str) -> Option<&'static BoundKind> {
     BOUND_KINDS.iter().find(|k| k.predicate == p)
 }
 
-struct Sites<'a>(Vec<(&'a Expr, &'a TypeRef, &'a Expr)>);
-impl<'a> Sites<'a> {
-    fn collect(module: &'a Module) -> Vec<(&'a Expr, &'a TypeRef, &'a Expr)> {
-        let mut s = Sites(Vec::new());
-        for item in &module.items {
-            s.item(item);
-        }
-        s.0
-    }
-    fn item(&mut self, item: &'a Item) {
-        match &item.kind {
-            ItemKind::Const(v) | ItemKind::Var(v) => {
-                if let Some(e) = &v.init {
-                    self.expr(e)
-                }
-            }
-            ItemKind::Function(f) => self.sig(&f.sig),
-            ItemKind::Operator(o) => self.sig(&o.sig),
-            ItemKind::Predicate(p) => self.block(&p.body),
-            _ => {}
-        }
-    }
-    fn sig(&mut self, s: &'a FunctionSig) {
-        if let Some(p) = &s.precondition {
-            self.block(p);
-        }
-        self.block(&s.body);
-    }
-    fn block(&mut self, b: &'a Block) {
-        for s in &b.stmts {
-            self.stmt(s);
-        }
-    }
-    fn stmt(&mut self, s: &'a Stmt) {
-        match &s.kind {
-            StmtKind::Var(v) | StmtKind::Const(v) => {
-                if let Some(e) = &v.init {
-                    self.expr(e)
-                }
-            }
-            StmtKind::Expr(e) | StmtKind::Return(Some(e)) | StmtKind::Throw(Some(e)) => self.expr(e),
-            StmtKind::Block(b) => self.block(b),
-            StmtKind::If { cond, then, else_ } => {
-                self.expr(cond);
-                self.stmt(then);
-                if let Some(e) = else_ {
-                    self.stmt(e)
-                }
-            }
-            StmtKind::For { body, .. } | StmtKind::ForIn { body, .. } | StmtKind::While { body, .. } => self.stmt(body),
-            StmtKind::Try { body, catch, .. } => {
-                self.block(body);
-                if let Some(c) = catch {
-                    self.block(&c.body)
-                }
-            }
-            _ => {}
-        }
-    }
-    fn expr(&mut self, e: &'a Expr) {
-        use ExprKind as K;
-        match &e.kind {
-            K::As { expr, ty } => {
-                self.0.push((e, ty, expr));
-                self.expr(expr);
-            }
-            K::Paren(i) | K::New(i) | K::Deref(i) | K::SafeDeref(i) => self.expr(i),
-            K::Unary { expr, .. } | K::Try { expr, .. } | K::Is { expr, .. } => self.expr(expr),
-            K::Binary { lhs, rhs, .. } => {
-                self.expr(lhs);
-                self.expr(rhs)
-            }
-            K::Assign { target, value, .. } => {
-                self.expr(target);
-                self.expr(value)
-            }
-            K::Ternary { cond, then, else_ } => {
-                self.expr(cond);
-                self.expr(then);
-                self.expr(else_)
-            }
-            K::Array(items) => items.iter().for_each(|i| self.expr(i)),
-            K::Map(es) | K::Switch { cases: es, .. } => es.iter().for_each(|en| {
-                self.expr(&en.key);
-                self.expr(&en.value)
-            }),
-            K::Call { callee, args } => {
-                self.expr(callee);
-                args.iter().for_each(|a| self.expr(a))
-            }
-            K::Pipe { receiver, call } => {
-                self.expr(receiver);
-                self.expr(call)
-            }
-            K::Member { object, .. } => self.expr(object),
-            K::Index { object, index, .. } => {
-                self.expr(object);
-                self.expr(index)
-            }
-            K::Function(sig) => self.sig(sig),
-            K::Lambda { body, .. } => match &**body {
-                LambdaBody::Expr(x) => self.expr(x),
-                LambdaBody::Block(b) => self.block(b),
-            },
-            _ => {}
-        }
-    }
-}
-
-fn strip_paren(e: &Expr) -> &Expr {
-    match &e.kind {
-        ExprKind::Paren(i) => strip_paren(i),
-        _ => e,
-    }
-}
+use crate::ast_util::{as_sites, strip_paren, AsScope};
 
 pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
-    let sites: Vec<_> = Sites::collect(module)
+    let sites: Vec<_> = as_sites(module, AsScope::All)
         .into_iter()
         .filter(|(_, ty, _)| model.global(&ty.name).is_none() && bound_kind(&ty.name).is_some())
         .collect();
@@ -291,7 +177,7 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
 /// call (`isLength(definition.x, <here>)`).
 fn bound_args(module: &Module) -> HashSet<(u32, u32)> {
     struct V(HashSet<(u32, u32)>);
-    impl fs_syntax::visit::Visitor for V {
+    impl fs_syntax::visit::Visitor<'_> for V {
         fn visit_expr(&mut self, e: &Expr) {
             if let ExprKind::Call { callee, args } = &e.kind {
                 if matches!(&callee.kind, ExprKind::Ident(f) if bound_kind_for_predicate(f).is_some()) {

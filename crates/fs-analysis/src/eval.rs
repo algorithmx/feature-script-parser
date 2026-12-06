@@ -86,7 +86,7 @@ impl Evaluator {
 /// Does the expression call anything (we never run user code with loops)?
 pub fn contains_call(e: &Expr) -> bool {
     struct V(bool);
-    impl fs_syntax::visit::Visitor for V {
+    impl fs_syntax::visit::Visitor<'_> for V {
         fn visit_expr(&mut self, e: &Expr) {
             match &e.kind {
                 ExprKind::Call { .. } | ExprKind::Pipe { .. } | ExprKind::Function(_) | ExprKind::Lambda { .. } => self.0 = true,
@@ -99,96 +99,13 @@ pub fn contains_call(e: &Expr) -> bool {
     v.0
 }
 
-/// Collect `expr as T` sites outside function bodies' local scopes: top-level
-/// constant initialisers and anything inside them (including precondition
-/// bound specs written inline).
-fn as_sites(module: &Module) -> Vec<(&Expr, &TypeRef, &Expr)> {
-    struct V<'a>(Vec<(&'a Expr, &'a TypeRef, &'a Expr)>);
-    impl<'a> V<'a> {
-        fn walk(&mut self, e: &'a Expr) {
-            if let ExprKind::As { expr, ty } = &e.kind {
-                self.0.push((e, ty, expr));
-            }
-            match &e.kind {
-                ExprKind::Paren(i) | ExprKind::New(i) | ExprKind::Deref(i) | ExprKind::SafeDeref(i) => self.walk(i),
-                ExprKind::Unary { expr, .. } | ExprKind::Try { expr, .. } | ExprKind::Is { expr, .. } | ExprKind::As { expr, .. } => {
-                    self.walk(expr)
-                }
-                ExprKind::Binary { lhs, rhs, .. } => {
-                    self.walk(lhs);
-                    self.walk(rhs);
-                }
-                ExprKind::Ternary { cond, then, else_ } => {
-                    self.walk(cond);
-                    self.walk(then);
-                    self.walk(else_);
-                }
-                ExprKind::Array(items) => items.iter().for_each(|i| self.walk(i)),
-                ExprKind::Map(es) => es.iter().for_each(|en| {
-                    self.walk(&en.key);
-                    self.walk(&en.value);
-                }),
-                ExprKind::Call { callee, args } => {
-                    self.walk(callee);
-                    args.iter().for_each(|a| self.walk(a));
-                }
-                ExprKind::Pipe { receiver, call } => {
-                    self.walk(receiver);
-                    self.walk(call);
-                }
-                ExprKind::Member { object, .. } => self.walk(object),
-                ExprKind::Index { object, index, .. } => {
-                    self.walk(object);
-                    self.walk(index);
-                }
-                // Inside function bodies only precondition statements are considered.
-                ExprKind::Function(sig) => {
-                    if let Some(pre) = &sig.precondition {
-                        self.block(pre);
-                    }
-                }
-                _ => {}
-            }
-        }
-        fn block(&mut self, b: &'a Block) {
-            for s in &b.stmts {
-                self.stmt(s);
-            }
-        }
-        fn stmt(&mut self, s: &'a Stmt) {
-            match &s.kind {
-                StmtKind::Expr(e) => self.walk(e),
-                StmtKind::Block(b) => self.block(b),
-                StmtKind::If { cond, then, else_ } => {
-                    self.walk(cond);
-                    self.stmt(then);
-                    if let Some(e) = else_ {
-                        self.stmt(e);
-                    }
-                }
-                StmtKind::ForIn { body, .. } => self.stmt(body),
-                _ => {}
-            }
-        }
-    }
-    let mut v = V(Vec::new());
-    for item in &module.items {
-        if let ItemKind::Const(d) = &item.kind {
-            if let Some(init) = &d.init {
-                v.walk(init);
-            }
-        }
-    }
-    v.0
-}
-
 /// Interpreter-backed typecheck validation (needs the std library sources).
 pub fn check_typechecks(module: &Module, model: &ModuleModel, std_dir: &Path, out: &mut Vec<Finding>) {
     if !model.std_visible {
         return;
     }
     let std = StdIndex::get();
-    let sites: Vec<_> = as_sites(module)
+    let sites: Vec<_> = crate::ast_util::as_sites(module, crate::ast_util::AsScope::ConstantContexts)
         .into_iter()
         .filter(|(_, ty, _)| model.global(&ty.name).is_none() && std.typecheck_predicate(&ty.name).is_some())
         .collect();

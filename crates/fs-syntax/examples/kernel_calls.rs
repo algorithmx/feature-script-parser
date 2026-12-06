@@ -19,7 +19,7 @@ struct KernelCalls {
     first_seen: BTreeMap<String, u32>,
 }
 
-impl Visitor for KernelCalls {
+impl Visitor<'_> for KernelCalls {
     fn visit_expr(&mut self, e: &Expr) {
         // `a -> f(b)` is `f(a, b)`; look at the plain call form.
         let e = e.desugar_pipe();

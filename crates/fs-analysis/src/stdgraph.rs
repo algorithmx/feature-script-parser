@@ -245,7 +245,7 @@ mod facts {
         params: &'a [String],
         out: HashSet<String>,
     }
-    impl Visitor for Reads<'_> {
+    impl Visitor<'_> for Reads<'_> {
         fn visit_expr(&mut self, e: &Expr) {
             if let ExprKind::Member { object, name, .. } = &e.kind {
                 if matches!(&object.kind, ExprKind::Ident(o) if self.params.contains(o)) {
@@ -259,7 +259,7 @@ mod facts {
     struct Calls<'a> {
         out: &'a mut Vec<(String, HashSet<String>)>,
     }
-    impl Visitor for Calls<'_> {
+    impl Visitor<'_> for Calls<'_> {
         fn visit_expr(&mut self, e: &Expr) {
             let call = match &e.kind {
                 ExprKind::Call { callee, args } => Some((callee, args)),

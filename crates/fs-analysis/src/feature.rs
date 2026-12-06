@@ -121,12 +121,7 @@ fn ann_get<'e>(a: Option<&'e Annotation>, key: &str) -> Option<&'e MapEntry> {
     a?.entries.iter().find(|e| literal_key(&e.key).as_deref() == Some(key))
 }
 
-fn strip(e: &Expr) -> &Expr {
-    match &e.kind {
-        ExprKind::Paren(i) => strip(i),
-        _ => e,
-    }
-}
+use crate::ast_util::strip_paren as strip;
 
 /// `root[expr]` with a non-literal key, root one of `roots`.
 fn dynamic_param(e: &Expr, roots: &[String]) -> bool {
@@ -157,11 +152,7 @@ pub fn summarize_precondition_failures(module: &Module, out: &mut Vec<Finding>) 
         if item.annotation.is_none() {
             continue;
         }
-        let Some(Expr { kind: ExprKind::Call { callee, args }, .. }) = &v.init else { continue };
-        if !matches!(&callee.kind, ExprKind::Ident(n) if n == "defineFeature") {
-            continue;
-        }
-        let Some(ExprKind::Function(sig)) = args.first().map(|a| &a.kind) else { continue };
+        let Some((sig, _)) = v.init.as_ref().and_then(crate::ast_util::define_feature) else { continue };
         let Some(pre) = &sig.precondition else { continue };
         let inside = |sp: Span| sp.start >= pre.span.start && sp.end <= pre.span.end;
         let failed = out.iter().any(|f| {
@@ -181,13 +172,8 @@ pub fn summarize_precondition_failures(module: &Module, out: &mut Vec<Finding>) 
 pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
     for item in &module.items {
         let ItemKind::Const(v) = &item.kind else { continue };
-        let Some(init) = &v.init else { continue };
-        let ExprKind::Call { callee, args } = &init.kind else { continue };
-        if !matches!(&callee.kind, ExprKind::Ident(n) if n == "defineFeature") {
-            continue;
-        }
-        let Some(ExprKind::Function(sig)) = args.first().map(|a| &a.kind) else { continue };
-        check_feature(item, v, sig, args.get(1), model, out);
+        let Some((sig, defaults)) = v.init.as_ref().and_then(crate::ast_util::define_feature) else { continue };
+        check_feature(item, v, sig, defaults, model, out);
     }
 }
 
@@ -286,14 +272,14 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
         ));
     } else if types.iter().zip(want).any(|(t, w)| *t != Some(w)) {
         // Three arguments with other constraints: not verified against Onshape.
-        out.push(Finding {
-            severity: fs_syntax::Severity::Warning,
-            ..Finding::new(
+        out.push(
+            Finding::new(
                 "feature-signature",
                 sig.span,
                 "feature function should be `function(context is Context, id is Id, definition is map)`",
             )
-        });
+            .with_severity(fs_syntax::Severity::Warning),
+        );
     }
     let def_name = sig.params.get(2).map(|p| p.name.name.clone()).unwrap_or_else(|| "definition".into());
     let Some(pre) = &sig.precondition else {
@@ -355,10 +341,7 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
                         // FeatureScript" (library.html#defineFeature-function-map), so a
                         // default for a hidden, FeatureScript-only parameter is legitimate:
                         // reported as info (possible typo) only.
-                        out.push(Finding {
-                            severity: fs_syntax::Severity::Info,
-                            ..Finding::new("undeclared-definition-parameter", en.key.span, format!("default for `{k}`, which is not specified in the feature precondition (fine for a FeatureScript-only parameter; check for a typo)"))
-                        });
+                        out.push(Finding::new("undeclared-definition-parameter", en.key.span, format!("default for `{k}`, which is not specified in the feature precondition (fine for a FeatureScript-only parameter; check for a typo)")).with_severity(fs_syntax::Severity::Info));
                     }
                 }
             }
@@ -470,10 +453,10 @@ impl FeatureCx<'_, '_> {
             match k.as_str() {
                 // Onshape 3132 accepts a non-string "Name" silently (onshape-cases 41 [A]): info.
                 "Name" | "Description" | "Item name" | "Item label template" | "Driven query" | "Group Name" if non_string_literal(v) => {
-                    self.out.push(Finding {
-                        severity: fs_syntax::Severity::Info,
-                        ..Finding::new("annotation-value-type", v.span, format!("\"{k}\" should be a string (Onshape shows no marker)"))
-                    })
+                    self.out.push(
+                        Finding::new("annotation-value-type", v.span, format!("\"{k}\" should be a string (Onshape shows no marker)"))
+                            .with_severity(fs_syntax::Severity::Info),
+                    )
                 }
                 "UIHint" => uihint_form(v, self.model, self.out),
                 "MaxNumberOfPicks" => {
@@ -503,10 +486,10 @@ impl FeatureCx<'_, '_> {
         match kind {
             // Onshape 3132 (onshape-cases 39 [A]): "definition.flag: Boolean parameter has
             // non-boolean default"; hides the feature.
-            PKind::Boolean if !matches!(v.kind, ExprKind::Bool(_)) => self.out.push(Finding {
-                severity: fs_syntax::Severity::Error,
-                ..Finding::new("parameter-default-type", v.span, "Boolean parameter has non-boolean default")
-            }),
+            PKind::Boolean if !matches!(v.kind, ExprKind::Bool(_)) => self.out.push(
+                Finding::new("parameter-default-type", v.span, "Boolean parameter has non-boolean default")
+                    .with_severity(fs_syntax::Severity::Error),
+            ),
             // Onshape 3132 shows no marker for a number default on a string (39 [E]).
             PKind::Str if !matches!(v.kind, ExprKind::Str(_)) => {
                 bad(self, format!("\"Default\" of string parameter `{name}` must be a string"))
@@ -932,7 +915,7 @@ fn collect_def_refs_block(b: &Block, def: &str, assigned: &mut HashSet<String>, 
         assigned: &'x mut HashSet<String>,
         reads: &'x mut Vec<(String, Span)>,
     }
-    impl fs_syntax::visit::Visitor for V<'_> {
+    impl fs_syntax::visit::Visitor<'_> for V<'_> {
         fn visit_expr(&mut self, e: &Expr) {
             match &e.kind {
                 ExprKind::Assign { target, value, .. } => {

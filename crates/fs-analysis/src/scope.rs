@@ -36,6 +36,9 @@ struct Scope {
     function: bool,
 }
 
+/// Why a name may be unknown in doc-index-only mode (no std source loaded).
+const NOT_IN_DOC_INDEX: &str = "not in the Standard Library documentation index";
+
 pub struct Resolver<'m, 'a> {
     model: &'m ModuleModel<'a>,
     scopes: Vec<Scope>,
@@ -116,13 +119,7 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
     }
 }
 
-fn is_define_feature_call(e: &Expr) -> bool {
-    match &e.kind {
-        ExprKind::Paren(i) => is_define_feature_call(i),
-        ExprKind::Call { callee, .. } => matches!(&callee.kind, ExprKind::Ident(n) if n == "defineFeature"),
-        _ => false,
-    }
-}
+use crate::ast_util::is_define_feature_call;
 
 /// Definition fields the docs list without an "Optional" note but that Onshape
 /// 3132 does not require (onshape-cases 10): `getAttributes` without `name`
@@ -261,14 +258,10 @@ impl Resolver<'_, '_> {
             // a near miss of a known local or std symbol (likely a typo).
             if let Some(c) = self.near_miss(name) {
                 let std = self.model.is_std_symbol(&c);
-                self.report_api(
-                    "unknown-identifier",
-                    span,
-                    format!(
-                        "Variable {name} not found. Did you mean `{c}`? (this file has unresolved imports, which might export `{name}`)"
-                    ),
-                    std,
+                let msg = format!(
+                    "Variable {name} not found. Did you mean `{c}`? (this file has unresolved imports, which might export `{name}`)"
                 );
+                self.unknown_name("unknown-identifier", span, name, msg, std, None);
             }
             return;
         }
@@ -290,16 +283,14 @@ impl Resolver<'_, '_> {
         if self.model.std_index_only() {
             if let Some(c) = self.near_miss(name) {
                 let std = self.model.is_std_symbol(&c);
-                self.report_api("unknown-identifier", span, format!("Variable {name} not found. Did you mean `{c}`?"), std);
+                self.unknown_name("unknown-identifier", span, name, format!("Variable {name} not found. Did you mean `{c}`?"), std, None);
                 return;
             }
             // Doc-index-only mode: the std library exports undocumented symbols
             // too (corpus run: 3,112 false positives such as ErrorStringEnum), so
             // an unresolved name is only info here.
-            self.out.push(Finding {
-                severity: fs_syntax::Severity::Info,
-                ..Finding::new("unknown-identifier", span, format!("Variable {name} not found. (not in the Standard Library documentation index; lint with the std-library source (--std) to resolve it)")).std_api()
-            });
+            let msg = format!("Variable {name} not found. ({NOT_IN_DOC_INDEX}; lint with the std-library source (--std) to resolve it)");
+            self.unknown_name("unknown-identifier", span, name, msg, true, Some(fs_syntax::Severity::Info));
             return;
         }
         // Onshape 3132: yellow "Variable undefinedThing36 not found." (onshape-cases 28 [E]).
@@ -308,7 +299,17 @@ impl Resolver<'_, '_> {
             _ => hint.to_string(),
         };
         let std = self.model.std_visible;
-        self.report_api("unknown-identifier", span, format!("Variable {name} not found.{hint}"), std);
+        self.unknown_name("unknown-identifier", span, name, format!("Variable {name} not found.{hint}"), std, None);
+    }
+
+    /// Report an unknown name (`unknown-identifier` / `unknown-type`), recording
+    /// the name and whether it would be Standard Library API.
+    fn unknown_name(&mut self, rule: &'static str, span: Span, name: &str, msg: String, std: bool, severity: Option<fs_syntax::Severity>) {
+        let f = Finding::new(rule, span, msg).about(name).std_api_if(std);
+        self.out.push(match severity {
+            Some(s) => f.with_severity(s),
+            None => f,
+        });
     }
 
     /// A visible local, module or std name within the near-miss distance of `name`.
@@ -336,18 +337,13 @@ impl Resolver<'_, '_> {
             TypeStatus::UnknownNamespace => {
                 self.report("unknown-namespace", t.span, format!("`{}`: no namespaced import with that name", t.name))
             }
-            TypeStatus::Unknown if self.model.std_index_only() => self.out.push(Finding {
-                severity: fs_syntax::Severity::Info,
-                ..Finding::new(
-                    "unknown-type",
-                    t.span,
-                    format!("unknown type `{}` (not in the Standard Library documentation index; lint with --std to resolve it)", t.name),
-                )
-                .std_api()
-            }),
+            TypeStatus::Unknown if self.model.std_index_only() => {
+                let msg = format!("unknown type `{}` ({NOT_IN_DOC_INDEX}; lint with --std to resolve it)", t.name);
+                self.unknown_name("unknown-type", t.span, &t.name, msg, true, Some(fs_syntax::Severity::Info))
+            }
             TypeStatus::Unknown => {
                 let std = self.model.std_visible;
-                self.report_api("unknown-type", t.span, format!("unknown type `{}`", t.name), std)
+                self.unknown_name("unknown-type", t.span, &t.name, format!("unknown type `{}`", t.name), std, None)
             }
         }
     }
@@ -1127,7 +1123,7 @@ impl Resolver<'_, '_> {
                         // Without a std copy the documented field list may be partial:
                         // info unless it is a near miss of a known field.
                         let f = match (near, facts) {
-                            (None, None) => Finding { severity: fs_syntax::Severity::Info, ..f },
+                            (None, None) => f.with_severity(fs_syntax::Severity::Info),
                             (None, Some(_)) => f.std_source(),
                             _ => f,
                         };
@@ -1158,9 +1154,8 @@ impl Resolver<'_, '_> {
                         // precondition requires it unconditionally, else info (the docs
                         // mark many fields required that the library treats as optional).
                         match facts {
-                            Some(ff) if ff.required.contains(&f.name) => self.out.push(Finding {
-                                severity: fs_syntax::Severity::Warning,
-                                ..Finding::new(
+                            Some(ff) if ff.required.contains(&f.name) => self.out.push(
+                                Finding::new(
                                     "missing-definition-field",
                                     arg.span,
                                     format!(
@@ -1173,7 +1168,8 @@ impl Resolver<'_, '_> {
                                     ),
                                 )
                                 .std_source()
-                            }),
+                                .with_severity(fs_syntax::Severity::Warning),
+                            ),
                             Some(ff) if ff.optional.contains(&f.name) => {}
                             _ => {
                                 let why = if graph.is_some() {
@@ -1377,7 +1373,7 @@ pub fn base(t: &str) -> &str {
 
 fn has_effect(e: &Expr) -> bool {
     struct V(bool);
-    impl fs_syntax::visit::Visitor for V {
+    impl fs_syntax::visit::Visitor<'_> for V {
         fn visit_expr(&mut self, e: &Expr) {
             if self.0 {
                 return;
@@ -1413,7 +1409,7 @@ fn stmt_terminates(s: &Stmt) -> bool {
 /// Does `b` contain `return <expr>;` (outside nested functions)?
 fn returns_value(b: &Block) -> bool {
     struct V(bool);
-    impl fs_syntax::visit::Visitor for V {
+    impl fs_syntax::visit::Visitor<'_> for V {
         fn visit_stmt(&mut self, s: &Stmt) {
             if let StmtKind::Return(Some(_)) = &s.kind {
                 self.0 = true;

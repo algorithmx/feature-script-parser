@@ -396,7 +396,7 @@ pub enum TypeStatus {
 
 fn contains_new(e: &Expr) -> Option<Span> {
     struct V(Option<Span>);
-    impl fs_syntax::visit::Visitor for V {
+    impl fs_syntax::visit::Visitor<'_> for V {
         fn visit_expr(&mut self, e: &Expr) {
             if self.0.is_some() {
                 return;
@@ -503,10 +503,10 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
                         if !syms.is_empty() && !syms.iter().any(|s| s == "predicate") {
                             out.push(Finding::new("typecheck-not-predicate", tc.span, format!("typecheck `{}` must be a predicate", tc.name)));
                         } else if syms.is_empty() && !model.opaque_imports {
-                            out.push(Finding::new("unknown-identifier", tc.span, format!("unknown typecheck predicate `{}`", tc.name)));
+                            out.push(Finding::new("unknown-identifier", tc.span, format!("unknown typecheck predicate `{}`", tc.name)).about(&tc.name));
                         }
                     } else if !model.opaque_imports {
-                        out.push(Finding::new("unknown-identifier", tc.span, format!("unknown typecheck predicate `{}`", tc.name)));
+                        out.push(Finding::new("unknown-identifier", tc.span, format!("unknown typecheck predicate `{}`", tc.name)).about(&tc.name));
                     }
                 }
             },

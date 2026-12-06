@@ -326,15 +326,8 @@ pub fn recovered_filter(src: &str, parsed: &fs_syntax::ParseOutput, findings: Ve
             if matches!(f.rule, "unused-private-symbol" | "unused-declaration") {
                 return false;
             }
-            if matches!(f.rule, "unknown-identifier" | "unknown-type") {
-                // "Variable NAME not found." (Onshape wording) or "unknown type `NAME`".
-                let name = match f.message.strip_prefix("Variable ") {
-                    Some(rest) => rest.split(' ').next().unwrap_or(""),
-                    None => f.message.split('`').nth(1).unwrap_or(""),
-                };
-                if declared.contains(name) {
-                    return false;
-                }
+            if f.subject.as_ref().is_some_and(|n| declared.contains(n)) {
+                return false;
             }
             let in_bad = bad_items.iter().any(|sp| f.span.start >= sp.start && f.span.end <= sp.end);
             !(in_bad && matches!(cat, "scope" | "flow"))

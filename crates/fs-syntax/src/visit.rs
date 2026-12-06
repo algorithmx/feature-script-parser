@@ -2,44 +2,45 @@
 //!
 //! Implement [`Visitor`] and override the hooks you care about; every hook
 //! defaults to walking its children via the free `walk_*` functions, so an
-//! override can decide whether to recurse by calling `walk_*` itself.
+//! override can decide whether to recurse by calling `walk_*` itself. The
+//! `'ast` lifetime lets a visitor keep references to the nodes it sees.
 
 use crate::ast::*;
 
-pub trait Visitor {
-    fn visit_module(&mut self, m: &Module) {
+pub trait Visitor<'ast> {
+    fn visit_module(&mut self, m: &'ast Module) {
         walk_module(self, m)
     }
-    fn visit_item(&mut self, item: &Item) {
+    fn visit_item(&mut self, item: &'ast Item) {
         walk_item(self, item)
     }
-    fn visit_annotation(&mut self, a: &Annotation) {
+    fn visit_annotation(&mut self, a: &'ast Annotation) {
         walk_annotation(self, a)
     }
-    fn visit_function_sig(&mut self, sig: &FunctionSig) {
+    fn visit_function_sig(&mut self, sig: &'ast FunctionSig) {
         walk_function_sig(self, sig)
     }
-    fn visit_block(&mut self, b: &Block) {
+    fn visit_block(&mut self, b: &'ast Block) {
         walk_block(self, b)
     }
-    fn visit_stmt(&mut self, s: &Stmt) {
+    fn visit_stmt(&mut self, s: &'ast Stmt) {
         walk_stmt(self, s)
     }
-    fn visit_var_decl(&mut self, v: &VarDecl) {
+    fn visit_var_decl(&mut self, v: &'ast VarDecl) {
         walk_var_decl(self, v)
     }
-    fn visit_expr(&mut self, e: &Expr) {
+    fn visit_expr(&mut self, e: &'ast Expr) {
         walk_expr(self, e)
     }
 }
 
-pub fn walk_module<V: Visitor + ?Sized>(v: &mut V, m: &Module) {
+pub fn walk_module<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, m: &'ast Module) {
     for item in &m.items {
         v.visit_item(item);
     }
 }
 
-pub fn walk_item<V: Visitor + ?Sized>(v: &mut V, item: &Item) {
+pub fn walk_item<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, item: &'ast Item) {
     if let Some(a) = &item.annotation {
         v.visit_annotation(a);
     }
@@ -69,33 +70,33 @@ pub fn walk_item<V: Visitor + ?Sized>(v: &mut V, item: &Item) {
     }
 }
 
-pub fn walk_annotation<V: Visitor + ?Sized>(v: &mut V, a: &Annotation) {
+pub fn walk_annotation<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, a: &'ast Annotation) {
     for e in &a.entries {
         v.visit_expr(&e.key);
         v.visit_expr(&e.value);
     }
 }
 
-pub fn walk_function_sig<V: Visitor + ?Sized>(v: &mut V, sig: &FunctionSig) {
+pub fn walk_function_sig<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, sig: &'ast FunctionSig) {
     if let Some(p) = &sig.precondition {
         v.visit_block(p);
     }
     v.visit_block(&sig.body);
 }
 
-pub fn walk_block<V: Visitor + ?Sized>(v: &mut V, b: &Block) {
+pub fn walk_block<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, b: &'ast Block) {
     for s in &b.stmts {
         v.visit_stmt(s);
     }
 }
 
-pub fn walk_var_decl<V: Visitor + ?Sized>(v: &mut V, d: &VarDecl) {
+pub fn walk_var_decl<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, d: &'ast VarDecl) {
     if let Some(e) = &d.init {
         v.visit_expr(e);
     }
 }
 
-pub fn walk_stmt<V: Visitor + ?Sized>(v: &mut V, s: &Stmt) {
+pub fn walk_stmt<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, s: &'ast Stmt) {
     if let Some(a) = &s.annotation {
         v.visit_annotation(a);
     }
@@ -148,7 +149,7 @@ pub fn walk_stmt<V: Visitor + ?Sized>(v: &mut V, s: &Stmt) {
     }
 }
 
-pub fn walk_expr<V: Visitor + ?Sized>(v: &mut V, e: &Expr) {
+pub fn walk_expr<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, e: &'ast Expr) {
     match &e.kind {
         ExprKind::Number(_)
         | ExprKind::Str(_)

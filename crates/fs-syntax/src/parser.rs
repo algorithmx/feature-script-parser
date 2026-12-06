@@ -1527,7 +1527,7 @@ impl Parser {
             TokenKind::Kw(K::Switch) if matches!(self.peek_nth(1), TokenKind::LParen) => {
                 self.diag(
                     codes::SWITCH_EXPRESSION,
-                    Severity::Warning,
+                    Severity::Info,
                     start,
                     "`switch` is listed as reserved for future use; its expression form is not documented",
                 );

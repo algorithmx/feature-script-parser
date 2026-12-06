@@ -1,16 +1,35 @@
-//! Regression fixtures: `tests/fixtures/{pass,fail}/*.fs` at the workspace root.
+//! Regression fixtures at the workspace root:
+//!
+//! * `tests/fixtures/{pass,fail}/*.fs` run twice: without a std-library copy
+//!   (visibility from the documentation index) and with it (import graph +
+//!   interpreter typechecks).
+//! * `tests/fixtures/std/{pass,fail}/*.fs` need the std copy.
 //!
 //! Each fixture starts with `// fixture: doc-derived` (or `Onshape-confirmed`, once a
 //! file has been checked against Onshape itself; none have been yet) and a
 //! `// source:` line citing the official documentation. Fail fixtures list
-//! `// expect: <rule> @ <line>` lines; `// ignore: <rule>` drops a rule from the
-//! comparison. Pass fixtures must produce no diagnostics at all.
+//! `// expect: <rule> @ <line>` lines (both modes), `// expect-std: ...` lines
+//! (std mode only), and `// ignore: <rule>`. Pass fixtures must produce no diagnostics.
+//!
+//! The std copy is looked up as `$FS_STD_DIR`, `$FS_STD_CORPUS`, or
+//! `../onshape-std-library-mirror` beside the workspace. The std-mode tests
+//! print a note and skip if none exists.
 
 use fs_lint::{lint_source, Config};
 use std::path::{Path, PathBuf};
 
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn std_dir() -> Option<PathBuf> {
+    let mut c: Vec<PathBuf> = ["FS_STD_DIR", "FS_STD_CORPUS"].iter().filter_map(|v| std::env::var_os(v).map(PathBuf::from)).collect();
+    c.push(root().join("../onshape-std-library-mirror"));
+    c.into_iter().find(|d| d.join("geometry.fs").is_file())
+}
+
 fn fixtures(kind: &str) -> Vec<PathBuf> {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures").join(kind);
+    let dir = root().join("tests/fixtures").join(kind);
     let mut v: Vec<_> = std::fs::read_dir(&dir)
         .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
         .map(|e| e.unwrap().path())
@@ -30,27 +49,33 @@ fn header_ok(src: &str, path: &Path) {
     assert!(src.lines().nth(1).is_some_and(|l| l.starts_with("// source: ")), "{}: missing `// source:` line", path.display());
 }
 
-#[test]
-fn pass_fixtures_are_clean() {
-    for p in fixtures("pass") {
-        let src = std::fs::read_to_string(&p).unwrap();
-        header_ok(&src, &p);
-        let (d, _) = lint_source(&p.display().to_string(), &src, &Config::default());
-        let got: Vec<_> = d.iter().map(|d| format!("{}:{} {} {}", d.line, d.column, d.rule, d.message)).collect();
-        assert!(got.is_empty(), "{}: expected no diagnostics, got:\n{}", p.display(), got.join("\n"));
+fn cfg(std: Option<&Path>) -> Config {
+    Config {
+        std_dir: std.map(Path::to_path_buf),
+        ..Config::default()
     }
 }
 
-#[test]
-fn fail_fixtures_match_expectations() {
+fn check_pass(kind: &str, std: Option<&Path>) {
+    for p in fixtures(kind) {
+        let src = std::fs::read_to_string(&p).unwrap();
+        header_ok(&src, &p);
+        let (d, _) = lint_source(&p.display().to_string(), &src, &cfg(std));
+        let got: Vec<_> = d.iter().map(|d| format!("{}:{} {} {}", d.line, d.column, d.rule, d.message)).collect();
+        assert!(got.is_empty(), "{} (std: {std:?}): expected no diagnostics, got:\n{}", p.display(), got.join("\n"));
+    }
+}
+
+fn check_fail(kind: &str, std: Option<&Path>) {
     let mut failures = Vec::new();
-    for p in fixtures("fail") {
+    for p in fixtures(kind) {
         let src = std::fs::read_to_string(&p).unwrap();
         header_ok(&src, &p);
         let mut want: Vec<(String, u32)> = Vec::new();
         let mut ignore: Vec<String> = Vec::new();
         for l in src.lines() {
-            if let Some(r) = l.strip_prefix("// expect: ") {
+            let exp = l.strip_prefix("// expect: ").or_else(|| if std.is_some() { l.strip_prefix("// expect-std: ") } else { None });
+            if let Some(r) = exp {
                 let (rule, line) = r.split_once(" @ ").expect("`// expect: rule @ line`");
                 want.push((rule.trim().to_string(), line.trim().parse().expect("line number")));
             } else if let Some(r) = l.strip_prefix("// ignore: ") {
@@ -58,21 +83,45 @@ fn fail_fixtures_match_expectations() {
             }
         }
         assert!(!want.is_empty(), "{}: fail fixture without expectations", p.display());
-        let (d, _) = lint_source(&p.display().to_string(), &src, &Config::default());
+        let (d, _) = lint_source(&p.display().to_string(), &src, &cfg(std));
         let mut got: Vec<(String, u32)> =
             d.iter().filter(|d| !ignore.contains(&d.rule)).map(|d| (d.rule.clone(), d.line)).collect();
         want.sort();
         got.sort();
         if want != got {
-            failures.push(format!("{}:\n  expected {want:?}\n  got      {got:?}", p.display()));
+            failures.push(format!("{} (std: {}):\n  expected {want:?}\n  got      {got:?}", p.display(), std.is_some()));
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 #[test]
+fn pass_fixtures_are_clean_without_std() {
+    check_pass("pass", None);
+}
+
+#[test]
+fn fail_fixtures_match_expectations_without_std() {
+    check_fail("fail", None);
+}
+
+#[test]
+fn pass_fixtures_are_clean_with_std() {
+    let Some(d) = std_dir() else { return eprintln!("std copy not found; skipped") };
+    check_pass("pass", Some(&d));
+    check_pass("std/pass", Some(&d));
+}
+
+#[test]
+fn fail_fixtures_match_expectations_with_std() {
+    let Some(d) = std_dir() else { return eprintln!("std copy not found; skipped") };
+    check_fail("fail", Some(&d));
+    check_fail("std/fail", Some(&d));
+}
+
+#[test]
 fn every_diagnostic_rule_is_registered_with_a_doc_source() {
-    for kind in ["pass", "fail"] {
+    for kind in ["pass", "fail", "std/pass", "std/fail"] {
         for p in fixtures(kind) {
             let src = std::fs::read_to_string(&p).unwrap();
             let (d, _) = lint_source("x", &src, &Config::default());

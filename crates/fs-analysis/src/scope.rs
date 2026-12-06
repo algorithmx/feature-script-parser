@@ -44,6 +44,10 @@ pub struct Resolver<'m, 'a> {
     predicate_depth: usize,
     /// Top-level names referenced anywhere (for unused-private-symbol).
     pub used_globals: HashSet<String>,
+    /// Locals hidden while resolving an annotation value.
+    annotation_hidden: HashSet<String>,
+    /// `returns T` of the enclosing subroutines/lambdas (innermost last).
+    returns: Vec<Option<TypeRef>>,
 }
 
 pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
@@ -53,6 +57,8 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
         out,
         predicate_depth: 0,
         used_globals: HashSet::new(),
+        annotation_hidden: HashSet::new(),
+        returns: Vec::new(),
     };
     for item in &module.items {
         r.item(item);
@@ -217,8 +223,11 @@ impl<'m, 'a> Resolver<'m, 'a> {
             l.used = true;
             return;
         }
-        if let Some(decl) = self.pending_decl(name) {
-            let _ = decl;
+        // A name declared later in this block, but also bound outside it (global or
+        // std), refers to the outer binding here: the std library compiles e.g.
+        // `const line = line(p, d);` (bridgingCurve.fs).
+        let outer = self.model.globals.contains_key(name) || self.model.std_has(name);
+        if !outer && self.pending_decl(name).is_some() {
             self.report(
                 "use-before-declaration",
                 span,
@@ -230,10 +239,18 @@ impl<'m, 'a> Resolver<'m, 'a> {
             self.used_globals.insert(name.to_string());
             return;
         }
-        if self.model.std_visible && StdIndex::get().contains(name) {
+        if self.model.std_has(name) {
             return;
         }
         if self.model.opaque_imports {
+            return;
+        }
+        if self.annotation_hidden.contains(name) {
+            self.report(
+                "annotation-local-variable",
+                span,
+                format!("annotation value uses local `{name}`; the docs say annotation values do not have access to function local variables"),
+            );
             return;
         }
         let hint = if !self.model.std_visible && StdIndex::get().contains(name) {
@@ -309,6 +326,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
     fn annotation(&mut self, a: &Annotation) {
         // Annotation values "do not have access to function local variables".
         let saved = std::mem::take(&mut self.scopes);
+        self.annotation_hidden = saved.iter().flat_map(|s| s.vars.keys().cloned()).collect();
         self.push(true);
         for e in &a.entries {
             if !matches!(e.key.kind, ExprKind::Str(_) | ExprKind::Ident(_)) {
@@ -318,6 +336,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
         }
         self.scopes.pop();
         self.scopes = saved;
+        self.annotation_hidden.clear();
     }
 
     fn params(&mut self, params: &[Param]) {
@@ -325,7 +344,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
             if let Some(t) = &p.ty {
                 self.type_ref(t);
             }
-            self.declare(&p.name, false, true, p.ty.as_ref().map(|t| t.name.clone()));
+            self.declare(&p.name, false, true, p.ty.as_ref().map(|t| declared(&t.name)));
         }
     }
 
@@ -338,8 +357,46 @@ impl<'m, 'a> Resolver<'m, 'a> {
         if let Some(pre) = &sig.precondition {
             self.predicate_block(pre);
         }
+        self.returns.push(sig.returns.clone());
         self.block(&sig.body);
+        self.check_fall_off(&sig.body);
+        self.returns.pop();
         self.pop();
+    }
+
+    /// top-level.html (Functions): "If a function executes a return without a
+    /// value or reaches the closing brace without returning, it returns
+    /// undefined", and a return type constraint "triggers an error if a value
+    /// that does not satisfy the type constraint is returned".
+    fn check_return_value(&mut self, value: Option<&Expr>, span: Span) {
+        let Some(Some(t)) = self.returns.last().cloned() else { return };
+        let ty = match value {
+            None => Some("undefined".to_string()),
+            Some(e) => self.infer(e),
+        };
+        if !self.compatible(ty.as_deref(), Some(&t.name)) {
+            let shown = ty.as_deref().map(base).unwrap_or("?").to_string();
+            self.report(
+                "return-type-mismatch",
+                span,
+                format!("returns `{shown}`, which cannot satisfy the declared `returns {}`", t.name),
+            );
+        }
+    }
+
+    fn check_fall_off(&mut self, body: &Block) {
+        let Some(Some(t)) = self.returns.last().cloned() else { return };
+        // Only when the body never returns a value: with value-returning paths,
+        // whether the remaining paths are reachable is not statically known
+        // (e.g. a final call that always throws).
+        if !block_terminates(body) && !returns_value(body) && !self.compatible(Some("undefined"), Some(&t.name)) {
+            let end = Span::new(body.span.end.saturating_sub(1), body.span.end);
+            self.report(
+                "return-type-mismatch",
+                end,
+                format!("can reach the end without returning (the result is undefined), but the declared type is `returns {}`", t.name),
+            );
+        }
     }
 
     fn predicate_block(&mut self, b: &Block) {
@@ -387,6 +444,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
         } else if let Some(t) = self.infer(e) {
             // Statically known non-boolean type (declared parameter/variable type,
             // constant, documented return type).
+            let t = base(&t);
             if t != "boolean" {
                 self.report(
                     "non-boolean-condition",
@@ -421,7 +479,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 let ty = v
                     .ty
                     .as_ref()
-                    .map(|t| t.name.clone())
+                    .map(|t| declared(&t.name))
                     // An unconstrained `var` may later hold any type, so only constants
                     // keep their initializer's inferred type.
                     .or_else(|| if is_const { v.init.as_ref().and_then(|e| self.infer(e)) } else { None });
@@ -429,10 +487,9 @@ impl<'m, 'a> Resolver<'m, 'a> {
             }
             StmtKind::Expr(e) => {
                 if self.predicate_depth == 0 {
-                    let effect = matches!(
-                        &e.kind,
-                        ExprKind::Call { .. } | ExprKind::Assign { .. } | ExprKind::Pipe { .. } | ExprKind::Try { .. }
-                    );
+                    // Any call or assignment inside (e.g. a `switch` whose selected
+                    // entry calls a function) can have an effect.
+                    let effect = has_effect(e);
                     if !effect {
                         self.report(
                             "expression-statement-no-effect",
@@ -517,7 +574,15 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 self.cond(cond);
                 self.sub_stmt(body);
             }
-            StmtKind::Return(e) | StmtKind::Throw(e) => {
+            StmtKind::Return(e) => {
+                if let Some(e) = e {
+                    self.expr(e, false);
+                }
+                if self.predicate_depth == 0 {
+                    self.check_return_value(e.as_ref(), s.span);
+                }
+            }
+            StmtKind::Throw(e) => {
                 if let Some(e) = e {
                     self.expr(e, false);
                 }
@@ -630,10 +695,10 @@ impl<'m, 'a> Resolver<'m, 'a> {
             K::Ident(n) => self.reference(n, e.span),
             K::Qualified { namespace, name } => match self.model.namespaces.get(&namespace.name) {
                 None => self.report("unknown-namespace", namespace.span, format!("`{}::`: no namespaced import with that name", namespace.name)),
-                Some(NsKind::Std) if !StdIndex::get().contains(&name.name) => self.report(
+                Some(NsKind::Std) if !self.model.ns_has(&namespace.name, &name.name) => self.report(
                     "unknown-std-symbol",
                     name.span,
-                    format!("`{}` is not a documented Standard Library symbol", name.name),
+                    format!("`{}` is not a Standard Library symbol exported by `{}::`", name.name, namespace.name),
                 ),
                 _ => {}
             },
@@ -740,10 +805,18 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 }
                 let saved = self.predicate_depth;
                 self.predicate_depth = 0;
+                self.returns.push(returns.clone());
                 match &**body {
-                    LambdaBody::Expr(x) => self.expr(x, false),
-                    LambdaBody::Block(b) => self.block(b),
+                    LambdaBody::Expr(x) => {
+                        self.expr(x, false);
+                        self.check_return_value(Some(x), x.span);
+                    }
+                    LambdaBody::Block(b) => {
+                        self.block(b);
+                        self.check_fall_off(b);
+                    }
                 }
+                self.returns.pop();
                 self.predicate_depth = saved;
                 self.pop();
             }
@@ -781,11 +854,12 @@ impl<'m, 'a> Resolver<'m, 'a> {
         for a in args {
             self.expr(a, false);
         }
-        let (name, std_only) = match &callee.kind {
-            ExprKind::Ident(n) => (n.as_str(), false),
-            ExprKind::Qualified { namespace, name } if self.model.namespaces.get(&namespace.name) == Some(&NsKind::Std) => (name.name.as_str(), true),
+        let (name, ns) = match &callee.kind {
+            ExprKind::Ident(n) => (n.as_str(), None),
+            ExprKind::Qualified { namespace, name } if self.model.namespaces.get(&namespace.name) == Some(&NsKind::Std) => (name.name.as_str(), Some(namespace.name.as_str())),
             _ => return,
         };
+        let std_only = ns.is_some();
         if !std_only && self.local_visible(name) {
             return; // calling a lambda held in a variable: no static signature
         }
@@ -796,18 +870,28 @@ impl<'m, 'a> Resolver<'m, 'a> {
         } else {
             self.model.local_overloads(name).iter().map(|g| g.params.clone()).collect()
         };
-        let std: Vec<&StdSymbol> = if std_only {
-            StdIndex::get().callables(name)
-        } else {
-            self.model.std_overloads(name)
+        let (std, source): (Vec<&StdSymbol>, Vec<_>) = match ns {
+            Some(ns) => self.model.ns_overloads(ns, name),
+            None => (self.model.std_overloads(name), self.model.std_source_overloads(name)),
         };
         if local.is_empty() && std.is_empty() {
+            // Undocumented std callables are not checked: their signatures are not
+            // documented.
             return;
         }
         let mut sigs: Vec<(Vec<Option<String>>, Option<&StdSymbol>)> = local.into_iter().map(|p| (p, None)).collect();
         for s in &std {
             if let Some(p) = &s.params {
                 sigs.push((p.iter().map(|p| p.ty.clone()).collect(), Some(*s)));
+            }
+        }
+        // Overloads present in the std copy but missing from the docs exist
+        // nonetheless; accept calls that match them (never reported against).
+        let n_documented = sigs.len();
+        for s in &source {
+            let p = s.params.clone();
+            if !sigs[..n_documented].iter().any(|(q, _)| *q == p) {
+                sigs.push((p, None));
             }
         }
         let arity_ok: Vec<_> = sigs.iter().filter(|(p, _)| p.len() == n).collect();
@@ -853,7 +937,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
                     format!(
                         "argument {} of `{name}` is `{}` but no overload accepts it here (expected `is {}`){doc}",
                         i + 1,
-                        a.as_deref().unwrap_or("?"),
+                        a.as_deref().map(base).unwrap_or("?"),
                         p.as_deref().unwrap_or("?")
                     ),
                 );
@@ -893,7 +977,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
                                 self.report(
                                     "definition-field-type",
                                     en.value.span,
-                                    format!("field `{k}` of `{}` is documented as `{ft}`, value is `{vt}` ({})", sym.name, sym.url()),
+                                    format!("field `{k}` of `{}` is documented as `{ft}`, value is `{}` ({})", sym.name, base(&vt), sym.url()),
                                 );
                             }
                         }
@@ -907,6 +991,21 @@ impl<'m, 'a> Resolver<'m, 'a> {
                             "missing-definition-field",
                             arg.span,
                             format!("`{}` requires field `{}` in `{}` ({})", sym.name, f.name, p.name, sym.url()),
+                        );
+                    }
+                }
+                // "Required if `f` is `V`" fields whose condition is statically met.
+                for f in doc_fields.iter().filter(|f| f.requirement == "conditional") {
+                    if present.contains(&f.name) {
+                        continue;
+                    }
+                    let Some(cond) = &f.condition else { continue };
+                    let Some(clauses) = &cond.all else { continue };
+                    if clauses.iter().all(|c| condition_met(entries, c) == Some(true)) {
+                        self.report(
+                            "missing-conditional-definition-field",
+                            arg.span,
+                            format!("`{}` requires field `{}` in `{}` here: documented as \"{}\" ({})", sym.name, f.name, p.name, cond.text, sym.url()),
                         );
                     }
                 }
@@ -938,6 +1037,10 @@ impl<'m, 'a> Resolver<'m, 'a> {
     /// custom type checks the tag.)
     pub fn compatible(&self, arg: Option<&str>, param: Option<&str>) -> bool {
         let (Some(a), Some(p)) = (arg, param) else { return true };
+        if let Some(a0) = a.strip_prefix('~') {
+            // Declared standard type: the value may additionally carry any tag.
+            return if is_standard_type(p) { a0 == p } else { true };
+        }
         if a == p {
             return true;
         }
@@ -1008,19 +1111,13 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 }
                 if let Some(g) = self.model.global(n) {
                     return match g.kind {
-                        GKind::Const => g.decl_ty.clone().or_else(|| g.init.and_then(|i| self.infer_depth(i, depth + 1))),
+                        GKind::Const => g.decl_ty.as_deref().map(declared).or_else(|| g.init.and_then(|i| self.infer_depth(i, depth + 1))),
                         GKind::Function | GKind::Predicate => Some("function".into()),
                         GKind::Enum => Some("map".into()),
                         _ => None,
                     };
                 }
-                if self.model.std_visible {
-                    let std = StdIndex::get();
-                    if let Some(t) = std.const_doc_type(n) {
-                        return Some(t.to_string());
-                    }
-                }
-                return None;
+                return self.model.std_const_type(n);
             }
             K::Call { callee, .. } => {
                 if let K::Ident(n) = &callee.kind {
@@ -1032,7 +1129,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
                     if rets.len() == 1 {
                         let r = rets.into_iter().next().unwrap()?;
                         if r.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-                            return Some(r);
+                            return Some(declared(&r));
                         }
                     }
                 }
@@ -1041,4 +1138,88 @@ impl<'m, 'a> Resolver<'m, 'a> {
             _ => return None,
         })
     }
+}
+
+/// Evaluate one documented "Required if" clause against a map literal:
+/// `Some(true/false)` when the controlling field is present with a literal
+/// enum member (`Enum.MEMBER`) or boolean, `None` when it cannot be decided.
+fn condition_met(entries: &[MapEntry], c: &crate::stdlib::StdClause) -> Option<bool> {
+    let en = entries.iter().find(|e| literal_key(&e.key).as_deref() == Some(c.field.as_str()))?;
+    let actual = match &en.value.kind {
+        ExprKind::Bool(b) => b.to_string(),
+        ExprKind::Member { object, name, .. } if matches!(object.kind, ExprKind::Ident(_)) => name.name.clone(),
+        _ => return None,
+    };
+    let hit = c.values.iter().any(|v| v.rsplit('.').next() == Some(actual.as_str()));
+    Some(hit != c.negated)
+}
+
+/// Type from a declaration (`is T`, `returns T`): a standard type there only
+/// bounds the value's standard type; the value may still carry a type tag
+/// (type-tags.html). Marked with a leading `~`; see [`base`].
+fn declared(t: &str) -> String {
+    if is_standard_type(t) {
+        format!("~{t}")
+    } else {
+        t.to_string()
+    }
+}
+
+/// Strip the `~` "declared standard type" marker for display / comparison.
+pub fn base(t: &str) -> &str {
+    t.strip_prefix('~').unwrap_or(t)
+}
+
+fn has_effect(e: &Expr) -> bool {
+    struct V(bool);
+    impl fs_syntax::visit::Visitor for V {
+        fn visit_expr(&mut self, e: &Expr) {
+            if self.0 {
+                return;
+            }
+            match &e.kind {
+                ExprKind::Call { .. } | ExprKind::Assign { .. } | ExprKind::Pipe { .. } | ExprKind::Try { .. } => self.0 = true,
+                ExprKind::Function(_) | ExprKind::Lambda { .. } => {}
+                _ => fs_syntax::visit::walk_expr(self, e),
+            }
+        }
+    }
+    let mut v = V(false);
+    fs_syntax::visit::Visitor::visit_expr(&mut v, e);
+    v.0
+}
+
+/// Conservatively: does control certainly not fall off the end of `b`?
+/// Loops and `try` are assumed to terminate (no report).
+fn block_terminates(b: &Block) -> bool {
+    b.stmts.last().is_some_and(stmt_terminates)
+}
+
+fn stmt_terminates(s: &Stmt) -> bool {
+    match &s.kind {
+        StmtKind::Return(_) | StmtKind::Throw(_) => true,
+        StmtKind::Block(b) => block_terminates(b),
+        StmtKind::If { then, else_, .. } => else_.as_ref().is_some_and(|e| stmt_terminates(then) && stmt_terminates(e)),
+        StmtKind::While { .. } | StmtKind::For { .. } | StmtKind::ForIn { .. } | StmtKind::Try { .. } => true,
+        _ => false,
+    }
+}
+
+/// Does `b` contain `return <expr>;` (outside nested functions)?
+fn returns_value(b: &Block) -> bool {
+    struct V(bool);
+    impl fs_syntax::visit::Visitor for V {
+        fn visit_stmt(&mut self, s: &Stmt) {
+            if let StmtKind::Return(Some(_)) = &s.kind {
+                self.0 = true;
+            }
+            fs_syntax::visit::walk_stmt(self, s);
+        }
+        fn visit_expr(&mut self, _e: &Expr) {}
+    }
+    let mut v = V(false);
+    for s in &b.stmts {
+        fs_syntax::visit::Visitor::visit_stmt(&mut v, s);
+    }
+    v.0
 }

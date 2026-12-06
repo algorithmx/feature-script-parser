@@ -58,8 +58,20 @@ fn json_report_shape_is_stable() {
 }
 
 #[test]
-fn hard_syntax_errors_limit_analysis_to_syntax() {
-    let (d, syntax_only) = lint_source("a.fs", "FeatureScript 1;\nfunction f() { var x = (1 + ; }\n", &Config::default());
-    assert!(syntax_only);
-    assert!(d.iter().all(|d| d.category == "syntax"), "{d:?}");
+fn semantic_analysis_runs_on_recovered_trees() {
+    let src = "FeatureScript 1;\nimport(path : \"onshape/std/common.fs\", version : \"1\");\n\
+               function f() { var x = (1 + ; return mystery + y; }\n\
+               export const B = { (degree) : [0, 1, 2] } as LengthBoundSpec;\n\
+               export function g() { return helper(); }\n\
+               function helper( { return 1; }\n";
+    let (d, recovered) = lint_source("a.fs", src, &Config::default());
+    assert!(recovered);
+    let rules: Vec<&str> = d.iter().map(|d| d.rule.as_str()).collect();
+    // syntax errors are reported...
+    assert!(rules.contains(&"syntax-error"), "{rules:?}");
+    // ...and semantic checks outside the broken items still run,
+    assert!(rules.contains(&"bound-spec-unit"), "{rules:?}");
+    // while scope findings inside a broken item are dropped, and names the text
+    // declares (helper, whose header failed to parse) are not reported unknown.
+    assert!(!rules.contains(&"unknown-identifier"), "{d:?}");
 }

@@ -121,6 +121,12 @@ fn strip(e: &Expr) -> &Expr {
     }
 }
 
+/// `root[expr]` with a non-literal key, root one of `roots`.
+fn dynamic_param(e: &Expr, roots: &[String]) -> bool {
+    matches!(&e.kind, ExprKind::Index { object, index, .. }
+        if matches!(&object.kind, ExprKind::Ident(r) if roots.contains(r)) && !matches!(index.kind, ExprKind::Str(_)))
+}
+
 /// `root.name` where root is one of `roots`.
 fn param_ref<'e>(e: &'e Expr, roots: &[String]) -> Option<(&'e str, &'e str, Span)> {
     if let ExprKind::Member { object, name, safe: false } = &e.kind {
@@ -149,7 +155,16 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
 fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&Expr>, model: &ModuleModel, out: &mut Vec<Finding>) {
     // Annotation.
     let ann = item.annotation.as_ref();
+    // Any annotation signals an intended dialog feature (a misspelt key is reported).
+    let ui_feature = ann.is_some();
     match ann_get(ann, "Feature Type Name") {
+        // uispec.html: "A constant needs a "Feature Type Name" to be processed as a
+        // feature". Without any annotation this is a FeatureScript-callable feature
+        // function (the std library has many, e.g. fCylinder): info only.
+        None if ann.is_none() => out.push(Finding {
+            severity: fs_syntax::Severity::Info,
+            ..Finding::new("feature-missing-type-name", v.name.span, format!("`{}` has no \"Feature Type Name\" annotation, so it is not processed as a feature (no dialog; callable from FeatureScript only)", v.name.name))
+        }),
         None => out.push(Finding::new("feature-missing-type-name", v.name.span, format!("feature `{}` needs annotation {{ \"Feature Type Name\" : \"...\" }}", v.name.name))),
         Some(e) if !matches!(e.value.kind, ExprKind::Str(_)) => out.push(Finding::new("annotation-value-type", e.value.span, "\"Feature Type Name\" must be a string")),
         _ => {}
@@ -163,7 +178,7 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
             match k.as_str() {
                 "Manipulator Change Function" | "Editing Logic Function" => match &e.value.kind {
                     ExprKind::Str(f) => {
-                        if model.local_overloads(f).is_empty() && !model.opaque_imports {
+                        if model.local_overloads(f).is_empty() && !model.std_has(f) && !model.opaque_imports {
                             out.push(Finding::new("feature-callback-not-found", e.value.span, format!("\"{k}\" names `{f}`, which is not a function in this module")));
                         }
                     }
@@ -179,7 +194,7 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
                         out.push(Finding::new("annotation-value-type", e.value.span, "\"Filter Selector\" must be a string or an array of strings"));
                     }
                 }
-                "UIHint" => uihint_form(&e.value, out),
+                "UIHint" => uihint_form(&e.value, model, out),
                 _ => {}
             }
         }
@@ -195,9 +210,17 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
     }
     let def_name = sig.params.get(2).map(|p| p.name.name.clone()).unwrap_or_else(|| "definition".into());
     let Some(pre) = &sig.precondition else {
-        out.push(Finding::new("feature-missing-precondition", sig.span, "feature function has no `precondition` block defining its parameters"));
+        if ui_feature {
+            out.push(Finding::new("feature-missing-precondition", sig.span, "feature function has no `precondition` block defining its parameters"));
+        }
         return;
     };
+    if !ui_feature {
+        // The dialog is built by static analysis of the precondition only for
+        // constants processed as features (uispec.html, "Defining a feature
+        // dialog"); otherwise the precondition is an ordinary precondition.
+        return;
+    }
     let mut cx = FeatureCx {
         model,
         out,
@@ -216,8 +239,12 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
         let mut reads = Vec::new();
         collect_def_refs_block(&sig.body, &def_name, &mut assigned, &mut reads);
         let mut reported = HashSet::new();
+        let defaulted: HashSet<String> = match defaults {
+            Some(Expr { kind: ExprKind::Map(entries), .. }) => entries.iter().filter_map(|en| literal_key(&en.key)).collect(),
+            _ => HashSet::new(),
+        };
         for (name, span) in reads {
-            if !declared.contains(&name) && !assigned.contains(&name) && reported.insert(name.clone()) {
+            if !declared.contains(&name) && !defaulted.contains(&name) && !assigned.contains(&name) && reported.insert(name.clone()) {
                 out.push(Finding::new("undeclared-definition-parameter", span, format!("`{def_name}.{name}` is not specified in the feature precondition")));
             }
         }
@@ -225,7 +252,14 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
             for en in entries {
                 if let Some(k) = literal_key(&en.key) {
                     if !declared.contains(&k) {
-                        out.push(Finding::new("undeclared-definition-parameter", en.key.span, format!("default for `{k}`, which is not specified in the feature precondition")));
+                        // defineFeature's defaults apply "when this feature is called in
+                        // FeatureScript" (library.html#defineFeature-function-map), so a
+                        // default for a hidden, FeatureScript-only parameter is legitimate:
+                        // reported as info (possible typo) only.
+                        out.push(Finding {
+                            severity: fs_syntax::Severity::Info,
+                            ..Finding::new("undeclared-definition-parameter", en.key.span, format!("default for `{k}`, which is not specified in the feature precondition (fine for a FeatureScript-only parameter; check for a typo)"))
+                        });
                     }
                 }
             }
@@ -233,15 +267,34 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
     }
 }
 
-fn uihint_form(e: &Expr, out: &mut Vec<Finding>) {
-    let one = |x: &Expr| matches!(&strip(x).kind, ExprKind::Member { object, .. } if matches!(&object.kind, ExprKind::Ident(n) if n == "UIHint"));
-    let ok = match &strip(e).kind {
-        ExprKind::Array(items) => items.iter().all(one),
-        _ => one(e),
+/// `UIHint.X` or an array of them (uispec.html, UIHints). The std library also
+/// writes hints as strings (`["DISPLAY_SHORT", "FIRST_IN_ROW"]`, e.g. extrude.fs);
+/// that form is undocumented, so it is accepted when the string names a UIHint
+/// member and reported otherwise (see GRAMMAR_AUDIT.md).
+fn uihint_form(e: &Expr, model: &ModuleModel, out: &mut Vec<Finding>) {
+    let members = model.enum_members("UIHint");
+    let mut check = |x: &Expr| match &strip(x).kind {
+        ExprKind::Member { object, .. } if matches!(&object.kind, ExprKind::Ident(n) if n == "UIHint") => {}
+        ExprKind::Str(s) => {
+            if let Some(m) = &members {
+                if !m.contains(s) {
+                    out.push(Finding::new("uihint-form", x.span, format!("\"{s}\" is not a UIHint member")));
+                }
+            }
+        }
+        // Computed hint lists (constants, concatenations) cannot be checked statically.
+        ExprKind::Ident(_) | ExprKind::Call { .. } | ExprKind::Binary { .. } | ExprKind::Member { .. } => {}
+        _ => out.push(Finding::new("uihint-form", x.span, "\"UIHint\" must be a `UIHint.X` value or an array of them")),
     };
-    if !ok {
-        out.push(Finding::new("uihint-form", e.span, "\"UIHint\" must be a `UIHint.X` value or an array of them"));
+    match &strip(e).kind {
+        ExprKind::Array(items) => items.iter().for_each(&mut check),
+        _ => check(e),
     }
+}
+
+/// A literal that is certainly not a string.
+fn non_string_literal(e: &Expr) -> bool {
+    matches!(strip(e).kind, ExprKind::Number(_) | ExprKind::Bool(_) | ExprKind::Array(_) | ExprKind::Map(_) | ExprKind::Undefined)
 }
 
 impl<'m, 'a> FeatureCx<'m, 'a> {
@@ -272,10 +325,10 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             }
             let v = &e.value;
             match k.as_str() {
-                "Name" | "Description" | "Item name" | "Item label template" | "Driven query" | "Group Name" if !matches!(v.kind, ExprKind::Str(_)) => {
+                "Name" | "Description" | "Item name" | "Item label template" | "Driven query" | "Group Name" if non_string_literal(v) => {
                     self.out.push(Finding::new("annotation-value-type", v.span, format!("\"{k}\" must be a string")))
                 }
-                "UIHint" => uihint_form(v, self.out),
+                "UIHint" => uihint_form(v, self.model, self.out),
                 "MaxNumberOfPicks" => {
                     if !matches!(v.kind, ExprKind::Number(n) if n.fract() == 0.0 && n.is_finite()) {
                         self.out.push(Finding::new("max-picks-not-integer-literal", v.span, "\"MaxNumberOfPicks\" must be an integer literal"));
@@ -322,16 +375,18 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
     }
 
     fn query_filter(&mut self, e: &Expr) {
-        fn ok(e: &Expr) -> bool {
+        // The documented filter enums, plus any other enum the module can see
+        // (the std library also uses e.g. InContextObject, transformCopy.fs).
+        fn ok(e: &Expr, m: &ModuleModel) -> bool {
             match &e.kind {
-                ExprKind::Paren(i) => ok(i),
-                ExprKind::Unary { op: UnaryOp::Not, expr } => ok(expr),
-                ExprKind::Binary { op: BinaryOp::And | BinaryOp::Or, lhs, rhs } => ok(lhs) && ok(rhs),
-                ExprKind::Member { object, .. } => matches!(&object.kind, ExprKind::Ident(n) if QUERY_FILTER_ENUMS.contains(&n.as_str())),
+                ExprKind::Paren(i) => ok(i, m),
+                ExprKind::Unary { op: UnaryOp::Not, expr } => ok(expr, m),
+                ExprKind::Binary { op: BinaryOp::And | BinaryOp::Or, lhs, rhs } => ok(lhs, m) && ok(rhs, m),
+                ExprKind::Member { object, .. } => matches!(&object.kind, ExprKind::Ident(n) if QUERY_FILTER_ENUMS.contains(&n.as_str()) || m.is_enum(n)),
                 _ => false,
             }
         }
-        if !ok(e) {
+        if !ok(e, self.model) {
             self.out.push(Finding::new(
                 "query-filter-form",
                 e.span,
@@ -414,6 +469,14 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             ExprKind::Binary { op: BinaryOp::And | BinaryOp::Or, lhs, rhs } => {
                 self.cond_walk(lhs, roots, form_ok);
                 self.cond_walk(rhs, roots, form_ok);
+            }
+            ExprKind::Binary { op: BinaryOp::Eq | BinaryOp::Ne, lhs, rhs }
+                if matches!(strip(lhs).kind, ExprKind::Undefined) || matches!(strip(rhs).kind, ExprKind::Undefined) =>
+            {
+                // `definition.x != undefined`: a presence test (common in the std
+                // library for parameters added in later versions). Not a documented
+                // condition form, but it does not require `x` to be specified earlier.
+                *form_ok = false;
             }
             ExprKind::Binary { op: BinaryOp::Eq | BinaryOp::Ne, lhs, rhs } => {
                 let fixed = |x: &Expr| matches!(strip(x).kind, ExprKind::Member { .. } | ExprKind::Bool(_) | ExprKind::Str(_) | ExprKind::Number(_));
@@ -506,6 +569,12 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
 
     fn spec(&mut self, e: &Expr, ann: Option<&Annotation>, roots: &[String], top: bool) {
         match &e.kind {
+            ExprKind::Is { expr, .. } if dynamic_param(expr, roots) => {
+                // `profile[uOrV ~ CONDITION] is T` (bsurf.fs): a parameter whose name
+                // is computed; its identity is unknown statically.
+                self.opaque = true;
+                return;
+            }
             ExprKind::Is { expr, ty } => {
                 if let Some((_, name, span)) = param_ref(expr, roots) {
                     let kind = match ty.name.as_str() {
@@ -542,6 +611,19 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                             self.add_param(name, span, PKind::Anything, ann, top);
                             return;
                         }
+                        // Any other predicate applied to a parameter (e.g. std's
+                        // `is3dLengthVector(definition.corner)`): a validity check that
+                        // declares the parameter without a documented UI kind.
+                        let is_pred = self.model.local_overloads(f).iter().any(|g| g.kind == GKind::Predicate)
+                            || self.model.std_kinds(f).iter().any(|k| k == "predicate");
+                        if is_pred {
+                            self.add_param(name, span, PKind::Other(f.clone()), ann, top);
+                            return;
+                        }
+                    }
+                    if args.first().is_some_and(|a| dynamic_param(a, roots)) {
+                        self.opaque = true;
+                        return;
                     }
                     // Factored-out predicate taking `definition`.
                     if let Some(pos) = args.iter().position(|a| matches!(&a.kind, ExprKind::Ident(n) if roots.contains(n))) {

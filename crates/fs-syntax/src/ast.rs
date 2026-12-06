@@ -98,6 +98,10 @@ node! {
 node! {
     /// `import(path : "onshape/std/geometry.fs", version : "1234.0");`
     pub struct Import {
+        /// `NS::import(...)` — symbols are then reachable only as `NS::name`.
+        /// https://cad.onshape.com/FsDoc/imports.html , https://cad.onshape.com/FsDoc/top-level.html#imports
+        #[cfg_attr(feature = "serde", serde(default))]
+        pub namespace: Option<Ident>,
         pub args: Vec<NamedArg>,
         pub span: Span,
     }
@@ -282,7 +286,8 @@ node! {
         Break,
         Continue,
         Return(Option<Expr>),
-        Throw(Expr),
+        /// `throw expr;` or bare `throw;` (https://cad.onshape.com/FsDoc/exceptions.html)
+        Throw(Option<Expr>),
         /// `try [silent] { ... } [catch [(e)] { ... }]`
         Try {
             silent: bool,
@@ -367,9 +372,13 @@ node! {
             name: Ident,
             safe: bool,
         },
+        /// `object[index]`, or `object?[index]` when `safe`
+        /// (https://cad.onshape.com/FsDoc/type-tags.html#containers).
         Index {
             object: Box<Expr>,
             index: Box<Expr>,
+            #[cfg_attr(feature = "serde", serde(default))]
+            safe: bool,
         },
         Call {
             callee: Box<Expr>,
@@ -390,6 +399,14 @@ node! {
         },
         /// `boxed[]` — the contents of a `box`.
         Deref(Box<Expr>),
+        /// `boxed?[]` — safe box access (https://cad.onshape.com/FsDoc/variables.html#box).
+        SafeDeref(Box<Expr>),
+        /// `NS::name` — a symbol of a namespaced import
+        /// (https://cad.onshape.com/FsDoc/imports.html).
+        Qualified {
+            namespace: Ident,
+            name: Ident,
+        },
         /// Anonymous `function(params) [returns T] [precondition {..}] { ... }`
         Function(FunctionSig),
         /// `try(expr)` / `try silent(expr)` — evaluates to `undefined` on error.

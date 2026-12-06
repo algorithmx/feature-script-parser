@@ -113,9 +113,15 @@ fn check(paths: &[String]) -> std::io::Result<bool> {
     for file in &files {
         let src = read(file)?;
         bytes += src.len();
-        if let Err(e) = parse_module(&src) {
+        // Recovering parse: every hard syntax error in the file is reported.
+        let out = fs_syntax::parse_module_recovering(&src);
+        let mut any = false;
+        for d in out.diagnostics.iter().filter(|d| d.is_hard_error()) {
+            any = true;
+            eprintln!("{}", d.to_parse_error().render(&file.display().to_string(), &src));
+        }
+        if any {
             failed += 1;
-            eprintln!("{}", e.render(&file.display().to_string(), &src));
         }
     }
     let elapsed = start.elapsed();

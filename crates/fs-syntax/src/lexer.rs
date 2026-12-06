@@ -4,7 +4,7 @@
 //! non-ASCII token that matters is the `✨` version placeholder, and
 //! arbitrary UTF-8 is allowed inside strings and comments).
 
-use crate::error::{ParseError, ParseResult};
+use crate::error::{codes, ParseError, ParseResult, Severity, SyntaxDiagnostic};
 use crate::span::Span;
 use crate::token::{Keyword, Token, TokenKind};
 
@@ -13,6 +13,7 @@ pub struct Lexer<'a> {
     bytes: &'a [u8],
     pos: usize,
     keep_doc_comments: bool,
+    diags: Vec<SyntaxDiagnostic>,
 }
 
 impl<'a> Lexer<'a> {
@@ -22,6 +23,7 @@ impl<'a> Lexer<'a> {
             bytes: src.as_bytes(),
             pos: 0,
             keep_doc_comments: true,
+            diags: Vec::new(),
         }
     }
 
@@ -32,18 +34,55 @@ impl<'a> Lexer<'a> {
         self
     }
 
-    /// Tokenize the whole input. The last token is always `Eof`.
-    pub fn tokenize(mut self) -> ParseResult<Vec<Token>> {
+    /// Tokenize the whole input. The last token is always `Eof`. Fails on the
+    /// first hard lexical error; conformance warnings are dropped.
+    pub fn tokenize(self) -> ParseResult<Vec<Token>> {
+        let (tokens, diags) = self.tokenize_with_diagnostics();
+        match diags.iter().find(|d| d.is_hard_error()) {
+            Some(d) => Err(d.to_parse_error()),
+            None => Ok(tokens),
+        }
+    }
+
+    /// Tokenize the whole input, recovering from lexical errors (the bad
+    /// character / literal is skipped) so that every problem in the file is
+    /// reported. The last token is always `Eof`.
+    pub fn tokenize_with_diagnostics(mut self) -> (Vec<Token>, Vec<SyntaxDiagnostic>) {
         let mut out = Vec::with_capacity(self.src.len() / 4);
         loop {
-            let tok = self.next_token()?;
-            let eof = tok.kind == TokenKind::Eof;
-            out.push(tok);
-            if eof {
-                break;
+            let start = self.pos;
+            match self.next_token() {
+                Ok(tok) => {
+                    let eof = tok.kind == TokenKind::Eof;
+                    out.push(tok);
+                    if eof {
+                        break;
+                    }
+                }
+                Err(e) => {
+                    let non_ascii = e.message.starts_with("non-ASCII");
+                    self.diags.push(SyntaxDiagnostic::new(
+                        if non_ascii { codes::NON_ASCII } else { codes::SYNTAX_ERROR },
+                        Severity::Error,
+                        e.span,
+                        e.message,
+                    ));
+                    // Guarantee progress, then skip the rest of a malformed word.
+                    if self.pos <= start {
+                        let ch = self.src[start..].chars().next().map_or(1, |c| c.len_utf8());
+                        self.pos = start + ch;
+                    }
+                    while self.peek().is_ascii_alphanumeric() || self.peek() == b'_' {
+                        self.pos += 1;
+                    }
+                }
             }
         }
-        Ok(out)
+        (out, self.diags)
+    }
+
+    fn diag(&mut self, code: &'static str, severity: Severity, start: usize, end: usize, msg: impl Into<String>) {
+        self.diags.push(SyntaxDiagnostic::new(code, severity, Span::new(start as u32, end as u32), msg));
     }
 
     fn peek(&self) -> u8 {
@@ -151,6 +190,13 @@ impl<'a> Lexer<'a> {
         // ✨ (U+2728) = E2 9C A8
         if c == 0xE2 && self.peek_at(1) == 0x9C && self.peek_at(2) == 0xA8 {
             self.pos += 3;
+            self.diag(
+                codes::VERSION_PLACEHOLDER,
+                Severity::Warning,
+                start,
+                self.pos,
+                "`✨` version placeholder is not FeatureScript (std-library mirror artifact); use a version number",
+            );
             return Ok(Token {
                 kind: TokenKind::Sparkle,
                 span: self.span_from(start),
@@ -168,6 +214,10 @@ impl<'a> Lexer<'a> {
             (AmpAmpEq, 3)
         } else if three(b'?', b'?', b'=') {
             (QuestionQuestionEq, 3)
+        } else if two(b':', b':') {
+            (ColonColon, 2)
+        } else if two(b'?', b'[') {
+            (QuestionBracket, 2)
         } else if two(b'?', b'.') {
             (QuestionDot, 2)
         } else if two(b'?', b'?') {
@@ -229,11 +279,31 @@ impl<'a> Lexer<'a> {
                 _ => {
                     let ch = self.src[start..].chars().next().unwrap();
                     self.pos += ch.len_utf8();
+                    if !ch.is_ascii() {
+                        // https://cad.onshape.com/FsDoc/tokens.html
+                        return self.err(
+                            start,
+                            format!("non-ASCII character `{ch}` outside a comment or string constant"),
+                        );
+                    }
                     return self.err(start, format!("unexpected character `{ch}`"));
                 }
             };
             (k, 1)
         };
+        if (c == b'+' || c == b'-') && len == 1 && self.peek_at(1) == c {
+            // https://cad.onshape.com/FsDoc/tokens.html: `++`/`--` are not supported.
+            self.diag(
+                codes::INCREMENT_OPERATOR,
+                Severity::Error,
+                start,
+                start + 2,
+                format!(
+                    "`{0}{0}` is not a FeatureScript operator (increment/decrement are not supported); write `x {0}= 1`",
+                    c as char
+                ),
+            );
+        }
         self.pos += len;
         Ok(Token {
             kind,
@@ -286,6 +356,16 @@ impl<'a> Lexer<'a> {
         })
     }
 
+    fn undocumented_escape(&mut self, at: usize, esc: &str) {
+        self.diag(
+            codes::UNDOCUMENTED_ESCAPE,
+            Severity::Warning,
+            at,
+            at + esc.len().min(2),
+            format!("escape `{esc}` is not among the documented escapes (\\b \\t \\n \\f \\r \\uXXXX, and the enclosing quote)"),
+        );
+    }
+
     fn string(&mut self, start: usize, quote: u8) -> ParseResult<Token> {
         self.pos += 1;
         let mut out = String::new();
@@ -303,14 +383,28 @@ impl<'a> Lexer<'a> {
                 let e = self.peek();
                 self.pos += 1;
                 match e {
+                    b'b' => out.push('\u{8}'),
+                    b'f' => out.push('\u{c}'),
                     b'n' => out.push('\n'),
                     b't' => out.push('\t'),
                     b'r' => out.push('\r'),
-                    b'0' => out.push('\0'),
+                    b'0' => {
+                        self.undocumented_escape(self.pos - 2, "\\0");
+                        out.push('\0')
+                    }
+                    // Not listed on tokens.html but needed for every regex;
+                    // accepted (see docs/GRAMMAR_AUDIT.md, "unverified").
                     b'\\' => out.push('\\'),
-                    b'"' => out.push('"'),
-                    b'\'' => out.push('\''),
-                    b'/' => out.push('/'),
+                    b'"' | b'\'' => {
+                        if e != quote {
+                            self.undocumented_escape(self.pos - 2, if e == b'"' { "\\\"" } else { "\\'" });
+                        }
+                        out.push(e as char)
+                    }
+                    b'/' => {
+                        self.undocumented_escape(self.pos - 2, "\\/");
+                        out.push('/')
+                    }
                     b'u' => {
                         let hex_start = self.pos;
                         while self.pos < hex_start + 4 && self.peek().is_ascii_hexdigit() {
@@ -326,6 +420,8 @@ impl<'a> Lexer<'a> {
                     _ => {
                         // Unknown escape: keep it verbatim (FeatureScript regexes
                         // are written with `\\` so this rarely matters).
+                        let esc = format!("\\{}", self.src[self.pos - 1..].chars().next().unwrap());
+                        self.undocumented_escape(self.pos - 2, &esc);
                         out.push('\\');
                         let ch = self.src[self.pos - 1..].chars().next().unwrap();
                         out.push(ch);

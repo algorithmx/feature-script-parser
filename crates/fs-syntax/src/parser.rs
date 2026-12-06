@@ -25,16 +25,60 @@
 //! `(parameter as Vector) * meter`, so `is`/`as` bind tighter than arithmetic.
 
 use crate::ast::*;
-use crate::error::{ParseError, ParseResult};
+use crate::error::{codes, ParseError, ParseResult, Severity, SyntaxDiagnostic};
 use crate::lexer::Lexer;
 use crate::span::Span;
 use crate::token::{Keyword, Token, TokenKind};
 
-/// Parse a complete FeatureScript module.
-pub fn parse_module(src: &str) -> ParseResult<Module> {
-    let tokens = Lexer::new(src).keep_doc_comments(true).tokenize()?;
-    Parser::new(tokens).module()
+/// Result of [`parse_module_recovering`]: a (possibly partial) tree plus every
+/// diagnostic found, sorted by position.
+#[derive(Debug, Clone)]
+pub struct ParseOutput {
+    pub module: Module,
+    pub diagnostics: Vec<SyntaxDiagnostic>,
 }
+
+impl ParseOutput {
+    pub fn has_hard_errors(&self) -> bool {
+        self.diagnostics.iter().any(|d| d.is_hard_error())
+    }
+}
+
+/// Parse a complete FeatureScript module, recovering from syntax errors so
+/// that all of them are reported (statement-level and item-level
+/// resynchronisation). Doc-conformance diagnostics are included as well.
+pub fn parse_module_recovering(src: &str) -> ParseOutput {
+    let (tokens, mut diagnostics) = Lexer::new(src)
+        .keep_doc_comments(true)
+        .tokenize_with_diagnostics();
+    let mut p = Parser::new(tokens);
+    let module = p.module_recovering();
+    diagnostics.extend(p.diags);
+    diagnostics.sort_by_key(|d| (d.span.start, d.span.end));
+    ParseOutput { module, diagnostics }
+}
+
+/// Parse a complete FeatureScript module. Fails with the first hard syntax
+/// error; conformance diagnostics are ignored (use
+/// [`parse_module_recovering`] to get them).
+pub fn parse_module(src: &str) -> ParseResult<Module> {
+    let out = parse_module_recovering(src);
+    match out.diagnostics.iter().find(|d| d.is_hard_error()) {
+        Some(d) => Err(d.to_parse_error()),
+        None => Ok(out.module),
+    }
+}
+
+/// Words listed as "Reserved for future use" on
+/// https://cad.onshape.com/FsDoc/tokens.html (`switch` is handled separately
+/// because it also has a parser rule).
+const RESERVED_WORDS: &[&str] = &["assert", "case", "default", "do", "switch"];
+
+/// Operators that may be overloaded, https://cad.onshape.com/FsDoc/top-level.html
+/// ("FeatureScript supports overloading the following operators: + - * / % ^ <").
+const OVERLOADABLE_OPERATORS: &[&str] = &["+", "-", "*", "/", "%", "^", "<"];
+
+const MAX_DIAGNOSTICS: usize = 500;
 
 /// Parse a single expression (useful for tests and REPL-style tools).
 pub fn parse_expr(src: &str) -> ParseResult<Expr> {
@@ -50,6 +94,9 @@ pub struct Parser {
     pos: usize,
     /// Doc comment seen since the last real token was consumed.
     pending_doc: Option<String>,
+    /// Diagnostics collected while parsing (syntax errors after recovery and
+    /// doc-conformance findings).
+    pub diags: Vec<SyntaxDiagnostic>,
 }
 
 impl Parser {
@@ -58,6 +105,7 @@ impl Parser {
             tokens,
             pos: 0,
             pending_doc: None,
+            diags: Vec::new(),
         };
         p.skip_docs();
         p
@@ -177,7 +225,53 @@ impl Parser {
         }
     }
 
+    fn diag(&mut self, code: &'static str, severity: Severity, span: Span, msg: impl Into<String>) {
+        if self.diags.len() < MAX_DIAGNOSTICS {
+            self.diags.push(SyntaxDiagnostic::new(code, severity, span, msg));
+        }
+    }
+
+    fn record_error(&mut self, e: ParseError) {
+        // One hard error per position: avoids cascades after recovery.
+        if self
+            .diags
+            .iter()
+            .any(|d| d.is_hard_error() && d.span.start == e.span.start)
+        {
+            return;
+        }
+        self.diag(codes::SYNTAX_ERROR, Severity::Error, e.span, e.message);
+    }
+
+    fn check_reserved(&mut self, name: &str, span: Span, member: bool) {
+        if RESERVED_WORDS.contains(&name) {
+            let (sev, what) = if member {
+                (Severity::Warning, "as a map key after `.`")
+            } else {
+                (Severity::Error, "as an identifier")
+            };
+            self.diag(
+                codes::RESERVED_WORD,
+                sev,
+                span,
+                format!("`{name}` is reserved for future use and cannot be used {what}"),
+            );
+        }
+    }
+
     fn expect_ident(&mut self) -> ParseResult<Ident> {
+        let id = self.expect_ident_raw()?;
+        self.check_reserved(&id.name, id.span, false);
+        Ok(id)
+    }
+
+    fn expect_member_name(&mut self) -> ParseResult<Ident> {
+        let id = self.expect_ident_raw()?;
+        self.check_reserved(&id.name, id.span, true);
+        Ok(id)
+    }
+
+    fn expect_ident_raw(&mut self) -> ParseResult<Ident> {
         if let Some(name) = Self::ident_text(self.peek()) {
             let name = name.to_string();
             let span = self.span();
@@ -192,23 +286,143 @@ impl Parser {
     // Module & items
     // ------------------------------------------------------------------
 
+    /// Parse a module; fails on the first hard syntax error.
     pub fn module(&mut self) -> ParseResult<Module> {
+        let m = self.module_recovering();
+        match self.diags.iter().find(|d| d.is_hard_error()) {
+            Some(d) => Err(d.to_parse_error()),
+            None => Ok(m),
+        }
+    }
+
+    /// Parse a module, recording errors in `self.diags` and resynchronising
+    /// at the next top-level declaration after each one.
+    pub fn module_recovering(&mut self) -> Module {
         let start = self.span();
         let header = if self.at_kw(Keyword::FeatureScript) {
-            Some(self.version_header()?)
+            let p0 = self.pos;
+            match self.version_header() {
+                Ok(h) => Some(h),
+                Err(e) => {
+                    self.record_error(e);
+                    self.sync_item(p0);
+                    None
+                }
+            }
         } else {
+            // https://cad.onshape.com/FsDoc/tutorials/create-a-slot-feature.html shows every
+            // Feature Studio starting with `FeatureScript <version>;`; the docs do not
+            // state what happens without it (unverified).
+            self.diag(
+                codes::MISSING_HEADER,
+                Severity::Info,
+                Span::new(start.start, start.start),
+                "module has no `FeatureScript <version>;` header",
+            );
             None
         };
         let mut items = Vec::new();
-        while !self.at(&TokenKind::Eof) {
-            items.push(self.item()?);
+        while !self.at(&TokenKind::Eof) && self.diags.len() < MAX_DIAGNOSTICS {
+            let p0 = self.pos;
+            match self.item() {
+                Ok(item) => items.push(item),
+                Err(e) => {
+                    self.record_error(e);
+                    self.sync_item(p0);
+                }
+            }
         }
         let end = self.prev_span();
-        Ok(Module {
+        Module {
             header,
             items,
             span: start.to(end),
-        })
+        }
+    }
+
+    fn at_item_start(&self) -> bool {
+        use Keyword as K;
+        match self.peek() {
+            TokenKind::Kw(K::Export)
+            | TokenKind::Kw(K::Function)
+            | TokenKind::Kw(K::Predicate)
+            | TokenKind::Kw(K::Enum)
+            | TokenKind::Kw(K::Const)
+            | TokenKind::Kw(K::Import)
+            | TokenKind::Kw(K::Annotation) => true,
+            TokenKind::Kw(K::Operator) => !matches!(self.peek_nth(1), TokenKind::LParen),
+            TokenKind::Kw(K::Type) => self.at_ident_nth(1),
+            TokenKind::Ident(_) => {
+                matches!(self.peek_nth(1), TokenKind::ColonColon)
+                    && matches!(self.peek_nth(2), TokenKind::Kw(K::Import))
+            }
+            _ => false,
+        }
+    }
+
+    /// Skip to the next plausible top-level declaration (at bracket depth 0
+    /// relative to the error), always consuming at least one token.
+    fn sync_item(&mut self, start_pos: usize) {
+        let mut depth = 0i32;
+        loop {
+            if self.at(&TokenKind::Eof) {
+                return;
+            }
+            if self.pos > start_pos && depth <= 0 && self.at_item_start() {
+                return;
+            }
+            match self.peek() {
+                TokenKind::LParen
+                | TokenKind::LBracket
+                | TokenKind::LBrace
+                | TokenKind::QuestionBracket => depth += 1,
+                TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace => {
+                    depth = (depth - 1).max(0)
+                }
+                _ => {}
+            }
+            self.advance();
+        }
+    }
+
+    /// Statement-level resynchronisation: skip past the next `;` at depth 0,
+    /// or stop before a `}` that closes the enclosing block, or after a
+    /// `{ ... }` group returns to depth 0.
+    fn sync_stmt(&mut self, start_pos: usize) {
+        let mut depth = 0i32;
+        loop {
+            match self.peek() {
+                TokenKind::Eof => return,
+                TokenKind::LParen
+                | TokenKind::LBracket
+                | TokenKind::LBrace
+                | TokenKind::QuestionBracket => depth += 1,
+                TokenKind::RParen | TokenKind::RBracket => {
+                    if depth > 0 {
+                        depth -= 1
+                    }
+                }
+                TokenKind::RBrace => {
+                    if depth == 0 {
+                        if self.pos == start_pos {
+                            self.advance();
+                        }
+                        return;
+                    }
+                    depth -= 1;
+                    if depth == 0 {
+                        self.advance();
+                        return;
+                    }
+                }
+                TokenKind::Semi if depth == 0 => {
+                    self.advance();
+                    return;
+                }
+                _ => {}
+            }
+            self.advance();
+        }
     }
 
     fn version_header(&mut self) -> ParseResult<VersionHeader> {
@@ -251,7 +465,16 @@ impl Parser {
         let doc = self.take_doc().or(doc);
         let export = self.eat_kw(Keyword::Export);
         let kind = match self.peek() {
-            TokenKind::Kw(Keyword::Import) => ItemKind::Import(self.import()?),
+            TokenKind::Kw(Keyword::Import) => ItemKind::Import(self.import(None)?),
+            // `Namespace::import(...)`, https://cad.onshape.com/FsDoc/imports.html
+            TokenKind::Ident(_)
+                if matches!(self.peek_nth(1), TokenKind::ColonColon)
+                    && matches!(self.peek_nth(2), TokenKind::Kw(Keyword::Import)) =>
+            {
+                let ns = self.expect_ident()?;
+                self.expect(&TokenKind::ColonColon)?;
+                ItemKind::Import(self.import(Some(ns))?)
+            }
             TokenKind::Kw(Keyword::Function) => ItemKind::Function(self.function_decl()?),
             TokenKind::Kw(Keyword::Predicate) => ItemKind::Predicate(self.predicate_decl()?),
             TokenKind::Kw(Keyword::Operator) => ItemKind::Operator(self.operator_decl()?),
@@ -259,11 +482,11 @@ impl Parser {
             TokenKind::Kw(Keyword::Enum) => ItemKind::Enum(self.enum_decl()?),
             TokenKind::Kw(Keyword::Const) => {
                 self.advance();
-                ItemKind::Const(self.var_decl_rest(start)?)
+                ItemKind::Const(self.var_decl_rest(start, true)?)
             }
             TokenKind::Kw(Keyword::Var) => {
                 self.advance();
-                ItemKind::Var(self.var_decl_rest(start)?)
+                ItemKind::Var(self.var_decl_rest(start, false)?)
             }
             other => return self.error(format!("expected a declaration, found {other}")),
         };
@@ -286,8 +509,8 @@ impl Parser {
         })
     }
 
-    fn import(&mut self) -> ParseResult<Import> {
-        let start = self.span();
+    fn import(&mut self, namespace: Option<Ident>) -> ParseResult<Import> {
+        let start = namespace.as_ref().map_or(self.span(), |n| n.span);
         self.expect_kw(Keyword::Import)?;
         self.expect(&TokenKind::LParen)?;
         let mut args = Vec::new();
@@ -308,6 +531,7 @@ impl Parser {
         self.expect(&TokenKind::RParen)?;
         self.expect(&TokenKind::Semi)?;
         Ok(Import {
+            namespace,
             args,
             span: start.to(self.prev_span()),
         })
@@ -398,6 +622,15 @@ impl Parser {
             },
         };
         self.advance();
+        if self.at(&TokenKind::ColonColon) {
+            // `NS::Type` from a namespaced import.
+            self.advance();
+            let inner = self.expect_ident()?;
+            return Ok(TypeRef {
+                name: format!("{name}::{}", inner.name),
+                span: span.to(inner.span),
+            });
+        }
         Ok(TypeRef { name, span })
     }
 
@@ -443,6 +676,15 @@ impl Parser {
             other => return self.error(format!("expected operator symbol, found {other}")),
         }
         .to_string();
+        if !OVERLOADABLE_OPERATORS.contains(&op.as_str()) {
+            let sp = self.span();
+            self.diag(
+                codes::OPERATOR_NOT_OVERLOADABLE,
+                Severity::Error,
+                sp,
+                format!("operator `{op}` cannot be overloaded; only + - * / % ^ < can"),
+            );
+        }
         self.advance();
         let sig = self.function_sig()?;
         Ok(OperatorDecl {
@@ -491,13 +733,30 @@ impl Parser {
                 name,
                 span: m_start.to(self.prev_span()),
             });
+            let comma = self.span();
             if !self.eat(&TokenKind::Comma) {
                 break;
             }
+            if self.at(&TokenKind::RBrace) {
+                self.diag(
+                    codes::ENUM_TRAILING_COMMA,
+                    Severity::Error,
+                    comma,
+                    "trailing comma is not allowed in an enum declaration",
+                );
+            }
         }
         self.expect(&TokenKind::RBrace)?;
-        // Some files terminate the enum with `;`, most don't.
-        self.eat(&TokenKind::Semi);
+        // Some files terminate the enum with `;`; the docs say it is not allowed.
+        let semi = self.span();
+        if self.eat(&TokenKind::Semi) {
+            self.diag(
+                codes::ENUM_TRAILING_SEMICOLON,
+                Severity::Error,
+                semi,
+                "semicolon after an enum declaration is not allowed",
+            );
+        }
         Ok(EnumDecl {
             name,
             members,
@@ -506,7 +765,7 @@ impl Parser {
     }
 
     /// After `var` / `const` has been consumed: `name [is T] [= expr] ;`
-    fn var_decl_rest(&mut self, start: Span) -> ParseResult<VarDecl> {
+    fn var_decl_rest(&mut self, start: Span, is_const: bool) -> ParseResult<VarDecl> {
         let name = self.expect_ident()?;
         let ty = if self.eat_kw(Keyword::Is) {
             Some(self.type_ref()?)
@@ -519,6 +778,28 @@ impl Parser {
             None
         };
         self.expect(&TokenKind::Semi)?;
+        if init.is_none() {
+            if is_const {
+                // https://cad.onshape.com/FsDoc/syntax.html: "an initial value is required"
+                self.diag(
+                    codes::CONST_WITHOUT_INIT,
+                    Severity::Error,
+                    name.span,
+                    format!("constant `{}` must have an initializer", name.name),
+                );
+            } else if let Some(t) = &ty {
+                // https://cad.onshape.com/FsDoc/variables.html#type-constraints
+                self.diag(
+                    codes::TYPED_VAR_WITHOUT_INIT,
+                    Severity::Error,
+                    t.span,
+                    format!(
+                        "variable `{}` has a type constraint and must be initialized",
+                        name.name
+                    ),
+                );
+            }
+        }
         Ok(VarDecl {
             name,
             ty,
@@ -537,9 +818,24 @@ impl Parser {
         let mut stmts = Vec::new();
         while !self.at(&TokenKind::RBrace) {
             if self.at(&TokenKind::Eof) {
-                return self.error("unexpected end of file inside block");
+                let e = ParseError::new(self.span(), "unexpected end of file inside block");
+                self.record_error(e);
+                return Ok(Block {
+                    stmts,
+                    span: start.to(self.prev_span()),
+                });
             }
-            stmts.push(self.stmt()?);
+            if self.diags.len() >= MAX_DIAGNOSTICS {
+                return self.error("too many errors");
+            }
+            let p0 = self.pos;
+            match self.stmt() {
+                Ok(s) => stmts.push(s),
+                Err(e) => {
+                    self.record_error(e);
+                    self.sync_stmt(p0);
+                }
+            }
         }
         self.expect(&TokenKind::RBrace)?;
         Ok(Block {
@@ -577,11 +873,11 @@ impl Parser {
             }
             TokenKind::Kw(K::Var) => {
                 self.advance();
-                Ok(StmtKind::Var(self.var_decl_rest(start)?))
+                Ok(StmtKind::Var(self.var_decl_rest(start, false)?))
             }
             TokenKind::Kw(K::Const) => {
                 self.advance();
-                Ok(StmtKind::Const(self.var_decl_rest(start)?))
+                Ok(StmtKind::Const(self.var_decl_rest(start, true)?))
             }
             TokenKind::Kw(K::If) => {
                 self.advance();
@@ -627,7 +923,12 @@ impl Parser {
             }
             TokenKind::Kw(K::Throw) => {
                 self.advance();
-                let value = self.expr()?;
+                // `throw;` is valid: https://cad.onshape.com/FsDoc/exceptions.html
+                let value = if self.at(&TokenKind::Semi) {
+                    None
+                } else {
+                    Some(self.expr()?)
+                };
                 self.expect(&TokenKind::Semi)?;
                 Ok(StmtKind::Throw(value))
             }
@@ -720,8 +1021,9 @@ impl Parser {
             self.advance();
             None
         } else if self.at_kw(Keyword::Var) || self.at_kw(Keyword::Const) {
+            let is_const = self.at_kw(Keyword::Const);
             self.advance();
-            Some(ForInit::Var(self.var_decl_rest(init_start)?)) // consumes the `;`
+            Some(ForInit::Var(self.var_decl_rest(init_start, is_const)?)) // consumes the `;`
         } else {
             let e = self.expr()?;
             self.expect(&TokenKind::Semi)?;
@@ -783,6 +1085,14 @@ impl Parser {
         };
         if !is_assignable(&lhs) {
             return self.error("invalid assignment target");
+        }
+        if lhs_has_paren(&lhs) {
+            self.diag(
+                codes::PAREN_ASSIGN_TARGET,
+                Severity::Error,
+                lhs.span,
+                "redundant parentheses are not allowed on the left-hand side of an assignment",
+            );
         }
         self.advance();
         let value = self.assignment()?;
@@ -924,7 +1234,7 @@ impl Parser {
                 TokenKind::Dot | TokenKind::QuestionDot => {
                     let safe = self.at(&TokenKind::QuestionDot);
                     self.advance();
-                    let name = self.expect_ident()?;
+                    let name = self.expect_member_name()?;
                     e = self.mk(
                         start,
                         ExprKind::Member {
@@ -934,10 +1244,21 @@ impl Parser {
                         },
                     );
                 }
-                TokenKind::LBracket => {
+                TokenKind::LBracket | TokenKind::QuestionBracket => {
+                    // `?[` (no space) is safe navigation:
+                    // https://cad.onshape.com/FsDoc/type-tags.html#containers
+                    let safe = self.at(&TokenKind::QuestionBracket);
                     self.advance();
                     if self.eat(&TokenKind::RBracket) {
-                        e = self.mk(start, ExprKind::Deref(Box::new(e)));
+                        let inner = Box::new(e);
+                        e = self.mk(
+                            start,
+                            if safe {
+                                ExprKind::SafeDeref(inner)
+                            } else {
+                                ExprKind::Deref(inner)
+                            },
+                        );
                         continue;
                     }
                     let index = self.expr()?;
@@ -947,6 +1268,7 @@ impl Parser {
                         ExprKind::Index {
                             object: Box::new(e),
                             index: Box::new(index),
+                            safe,
                         },
                     );
                 }
@@ -968,7 +1290,7 @@ impl Parser {
                     let mut callee = self.primary()?;
                     while matches!(self.peek(), TokenKind::Dot) {
                         self.advance();
-                        let name = self.expect_ident()?;
+                        let name = self.expect_member_name()?;
                         callee = self.mk(
                             c_start,
                             ExprKind::Member {
@@ -1138,6 +1460,11 @@ impl Parser {
                 self.advance();
                 Ok(self.mk(start, ExprKind::Undefined))
             }
+            // `inf` is a keyword literal: https://cad.onshape.com/FsDoc/tokens.html
+            TokenKind::Kw(K::Inf) => {
+                self.advance();
+                Ok(self.mk(start, ExprKind::Number(f64::INFINITY)))
+            }
             TokenKind::LParen => {
                 if self.at_paren_lambda() {
                     let params = self.params()?;
@@ -1198,6 +1525,12 @@ impl Parser {
                 ))
             }
             TokenKind::Kw(K::Switch) if matches!(self.peek_nth(1), TokenKind::LParen) => {
+                self.diag(
+                    codes::SWITCH_EXPRESSION,
+                    Severity::Warning,
+                    start,
+                    "`switch` is listed as reserved for future use; its expression form is not documented",
+                );
                 self.advance();
                 self.expect(&TokenKind::LParen)?;
                 let scrutinee = self.expr()?;
@@ -1214,10 +1547,32 @@ impl Parser {
             TokenKind::Kw(K::New) if self.at_ident_nth(1) => {
                 self.advance();
                 let inner = self.postfix()?;
+                let is_box = matches!(&inner.kind, ExprKind::Call { callee, args }
+                    if args.len() == 1 && matches!(&callee.kind, ExprKind::Ident(n) if n == "box"));
+                if !is_box {
+                    self.diag(
+                        codes::NEW_NON_BOX,
+                        Severity::Warning,
+                        inner.span,
+                        "only `new box(value)` is documented",
+                    );
+                }
                 Ok(self.mk(start, ExprKind::New(Box::new(inner))))
             }
             k if Self::ident_text(&k).is_some() => {
                 let name = self.expect_ident()?;
+                if self.at(&TokenKind::ColonColon) {
+                    // `NS::name`, https://cad.onshape.com/FsDoc/imports.html
+                    self.advance();
+                    let inner = self.expect_ident()?;
+                    return Ok(self.mk(
+                        start,
+                        ExprKind::Qualified {
+                            namespace: name,
+                            name: inner,
+                        },
+                    ));
+                }
                 if self.eat(&TokenKind::FatArrow) {
                     let param = Param {
                         span: name.span,
@@ -1273,12 +1628,22 @@ enum BinOrType {
     As,
 }
 
+fn lhs_has_paren(e: &Expr) -> bool {
+    match &e.kind {
+        ExprKind::Paren(_) => true,
+        ExprKind::Member { object, .. } | ExprKind::Index { object, .. } => lhs_has_paren(object),
+        ExprKind::Deref(o) | ExprKind::SafeDeref(o) => lhs_has_paren(o),
+        _ => false,
+    }
+}
+
 fn is_assignable(e: &Expr) -> bool {
     match &e.kind {
         ExprKind::Ident(_)
         | ExprKind::Member { .. }
         | ExprKind::Index { .. }
-        | ExprKind::Deref(_) => true,
+        | ExprKind::Deref(_)
+        | ExprKind::SafeDeref(_) => true,
         ExprKind::Paren(inner) => is_assignable(inner),
         _ => false,
     }

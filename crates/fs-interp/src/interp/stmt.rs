@@ -106,7 +106,12 @@ impl Interp {
                 Err(Flow::Return(v))
             }
             StmtKind::Throw(e) => {
-                let v = self.eval(e, env)?;
+                // Bare `throw;` (exceptions.html) throws `undefined` here; its
+                // exact runtime value is not documented.
+                let v = match e {
+                    Some(e) => self.eval(e, env)?,
+                    None => Value::Undefined,
+                };
                 Err(Flow::Error(Error::thrown(v).at(s.span)))
             }
             StmtKind::Try { body, catch, .. } => match self.exec_block(body, env) {

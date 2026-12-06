@@ -83,11 +83,33 @@ impl Interp {
                 }
                 self.member(&obj, &name.name)
             }
-            Index { object, index } => {
+            Index {
+                object,
+                index,
+                safe,
+            } => {
                 let obj = self.eval(object, env)?;
+                if *safe && obj.is_undefined() {
+                    return Ok(Value::Undefined);
+                }
                 let idx = self.eval(index, env)?;
                 self.index(&obj, &idx)
             }
+            SafeDeref(inner) => {
+                let b = self.eval(inner, env)?;
+                match b.untagged() {
+                    Value::Undefined => Ok(Value::Undefined),
+                    Value::Box(cell) => Ok(cell.borrow().clone()),
+                    other => Err(Error::type_error(format!(
+                        "`?[]` applied to a {}, not a box",
+                        other.type_name()
+                    ))),
+                }
+            }
+            Qualified { namespace, name } => Err(Error::runtime(format!(
+                "namespaced imports are not supported by the interpreter (`{}::{}`)",
+                namespace.name, name.name
+            ))),
             Deref(inner) => {
                 let b = self.eval(inner, env)?;
                 match b.untagged() {
@@ -333,7 +355,7 @@ impl Interp {
                     .map_err(|e| e.at(target.span))?;
                 self.assign_to(object, updated, env)
             }
-            ExprKind::Index { object, index } => {
+            ExprKind::Index { object, index, .. } => {
                 let base = self.eval(object, env)?;
                 let key = self.eval(index, env)?;
                 let updated = set_key(base, key, value).map_err(|e| e.at(target.span))?;

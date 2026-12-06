@@ -100,6 +100,9 @@ impl Printer {
         }
         match &item.kind {
             ItemKind::Import(i) => {
+                if let Some(ns) = &i.namespace {
+                    write!(self.out, "{}::", ns.name).unwrap();
+                }
                 self.out.push_str("import(");
                 for (n, a) in i.args.iter().enumerate() {
                     if n > 0 {
@@ -321,7 +324,8 @@ impl Printer {
                 self.expr(e);
                 self.out.push(';');
             }
-            StmtKind::Throw(e) => {
+            StmtKind::Throw(None) => self.out.push_str("throw;"),
+            StmtKind::Throw(Some(e)) => {
                 self.out.push_str("throw ");
                 self.expr(e);
                 self.out.push(';');
@@ -374,6 +378,11 @@ impl Printer {
                 '\n' => self.out.push_str("\\n"),
                 '\t' => self.out.push_str("\\t"),
                 '\r' => self.out.push_str("\\r"),
+                '\u{8}' => self.out.push_str("\\b"),
+                '\u{c}' => self.out.push_str("\\f"),
+                c if (c as u32) < 0x20 => {
+                    write!(self.out, "\\u{:04x}", c as u32).unwrap();
+                }
                 c => self.out.push(c),
             }
         }
@@ -465,15 +474,22 @@ impl Printer {
                 self.out.push_str(if *safe { "?." } else { "." });
                 self.out.push_str(&name.name);
             }
-            Index { object, index } => {
+            Index { object, index, safe } => {
                 self.sub(object, 13);
-                self.out.push('[');
+                self.out.push_str(if *safe { "?[" } else { "[" });
                 self.expr(index);
                 self.out.push(']');
             }
             Deref(inner) => {
                 self.sub(inner, 13);
                 self.out.push_str("[]");
+            }
+            SafeDeref(inner) => {
+                self.sub(inner, 13);
+                self.out.push_str("?[]");
+            }
+            Qualified { namespace, name } => {
+                write!(self.out, "{}::{}", namespace.name, name.name).unwrap();
             }
             Call { callee, args } => {
                 self.sub(callee, 13);

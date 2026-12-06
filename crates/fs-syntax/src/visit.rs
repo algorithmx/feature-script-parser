@@ -51,7 +51,12 @@ pub fn walk_item<V: Visitor + ?Sized>(v: &mut V, item: &Item) {
         }
         ItemKind::Function(f) => v.visit_function_sig(&f.sig),
         ItemKind::Operator(o) => v.visit_function_sig(&o.sig),
-        ItemKind::Predicate(p) => v.visit_block(&p.body),
+        ItemKind::Predicate(p) => {
+            if let Some(pre) = &p.precondition {
+                v.visit_block(pre);
+            }
+            v.visit_block(&p.body)
+        }
         ItemKind::Type(_) => {}
         ItemKind::Enum(e) => {
             for m in &e.members {
@@ -96,7 +101,8 @@ pub fn walk_stmt<V: Visitor + ?Sized>(v: &mut V, s: &Stmt) {
     }
     match &s.kind {
         StmtKind::Var(d) | StmtKind::Const(d) => v.visit_var_decl(d),
-        StmtKind::Expr(e) | StmtKind::Throw(e) => v.visit_expr(e),
+        StmtKind::Expr(e) | StmtKind::Throw(Some(e)) => v.visit_expr(e),
+        StmtKind::Throw(None) => {}
         StmtKind::Block(b) => v.visit_block(b),
         StmtKind::If { cond, then, else_ } => {
             v.visit_expr(cond);
@@ -153,7 +159,8 @@ pub fn walk_expr<V: Visitor + ?Sized>(v: &mut V, e: &Expr) {
         | ExprKind::Str(_)
         | ExprKind::Bool(_)
         | ExprKind::Undefined
-        | ExprKind::Ident(_) => {}
+        | ExprKind::Ident(_)
+        | ExprKind::Qualified { .. } => {}
         ExprKind::Array(items) => {
             for i in items {
                 v.visit_expr(i);
@@ -168,7 +175,10 @@ pub fn walk_expr<V: Visitor + ?Sized>(v: &mut V, e: &Expr) {
                 v.visit_expr(&en.value);
             }
         }
-        ExprKind::Paren(inner) | ExprKind::New(inner) | ExprKind::Deref(inner) => {
+        ExprKind::Paren(inner)
+        | ExprKind::New(inner)
+        | ExprKind::Deref(inner)
+        | ExprKind::SafeDeref(inner) => {
             v.visit_expr(inner)
         }
         ExprKind::Unary { expr, .. } | ExprKind::Try { expr, .. } => v.visit_expr(expr),
@@ -187,7 +197,7 @@ pub fn walk_expr<V: Visitor + ?Sized>(v: &mut V, e: &Expr) {
         }
         ExprKind::Is { expr, .. } | ExprKind::As { expr, .. } => v.visit_expr(expr),
         ExprKind::Member { object, .. } => v.visit_expr(object),
-        ExprKind::Index { object, index } => {
+        ExprKind::Index { object, index, .. } => {
             v.visit_expr(object);
             v.visit_expr(index);
         }

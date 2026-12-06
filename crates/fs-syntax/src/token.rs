@@ -47,6 +47,10 @@ pub enum TokenKind {
     Arrow,
     /// `=>`
     FatArrow,
+    /// `::` (namespace qualifier, https://cad.onshape.com/FsDoc/imports.html)
+    ColonColon,
+    /// `?[` (safe index / safe box access, https://cad.onshape.com/FsDoc/type-tags.html#containers)
+    QuestionBracket,
 
     // ---- operators ----
     Plus,
@@ -119,6 +123,10 @@ pub enum Keyword {
     True,
     False,
     Undefined,
+    /// `inf` — keyword literal (https://cad.onshape.com/FsDoc/tokens.html).
+    Inf,
+    /// `typeconvert` — listed keyword with no documented grammar.
+    Typeconvert,
 }
 
 impl Keyword {
@@ -158,6 +166,8 @@ impl Keyword {
             "true" => True,
             "false" => False,
             "undefined" => Undefined,
+            "inf" => Inf,
+            "typeconvert" => Typeconvert,
             _ => return None,
         })
     }
@@ -198,6 +208,8 @@ impl Keyword {
             True => "true",
             False => "false",
             Undefined => "undefined",
+            Inf => "inf",
+            Typeconvert => "typeconvert",
         }
     }
 
@@ -248,6 +260,8 @@ impl fmt::Display for TokenKind {
             QuestionQuestion => "`??`",
             Arrow => "`->`",
             FatArrow => "`=>`",
+            ColonColon => "`::`",
+            QuestionBracket => "`?[`",
             Plus => "`+`",
             Minus => "`-`",
             Star => "`*`",

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/fs-syntax", "crates/fs-interp", "crates/fscript"]
+members = ["crates/fs-syntax", "crates/fs-interp", "crates/fs-analysis", "crates/fs-lint", "crates/fscript"]
 
 [workspace.package]
 version = "0.1.0"

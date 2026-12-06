@@ -1,0 +1,13 @@
+[package]
+name = "fs-analysis"
+description = "Static analysis (scopes, symbols, std-library schema, feature UI checks) for Onshape FeatureScript"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+fs-syntax = { path = "../fs-syntax" }
+fs-interp = { path = "../fs-interp" }
+serde = { workspace = true }
+serde_json = { workspace = true }

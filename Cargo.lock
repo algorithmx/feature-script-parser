@@ -18,12 +18,32 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
 
 [[package]]
+name = "fs-analysis"
+version = "0.1.0"
+dependencies = [
+ "fs-interp",
+ "fs-syntax",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "fs-interp"
 version = "0.1.0"
 dependencies = [
  "fs-syntax",
  "indexmap",
  "regex",
+ "serde_json",
+]
+
+[[package]]
+name = "fs-lint"
+version = "0.1.0"
+dependencies = [
+ "fs-analysis",
+ "fs-syntax",
+ "serde",
  "serde_json",
 ]
 
@@ -39,7 +59,9 @@ dependencies = [
 name = "fscript"
 version = "0.1.0"
 dependencies = [
+ "fs-analysis",
  "fs-interp",
+ "fs-lint",
  "fs-syntax",
  "serde_json",
 ]

@@ -1,0 +1,1040 @@
+//! Scope resolution and the AST rules that depend on it.
+//!
+//! Scoping follows https://cad.onshape.com/FsDoc/variables.html (Statement
+//! blocks): "A statement block defines a variable scope. Variables and
+//! constants are only visible inside the scope where they are defined."
+//! Top-level declarations are visible throughout the module
+//! (https://cad.onshape.com/FsDoc/top-level.html); std-library symbols are
+//! visible when an `onshape/std/...` module is imported. Because the docs do
+//! not say which module re-exports what, any std import makes every
+//! documented std symbol visible (documented limitation).
+
+use crate::model::{GKind, ModuleModel, NsKind, TypeStatus};
+use crate::stdlib::{is_standard_type, StdIndex, StdSymbol};
+use crate::Finding;
+use fs_syntax::ast::*;
+use fs_syntax::Span;
+use std::collections::{HashMap, HashSet};
+
+#[derive(Debug, Clone)]
+struct Local {
+    span: Span,
+    is_const: bool,
+    used: bool,
+    /// Parameters and loop variables are not reported as unused.
+    silent: bool,
+    ty: Option<String>,
+}
+
+#[derive(Debug, Default)]
+struct Scope {
+    vars: HashMap<String, Local>,
+    /// Names declared later in this block (for use-before-declaration).
+    pending: HashMap<String, Span>,
+    /// Function boundary (lambda / subroutine body).
+    #[allow(dead_code)]
+    function: bool,
+}
+
+pub struct Resolver<'m, 'a> {
+    model: &'m ModuleModel<'a>,
+    scopes: Vec<Scope>,
+    out: &'m mut Vec<Finding>,
+    /// Inside a predicate body or a precondition (predicate semantics).
+    predicate_depth: usize,
+    /// Top-level names referenced anywhere (for unused-private-symbol).
+    pub used_globals: HashSet<String>,
+}
+
+pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
+    let mut r = Resolver {
+        model,
+        scopes: Vec::new(),
+        out,
+        predicate_depth: 0,
+        used_globals: HashSet::new(),
+    };
+    for item in &module.items {
+        r.item(item);
+    }
+    // Names referenced from annotations as strings (feature callbacks).
+    for item in &module.items {
+        if let Some(a) = &item.annotation {
+            for e in &a.entries {
+                if let (ExprKind::Str(k), ExprKind::Str(v)) = (&e.key.kind, &e.value.kind) {
+                    if k == "Manipulator Change Function" || k == "Editing Logic Function" {
+                        r.used_globals.insert(v.clone());
+                    }
+                }
+            }
+        }
+        if let ItemKind::Type(t) = &item.kind {
+            if let Some(tc) = &t.typecheck {
+                r.used_globals.insert(tc.name.clone());
+            }
+        }
+    }
+    let used = std::mem::take(&mut r.used_globals);
+    for item in &module.items {
+        if item.export {
+            continue;
+        }
+        let Some(name) = item.name() else { continue };
+        if matches!(item.kind, ItemKind::Operator(_)) || used.contains(name) {
+            continue;
+        }
+        let span = match &item.kind {
+            ItemKind::Function(f) => f.name.span,
+            ItemKind::Predicate(p) => p.name.span,
+            ItemKind::Const(v) | ItemKind::Var(v) => v.name.span,
+            ItemKind::Enum(e) => e.name.span,
+            ItemKind::Type(t) => t.name.span,
+            _ => item.span,
+        };
+        r.out.push(Finding::new(
+            "unused-private-symbol",
+            span,
+            format!("`{name}` is not exported and not used in this module"),
+        ));
+    }
+}
+
+fn is_terminator(s: &Stmt) -> bool {
+    match &s.kind {
+        StmtKind::Return(_) | StmtKind::Throw(_) | StmtKind::Break | StmtKind::Continue => true,
+        StmtKind::Block(b) => b.stmts.iter().any(is_terminator),
+        StmtKind::If {
+            then,
+            else_: Some(e),
+            ..
+        } => is_terminator(then) && is_terminator(e),
+        _ => false,
+    }
+}
+
+fn literal_kind(e: &Expr) -> Option<&'static str> {
+    match &e.kind {
+        ExprKind::Number(_) => Some("number"),
+        ExprKind::Str(_) => Some("string"),
+        ExprKind::Array(_) => Some("array"),
+        ExprKind::Map(_) => Some("map"),
+        ExprKind::Undefined => Some("undefined"),
+        ExprKind::Function(_) | ExprKind::Lambda { .. } => Some("function"),
+        ExprKind::Paren(i) => literal_kind(i),
+        _ => None,
+    }
+}
+
+/// Static key of a map-literal key expression, when it is a literal.
+pub fn literal_key(e: &Expr) -> Option<String> {
+    match &e.kind {
+        ExprKind::Str(s) | ExprKind::Ident(s) => Some(s.clone()),
+        ExprKind::Number(n) => Some(format!("#{n}")),
+        _ => None,
+    }
+}
+
+impl<'m, 'a> Resolver<'m, 'a> {
+    fn report(&mut self, rule: &'static str, span: Span, msg: String) {
+        self.out.push(Finding::new(rule, span, msg));
+    }
+
+    // ---------------- scopes ----------------
+
+    fn push(&mut self, function: bool) {
+        self.scopes.push(Scope {
+            function,
+            ..Default::default()
+        });
+    }
+
+    fn pop(&mut self) {
+        if let Some(s) = self.scopes.pop() {
+            let mut unused: Vec<_> = s
+                .vars
+                .into_iter()
+                .filter(|(n, l)| !l.used && !l.silent && !n.starts_with('_'))
+                .collect();
+            unused.sort_by_key(|(_, l)| l.span.start);
+            for (n, l) in unused {
+                self.report(
+                    "unused-variable",
+                    l.span,
+                    format!("`{n}` is declared but never read"),
+                );
+            }
+        }
+    }
+
+    fn declare(&mut self, id: &Ident, is_const: bool, silent: bool, ty: Option<String>) {
+        let scope = self.scopes.last_mut().expect("scope");
+        scope.pending.remove(&id.name);
+        if let Some(prev) = scope.vars.get(&id.name) {
+            if !prev.silent || !silent {
+                let msg = format!("`{}` is already declared in this scope", id.name);
+                self.out.push(Finding::new("redeclared-variable", id.span, msg));
+            }
+        }
+        let scope = self.scopes.last_mut().unwrap();
+        scope.vars.insert(
+            id.name.clone(),
+            Local {
+                span: id.span,
+                is_const,
+                used: false,
+                silent,
+                ty,
+            },
+        );
+    }
+
+    fn lookup_local(&mut self, name: &str) -> Option<&mut Local> {
+        self.scopes
+            .iter_mut()
+            .rev()
+            .find_map(|s| s.vars.get_mut(name))
+    }
+
+    fn local_visible(&self, name: &str) -> bool {
+        self.scopes.iter().any(|s| s.vars.contains_key(name))
+    }
+
+    fn pending_decl(&self, name: &str) -> Option<Span> {
+        self.scopes.iter().rev().find_map(|s| s.pending.get(name).copied())
+    }
+
+    /// Resolve a value reference.
+    fn reference(&mut self, name: &str, span: Span) {
+        if name.starts_with('@') {
+            self.report(
+                "builtin-identifier",
+                span,
+                format!("`{name}`: identifiers prefixed with @ are reserved for the runtime"),
+            );
+            return;
+        }
+        if let Some(l) = self.lookup_local(name) {
+            l.used = true;
+            return;
+        }
+        if let Some(decl) = self.pending_decl(name) {
+            let _ = decl;
+            self.report(
+                "use-before-declaration",
+                span,
+                format!("`{name}` is used before its declaration in this scope"),
+            );
+            return;
+        }
+        if self.model.globals.contains_key(name) {
+            self.used_globals.insert(name.to_string());
+            return;
+        }
+        if self.model.std_visible && StdIndex::get().contains(name) {
+            return;
+        }
+        if self.model.opaque_imports {
+            return;
+        }
+        let hint = if !self.model.std_visible && StdIndex::get().contains(name) {
+            " (it is a Standard Library symbol: add `import(path : \"onshape/std/common.fs\", version : \"...\");` or the module that documents it)"
+        } else {
+            ""
+        };
+        self.report(
+            "unknown-identifier",
+            span,
+            format!("unknown identifier `{name}`{hint}"),
+        );
+    }
+
+    fn type_ref(&mut self, t: &TypeRef) {
+        match self.model.type_known(&t.name) {
+            TypeStatus::Known => {
+                self.used_globals.insert(t.name.clone());
+            }
+            TypeStatus::Opaque => {}
+            TypeStatus::UnknownNamespace => self.report(
+                "unknown-namespace",
+                t.span,
+                format!("`{}`: no namespaced import with that name", t.name),
+            ),
+            TypeStatus::Unknown => self.report(
+                "unknown-type",
+                t.span,
+                format!("unknown type `{}`", t.name),
+            ),
+        }
+    }
+
+    // ---------------- items ----------------
+
+    fn item(&mut self, item: &Item) {
+        if let Some(a) = &item.annotation {
+            self.annotation(a);
+        }
+        match &item.kind {
+            ItemKind::Import(_) | ItemKind::Type(_) => {}
+            ItemKind::Function(f) => self.sig(&f.sig, false),
+            ItemKind::Operator(o) => self.sig(&o.sig, false),
+            ItemKind::Predicate(p) => {
+                self.push(true);
+                self.params(&p.params);
+                if let Some(pre) = &p.precondition {
+                    self.predicate_block(pre);
+                }
+                self.predicate_block(&p.body);
+                self.pop();
+            }
+            ItemKind::Enum(e) => {
+                for m in &e.members {
+                    if let Some(a) = &m.annotation {
+                        self.annotation(a);
+                    }
+                }
+            }
+            ItemKind::Const(v) | ItemKind::Var(v) => {
+                if let Some(t) = &v.ty {
+                    self.type_ref(t);
+                }
+                if let Some(init) = &v.init {
+                    self.push(true);
+                    self.expr(init, true);
+                    self.pop();
+                }
+            }
+        }
+    }
+
+    fn annotation(&mut self, a: &Annotation) {
+        // Annotation values "do not have access to function local variables".
+        let saved = std::mem::take(&mut self.scopes);
+        self.push(true);
+        for e in &a.entries {
+            if !matches!(e.key.kind, ExprKind::Str(_) | ExprKind::Ident(_)) {
+                self.expr(&e.key, false);
+            }
+            self.expr(&e.value, false);
+        }
+        self.scopes.pop();
+        self.scopes = saved;
+    }
+
+    fn params(&mut self, params: &[Param]) {
+        for p in params {
+            if let Some(t) = &p.ty {
+                self.type_ref(t);
+            }
+            self.declare(&p.name, false, true, p.ty.as_ref().map(|t| t.name.clone()));
+        }
+    }
+
+    fn sig(&mut self, sig: &FunctionSig, _lambda: bool) {
+        self.push(true);
+        self.params(&sig.params);
+        if let Some(t) = &sig.returns {
+            self.type_ref(t);
+        }
+        if let Some(pre) = &sig.precondition {
+            self.predicate_block(pre);
+        }
+        self.block(&sig.body);
+        self.pop();
+    }
+
+    fn predicate_block(&mut self, b: &Block) {
+        self.predicate_depth += 1;
+        self.block(b);
+        self.predicate_depth -= 1;
+    }
+
+    // ---------------- statements ----------------
+
+    fn block(&mut self, b: &Block) {
+        self.push(false);
+        // Record names declared directly in this block, for use-before-declaration.
+        for s in &b.stmts {
+            if let StmtKind::Var(v) | StmtKind::Const(v) = &s.kind {
+                self.scopes
+                    .last_mut()
+                    .unwrap()
+                    .pending
+                    .entry(v.name.name.clone())
+                    .or_insert(v.name.span);
+            }
+        }
+        let mut terminated = false;
+        for s in &b.stmts {
+            if terminated && !matches!(s.kind, StmtKind::Empty) {
+                self.report("unreachable-code", s.span, "unreachable statement".into());
+                terminated = false; // report once per block
+            }
+            self.stmt(s);
+            if is_terminator(s) {
+                terminated = true;
+            }
+        }
+        self.pop();
+    }
+
+    fn cond(&mut self, e: &Expr) {
+        if let Some(k) = literal_kind(e) {
+            self.report(
+                "non-boolean-condition",
+                e.span,
+                format!("condition is a {k} literal; a boolean is required (no implicit conversion)"),
+            );
+        } else if let Some(t) = self.infer(e) {
+            // Statically known non-boolean type (declared parameter/variable type,
+            // constant, documented return type).
+            if t != "boolean" {
+                self.report(
+                    "non-boolean-condition",
+                    e.span,
+                    format!("condition has type `{t}`; a boolean is required (no implicit conversion)"),
+                );
+            }
+        }
+        self.expr(e, false);
+    }
+
+    fn stmt(&mut self, s: &Stmt) {
+        if let Some(a) = &s.annotation {
+            self.annotation(a);
+        }
+        match &s.kind {
+            StmtKind::Var(v) | StmtKind::Const(v) => {
+                let is_const = matches!(s.kind, StmtKind::Const(_));
+                if self.predicate_depth > 0 {
+                    self.report(
+                        "predicate-declaration",
+                        v.name.span,
+                        format!("variable declaration `{}` is not allowed in a predicate or precondition", v.name.name),
+                    );
+                }
+                if let Some(t) = &v.ty {
+                    self.type_ref(t);
+                }
+                if let Some(init) = &v.init {
+                    self.expr(init, false);
+                }
+                let ty = v
+                    .ty
+                    .as_ref()
+                    .map(|t| t.name.clone())
+                    // An unconstrained `var` may later hold any type, so only constants
+                    // keep their initializer's inferred type.
+                    .or_else(|| if is_const { v.init.as_ref().and_then(|e| self.infer(e)) } else { None });
+                self.declare(&v.name, is_const, false, ty);
+            }
+            StmtKind::Expr(e) => {
+                if self.predicate_depth == 0 {
+                    let effect = matches!(
+                        &e.kind,
+                        ExprKind::Call { .. } | ExprKind::Assign { .. } | ExprKind::Pipe { .. } | ExprKind::Try { .. }
+                    );
+                    if !effect {
+                        self.report(
+                            "expression-statement-no-effect",
+                            e.span,
+                            "expression statement has no effect (not a call or assignment)".into(),
+                        );
+                    }
+                }
+                self.expr(e, true);
+            }
+            StmtKind::Block(b) => self.block(b),
+            StmtKind::If { cond, then, else_ } => {
+                self.cond(cond);
+                self.sub_stmt(then);
+                if let Some(e) = else_ {
+                    self.sub_stmt(e);
+                }
+            }
+            StmtKind::For {
+                init,
+                cond,
+                step,
+                body,
+            } => {
+                self.push(false);
+                match init {
+                    Some(ForInit::Var(v)) => {
+                        if let Some(e) = &v.init {
+                            self.expr(e, false);
+                        }
+                        if self.predicate_depth > 0 {
+                            self.report("predicate-declaration", v.name.span, format!("variable declaration `{}` is not allowed in a predicate or precondition", v.name.name));
+                        }
+                        self.declare(&v.name, false, true, None);
+                    }
+                    Some(ForInit::Expr(e)) => self.expr(e, true),
+                    None => {}
+                }
+                if let Some(c) = cond {
+                    self.cond(c);
+                }
+                if let Some(st) = step {
+                    if !matches!(st.kind, ExprKind::Call { .. } | ExprKind::Assign { .. } | ExprKind::Pipe { .. }) {
+                        self.report("for-increment-form", st.span, "for-loop increment must be a function call or an assignment".into());
+                    }
+                    self.expr(st, true);
+                }
+                self.sub_stmt(body);
+                self.pop();
+            }
+            StmtKind::ForIn {
+                declared,
+                key,
+                value,
+                iter,
+                body,
+            } => {
+                self.expr(iter, false);
+                self.push(false);
+                if *declared {
+                    if let Some(k) = key {
+                        self.declare(k, false, true, None);
+                    }
+                    self.declare(value, false, true, None);
+                } else {
+                    // "The var keyword may be omitted; then a previously-declared
+                    // variable from the surrounding scope is used." (syntax.html).
+                    // Predicates show `for (element in y)` creating the variable
+                    // (top-level.html), so an unknown name is declared, not reported.
+                    for id in key.iter().chain(std::iter::once(value)) {
+                        if self.local_visible(&id.name) {
+                            self.reference(&id.name, id.span);
+                        } else {
+                            self.declare(id, false, true, None);
+                        }
+                    }
+                }
+                self.sub_stmt(body);
+                self.pop();
+            }
+            StmtKind::While { cond, body } => {
+                self.cond(cond);
+                self.sub_stmt(body);
+            }
+            StmtKind::Return(e) | StmtKind::Throw(e) => {
+                if let Some(e) = e {
+                    self.expr(e, false);
+                }
+            }
+            StmtKind::Try { body, catch, .. } => {
+                self.block(body);
+                if let Some(c) = catch {
+                    self.push(false);
+                    if let Some(p) = &c.param {
+                        self.declare(p, false, true, None);
+                    }
+                    self.block(&c.body);
+                    self.pop();
+                }
+            }
+            StmtKind::Break | StmtKind::Continue | StmtKind::Empty => {}
+        }
+    }
+
+    /// A statement in a nested position (if/loop body): its own scope.
+    fn sub_stmt(&mut self, s: &Stmt) {
+        if matches!(s.kind, StmtKind::Block(_)) {
+            self.stmt(s);
+        } else {
+            self.push(false);
+            self.stmt(s);
+            self.pop();
+        }
+    }
+
+    // ---------------- expressions ----------------
+
+    fn root_ident(e: &Expr) -> Option<(&str, Span)> {
+        match &e.kind {
+            ExprKind::Ident(n) => Some((n, e.span)),
+            ExprKind::Member { object, .. } | ExprKind::Index { object, .. } => Self::root_ident(object),
+            ExprKind::Deref(o) | ExprKind::SafeDeref(o) | ExprKind::Paren(o) => Self::root_ident(o),
+            _ => None,
+        }
+    }
+
+    fn assign(&mut self, op: AssignOp, target: &Expr, value: &Expr) {
+        if self.predicate_depth > 0 {
+            self.report("predicate-side-effect", target.span, "assignment is not allowed in a predicate or precondition".into());
+        }
+        if let Some((name, span)) = Self::root_ident(target) {
+            let is_box = matches!(target.kind, ExprKind::Deref(_) | ExprKind::SafeDeref(_));
+            let local_const = self.lookup_local(name).map(|l| l.is_const);
+            let is_const = match local_const {
+                Some(c) => c,
+                None => self.model.global_kind(name) == Some(GKind::Const),
+            };
+            // Writing through a box held in a constant mutates the box, not the constant.
+            let through_box = is_box || !matches!(target.kind, ExprKind::Ident(_)) && Self::has_deref(target);
+            if is_const && !through_box {
+                self.report("assign-to-constant", span, format!("cannot assign to constant `{name}`"));
+            }
+        }
+        // A plain `x = v` does not read x; anything else does.
+        match (&target.kind, op) {
+            (ExprKind::Ident(n), AssignOp::Assign) => {
+                if self.lookup_local(n).is_none() {
+                    self.reference(n, target.span);
+                }
+            }
+            _ => self.expr(target, false),
+        }
+        self.expr(value, false);
+    }
+
+    fn has_deref(e: &Expr) -> bool {
+        match &e.kind {
+            ExprKind::Deref(_) | ExprKind::SafeDeref(_) => true,
+            ExprKind::Member { object, .. } | ExprKind::Index { object, .. } => Self::has_deref(object),
+            _ => false,
+        }
+    }
+
+    fn map_entries(&mut self, entries: &[MapEntry], check_shadow: bool) {
+        let mut seen: HashMap<String, Span> = HashMap::new();
+        for en in entries {
+            match &en.key.kind {
+                ExprKind::Ident(name) => {
+                    if check_shadow && (self.local_visible(name) || matches!(self.model.global_kind(name), Some(GKind::Const | GKind::Var))) {
+                        self.report(
+                            "map-key-shadows-variable",
+                            en.key.span,
+                            format!("unquoted key `{name}` has the same name as a visible variable; write \"{name}\" for the string or ({name}) for the value"),
+                        );
+                    }
+                }
+                ExprKind::Str(_) | ExprKind::Number(_) => {}
+                _ => self.expr(&en.key, false),
+            }
+            if let Some(k) = literal_key(&en.key) {
+                if seen.insert(k.clone(), en.key.span).is_some() {
+                    self.report("duplicate-map-key", en.key.span, format!("duplicate map key `{}`", k.trim_start_matches('#')));
+                }
+            }
+            self.expr(&en.value, false);
+        }
+    }
+
+    /// `stmt_root`: the expression is the whole of an expression statement /
+    /// for-clause (where assignment is documented).
+    fn expr(&mut self, e: &Expr, stmt_root: bool) {
+        use ExprKind as K;
+        match &e.kind {
+            K::Number(_) | K::Str(_) | K::Bool(_) | K::Undefined => {}
+            K::Ident(n) => self.reference(n, e.span),
+            K::Qualified { namespace, name } => match self.model.namespaces.get(&namespace.name) {
+                None => self.report("unknown-namespace", namespace.span, format!("`{}::`: no namespaced import with that name", namespace.name)),
+                Some(NsKind::Std) if !StdIndex::get().contains(&name.name) => self.report(
+                    "unknown-std-symbol",
+                    name.span,
+                    format!("`{}` is not a documented Standard Library symbol", name.name),
+                ),
+                _ => {}
+            },
+            K::Array(items) => {
+                for i in items {
+                    self.expr(i, false);
+                }
+            }
+            K::Map(entries) => self.map_entries(entries, true),
+            K::Switch { scrutinee, cases } => {
+                self.expr(scrutinee, false);
+                self.map_entries(cases, false);
+            }
+            // `new box(value)`: `box` is part of the construct, not an identifier
+            // (variables.html "Boxes"; type-tags.html "box").
+            K::New(i) => match &i.kind {
+                K::Call { callee, args } if matches!(&callee.kind, K::Ident(n) if n == "box") => {
+                    for a in args {
+                        self.expr(a, false);
+                    }
+                }
+                _ => self.expr(i, false),
+            },
+            K::Paren(i) | K::Deref(i) | K::SafeDeref(i) => self.expr(i, false),
+            K::Unary { op, expr } => {
+                if *op == UnaryOp::Not {
+                    if let Some(k) = literal_kind(expr) {
+                        self.report("non-boolean-condition", expr.span, format!("`!` applied to a {k} literal"));
+                    }
+                }
+                self.expr(expr, false)
+            }
+            K::Binary { op, lhs, rhs } => {
+                if matches!(op, BinaryOp::And | BinaryOp::Or) {
+                    for side in [lhs, rhs] {
+                        if let Some(k) = literal_kind(side) {
+                            self.report("non-boolean-condition", side.span, format!("operand of `{}` is a {k} literal", op.symbol()));
+                        }
+                    }
+                }
+                self.expr(lhs, false);
+                self.expr(rhs, false);
+            }
+            K::Assign { op, target, value } => {
+                if !stmt_root {
+                    self.report("assignment-in-expression", e.span, "assignment used inside an expression".into());
+                }
+                self.assign(*op, target, value);
+            }
+            K::Ternary { cond, then, else_ } => {
+                self.cond(cond);
+                self.expr(then, false);
+                self.expr(else_, false);
+            }
+            K::Is { expr, ty } => {
+                self.expr(expr, false);
+                self.type_ref(ty);
+            }
+            K::As { expr, ty } => {
+                self.expr(expr, false);
+                self.type_ref(ty);
+                self.enum_cast(expr, ty);
+            }
+            K::Member { object, name, .. } => {
+                if let K::Ident(obj) = &object.kind {
+                    if !self.local_visible(obj) {
+                        if let Some(members) = self.model.enum_members(obj) {
+                            if !members.iter().any(|m| m == &name.name) {
+                                self.report(
+                                    "unknown-enum-member",
+                                    name.span,
+                                    format!("`{}` is not a member of enum `{obj}`", name.name),
+                                );
+                            }
+                        }
+                    }
+                }
+                self.expr(object, false);
+            }
+            K::Index { object, index, .. } => {
+                self.expr(object, false);
+                self.expr(index, false);
+            }
+            K::Call { callee, args } => {
+                self.call(e.span, callee, args, None);
+            }
+            K::Pipe { receiver, call } => {
+                if let K::Call { callee, args } = &call.kind {
+                    if !matches!(callee.kind, K::Ident(_) | K::Qualified { .. }) {
+                        self.report("pipe-callee-not-identifier", callee.span, "in `x->f(...)` the function name must be an identifier".into());
+                    }
+                    self.expr(receiver, false);
+                    self.call(call.span, callee, args, Some(receiver));
+                } else {
+                    self.expr(receiver, false);
+                    self.expr(call, false);
+                }
+            }
+            K::Lambda { params, returns, body } => {
+                self.push(true);
+                self.params(params);
+                if let Some(t) = returns {
+                    self.type_ref(t);
+                }
+                let saved = self.predicate_depth;
+                self.predicate_depth = 0;
+                match &**body {
+                    LambdaBody::Expr(x) => self.expr(x, false),
+                    LambdaBody::Block(b) => self.block(b),
+                }
+                self.predicate_depth = saved;
+                self.pop();
+            }
+            K::Function(sig) => {
+                let saved = self.predicate_depth;
+                self.predicate_depth = 0;
+                self.sig(sig, true);
+                self.predicate_depth = saved;
+            }
+            K::Try { expr, .. } => self.expr(expr, false),
+        }
+    }
+
+    fn enum_cast(&mut self, expr: &Expr, ty: &TypeRef) {
+        let Some(members) = self.model.enum_members(&ty.name) else { return };
+        match &expr.kind {
+            ExprKind::Str(s) if !members.iter().any(|m| m == s) => self.report(
+                "invalid-enum-cast",
+                expr.span,
+                format!("\"{s}\" is not a member of enum `{}`; the conversion raises an exception", ty.name),
+            ),
+            ExprKind::Number(_) | ExprKind::Bool(_) | ExprKind::Array(_) | ExprKind::Map(_) => self.report(
+                "invalid-enum-cast",
+                expr.span,
+                format!("only strings can be tagged as enum `{}`", ty.name),
+            ),
+            _ => {}
+        }
+    }
+
+    // ---------------- calls (schema-driven) ----------------
+
+    fn call(&mut self, span: Span, callee: &Expr, args: &[Expr], receiver: Option<&Expr>) {
+        self.expr(callee, false);
+        for a in args {
+            self.expr(a, false);
+        }
+        let (name, std_only) = match &callee.kind {
+            ExprKind::Ident(n) => (n.as_str(), false),
+            ExprKind::Qualified { namespace, name } if self.model.namespaces.get(&namespace.name) == Some(&NsKind::Std) => (name.name.as_str(), true),
+            _ => return,
+        };
+        if !std_only && self.local_visible(name) {
+            return; // calling a lambda held in a variable: no static signature
+        }
+        let all_args: Vec<&Expr> = receiver.into_iter().chain(args.iter()).collect();
+        let n = all_args.len();
+        let local: Vec<Vec<Option<String>>> = if std_only {
+            vec![]
+        } else {
+            self.model.local_overloads(name).iter().map(|g| g.params.clone()).collect()
+        };
+        let std: Vec<&StdSymbol> = if std_only {
+            StdIndex::get().callables(name)
+        } else {
+            self.model.std_overloads(name)
+        };
+        if local.is_empty() && std.is_empty() {
+            return;
+        }
+        let mut sigs: Vec<(Vec<Option<String>>, Option<&StdSymbol>)> = local.into_iter().map(|p| (p, None)).collect();
+        for s in &std {
+            if let Some(p) = &s.params {
+                sigs.push((p.iter().map(|p| p.ty.clone()).collect(), Some(*s)));
+            }
+        }
+        let arity_ok: Vec<_> = sigs.iter().filter(|(p, _)| p.len() == n).collect();
+        if arity_ok.is_empty() {
+            let mut arities: Vec<usize> = sigs.iter().map(|(p, _)| p.len()).collect();
+            arities.sort();
+            arities.dedup();
+            let doc = std.first().map(|s| format!(" (documented at {})", s.url())).unwrap_or_default();
+            self.report(
+                "call-arity",
+                span,
+                format!(
+                    "`{name}` called with {n} argument(s); overloads take {}{doc}",
+                    arities.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(" or ")
+                ),
+            );
+            return;
+        }
+        // Argument type constraints.
+        let inferred: Vec<Option<String>> = all_args.iter().map(|a| self.infer(a)).collect();
+        let satisfied: Vec<_> = arity_ok
+            .iter()
+            .filter(|(params, _)| {
+                params
+                    .iter()
+                    .zip(&inferred)
+                    .all(|(p, a)| self.compatible(a.as_deref(), p.as_deref()))
+            })
+            .collect();
+        if satisfied.is_empty() {
+            // Name the first offending argument of the first candidate.
+            let (params, sym) = arity_ok[0];
+            if let Some((i, (p, a))) = params
+                .iter()
+                .zip(&inferred)
+                .enumerate()
+                .find(|(_, (p, a))| !self.compatible(a.as_deref(), p.as_deref()))
+            {
+                let doc = sym.map(|s| format!(" (documented at {})", s.url())).unwrap_or_default();
+                self.report(
+                    "call-argument-type",
+                    all_args[i].span,
+                    format!(
+                        "argument {} of `{name}` is `{}` but no overload accepts it here (expected `is {}`){doc}",
+                        i + 1,
+                        a.as_deref().unwrap_or("?"),
+                        p.as_deref().unwrap_or("?")
+                    ),
+                );
+            }
+            return;
+        }
+        // Definition-map fields: only when exactly one documented std overload matches.
+        let std_matches: Vec<&StdSymbol> = satisfied.iter().filter_map(|(_, s)| *s).collect();
+        if std_matches.len() == 1 && satisfied.len() == 1 {
+            self.definition_fields(std_matches[0], &all_args);
+        }
+    }
+
+    fn definition_fields(&mut self, sym: &StdSymbol, args: &[&Expr]) {
+        let (Some(params), Some(fields)) = (&sym.params, &sym.fields) else { return };
+        for (i, p) in params.iter().enumerate() {
+            let Some(doc_fields) = fields.get(&p.name) else { continue };
+            let Some(arg) = args.get(i) else { continue };
+            let ExprKind::Map(entries) = &arg.kind else { continue };
+            let mut present = HashSet::new();
+            let mut all_literal = true;
+            for en in entries {
+                let Some(k) = literal_key(&en.key).filter(|k| !k.starts_with('#')) else {
+                    all_literal = false;
+                    continue;
+                };
+                present.insert(k.clone());
+                match doc_fields.iter().find(|f| f.name == k) {
+                    None => self.report(
+                        "unknown-definition-field",
+                        en.key.span,
+                        format!("`{}` is not a documented field of `{}` for `{}` ({})", k, p.name, sym.name, sym.url()),
+                    ),
+                    Some(f) => {
+                        if let (Some(ft), Some(vt)) = (f.ty.as_deref().filter(|t| !t.is_empty()), self.infer(&en.value)) {
+                            if !self.field_compatible(&vt, ft) {
+                                self.report(
+                                    "definition-field-type",
+                                    en.value.span,
+                                    format!("field `{k}` of `{}` is documented as `{ft}`, value is `{vt}` ({})", sym.name, sym.url()),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+            if all_literal {
+                for f in doc_fields.iter().filter(|f| f.requirement == "required") {
+                    if !present.contains(&f.name) {
+                        self.report(
+                            "missing-definition-field",
+                            arg.span,
+                            format!("`{}` requires field `{}` in `{}` ({})", sym.name, f.name, p.name, sym.url()),
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    /// Field types in the doc tables are free text ("Query", "ValueWithUnits",
+    /// "boolean", "array of Query", "Vector or Line"...). Only compare when
+    /// the documented type is a single known type name.
+    fn field_compatible(&self, value_ty: &str, doc_ty: &str) -> bool {
+        let single = doc_ty.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        if !single {
+            return true;
+        }
+        if !(is_standard_type(doc_ty) || self.model.is_enum(doc_ty)) {
+            return true; // custom-tag compatibility needs the typecheck; skip
+        }
+        self.compatible(Some(value_ty), Some(doc_ty))
+    }
+
+    /// Can a value whose static type is `arg` satisfy `is param`?
+    /// (https://cad.onshape.com/FsDoc/type-tags.html: one standard type plus at
+    /// most one tag; `is` on a standard type checks the standard type, on a
+    /// custom type checks the tag.)
+    pub fn compatible(&self, arg: Option<&str>, param: Option<&str>) -> bool {
+        let (Some(a), Some(p)) = (arg, param) else { return true };
+        if a == p {
+            return true;
+        }
+        let a_std = is_standard_type(a);
+        let p_std = is_standard_type(p);
+        let p_known_custom = !p_std && self.model.is_custom_type(p);
+        let a_known_custom = !a_std && self.model.is_custom_type(a);
+        match (a_std, p_std) {
+            (true, true) => false,
+            // Untagged value vs custom-type constraint: never satisfied.
+            (true, false) => !p_known_custom,
+            // Tagged value vs standard constraint: depends on the underlying standard type.
+            (false, true) => {
+                if self.model.is_enum(a) {
+                    p == "string"
+                } else {
+                    true
+                }
+            }
+            // Two different tags: a value has at most one tag.
+            (false, false) => !(a_known_custom && p_known_custom),
+        }
+    }
+
+    /// Conservative static type of an expression (a standard type or a tag).
+    pub fn infer(&self, e: &Expr) -> Option<String> {
+        self.infer_depth(e, 0)
+    }
+
+    fn infer_depth(&self, e: &Expr, depth: u32) -> Option<String> {
+        if depth > 8 {
+            return None;
+        }
+        use ExprKind as K;
+        Some(match &e.kind {
+            K::Number(_) => "number".into(),
+            K::Str(_) => "string".into(),
+            K::Bool(_) => "boolean".into(),
+            K::Undefined => "undefined".into(),
+            K::Array(_) => "array".into(),
+            K::Map(_) => "map".into(),
+            K::Function(_) | K::Lambda { .. } => "function".into(),
+            K::New(_) => "box".into(),
+            K::Is { .. } => "boolean".into(),
+            K::Unary { op: UnaryOp::Not, .. } => "boolean".into(),
+            K::Binary { op, .. } => match op {
+                BinaryOp::Eq | BinaryOp::Ne | BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge | BinaryOp::And | BinaryOp::Or => "boolean".into(),
+                BinaryOp::Concat => "string".into(),
+                _ => return None,
+            },
+            K::As { ty, .. } => ty.name.clone(),
+            K::Paren(i) => return self.infer_depth(i, depth + 1),
+            K::Member { object, name, .. } => {
+                if let K::Ident(obj) = &object.kind {
+                    if !self.local_visible(obj) {
+                        if let Some(m) = self.model.enum_members(obj) {
+                            if m.contains(&name.name) {
+                                return Some(obj.clone());
+                            }
+                        }
+                    }
+                }
+                return None;
+            }
+            K::Ident(n) => {
+                if let Some(l) = self.scopes.iter().rev().find_map(|s| s.vars.get(n)) {
+                    return l.ty.clone();
+                }
+                if let Some(g) = self.model.global(n) {
+                    return match g.kind {
+                        GKind::Const => g.decl_ty.clone().or_else(|| g.init.and_then(|i| self.infer_depth(i, depth + 1))),
+                        GKind::Function | GKind::Predicate => Some("function".into()),
+                        GKind::Enum => Some("map".into()),
+                        _ => None,
+                    };
+                }
+                if self.model.std_visible {
+                    let std = StdIndex::get();
+                    if let Some(t) = std.const_doc_type(n) {
+                        return Some(t.to_string());
+                    }
+                }
+                return None;
+            }
+            K::Call { callee, .. } => {
+                if let K::Ident(n) = &callee.kind {
+                    if self.local_visible(n) || !self.model.local_overloads(n).is_empty() {
+                        return None;
+                    }
+                    let std = self.model.std_overloads(n);
+                    let rets: HashSet<_> = std.iter().map(|s| s.returns.clone()).collect();
+                    if rets.len() == 1 {
+                        let r = rets.into_iter().next().unwrap()?;
+                        if r.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+                            return Some(r);
+                        }
+                    }
+                }
+                return None;
+            }
+            _ => return None,
+        })
+    }
+}

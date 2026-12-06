@@ -1,0 +1,174 @@
+//! The documented Onshape Standard Library, as a queryable schema.
+//!
+//! Source of truth: <https://cad.onshape.com/FsDoc/library.html>, extracted by
+//! `tools/extract_std_index.py` into `data/std_index.json`. Nothing here is
+//! taken from the std-library source code.
+
+use serde::Deserialize;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::sync::OnceLock;
+
+pub const LIBRARY_URL: &str = "https://cad.onshape.com/FsDoc/library.html";
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct StdParam {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub ty: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct StdField {
+    pub name: String,
+    #[serde(rename = "type")]
+    pub ty: Option<String>,
+    /// `required`, `optional`, `conditional` ("Required if ..."), `deprecated`, `annotated`.
+    pub requirement: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct StdSymbol {
+    pub name: String,
+    /// `function`, `predicate`, `const`, `enum`, `type`, `operator`.
+    pub kind: String,
+    pub anchor: String,
+    #[serde(default)]
+    pub params: Option<Vec<StdParam>>,
+    #[serde(default)]
+    pub returns: Option<String>,
+    #[serde(default)]
+    pub summary: Option<String>,
+    #[serde(default)]
+    pub typecheck_for: Option<String>,
+    #[serde(default)]
+    pub doc_type: Option<String>,
+    #[serde(default)]
+    pub members: Option<Vec<String>>,
+    #[serde(default)]
+    pub fields: Option<BTreeMap<String, Vec<StdField>>>,
+    #[serde(skip)]
+    pub module: String,
+}
+
+impl StdSymbol {
+    pub fn url(&self) -> String {
+        format!("{LIBRARY_URL}#{}", self.anchor)
+    }
+    pub fn arity(&self) -> Option<usize> {
+        self.params.as_ref().map(|p| p.len())
+    }
+    pub fn is_callable(&self) -> bool {
+        matches!(self.kind.as_str(), "function" | "predicate")
+    }
+}
+
+#[derive(Deserialize)]
+struct RawIndex {
+    source: String,
+    fetched: String,
+    modules: BTreeMap<String, Vec<StdSymbol>>,
+}
+
+#[derive(Debug)]
+pub struct StdIndex {
+    pub source: String,
+    pub fetched: String,
+    pub modules: HashSet<String>,
+    by_name: HashMap<String, Vec<StdSymbol>>,
+    typecheck_of: HashMap<String, String>,
+}
+
+impl StdIndex {
+    pub fn get() -> &'static StdIndex {
+        static INDEX: OnceLock<StdIndex> = OnceLock::new();
+        INDEX.get_or_init(|| {
+            let raw: RawIndex = serde_json::from_str(include_str!("../data/std_index.json"))
+                .expect("data/std_index.json is valid");
+            let mut by_name: HashMap<String, Vec<StdSymbol>> = HashMap::new();
+            let mut typecheck_of = HashMap::new();
+            let mut modules = HashSet::new();
+            for (module, syms) in raw.modules {
+                modules.insert(module.clone());
+                for mut s in syms {
+                    s.module = module.clone();
+                    if let Some(t) = &s.typecheck_for {
+                        typecheck_of.insert(t.clone(), s.name.clone());
+                    }
+                    if !s.name.is_empty() {
+                        by_name.entry(s.name.clone()).or_default().push(s);
+                    }
+                }
+            }
+            StdIndex {
+                source: raw.source,
+                fetched: raw.fetched,
+                modules,
+                by_name,
+                typecheck_of,
+            }
+        })
+    }
+
+    pub fn lookup(&self, name: &str) -> &[StdSymbol] {
+        self.by_name.get(name).map(|v| v.as_slice()).unwrap_or(&[])
+    }
+    pub fn contains(&self, name: &str) -> bool {
+        self.by_name.contains_key(name)
+    }
+    pub fn enum_members(&self, name: &str) -> Option<&[String]> {
+        self.lookup(name)
+            .iter()
+            .find(|s| s.kind == "enum")
+            .and_then(|s| s.members.as_deref())
+    }
+    pub fn is_enum(&self, name: &str) -> bool {
+        self.lookup(name).iter().any(|s| s.kind == "enum")
+    }
+    pub fn is_type(&self, name: &str) -> bool {
+        self.lookup(name).iter().any(|s| s.kind == "type" || s.kind == "enum")
+    }
+    pub fn callables(&self, name: &str) -> Vec<&StdSymbol> {
+        self.lookup(name).iter().filter(|s| s.is_callable()).collect()
+    }
+    pub fn const_doc_type(&self, name: &str) -> Option<&str> {
+        self.lookup(name)
+            .iter()
+            .find(|s| s.kind == "const")
+            .and_then(|s| s.doc_type.as_deref())
+    }
+    pub fn is_const(&self, name: &str) -> bool {
+        self.lookup(name).iter().any(|s| s.kind == "const")
+    }
+    /// The documented typecheck predicate of a std type ("Typecheck for X").
+    pub fn typecheck_predicate(&self, ty: &str) -> Option<&str> {
+        self.typecheck_of.get(ty).map(|s| s.as_str())
+    }
+    pub fn module_documented(&self, module_file: &str) -> bool {
+        self.modules.contains(module_file)
+    }
+}
+
+/// Standard types, https://cad.onshape.com/FsDoc/type-tags.html
+pub const STANDARD_TYPES: &[&str] = &[
+    "undefined", "boolean", "number", "string", "array", "map", "box", "builtin", "function",
+];
+
+pub fn is_standard_type(t: &str) -> bool {
+    STANDARD_TYPES.contains(&t)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn index_loads() {
+        let i = StdIndex::get();
+        assert!(i.modules.len() > 200);
+        assert_eq!(i.enum_members("EntityType").unwrap(), ["VERTEX", "EDGE", "FACE", "BODY"]);
+        assert_eq!(i.const_doc_type("LENGTH_BOUNDS"), Some("LengthBoundSpec"));
+        assert_eq!(i.typecheck_predicate("LengthBoundSpec"), Some("canBeLengthBoundSpec"));
+        let ext = i.callables("opExtrude");
+        assert_eq!(ext[0].arity(), Some(3));
+        assert!(ext[0].fields.as_ref().unwrap()["definition"].iter().any(|f| f.name == "entities"));
+    }
+}

@@ -1,0 +1,48 @@
+# `fscript lint --format json`: output schema `fs-lint/1`
+
+The schema is stable: within `fs-lint/1`, fields are only ever added, never renamed or
+removed. Consumers should ignore unknown fields.
+
+```json
+{
+  "schema": "fs-lint/1",
+  "files": 1,
+  "diagnostics": [
+    {
+      "file": "feature.fs",
+      "rule": "bound-spec-unit",
+      "severity": "error",
+      "message": "`(unitless)` has dimension unitless but `LengthBoundSpec` needs length units (...)",
+      "line": 11, "column": 38,
+      "end_line": 11, "end_column": 48,
+      "byte_start": 412, "byte_end": 422,
+      "category": "types",
+      "basis": "doc-derived",
+      "doc": "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec (...)"
+    }
+  ],
+  "summary": { "error": 1, "warning": 0, "info": 0, "syntax_only_files": 0 }
+}
+```
+
+| field | type | meaning |
+|---|---|---|
+| `schema` | string | always `"fs-lint/1"` for this version |
+| `files` | integer | number of `.fs` files linted |
+| `diagnostics[].file` | string | path as given on the command line (directories are expanded) |
+| `diagnostics[].rule` | string | rule id; see `docs/RULES.md` or `fscript rules` |
+| `diagnostics[].severity` | `"error"` \| `"warning"` \| `"info"` | effective severity after configuration |
+| `diagnostics[].message` | string | human-readable text |
+| `line`, `column` | integer, 1-based | start position (columns count bytes) |
+| `end_line`, `end_column` | integer, 1-based | end position (exclusive) |
+| `byte_start`, `byte_end` | integer | byte offsets into the file |
+| `category` | string | `syntax`, `structure`, `scope`, `flow`, `types` or `feature` |
+| `basis` | string | `doc-derived`, `unverified` or `convention` (see RULES.md) |
+| `doc` | string | the official documentation the rule is based on |
+| `summary.error/warning/info` | integer | counts by effective severity |
+| `summary.syntax_only_files` | integer | files with hard syntax errors, for which semantic analysis was skipped |
+
+Diagnostics are sorted by file, then by position.
+
+Exit status: `0` when there are no `error`-severity diagnostics; `1` when there are any,
+or on a usage error.

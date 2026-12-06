@@ -3,13 +3,23 @@
 [See Manual](https://deepwiki.com/yepher/feature-script-parser)
 
 
-A Rust front end for [Onshape FeatureScript](https://cad.onshape.com/FsDoc/): lexer, parser,
-typed AST, pretty-printer and a small CLI. The goal is to take off-the-shelf FeatureScript
+A Rust front end and **linter** for [Onshape FeatureScript](https://cad.onshape.com/FsDoc/):
+lexer, error-recovering parser, typed AST, pretty-printer, a tree-walking interpreter, a
+semantic analyzer, and the `fscript lint` command.
+
+**Source of truth:** the linter's grammar and rules come from the official Onshape
+FeatureScript documentation only (https://cad.onshape.com/FsDoc/). Every rule cites the
+page it is based on: see [docs/RULES.md](docs/RULES.md),
+[docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md) and
+[docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md). Rules the docs do not settle are marked
+*unverified*, and nothing has been confirmed against Onshape itself yet.
+ The goal is to take off-the-shelf FeatureScript
 (the standard library, custom features) and run it against a non-Onshape geometry kernel;
 this repository is the language side of that, with a clean seam where a kernel plugs in.
 
-It parses all 265 files of the Onshape standard library (v2960) and round-trips them
-(parse → print → parse gives an identical tree). Release build: ~6.7 MB of source in ~150 ms.
+The original author reported that it parses and round-trips all 265 files of the Onshape
+Standard Library (v2960). That corpus is not bundled, and that claim was not re-run for the
+linter work (see Testing).
 
 ## Layout
 
@@ -23,7 +33,16 @@ crates/
     src/print.rs    canonical pretty-printer (used for round-trip testing)
     examples/kernel_calls.rs   lists opXxx / evXxx / @builtin calls in a file
     tests/corpus.rs            parses + round-trips the whole std library
+  fs-interp/    tree-walking interpreter (kernel calls go through a stub Kernel trait)
+  fs-analysis/  semantic passes: module model, scopes, flow, calls and definition maps,
+                bound specs, feature precondition/UI checks, interpreter-backed typechecks
+    data/std_index.json   Standard Library index extracted from FsDoc library.html
+                          (tools/extract_std_index.py): signatures, enums, definition fields
+    src/rules.rs          rule registry: id, default severity, category, basis, doc citation
+  fs-lint/      diagnostics, configuration, text and JSON output
   fscript/      CLI binary
+tests/fixtures/{pass,fail}/*.fs   doc-derived regression fixtures with expected diagnostics
+docs/           RULES.md, GRAMMAR_AUDIT.md, JSON_SCHEMA.md
 ```
 
 ## CLI
@@ -37,7 +56,22 @@ cargo build --release
 cargo run --example kernel_calls -- ../onshape-std-library-mirror/extrude.fs
 ```
 
-Parse errors print `file:line:col`, the offending line and a caret.
+Parse errors print `file:line:col`, the offending line and a caret. All errors in a file are
+reported, not just the first.
+
+### Linting
+
+```
+fscript lint <file-or-dir>... [--format text|json] [--config .fslint.json]
+             [--allow R] [--info R] [--warn R] [--deny R] [--std <std-library-dir>]
+fscript rules [--markdown]
+```
+
+* Exit status is 1 if any diagnostic has `error` severity.
+* `--std` points at a local copy of the Standard Library. It enables the interpreter-backed
+  typecheck of `... as LengthBoundSpec`-style values (rule `typecheck-failed`); without it
+  that check is skipped.
+* Config file: `{"rules": {"unused-variable": "allow", "missing-version-header": "error"}, "std_dir": "..."}`.
 
 ## Library
 
@@ -75,7 +109,8 @@ Everything the standard library uses:
 
 ### Operator precedence
 
-Onshape does not publish a precedence table. The parser's table (in `parser.rs`) follows the
+Onshape does not publish a precedence table, so the whole table is **unverified — needs
+Onshape confirmation** (see docs/GRAMMAR_AUDIT.md). The parser's table (in `parser.rs`) follows the
 usual C-family ordering, with two choices inferred from code the standard library compiles:
 
 * `is` / `as` bind tighter than arithmetic — `parameter as Vector * meter` in `splineUtils.fs`
@@ -102,13 +137,18 @@ library (which is pure FeatureScript) run unmodified.
 ## Testing
 
 ```
-cargo test                       # unit tests + corpus round-trip
+cargo test                       # unit, conformance, analysis, lint API and fixture tests
 FS_STD_CORPUS=/path/to/std cargo test --test corpus
 ```
 
-The corpus test looks for `../onshape-std-library-mirror` next to this repo
-([javawizard/onshape-std-library-mirror](https://github.com/javawizard/onshape-std-library-mirror),
-`without-versions` branch) and is skipped with a note if it isn't there.
+* The fixture harness (`crates/fs-lint/tests/fixtures.rs`) requires every `pass/` file to
+  lint clean and every `fail/` file to produce exactly its `// expect: rule @ line` set.
+* Each fixture carries `// fixture: doc-derived` and a `// source:` citation. None is
+  Onshape-confirmed yet.
+* The corpus round-trip test and the std-library interpreter tests skip with a note unless
+  a Standard Library copy is found (`$FS_STD_CORPUS`, `../feature_script_std`,
+  `../onshape-std-library-mirror`). Under this project's docs-only rule, none was
+  downloaded from unofficial mirrors.
 
 ## License
 

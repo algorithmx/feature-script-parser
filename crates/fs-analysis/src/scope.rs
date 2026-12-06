@@ -923,7 +923,11 @@ impl<'m, 'a> Resolver<'m, 'a> {
             return true;
         }
         if !(is_standard_type(doc_ty) || self.model.is_enum(doc_ty)) {
-            return true; // custom-tag compatibility needs the typecheck; skip
+            // A documented custom type (Query, ValueWithUnits, ...) is satisfied only by a
+            // value carrying that type tag (type-tags.html: `is` on a custom type checks the
+            // tag). An untagged string/boolean/number literal type can never carry it;
+            // anything else needs the typecheck itself, so it is skipped.
+            return !matches!(value_ty, "string" | "boolean" | "number");
         }
         self.compatible(Some(value_ty), Some(doc_ty))
     }

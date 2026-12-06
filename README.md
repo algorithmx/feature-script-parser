@@ -14,7 +14,7 @@ page it is based on: see [docs/RULES.md](docs/RULES.md),
 [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md). Compiler behaviour (what is accepted, the
 severity, the message text) is calibrated against **Onshape FeatureScript 3132**: 45 probe
 Feature Studios run in Onshape (`../onshape-cases/`, per-line results in
-`../onshape-cases/results.csv`). Red Onshape markers are errors, yellow ones warnings,
+`../onshape-cases/results.csv`; a snapshot is in `docs/onshape-3132/`). Red Onshape markers are errors, yellow ones warnings,
 Onshape info is info; precondition and dialog problems that make Onshape hide the feature
 are errors (Onshape shows a warning, but the feature cannot be used). Messages mirror
 Onshape's wording. Where the docs and Onshape disagree, both are cited

@@ -8,7 +8,7 @@ The grammar reference is the official Onshape FeatureScript documentation
 Standard Library page (`library.html#symbol`), so citations give the page plus the section
 title in parentheses. Compiler behaviour is calibrated against Onshape FeatureScript 3132
 (45 probe Feature Studios, 2026-12-06 Asia/Shanghai; files and observations in
-`../onshape-cases/`, one row per tagged line in `../onshape-cases/results.csv`).
+`../onshape-cases/`, one row per tagged line in `../onshape-cases/results.csv`; a snapshot is in `docs/onshape-3132/`).
 
 **basis** column (how the docs ground the rule):
 * `doc-derived`: the docs state the rule, or it follows directly from documented grammar,

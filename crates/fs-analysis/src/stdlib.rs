@@ -132,6 +132,9 @@ impl StdIndex {
     pub fn lookup(&self, name: &str) -> &[StdSymbol] {
         self.by_name.get(name).map(|v| v.as_slice()).unwrap_or(&[])
     }
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.by_name.keys().map(|k| k.as_str())
+    }
     pub fn contains(&self, name: &str) -> bool {
         self.by_name.contains_key(name)
     }

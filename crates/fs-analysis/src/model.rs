@@ -56,6 +56,21 @@ pub struct ModuleModel<'a> {
     pub std_fallback: bool,
     /// Resolved scopes of namespaced std imports.
     pub ns_scopes: HashMap<String, Arc<Exports>>,
+    /// Imports of other Feature Studios that could not be resolved
+    /// (see [`crate::imports`]).
+    pub unresolved_imports: Vec<UnresolvedImport>,
+    /// Non-std imports resolved through `--import-map` or the directory.
+    pub resolved_imports: usize,
+    /// The loaded std copy (for std-source facts such as definition fields).
+    pub graph: Option<Arc<StdGraph>>,
+}
+
+#[derive(Clone, Debug)]
+pub struct UnresolvedImport {
+    pub span: Span,
+    pub path: String,
+    pub external: bool,
+    pub namespace: Option<String>,
 }
 
 fn sig_types(params: &[Param]) -> Vec<Option<String>> {
@@ -80,6 +95,10 @@ impl<'a> ModuleModel<'a> {
     }
 
     pub fn build_with(module: &'a Module, graph: Option<&StdGraph>) -> ModuleModel<'a> {
+        Self::build_full(module, graph, None)
+    }
+
+    pub fn build_full(module: &'a Module, graph: Option<&StdGraph>, resolver: Option<crate::imports::Resolver>) -> ModuleModel<'a> {
         let mut m = ModuleModel::default();
         for item in &module.items {
             let (name, g) = match &item.kind {
@@ -113,7 +132,37 @@ impl<'a> ModuleModel<'a> {
                                 None => m.std_fallback = true,
                             }
                         }
-                        None => m.opaque_imports = true,
+                        None => {
+                            let local = resolver.zip(imp.path()).and_then(|(r, p)| r.exports(p));
+                            match local {
+                                Some(e) => {
+                                    m.resolved_imports += 1;
+                                    let scope = m.std_scope.get_or_insert_with(HashMap::new);
+                                    for (k, v) in e.iter() {
+                                        let slot = scope.entry(k.clone()).or_default();
+                                        for s in v {
+                                            if !slot.iter().any(|x| Arc::ptr_eq(x, s)) {
+                                                slot.push(s.clone());
+                                            }
+                                        }
+                                    }
+                                }
+                                None => m.opaque_imports = true,
+                            }
+                        }
+                    }
+                    if !std {
+                        let p = imp.path().unwrap_or("").to_string();
+                        // An empty path is the docs' placeholder (imports.html, "Importing a
+                        // Part Studio"): Onshape fills it in; nothing to resolve or report.
+                        if !p.is_empty() && resolver.and_then(|r| r.locate(&p)).is_none() {
+                            m.unresolved_imports.push(UnresolvedImport {
+                                span: item.span,
+                                external: crate::imports::is_external(&p),
+                                path: p,
+                                namespace: imp.namespace.as_ref().map(|n| n.name.clone()),
+                            });
+                        }
                     }
                     continue;
                 }
@@ -141,6 +190,11 @@ impl<'a> ModuleModel<'a> {
             });
         }
         m
+    }
+
+    /// Some import of another Feature Studio is unresolved.
+    pub fn any_unresolved(&self) -> bool {
+        !self.unresolved_imports.is_empty()
     }
 
     pub fn global(&self, name: &str) -> Option<&Global<'a>> {
@@ -212,6 +266,17 @@ impl<'a> ModuleModel<'a> {
             return Some(m);
         }
         syms.iter().find(|s| s.kind == GKind::Enum).map(|s| s.members.clone())
+    }
+
+    /// `name` is visible through a resolved non-std import (`--import-map` or
+    /// `<element id>.fs`), not through the std library.
+    pub fn from_local_import(&self, name: &str) -> bool {
+        self.std_scope.as_ref().and_then(|s| s.get(name)).is_some_and(|v| v.iter().any(|s| s.module.starts_with(crate::imports::IMPORT_LABEL)))
+    }
+
+    /// `name` comes from the Standard Library (not this module or a local import).
+    pub fn is_std_symbol(&self, name: &str) -> bool {
+        !self.globals.contains_key(name) && !self.from_local_import(name)
     }
 
     pub fn is_enum(&self, name: &str) -> bool {
@@ -427,7 +492,7 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
                     if let Some(file) = p.strip_prefix("onshape/std/") {
                         if !ModuleModel::std_module_known(file, graph) {
                             // Onshape 3132 wording (onshape-cases 25 [B]).
-                            out.push(Finding::new("unknown-std-module", imp.span, format!("Module not found for import: (path : \"{p}\", version : \"{}\")", version.unwrap_or(""))));
+                            out.push(Finding::new("unknown-std-module", imp.span, format!("Module not found for import: (path : \"{p}\", version : \"{}\")", version.unwrap_or(""))).std_api());
                         }
                     }
                 }

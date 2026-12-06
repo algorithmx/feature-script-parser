@@ -55,6 +55,14 @@ pub struct Config {
     /// Set per file by [`lint_files`]: the file is a module of the std-library copy.
     #[serde(skip)]
     pub std_module: bool,
+    /// JSON file mapping import paths or element ids to local files
+    /// (`--import-map`, relative paths resolve against the map's directory):
+    /// `{ "<did>/<wid>/<eid>": "lib.fs", "<eid>": "other.fs" }`.
+    #[serde(default)]
+    pub import_map: Option<PathBuf>,
+    /// The loaded `import_map` (set by [`lint_files`] / [`Config::load_import_map`]).
+    #[serde(skip)]
+    pub import_map_data: Option<std::sync::Arc<fs_analysis::imports::ImportMap>>,
 }
 
 /// Rules not applied to modules of the Standard Library itself: the library is
@@ -84,14 +92,38 @@ pub const STD_MODULE_EXEMPT: &[&str] = &[
 /// the linted file and of the current directory.
 pub const STD_DIR_NAMES: &[&str] = &["onshape-std-library-mirror", "feature_script_std", "onshape-std-library"];
 
+/// Candidate std copies directly inside `anc`: the [`STD_DIR_NAMES`] and any
+/// `std-*` directory (e.g. a `std-3132-snapshot`).
+fn std_candidates(anc: &Path) -> Vec<PathBuf> {
+    let mut v: Vec<PathBuf> = STD_DIR_NAMES.iter().map(|n| anc.join(n)).filter(|d| is_std_dir(d)).collect();
+    if let Ok(rd) = std::fs::read_dir(anc) {
+        let mut extra: Vec<PathBuf> = rd
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with("std-")) && is_std_dir(p))
+            .collect();
+        extra.sort();
+        v.extend(extra);
+    }
+    v
+}
+
+/// FeatureScript version of a std copy (highest numeric module header, else
+/// the highest `FeatureScriptVersionNumber` member), when it can be read.
+pub fn std_version(dir: &Path) -> Option<u64> {
+    fs_analysis::stdgraph::StdGraph::load(dir).and_then(|g| g.version)
+}
+
 fn is_std_dir(d: &Path) -> bool {
     d.join("geometry.fs").is_file() && d.join("common.fs").is_file()
 }
 
 /// Find the std-library copy to use for `file`: explicit config, then
 /// `$FS_STD_DIR` / `$FS_STD_CORPUS`, then the file's own directory when the file
-/// is part of a std copy, then a sibling directory named in [`STD_DIR_NAMES`]
-/// next to any ancestor of the file or of the current directory.
+/// is part of a std copy, then a std copy next to the nearest ancestor of the
+/// file (then of the current directory) that has one: a directory named in
+/// [`STD_DIR_NAMES`] or `std-*`. When one ancestor has several, the one with the
+/// highest FeatureScript version wins (ties: [`STD_DIR_NAMES`] order).
 pub fn detect_std_dir(file: Option<&Path>, cfg: &Config) -> Option<PathBuf> {
     if cfg.no_std {
         return None;
@@ -122,11 +154,13 @@ pub fn detect_std_dir(file: Option<&Path>, cfg: &Config) -> Option<PathBuf> {
     }
     for start in starts {
         for anc in start.ancestors() {
-            for name in STD_DIR_NAMES {
-                let d = anc.join(name);
-                if is_std_dir(&d) {
-                    return Some(d);
-                }
+            let c = std_candidates(anc);
+            if c.len() > 1 {
+                let best = c.iter().enumerate().max_by_key(|(i, d)| (std_version(d), std::cmp::Reverse(*i))).map(|(_, d)| d.clone());
+                return best;
+            }
+            if let Some(d) = c.into_iter().next() {
+                return Some(d);
             }
         }
     }
@@ -143,6 +177,14 @@ impl Config {
             }
         }
         Ok(cfg)
+    }
+
+    /// Load [`Config::import_map`] into [`Config::import_map_data`].
+    pub fn load_import_map(&mut self) -> Result<(), String> {
+        if let (Some(p), None) = (&self.import_map, &self.import_map_data) {
+            self.import_map_data = Some(std::sync::Arc::new(fs_analysis::imports::ImportMap::load(p)?));
+        }
+        Ok(())
     }
 
     pub fn set(&mut self, id: &str, level: Level) -> Result<(), String> {
@@ -182,7 +224,8 @@ pub struct Diagnostic {
     pub byte_start: u32,
     pub byte_end: u32,
     pub category: String,
-    /// `doc-derived` | `unverified` | `convention`
+    /// `doc-derived` | `unverified` | `convention` (the rule's), or
+    /// `std-source` when this finding rests on the loaded std library's source.
     pub basis: String,
     /// Official documentation the rule is based on.
     pub doc: String,
@@ -195,6 +238,9 @@ pub struct Report {
     /// Std-library copies used for import resolution and `--std` checks.
     #[serde(default)]
     pub std_dirs: Vec<String>,
+    /// FeatureScript version of each entry of `std_dirs` (null when unknown).
+    #[serde(default)]
+    pub std_versions: Vec<Option<u64>>,
     pub diagnostics: Vec<Diagnostic>,
     pub summary: Summary,
 }
@@ -240,6 +286,16 @@ fn make(file: &str, index: &LineIndex, src_len: usize, id: &str, sev: Severity, 
 /// hard syntax errors (in which case semantic findings come from the
 /// recovered partial tree and are filtered, see [`recovered_filter`]).
 pub fn lint_source(file: &str, src: &str, cfg: &Config) -> (Vec<Diagnostic>, bool) {
+    let mut loaded;
+    let cfg = if cfg.import_map.is_some() && cfg.import_map_data.is_none() {
+        loaded = cfg.clone();
+        if let Err(e) = loaded.load_import_map() {
+            eprintln!("lint: {e}");
+        }
+        &loaded
+    } else {
+        cfg
+    };
     let index = LineIndex::new(src);
     let parsed = fs_syntax::parse_module_recovering(src);
     let mut out = Vec::new();
@@ -251,6 +307,8 @@ pub fn lint_source(file: &str, src: &str, cfg: &Config) -> (Vec<Diagnostic>, boo
     let recovered = parsed.has_hard_errors();
     let opts = Options {
         std_dir: cfg.std_dir.clone(),
+        file: Some(PathBuf::from(file)),
+        import_map: cfg.import_map_data.clone(),
         ..Options::default()
     };
     let mut findings = fs_analysis::analyze(&parsed.module, &opts);
@@ -259,7 +317,11 @@ pub fn lint_source(file: &str, src: &str, cfg: &Config) -> (Vec<Diagnostic>, boo
     }
     for f in findings {
         if let Some(sev) = cfg.effective(f.rule, f.severity) {
-            out.push(make(file, &index, src.len(), f.rule, sev, f.span, f.message));
+            let mut d = make(file, &index, src.len(), f.rule, sev, f.span, f.message);
+            if let Some(b) = f.basis {
+                d.basis = b.to_string();
+            }
+            out.push(d);
         }
     }
     out.sort_by(|a, b| (a.byte_start, a.byte_end, &a.rule).cmp(&(b.byte_start, b.byte_end, &b.rule)));
@@ -326,6 +388,12 @@ pub fn lint_files(files: &[PathBuf], cfg: &Config) -> std::io::Result<Report> {
     let mut diagnostics = Vec::new();
     let mut summary = Summary::default();
     let mut std_dirs: Vec<String> = Vec::new();
+    let mut std_versions: Vec<Option<u64>> = Vec::new();
+    let mut cfg = cfg.clone();
+    if let Err(e) = cfg.load_import_map() {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, e));
+    }
+    let cfg = &cfg;
     for f in files {
         let src = std::fs::read_to_string(f)?;
         let mut file_cfg = cfg.clone();
@@ -337,6 +405,7 @@ pub fn lint_files(files: &[PathBuf], cfg: &Config) -> std::io::Result<Report> {
         if let Some(d) = &file_cfg.std_dir {
             let d = d.display().to_string();
             if !std_dirs.contains(&d) {
+                std_versions.push(std_version(Path::new(&d)));
                 std_dirs.push(d);
             }
         }
@@ -357,6 +426,7 @@ pub fn lint_files(files: &[PathBuf], cfg: &Config) -> std::io::Result<Report> {
         schema: SCHEMA.into(),
         files: files.len(),
         std_dirs,
+        std_versions,
         diagnostics,
         summary,
     })
@@ -381,7 +451,16 @@ pub fn render_text(report: &Report, sources: &dyn Fn(&str) -> Option<String>) ->
     if report.std_dirs.is_empty() {
         s.push_str("std library: none found (imports resolved from the documentation index; interpreter typechecks off)\n");
     } else {
-        s.push_str(&format!("std library: {}\n", report.std_dirs.join(", ")));
+        let libs: Vec<String> = report
+            .std_dirs
+            .iter()
+            .enumerate()
+            .map(|(i, d)| match report.std_versions.get(i).copied().flatten() {
+                Some(v) => format!("{d} (FeatureScript {v})"),
+                None => d.clone(),
+            })
+            .collect();
+        s.push_str(&format!("std library: {}\n", libs.join(", ")));
     }
     s.push_str(&format!(
         "{} file(s): {} error(s), {} warning(s), {} info{}\n",

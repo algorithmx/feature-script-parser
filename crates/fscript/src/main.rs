@@ -65,6 +65,7 @@ const USAGE: &str = "usage:
   fscript check <path>...          parse files/directories, report failures (exit 1 if any)
   fscript lint <path>... [--format text|json] [--config <file.json>]
                [--allow <rule>] [--info <rule>] [--warn <rule>] [--deny <rule>] [--std <dir> | --no-std]
+               [--import-map <map.json>]
                                    lint files (exit 1 if any error-severity diagnostic)
   fscript rules [--markdown]       list rule ids, default severity, basis and official doc source
   fscript dump <file> [--json]     print the AST (Rust Debug, or JSON with --json)
@@ -176,6 +177,14 @@ fn lint(args: &[String]) -> std::io::Result<bool> {
             }
             "--std" => cfg.std_dir = value().map(PathBuf::from),
             "--no-std" => cfg.no_std = true,
+            "--import-map" => {
+                let Some(p) = value() else { return bad("--import-map needs a JSON file".into()) };
+                cfg.import_map = Some(PathBuf::from(p));
+                cfg.import_map_data = None;
+                if let Err(e) = cfg.load_import_map() {
+                    return bad(e);
+                }
+            }
             "--allow" | "--info" | "--warn" | "--deny" => {
                 let level = match a {
                     "--allow" => Level::Allow,

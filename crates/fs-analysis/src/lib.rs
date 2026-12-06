@@ -21,6 +21,7 @@
 pub mod bounds;
 pub mod eval;
 pub mod feature;
+pub mod imports;
 pub mod model;
 pub mod rules;
 pub mod scope;
@@ -38,6 +39,13 @@ pub struct Finding {
     pub severity: Severity,
     pub span: Span,
     pub message: String,
+    /// Per-finding basis override: `Some("std-source")` when the finding rests on
+    /// facts read from the std-library source rather than the documentation.
+    pub basis: Option<&'static str>,
+    /// The finding is about the existence/shape of Standard Library API (a std
+    /// name, enum member, type or signature), which may differ between the
+    /// file's FeatureScript version and the loaded std copy.
+    pub std_api: bool,
 }
 
 impl Finding {
@@ -48,7 +56,25 @@ impl Finding {
             severity,
             span,
             message: message.into(),
+            basis: None,
+            std_api: false,
         }
+    }
+
+    /// Mark as a Standard Library API finding when `std` holds.
+    pub fn std_api_if(mut self, std: bool) -> Finding {
+        self.std_api |= std;
+        self
+    }
+
+    pub fn std_source(mut self) -> Finding {
+        self.basis = Some("std-source");
+        self
+    }
+
+    pub fn std_api(mut self) -> Finding {
+        self.std_api = true;
+        self
     }
 }
 
@@ -57,12 +83,29 @@ pub struct Options {
     /// Directory with the Onshape std-library `.fs` sources, enabling
     /// interpreter-backed typecheck evaluation.
     pub std_dir: Option<PathBuf>,
+    /// Path of the linted file (for directory-based import resolution).
+    pub file: Option<PathBuf>,
+    /// `--import-map`: where imports of other Feature Studios live locally.
+    pub import_map: Option<std::sync::Arc<imports::ImportMap>>,
+    /// Override of the std copy's FeatureScript version (else detected).
+    pub std_version: Option<u64>,
 }
+
+/// Rules whose findings are about the existence or shape of Standard Library
+/// API. For a file whose `FeatureScript N;` header is older than the loaded std
+/// copy they are at most warnings, with a note: the API may have existed then.
+pub const STD_API_RULES: &[&str] = &["unknown-identifier", "unknown-enum-member", "unknown-type", "call-arity", "unknown-std-module", "unknown-std-symbol"];
 
 /// Run every analysis pass over a parsed module.
 pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
     let graph = opts.std_dir.as_deref().and_then(stdgraph::StdGraph::load);
-    let model = model::ModuleModel::build_with(module, graph.as_deref());
+    let resolver = imports::Resolver {
+        map: opts.import_map.as_deref(),
+        dir: opts.file.as_deref().and_then(|f| f.parent()),
+        graph: graph.as_deref(),
+    };
+    let mut model = model::ModuleModel::build_full(module, graph.as_deref(), Some(resolver));
+    model.graph = graph.clone();
     let mut out = Vec::new();
     model::check_structure(module, &model, graph.as_deref(), &mut out);
     scope::check(module, &model, &mut out);
@@ -76,6 +119,32 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
     let bound: Vec<Span> = out.iter().filter(|f| f.rule.starts_with("bound-spec-")).map(|f| f.span).collect();
     out.retain(|f| f.rule != "typecheck-failed" || !bound.iter().any(|b| b.start >= f.span.start && b.end <= f.span.end));
     feature::summarize_precondition_failures(module, &mut out);
+    for u in &model.unresolved_imports {
+        let form = if u.external { "a tab of another document" } else { "another tab of this document" };
+        out.push(Finding::new(
+            "unresolved-import",
+            u.span,
+            format!(
+                "import `{}` ({form}) could not be resolved: its exported names are unknown here, so unknown-name checks are relaxed in this file (map it with `--import-map` or put `<element id>.fs` next to this file)",
+                u.path
+            ),
+        ));
+    }
+    let file_version = match module.header.as_ref().map(|h| &h.version) {
+        Some(fs_syntax::ast::Version::Number(n)) => Some(*n),
+        _ => None,
+    };
+    let std_version = opts.std_version.or(graph.as_ref().and_then(|g| g.version));
+    if let (Some(fv), Some(sv)) = (file_version, std_version) {
+        if fv < sv {
+            for f in out.iter_mut().filter(|f| f.std_api) {
+                if f.severity == Severity::Error {
+                    f.severity = Severity::Warning;
+                }
+                f.message.push_str(&format!(" (file targets FeatureScript {fv}; std is {sv}: the API may have differed at version {fv})"));
+            }
+        }
+    }
     out.sort_by_key(|f| (f.span.start, f.span.end, f.rule));
     out.dedup();
     out

@@ -79,7 +79,7 @@ fn interpreter_typecheck_with_mock_std_module() {
         format!("FeatureScript 1;\n// MOCK module for tests only\nexport predicate {pred}(value)\n{{\n    value is string;\n}}\n"),
     )
     .unwrap();
-    let opts = Options { std_dir: Some(dir.clone()) };
+    let opts = Options { std_dir: Some(dir.clone()), ..Options::default() };
     let bad = format!("{STD}export const B = 5 as LengthBoundSpec;\n");
     let good = format!("{STD}export const B = \"ok\" as LengthBoundSpec;\n");
     let rb = rules_with(&bad, &opts);

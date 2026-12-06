@@ -7,7 +7,7 @@
 //! annotation keys each kind documents, and the extra constraints are
 //! tables below so new kinds are one row each.
 
-use crate::model::{GKind, ModuleModel};
+use crate::model::{GKind, ModuleModel, TypeStatus};
 use crate::scope::literal_key;
 use crate::Finding;
 use fs_syntax::ast::*;
@@ -174,6 +174,8 @@ pub const HIDES_FEATURE: &[&str] = &[
     "quantity-missing-bounds",
     "bound-spec-range",
     "bound-spec-shape",
+    // PENDING checks 09/09b: an error only while the legacy form is treated as rejected.
+    "bound-spec-legacy-minmax",
 ];
 
 /// Add "Nonconforming feature function 'X': precondition analysis failed" for
@@ -592,6 +594,9 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                 match self.top.iter().find(|(n, _)| n == name) {
                     // Onshape 3132 wording (onshape-cases 39 [D]).
                     None if !self.opaque => self.out.push(Finding::new("condition-references-unspecified-parameter", span, format!("Condition must refer to existing parameter. (`{root}.{name}` is not specified before this point)"))),
+                    // A parameter typed with a type we cannot resolve (an enum from an
+                    // unresolved import or an old std) is not known to be a non-enum.
+                    Some((_, PKind::Other(t))) if !matches!(self.model.type_known(t), TypeStatus::Known) || self.model.is_enum(t) => {}
                     Some((_, k)) if !matches!(k, PKind::Boolean | PKind::Enum(_)) => *form_ok = false,
                     _ => {}
                 }
@@ -617,6 +622,8 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                 // condition form; Onshape 3132 accepts it silently (onshape-cases 06 [C]),
                 // and it does not require `x` to be specified earlier.
             }
+            // `definition.x->pred()` is the call `pred(definition.x)` (syntax.html: "x->f(y, z) is equivalent to f(x, y, z)").
+            ExprKind::Pipe { .. } => self.cond_walk(&e.desugar_pipe(), roots, form_ok),
             ExprKind::Call { callee, .. } => {
                 // Onshape 3132 (onshape-cases 06 [B]): a call to a function that is not a
                 // predicate gives "No matching predicate declaration for flagIsOn" and
@@ -723,6 +730,14 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
     }
 
     fn spec(&mut self, e: &Expr, ann: Option<&Annotation>, roots: &[String], top: bool) {
+        if let ExprKind::Pipe { .. } = &e.kind {
+            // `definition.x->isLength(B);` is `isLength(definition.x, B);`
+            // (syntax.html, Function call expressions: "x->f(y, z) is equivalent to f(x, y, z)").
+            let d = e.desugar_pipe();
+            if !matches!(d.kind, ExprKind::Pipe { .. }) {
+                return self.spec(&d, ann, roots, top);
+            }
+        }
         match &e.kind {
             ExprKind::Is { expr, .. } if dynamic_param(expr, roots) => {
                 // `profile[uOrV ~ CONDITION] is T` (bsurf.fs): a parameter whose name

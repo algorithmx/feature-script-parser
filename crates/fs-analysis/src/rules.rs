@@ -17,6 +17,10 @@ pub enum Basis {
     Unverified,
     /// A lint convention (likely bug / dead code), not a language rule.
     Convention,
+    /// Derived from the loaded std library's source (exports, signatures,
+    /// `@field` notes, precondition reads), used as runtime/index data only, not
+    /// as a grammar reference. Per finding (`Finding::basis`), not per rule.
+    StdSource,
 }
 
 impl Basis {
@@ -25,6 +29,7 @@ impl Basis {
             Basis::DocDerived => "doc-derived",
             Basis::Unverified => "unverified",
             Basis::Convention => "convention",
+            Basis::StdSource => "std-source",
         }
     }
 }
@@ -90,6 +95,7 @@ pub const RULES: &[RuleInfo] = &[
     // ---- names and scopes ----
     r!("unknown-identifier", Warning, "scope", DocDerived, "https://cad.onshape.com/FsDoc/variables.html (Statement blocks); https://cad.onshape.com/FsDoc/imports.html", "Name not declared in scope, in this module, or in a documented std-library module that is imported."),
     r!("unknown-type", Error, "scope", DocDerived, "https://cad.onshape.com/FsDoc/type-tags.html", "Type after `is`/`as`/`returns` is not a standard type, a declared type/enum, or a documented std type."),
+    r!("unresolved-import", Info, "scope", DocDerived, "https://cad.onshape.com/FsDoc/imports.html", "A non-std import (another document or tab) whose file is not available (map it with --import-map, or put `<element id>.fs` beside the file); its exported names are unknown, so unknown-name checks are relaxed in that file (only near-miss names are reported) and unknown-namespace is suppressed."),
     r!("unknown-namespace", Error, "scope", DocDerived, "https://cad.onshape.com/FsDoc/imports.html", "`NS::x` without a matching `NS::import(...)`."),
     r!("unknown-std-symbol", Error, "scope", DocDerived, "https://cad.onshape.com/FsDoc/library.html", "`NS::x` where NS imports the std library and x is not documented."),
     r!("use-before-declaration", Warning, "scope", Unverified, "https://cad.onshape.com/FsDoc/variables.html (Statement blocks)", "Local used before its `var`/`const` in the same scope."),
@@ -100,7 +106,7 @@ pub const RULES: &[RuleInfo] = &[
     r!("unused-declaration", Warning, "scope", Convention, "https://cad.onshape.com/FsDoc/top-level.html", "Non-exported `defineFeature` constant never used in the module (Onshape: \"Unused declaration\"); other unused private symbols are `unused-private-symbol`."),
     r!("unused-private-symbol", Info, "scope", Convention, "https://cad.onshape.com/FsDoc/top-level.html", "Non-exported top-level function/predicate/constant/enum/type never used in the module (`defineFeature` constants: `unused-declaration`)."),
     r!("for-in-undeclared-variable", Warning, "scope", Unverified, "https://cad.onshape.com/FsDoc/syntax.html (for loops); https://cad.onshape.com/FsDoc/top-level.html (Predicates example)", "`for (x in ...)` without `var` needs an existing variable `x`; the predicate example in top-level.html omits `var`, and Onshape 3132 flags it."),
-    r!("builtin-identifier", Warning, "scope", DocDerived, "https://cad.onshape.com/FsDoc/tokens.html", "\"Identifiers prefixed with @ are reserved for functions provided by the runtime.\""),
+    r!("builtin-identifier", Info, "scope", DocDerived, "https://cad.onshape.com/FsDoc/tokens.html", "\"Identifiers prefixed with @ are reserved for functions provided by the runtime.\""),
     // ---- statements and expressions ----
     r!("unreachable-code", Info, "flow", Convention, "https://cad.onshape.com/FsDoc/syntax.html (Statement types)", "Statement after return/throw/break/continue never executes."),
     r!("predicate-declaration", Error, "flow", DocDerived, "https://cad.onshape.com/FsDoc/top-level.html (Predicates)", "No variable declarations in a predicate or precondition (a for-in loop variable and a C-style `for` header are accepted by Onshape)."),
@@ -125,6 +131,7 @@ pub const RULES: &[RuleInfo] = &[
     r!("definition-field-type", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html", "Literal value of a definition-map field conflicts with the documented field type."),
     r!("typecheck-failed", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html (typecheck predicates); https://cad.onshape.com/FsDoc/top-level.html (Type declarations)", "Interpreter evaluation against the std library: a value tagged `as T` fails T's documented typecheck. (The docs note typechecks are not currently executed by Onshape on tagging, so this is a warning.)"),
     r!("bound-spec-unit", Error, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec (also AngleBoundSpec, IntegerBoundSpec, RealBoundSpec; units module)", "Bound-spec key unit has the wrong dimension for the spec type."),
+    r!("bound-spec-legacy-minmax", Error, "types", Unverified, "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec", "Bound spec in the old `{ \"min\" : a, \"max\" : b, unit : [min, default, max] }` form (one finding per spec instead of several bound-spec-shape findings). The docs show only `{ unit : [min, default, max] }`. Error at parameter sites, warning elsewhere, PENDING Onshape checks 09/09b."),
     r!("bound-spec-shape", Error, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec", "First bound-spec entry must be [min, default, max]; others a default number; keys `(unit)`."),
     r!("bound-spec-range", Error, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec", "Bound spec needs min <= default <= max."),
     r!("bound-spec-integer", Error, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html#IntegerBoundSpec", "IntegerBoundSpec values must be integers."),
@@ -168,6 +175,20 @@ pub const ALLOW_BY_DEFAULT: &[&str] = &[
     "enum-trailing-comma",
     "enum-trailing-semicolon",
 ];
+
+/// Severities waiting for an Onshape 3132 verdict (corpus/onshape-checks). To
+/// flip one, change its severity in `RULES` (or add/remove it in
+/// `ALLOW_BY_DEFAULT`), update its `ONSHAPE` evidence, and drop it here.
+pub const PENDING: &[(&str, &str)] = &[
+    ("bound-spec-legacy-minmax", "checks 09 (header 3132) and 09b (header 347): is the legacy \"min\"/\"max\" form accepted? Current: error at parameter sites"),
+    ("enum-trailing-comma", "check 10 (a trailing comma at 3132 in a feature-visible enum). Current: allow by default (case 22 [I] was silent)"),
+    ("predicate-declaration", "checks 02/03: a `var` in a feature precondition / function precondition. Current: error (case 04 [A] was for a predicate)"),
+    ("predicate-side-effect", "checks 02/03: an assignment in a feature precondition / C-style for header. Current: error (case 04 [B])"),
+];
+
+pub fn pending(id: &str) -> Option<&'static str> {
+    PENDING.iter().find(|(r, _)| *r == id).map(|(_, e)| *e)
+}
 
 pub fn allowed_by_default(id: &str) -> bool {
     ALLOW_BY_DEFAULT.contains(&id)
@@ -220,7 +241,7 @@ pub const ONSHAPE: &[(&str, &str)] = &[
     ("unused-variable", "info \"Variable unused set but not used\" (case 28 [D]); none for a name used as an unquoted map key (case 30 [D])"),
     ("unused-declaration", "yellow \"Unused declaration: c08None\" on non-exported feature constants (cases 08, 40); unused plain constants silent (cases 21 [K], 25 [F], 27, 36 [F])"),
     ("unused-private-symbol", "silent for unused private functions and plain constants (cases 21, 22, 25, 27, 29, 36)"),
-    ("builtin-identifier", "not verified for calls"),
+    ("builtin-identifier", "not verified for calls (check 13 pending); info because std-style code uses @size etc. legitimately"),
     ("for-in-undeclared-variable", "yellow \"Variable element not found or is not a variable.\" (case 45)"),
     ("unreachable-code", "silent; runs (case 28 [F])"),
     ("predicate-declaration", "red \"Variable declarations are not allowed within predicates or preconditions.\" (case 04 [A]); C-style for header silent (04 [C])"),
@@ -292,7 +313,11 @@ pub fn markdown_table() -> String {
             r.category,
             r.basis.as_str(),
             r.doc,
-            onshape(r.id).replace('|', "\\|"),
+            match pending(r.id) {
+                Some(p) => format!("{}; PENDING: {}", onshape(r.id), p),
+                None => onshape(r.id).to_string(),
+            }
+            .replace('|', "\\|"),
             r.summary.replace('|', "\\|")
         ));
     }
@@ -311,6 +336,9 @@ mod tests {
         use fs_syntax::codes::*;
         for (id, _) in super::ONSHAPE {
             assert!(super::rule(id).is_some(), "ONSHAPE entry for unknown rule {id}");
+        }
+        for (id, _) in super::PENDING {
+            assert!(super::rule(id).is_some(), "PENDING entry for unknown rule {id}");
         }
         for id in super::ALLOW_BY_DEFAULT {
             assert!(super::rule(id).is_some(), "{id}");

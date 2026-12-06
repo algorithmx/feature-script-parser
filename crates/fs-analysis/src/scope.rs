@@ -177,6 +177,12 @@ pub fn literal_key(e: &Expr) -> Option<String> {
 }
 
 impl<'m, 'a> Resolver<'m, 'a> {
+    /// Report a finding about Standard Library API existence or shape when
+    /// `std` holds (see [`crate::STD_API_RULES`]: version-aware severity).
+    fn report_api(&mut self, rule: &'static str, span: Span, msg: String, std: bool) {
+        self.out.push(Finding::new(rule, span, msg).std_api_if(std));
+    }
+
     fn report(&mut self, rule: &'static str, span: Span, msg: String) {
         self.out.push(Finding::new(rule, span, msg));
     }
@@ -282,6 +288,17 @@ impl<'m, 'a> Resolver<'m, 'a> {
             return;
         }
         if self.model.opaque_imports {
+            // Unresolved imports may export this name. Still report a name that is
+            // a near miss of a known local or std symbol (likely a typo).
+            if let Some(c) = self.near_miss(name) {
+                let std = self.model.is_std_symbol(&c);
+                self.report_api(
+                    "unknown-identifier",
+                    span,
+                    format!("Variable {name} not found. Did you mean `{c}`? (this file has unresolved imports, which might export `{name}`)"),
+                    std,
+                );
+            }
             return;
         }
         if self.annotation_hidden.contains(name) {
@@ -298,21 +315,42 @@ impl<'m, 'a> Resolver<'m, 'a> {
             ""
         };
         if self.model.std_index_only() {
+            if let Some(c) = self.near_miss(name) {
+                let std = self.model.is_std_symbol(&c);
+                self.report_api("unknown-identifier", span, format!("Variable {name} not found. Did you mean `{c}`?"), std);
+                return;
+            }
             // Doc-index-only mode: the std library exports undocumented symbols
             // too (corpus run: 3,112 false positives such as ErrorStringEnum), so
             // an unresolved name is only info here.
             self.out.push(Finding {
                 severity: fs_syntax::Severity::Info,
-                ..Finding::new("unknown-identifier", span, format!("Variable {name} not found. (not in the Standard Library documentation index; lint with the std-library source (--std) to resolve it)"))
+                ..Finding::new("unknown-identifier", span, format!("Variable {name} not found. (not in the Standard Library documentation index; lint with the std-library source (--std) to resolve it)")).std_api()
             });
             return;
         }
         // Onshape 3132: yellow "Variable undefinedThing36 not found." (onshape-cases 28 [E]).
-        self.report(
-            "unknown-identifier",
-            span,
-            format!("Variable {name} not found.{hint}"),
-        );
+        let hint = match (hint.is_empty(), self.near_miss(name)) {
+            (true, Some(c)) => format!(" Did you mean `{c}`?"),
+            _ => hint.to_string(),
+        };
+        let std = self.model.std_visible;
+        self.report_api("unknown-identifier", span, format!("Variable {name} not found.{hint}"), std);
+    }
+
+    /// A visible local, module or std name within the near-miss distance of `name`.
+    fn near_miss(&self, name: &str) -> Option<String> {
+        let mut cands: Vec<&str> = self.scopes.iter().flat_map(|s| s.vars.keys().map(|k| k.as_str())).collect();
+        cands.extend(self.model.globals.keys().map(|k| k.as_str()));
+        if let Some(sc) = &self.model.std_scope {
+            cands.extend(sc.keys().map(|k| k.as_str()));
+        }
+        if self.model.std_fallback || (self.model.std_scope.is_none() && self.model.std_visible) {
+            cands.extend(StdIndex::get().names());
+        }
+        cands.sort_unstable();
+        cands.dedup();
+        crate::imports::near_miss(name, cands).map(|c| c.to_string())
     }
 
     fn type_ref(&mut self, t: &TypeRef) {
@@ -321,6 +359,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 self.used_globals.insert(t.name.clone());
             }
             TypeStatus::Opaque => {}
+            TypeStatus::UnknownNamespace if self.model.any_unresolved() => {}
             TypeStatus::UnknownNamespace => self.report(
                 "unknown-namespace",
                 t.span,
@@ -328,13 +367,12 @@ impl<'m, 'a> Resolver<'m, 'a> {
             ),
             TypeStatus::Unknown if self.model.std_index_only() => self.out.push(Finding {
                 severity: fs_syntax::Severity::Info,
-                ..Finding::new("unknown-type", t.span, format!("unknown type `{}` (not in the Standard Library documentation index; lint with --std to resolve it)", t.name))
+                ..Finding::new("unknown-type", t.span, format!("unknown type `{}` (not in the Standard Library documentation index; lint with --std to resolve it)", t.name)).std_api()
             }),
-            TypeStatus::Unknown => self.report(
-                "unknown-type",
-                t.span,
-                format!("unknown type `{}`", t.name),
-            ),
+            TypeStatus::Unknown => {
+                let std = self.model.std_visible;
+                self.report_api("unknown-type", t.span, format!("unknown type `{}`", t.name), std)
+            }
         }
     }
 
@@ -780,11 +818,14 @@ impl<'m, 'a> Resolver<'m, 'a> {
             K::Number(_) | K::Str(_) | K::Bool(_) | K::Undefined => {}
             K::Ident(n) => self.reference(n, e.span),
             K::Qualified { namespace, name } => match self.model.namespaces.get(&namespace.name) {
+                // An unresolved import may `export import` a namespaced module.
+                None if self.model.any_unresolved() => {}
                 None => self.report("unknown-namespace", namespace.span, format!("`{}::`: no namespaced import with that name", namespace.name)),
-                Some(NsKind::Std) if !self.model.ns_has(&namespace.name, &name.name) => self.report(
+                Some(NsKind::Std) if !self.model.ns_has(&namespace.name, &name.name) => self.report_api(
                     "unknown-std-symbol",
                     name.span,
                     format!("`{}` is not a Standard Library symbol exported by `{}::`", name.name, namespace.name),
+                    true,
                 ),
                 _ => {}
             },
@@ -864,11 +905,13 @@ impl<'m, 'a> Resolver<'m, 'a> {
                     if !self.local_visible(obj) {
                         if let Some(members) = self.model.enum_members(obj) {
                             if !members.iter().any(|m| m == &name.name) {
-                                self.report(
+                                let std = self.model.is_std_symbol(obj);
+                                self.report_api(
                                     "unknown-enum-member",
                                     name.span,
                                     // Onshape 3132: yellow "Invalid enum access" (onshape-cases 33 [A] [B]).
                                     format!("Invalid enum access (`{}` is not a member of enum `{obj}`)", name.name),
+                                    std,
                                 );
                             }
                         }
@@ -974,11 +1017,14 @@ impl<'m, 'a> Resolver<'m, 'a> {
             Some(ns) => self.model.ns_overloads(ns, name),
             None => (self.model.std_overloads(name), self.model.std_source_overloads(name)),
         };
-        if local.is_empty() && std.is_empty() {
-            // Undocumented std callables are not checked: their signatures are not
-            // documented.
+        // Undocumented std callables are checked against the signatures declared
+        // in the std copy (basis std-source), when one is loaded.
+        let source_only = local.is_empty() && std.is_empty();
+        if source_only && source.is_empty() {
             return;
         }
+        let src_module = source.first().map(|s| s.module.clone()).unwrap_or_default();
+        let std_api = local.is_empty() && !self.model.from_local_import(name);
         let mut sigs: Vec<(Vec<Option<String>>, Option<&StdSymbol>)> = local.into_iter().map(|p| (p, None)).collect();
         for s in &std {
             if let Some(p) = &s.params {
@@ -999,10 +1045,14 @@ impl<'m, 'a> Resolver<'m, 'a> {
             let mut arities: Vec<usize> = sigs.iter().map(|(p, _)| p.len()).collect();
             arities.sort();
             arities.dedup();
-            let doc = std.first().map(|s| format!(" (documented at {})", s.url())).unwrap_or_default();
+            let doc = match std.first() {
+                Some(s) => format!(" (documented at {})", s.url()),
+                None if source_only => format!(" (std-source: {src_module})"),
+                None => String::new(),
+            };
             // Onshape 3132: yellow "Function twoArgs with 1 argument(s) not found"
             // (onshape-cases 31 [A] [C]).
-            self.report(
+            let f = Finding::new(
                 "call-arity",
                 span,
                 format!(
@@ -1010,6 +1060,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
                     arities.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(" or ")
                 ),
             );
+            self.out.push(if source_only { f.std_source() } else { f }.std_api_if(std_api));
             return;
         }
         // Argument type constraints.
@@ -1024,15 +1075,22 @@ impl<'m, 'a> Resolver<'m, 'a> {
             })
             .collect();
         if satisfied.is_empty() {
-            // Name the first offending argument of the first candidate.
-            let (params, sym) = arity_ok[0];
+            // Name the first offending argument of the closest overload (fewest
+            // incompatible arguments; documented order breaks ties).
+            let mismatches = |params: &Vec<Option<String>>| params.iter().zip(&inferred).filter(|(p, a)| !self.compatible(a.as_deref(), p.as_deref())).count();
+            let (params, sym) = *arity_ok.iter().min_by_key(|(p, _)| mismatches(p)).unwrap();
+            let several = arity_ok.len() > 1;
             if let Some((i, (p, a))) = params
                 .iter()
                 .zip(&inferred)
                 .enumerate()
                 .find(|(_, (p, a))| !self.compatible(a.as_deref(), p.as_deref()))
             {
-                let doc = sym.map(|s| format!(" (documented at {})", s.url())).unwrap_or_default();
+                let doc = match sym {
+                    Some(s) => format!(" (documented at {})", s.url()),
+                    None if source_only => format!(" (std-source: {src_module})"),
+                    None => String::new(),
+                };
                 let got = a.as_deref().map(base).unwrap_or("?");
                 let want = p.as_deref().unwrap_or("?");
                 // Onshape 3132 reports these only at runtime: "Call typed(string) does
@@ -1043,14 +1101,16 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 let call_types = show(inferred.iter().map(|t| t.as_deref().map(base).unwrap_or("<any>").to_string()).collect());
                 let sig_types = show(params.iter().map(|t| t.as_deref().map(base).unwrap_or("<any>").to_string()).collect());
                 let rule = if want.ends_with("BoundSpec") && got.ends_with("BoundSpec") { "bound-spec-kind" } else { "call-argument-type" };
-                self.report(
+                let closest = if several { " (closest overload)" } else { "" };
+                let f = Finding::new(
                     rule,
                     all_args[i].span,
                     format!(
-                        "Call {name}({call_types}) does not match {name}({sig_types}): argument {} is `{got}`, expected `is {want}`{doc}",
+                        "Call {name}({call_types}) does not match {name}({sig_types}){closest}: argument {} is `{got}`, expected `is {want}`{doc}",
                         i + 1,
                     ),
                 );
+                self.out.push(if source_only { f.std_source() } else { f });
             }
             return;
         }
@@ -1063,6 +1123,8 @@ impl<'m, 'a> Resolver<'m, 'a> {
 
     fn definition_fields(&mut self, sym: &StdSymbol, args: &[&Expr]) {
         let (Some(params), Some(fields)) = (&sym.params, &sym.fields) else { return };
+        let graph = self.model.graph.clone();
+        let facts = graph.as_deref().and_then(|g| g.field_facts(&sym.name));
         for (i, p) in params.iter().enumerate() {
             let Some(doc_fields) = fields.get(&p.name) else { continue };
             let Some(arg) = args.get(i) else { continue };
@@ -1076,11 +1138,32 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 };
                 present.insert(k.clone());
                 match doc_fields.iter().find(|f| f.name == k) {
-                    None => self.report(
-                        "unknown-definition-field",
-                        en.key.span,
-                        format!("`{}` is not a documented field of `{}` for `{}` ({})", k, p.name, sym.name, sym.url()),
-                    ),
+                    None if facts.is_some_and(|ff| ff.known.contains(&k)) => {}
+                    None => {
+                        // Did-you-mean against documented and std-source fields.
+                        let mut cands: Vec<&str> = doc_fields.iter().map(|f| f.name.as_str()).collect();
+                        if let Some(ff) = facts {
+                            cands.extend(ff.known.iter().map(|s| s.as_str()));
+                        }
+                        cands.sort_unstable();
+                        cands.dedup();
+                        let near = crate::imports::near_miss(&k, cands);
+                        let msg = match (near, facts) {
+                            (Some(c), _) => format!("`{}` is not a field of `{}` for `{}`; did you mean `{c}`? ({})", k, p.name, sym.name, sym.url()),
+                            (None, Some(ff)) => format!("`{}` is neither a documented field of `{}` for `{}` ({}) nor one the std source uses (std-source: {})", k, p.name, sym.name, sym.url(), ff.module),
+                            (None, None) if graph.is_some() => format!("`{}` is not a documented field of `{}` for `{}` ({}; the docs list only some fields, and the std source hands the map to the runtime, so the field list cannot be confirmed)", k, p.name, sym.name, sym.url()),
+                            (None, None) => format!("`{}` is not a documented field of `{}` for `{}` ({}; the docs list only some fields of some functions: lint with --std to check the std source)", k, p.name, sym.name, sym.url()),
+                        };
+                        let f = Finding::new("unknown-definition-field", en.key.span, msg);
+                        // Without a std copy the documented field list may be partial:
+                        // info unless it is a near miss of a known field.
+                        let f = match (near, facts) {
+                            (None, None) => Finding { severity: fs_syntax::Severity::Info, ..f },
+                            (None, Some(_)) => f.std_source(),
+                            _ => f,
+                        };
+                        self.out.push(f);
+                    }
                     Some(f) => {
                         if let (Some(ft), Some(vt)) = (f.ty.as_deref().filter(|t| !t.is_empty()), self.infer(&en.value)) {
                             if !self.field_compatible(&vt, ft) {
@@ -1097,11 +1180,29 @@ impl<'m, 'a> Resolver<'m, 'a> {
             if all_literal {
                 for f in doc_fields.iter().filter(|f| f.requirement == "required") {
                     if !present.contains(&f.name) && !observed_optional(&sym.name, &f.name, &present) {
-                        self.report(
-                            "missing-definition-field",
-                            arg.span,
-                            format!("`{}` requires field `{}` in `{}` ({})", sym.name, f.name, p.name, sym.url()),
-                        );
+                        // Documented as required; a warning only when the std source's
+                        // precondition requires it unconditionally, else info (the docs
+                        // mark many fields required that the library treats as optional).
+                        match facts {
+                            Some(ff) if ff.required.contains(&f.name) => self.out.push(Finding {
+                                severity: fs_syntax::Severity::Warning,
+                                ..Finding::new(
+                                    "missing-definition-field",
+                                    arg.span,
+                                    format!("`{}` requires field `{}` in `{}` ({}; its precondition checks it, std-source: {})", sym.name, f.name, p.name, sym.url(), ff.module),
+                                )
+                                .std_source()
+                            }),
+                            Some(ff) if ff.optional.contains(&f.name) => {}
+                            _ => {
+                                let why = if graph.is_some() { "not confirmed by the std source" } else { "lint with --std to check the std source" };
+                                self.report(
+                                    "missing-definition-field",
+                                    arg.span,
+                                    format!("`{}` requires field `{}` in `{}` ({}; {why})", sym.name, f.name, p.name, sym.url()),
+                                )
+                            }
+                        }
                     }
                 }
                 // "Required if `f` is `V`" fields whose condition is statically met.

@@ -108,6 +108,13 @@ struct FeatureCx<'m, 'a> {
     /// A factored-out predicate we cannot see into was used.
     opaque: bool,
     visiting: HashSet<String>,
+    /// Name of the `definition` parameter, for Onshape-style "definition.x: ..." messages.
+    def: String,
+    /// Array parameters whose specification Onshape rejects (their loop is then
+    /// "not defined", onshape-cases 11).
+    bad_arrays: HashSet<String>,
+    /// Last parameter specified (Onshape prefixes statement errors with it).
+    last: Option<String>,
 }
 
 fn ann_get<'e>(a: Option<&'e Annotation>, key: &str) -> Option<&'e MapEntry> {
@@ -139,6 +146,66 @@ fn param_ref<'e>(e: &'e Expr, roots: &[String]) -> Option<(&'e str, &'e str, Spa
     None
 }
 
+/// Rules whose messages Onshape prefixes with "definition.<param>: ".
+const PARAM_PREFIXED: &[&str] = &[
+    "uihint-form",
+    "query-filter-form",
+    "parameter-default-type",
+    "enum-parameter-not-exported",
+    "lookup-table-not-identifier",
+    "array-parameter-annotation",
+];
+
+/// Precondition findings that make Onshape hide the feature. Onshape 3132 shows
+/// them as yellow warnings plus "Nonconforming feature function 'X': precondition
+/// analysis failed", and does not offer the feature in the Part Studio
+/// (onshape-cases 06, 07, 11, 34, 36-39, 41). `bound-spec-unit` hides the feature
+/// too but Onshape reported it without the summary line (case 34).
+pub const HIDES_FEATURE: &[&str] = &[
+    "uihint-form",
+    "query-filter-form",
+    "parameter-default-type",
+    "enum-parameter-not-exported",
+    "lookup-table-not-identifier",
+    "array-parameter-annotation",
+    "array-parameter-loop",
+    "precondition-no-matching-predicate",
+    "condition-references-unspecified-parameter",
+    "quantity-missing-bounds",
+    "bound-spec-range",
+    "bound-spec-shape",
+];
+
+/// Add "Nonconforming feature function 'X': precondition analysis failed" for
+/// every UI feature whose precondition has an error-level finding of a
+/// [`HIDES_FEATURE`] rule (run after all passes, since bound specs are checked
+/// separately).
+pub fn summarize_precondition_failures(module: &Module, out: &mut Vec<Finding>) {
+    let mut extra = Vec::new();
+    for item in &module.items {
+        let ItemKind::Const(v) = &item.kind else { continue };
+        if item.annotation.is_none() {
+            continue;
+        }
+        let Some(Expr { kind: ExprKind::Call { callee, args }, .. }) = &v.init else { continue };
+        if !matches!(&callee.kind, ExprKind::Ident(n) if n == "defineFeature") {
+            continue;
+        }
+        let Some(ExprKind::Function(sig)) = args.first().map(|a| &a.kind) else { continue };
+        let Some(pre) = &sig.precondition else { continue };
+        let inside = |sp: Span| sp.start >= pre.span.start && sp.end <= pre.span.end;
+        let failed = out.iter().any(|f| f.severity == fs_syntax::Severity::Error && HIDES_FEATURE.contains(&f.rule) && inside(f.span));
+        if failed {
+            extra.push(Finding::new(
+                "precondition-analysis-failed",
+                v.name.span,
+                format!("Nonconforming feature function '{}': precondition analysis failed", v.name.name),
+            ));
+        }
+    }
+    out.extend(extra);
+}
+
 pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
     for item in &module.items {
         let ItemKind::Const(v) = &item.kind else { continue };
@@ -161,11 +228,10 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
         // uispec.html: "A constant needs a "Feature Type Name" to be processed as a
         // feature". Without any annotation this is a FeatureScript-callable feature
         // function (the std library has many, e.g. fCylinder): info only.
-        None if ann.is_none() => out.push(Finding {
-            severity: fs_syntax::Severity::Info,
-            ..Finding::new("feature-missing-type-name", v.name.span, format!("`{}` has no \"Feature Type Name\" annotation, so it is not processed as a feature (no dialog; callable from FeatureScript only)", v.name.name))
-        }),
-        None => out.push(Finding::new("feature-missing-type-name", v.name.span, format!("feature `{}` needs annotation {{ \"Feature Type Name\" : \"...\" }}", v.name.name))),
+        // Onshape 3132 shows no marker either way (onshape-cases 08 [A] [B], 38 [F]);
+        // without any annotation nothing is reported at all.
+        None if ann.is_none() => {}
+        None => out.push(Finding::new("feature-missing-type-name", v.name.span, format!("feature `{}` has an annotation but no \"Feature Type Name\", so it is not offered as a feature (Onshape shows no marker)", v.name.name))),
         Some(e) if !matches!(e.value.kind, ExprKind::Str(_)) => out.push(Finding::new("annotation-value-type", e.value.span, "\"Feature Type Name\" must be a string")),
         _ => {}
     }
@@ -179,7 +245,14 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
                 "Manipulator Change Function" | "Editing Logic Function" => match &e.value.kind {
                     ExprKind::Str(f) => {
                         if model.local_overloads(f).is_empty() && !model.std_has(f) && !model.opaque_imports {
-                            out.push(Finding::new("feature-callback-not-found", e.value.span, format!("\"{k}\" names `{f}`, which is not a function in this module")));
+                            // Onshape 3132 (onshape-cases 38 [B]): "Nonconforming feature function
+                            // 'ZZ38 typos': Editing logic function missingFn not found as a symbol".
+                            let what = if k == "Editing Logic Function" { "Editing logic function" } else { "Manipulator change function" };
+                            let fname = match ann_get(ann, "Feature Type Name").map(|e| &e.value.kind) {
+                                Some(ExprKind::Str(t)) => t.clone(),
+                                _ => v.name.name.clone(),
+                            };
+                            out.push(Finding::new("feature-callback-not-found", e.value.span, format!("Nonconforming feature function '{fname}': {what} {f} not found as a symbol")));
                         }
                     }
                     _ => out.push(Finding::new("annotation-value-type", e.value.span, format!("\"{k}\" must be a string naming a function"))),
@@ -199,19 +272,31 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
             }
         }
     }
-    if !item.export {
-        out.push(Finding::new("feature-not-exported", v.name.span, format!("feature `{}` is not exported (the documented form is `export const`)", v.name.name)));
+    let fname = &v.name.name;
+    // Onshape 3132 (onshape-cases 08 [D], 40 [A]): "Nonconforming feature function
+    // 'c08NotExp': Missing export" -- only for annotated features (08 [A], with no
+    // annotation, gets only "Unused declaration").
+    if !item.export && ann_get(ann, "Feature Type Name").is_some() {
+        out.push(Finding::new("feature-not-exported", v.name.span, format!("Nonconforming feature function '{fname}': Missing export")));
     }
     // Signature: function(context is Context, id is Id, definition is map)
     let want = [("Context"), ("Id"), ("map")];
     let types: Vec<Option<&str>> = sig.params.iter().map(|p| p.ty.as_ref().map(|t| t.name.as_str())).collect();
-    if sig.params.len() != 3 || types.iter().zip(want).any(|(t, w)| *t != Some(w)) {
-        out.push(Finding::new("feature-signature", sig.span, "feature function should be `function(context is Context, id is Id, definition is map)`"));
+    if sig.params.len() != 3 {
+        // Onshape 3132 wording (onshape-cases 40 [B]).
+        out.push(Finding::new("feature-signature", sig.span, format!("Nonconforming feature function '{fname}': must have three arguments: context, id, definition")));
+    } else if types.iter().zip(want).any(|(t, w)| *t != Some(w)) {
+        // Three arguments with other constraints: not verified against Onshape.
+        out.push(Finding {
+            severity: fs_syntax::Severity::Warning,
+            ..Finding::new("feature-signature", sig.span, "feature function should be `function(context is Context, id is Id, definition is map)`")
+        });
     }
     let def_name = sig.params.get(2).map(|p| p.name.name.clone()).unwrap_or_else(|| "definition".into());
     let Some(pre) = &sig.precondition else {
         if ui_feature {
-            out.push(Finding::new("feature-missing-precondition", sig.span, "feature function has no `precondition` block defining its parameters"));
+            // Onshape 3132 wording (onshape-cases 40 [C]).
+            out.push(Finding::new("feature-missing-precondition", sig.span, format!("Nonconforming feature function '{fname}': Missing precondition")));
         }
         return;
     };
@@ -228,6 +313,9 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
         top: Vec::new(),
         opaque: false,
         visiting: HashSet::new(),
+        def: def_name.clone(),
+        bad_arrays: HashSet::new(),
+        last: None,
     };
     let roots = vec![def_name.clone()];
     cx.block(pre, &roots, true);
@@ -278,7 +366,9 @@ fn uihint_form(e: &Expr, model: &ModuleModel, out: &mut Vec<Finding>) {
         ExprKind::Str(s) => {
             if let Some(m) = &members {
                 if !m.contains(s) {
-                    out.push(Finding::new("uihint-form", x.span, format!("\"{s}\" is not a UIHint member")));
+                    // Onshape 3132 (onshape-cases 07 [D]): "definition.flip4: Can not
+                    // convert OPPOSITE_DIRECTON to UIHint" (prefix added by the caller).
+                    out.push(Finding::new("uihint-form", x.span, format!("Can not convert {s} to UIHint")));
                 }
             }
         }
@@ -299,6 +389,35 @@ fn non_string_literal(e: &Expr) -> bool {
 
 impl<'m, 'a> FeatureCx<'m, 'a> {
     fn add_param(&mut self, name: &str, span: Span, kind: PKind, ann: Option<&Annotation>, top: bool) {
+        self.last = Some(name.to_string());
+        let before = self.out.len();
+        self.add_param_inner(name, span, kind, ann, top);
+        // Onshape prefixes per-parameter precondition errors with "definition.<name>: ".
+        let prefix = format!("{}.{name}: ", self.def);
+        for f in &mut self.out[before..] {
+            if PARAM_PREFIXED.contains(&f.rule) && !f.message.starts_with(&prefix) {
+                f.message = format!("{prefix}{}", f.message);
+            }
+        }
+    }
+
+    fn add_param_inner(&mut self, name: &str, span: Span, kind: PKind, ann: Option<&Annotation>, top: bool) {
+        if kind == PKind::Array {
+            // Onshape 3132 (onshape-cases 11): an array parameter needs "Item name",
+            // and "MaxNumberOfPicks" on it needs a "Driven query" (uispec.html, Arrays).
+            let has = |k: &str| ann.is_some_and(|a| a.entries.iter().any(|e| literal_key(&e.key).as_deref() == Some(k)));
+            if let Some(a) = ann {
+                if has("MaxNumberOfPicks") && !has("Driven query") {
+                    let sp = a.entries.iter().find(|e| literal_key(&e.key).as_deref() == Some("MaxNumberOfPicks")).map_or(span, |e| e.key.span);
+                    self.out.push(Finding::new("array-parameter-annotation", sp, "Array parameter with MaxNumberOfPicks must have a driven query"));
+                    self.bad_arrays.insert(name.to_string());
+                }
+            }
+            if !has("Item name") {
+                self.out.push(Finding::new("array-parameter-annotation", span, "Array parameter requires annotation field \"Item name\""));
+                self.bad_arrays.insert(name.to_string());
+            }
+        }
         if let Some(_prev) = self.all.insert(name.to_string(), span) {
             self.out.push(Finding::new("duplicate-parameter", span, format!("parameter `{name}` is specified more than once in this feature")));
         }
@@ -325,8 +444,12 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             }
             let v = &e.value;
             match k.as_str() {
+                // Onshape 3132 accepts a non-string "Name" silently (onshape-cases 41 [A]): info.
                 "Name" | "Description" | "Item name" | "Item label template" | "Driven query" | "Group Name" if non_string_literal(v) => {
-                    self.out.push(Finding::new("annotation-value-type", v.span, format!("\"{k}\" must be a string")))
+                    self.out.push(Finding {
+                        severity: fs_syntax::Severity::Info,
+                        ..Finding::new("annotation-value-type", v.span, format!("\"{k}\" should be a string (Onshape shows no marker)"))
+                    })
                 }
                 "UIHint" => uihint_form(v, self.model, self.out),
                 "MaxNumberOfPicks" => {
@@ -350,7 +473,13 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
     fn default_value(&mut self, name: &str, kind: &PKind, v: &Expr) {
         let bad = |s: &mut Self, msg: String| s.out.push(Finding::new("parameter-default-type", v.span, msg));
         match kind {
-            PKind::Boolean if !matches!(v.kind, ExprKind::Bool(_)) => bad(self, format!("\"Default\" of boolean parameter `{name}` must be true or false")),
+            // Onshape 3132 (onshape-cases 39 [A]): "definition.flag: Boolean parameter has
+            // non-boolean default"; hides the feature.
+            PKind::Boolean if !matches!(v.kind, ExprKind::Bool(_)) => self.out.push(Finding {
+                severity: fs_syntax::Severity::Error,
+                ..Finding::new("parameter-default-type", v.span, "Boolean parameter has non-boolean default")
+            }),
+            // Onshape 3132 shows no marker for a number default on a string (39 [E]).
             PKind::Str if !matches!(v.kind, ExprKind::Str(_)) => bad(self, format!("\"Default\" of string parameter `{name}` must be a string")),
             PKind::Anything if !matches!(v.kind, ExprKind::Str(_)) => bad(self, format!("\"Default\" of isAnything parameter `{name}` must be a string containing a parameter expression")),
             PKind::Enum(en) => {
@@ -387,19 +516,28 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             }
         }
         if !ok(e, self.model) {
-            self.out.push(Finding::new(
-                "query-filter-form",
-                e.span,
-                format!("\"Filter\" may only combine values of {} with &&, ||, !", QUERY_FILTER_ENUMS.join(", ")),
-            ));
+            // Onshape 3132 (onshape-cases 38 [D], `"Filter" : "EDGE"`): "definition.edges:
+            // Invalid filter expression string" and "definition.edges: Invalid filter".
+            let msg = if matches!(strip(e).kind, ExprKind::Str(_)) {
+                self.out.push(Finding::new("query-filter-form", e.span, "Invalid filter expression string"));
+                "Invalid filter".to_string()
+            } else {
+                format!("Invalid filter (\"Filter\" may only combine values of {} with &&, ||, !)", QUERY_FILTER_ENUMS.join(", "))
+            };
+            self.out.push(Finding::new("query-filter-form", e.span, msg));
         }
     }
 
     fn lookup_table(&mut self, e: &Expr) {
         let node = match &e.kind {
             ExprKind::Ident(n) => self.model.global(n).and_then(|g| g.init),
-            ExprKind::Map(_) => Some(e),
-            _ => None,
+            _ => {
+                // Onshape 3132 (onshape-cases 41 [B]): "definition.t: Lookup table
+                // expression is not an identifier" -- the table must be named by a
+                // constant (uispec.html, Lookup tables, shows a constant).
+                self.out.push(Finding::new("lookup-table-not-identifier", e.span, "Lookup table expression is not an identifier"));
+                return;
+            }
         };
         if let Some(node) = node {
             self.lookup_node(strip(node), 0);
@@ -452,7 +590,8 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             let is_top = root == roots[0];
             if is_top {
                 match self.top.iter().find(|(n, _)| n == name) {
-                    None if !self.opaque => self.out.push(Finding::new("condition-references-unspecified-parameter", span, format!("condition uses `{root}.{name}`, which is not specified before this point"))),
+                    // Onshape 3132 wording (onshape-cases 39 [D]).
+                    None if !self.opaque => self.out.push(Finding::new("condition-references-unspecified-parameter", span, format!("Condition must refer to existing parameter. (`{root}.{name}` is not specified before this point)"))),
                     Some((_, k)) if !matches!(k, PKind::Boolean | PKind::Enum(_)) => *form_ok = false,
                     _ => {}
                 }
@@ -475,8 +614,22 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             {
                 // `definition.x != undefined`: a presence test (common in the std
                 // library for parameters added in later versions). Not a documented
-                // condition form, but it does not require `x` to be specified earlier.
-                *form_ok = false;
+                // condition form; Onshape 3132 accepts it silently (onshape-cases 06 [C]),
+                // and it does not require `x` to be specified earlier.
+            }
+            ExprKind::Call { callee, .. } => {
+                // Onshape 3132 (onshape-cases 06 [B]): a call to a function that is not a
+                // predicate gives "No matching predicate declaration for flagIsOn" and
+                // the feature fails precondition analysis. Predicate calls are accepted.
+                if let ExprKind::Ident(f) = &callee.kind {
+                    if self.known_non_predicate(f) {
+                        self.out.push(Finding::new("precondition-no-matching-predicate", callee.span, format!("No matching predicate declaration for {f}")));
+                    } else if !self.is_predicate(f) {
+                        *form_ok = false;
+                    }
+                } else {
+                    *form_ok = false;
+                }
             }
             ExprKind::Binary { op: BinaryOp::Eq | BinaryOp::Ne, lhs, rhs } => {
                 let fixed = |x: &Expr| matches!(strip(x).kind, ExprKind::Member { .. } | ExprKind::Bool(_) | ExprKind::Str(_) | ExprKind::Number(_));
@@ -531,10 +684,12 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                 self.block(b, roots, top)
             }
             StmtKind::ForIn { value, iter, body, .. } => {
-                if let Some((_, name, _)) = param_ref(iter, roots) {
+                if let Some((root, name, _)) = param_ref(iter, roots) {
                     let is_array = self.top.iter().any(|(n, k)| n == name && *k == PKind::Array);
-                    if !is_array && !self.opaque {
-                        self.out.push(Finding::new("precondition-unrecognized-statement", iter.span, format!("loop over `{name}`, which is not an array parameter specified before it")));
+                    if (!is_array || self.bad_arrays.contains(name)) && !self.opaque {
+                        // Onshape 3132 (onshape-cases 11): "definition.items: Array parameter
+                        // not defined before loop" (also when the array spec was rejected).
+                        self.out.push(Finding::new("array-parameter-loop", iter.span, format!("{root}.{name}: Array parameter not defined before loop")));
                     }
                     let inner = vec![roots[0].clone(), value.name.clone()];
                     self.stmt_inner(body, &inner);
@@ -586,7 +741,8 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                         t if self.model.is_enum(t) => {
                             if let Some(g) = self.model.globals.get(t).and_then(|g| g.iter().find(|g| g.kind == GKind::Enum)) {
                                 if !g.exported {
-                                    self.out.push(Finding::new("enum-parameter-not-exported", ty.span, format!("enum parameter type `{t}` must be an enum this module exports")));
+                                    // Onshape 3132 wording (onshape-cases 39 [B]); prefixed in add_param.
+                                    self.out.push(Finding::new("enum-parameter-not-exported", ty.span, format!("Enum used as parameter type must be exported (`{t}`)")));
                                 }
                             }
                             PKind::Enum(t.to_string())
@@ -599,10 +755,18 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             }
             ExprKind::Call { callee, args } => {
                 if let ExprKind::Ident(f) = &callee.kind {
+                    if self.known_non_predicate(f) {
+                        // Onshape 3132 (onshape-cases 41 [C], `println(...)` in a precondition):
+                        // "definition.t: No matching predicate declaration for println".
+                        let prefix = self.last.as_ref().map(|l| format!("{}.{l}: ", self.def)).unwrap_or_default();
+                        self.out.push(Finding::new("precondition-no-matching-predicate", callee.span, format!("{prefix}No matching predicate declaration for {f}")));
+                        return;
+                    }
                     if let Some((_, name, span)) = args.first().and_then(|a| param_ref(a, roots)) {
                         if QUANTITY_PREDICATES.contains(&f.as_str()) {
                             if args.len() < 2 {
-                                self.out.push(Finding::new("quantity-missing-bounds", e.span, format!("`{f}` parameter `{name}` needs a bounds argument (e.g. a `{}`)", crate::bounds::bound_kind_for_predicate(f).map_or("bound spec", |k| k.ty))));
+                                // Onshape 3132 wording (onshape-cases 37 [C]).
+                                self.out.push(Finding::new("quantity-missing-bounds", e.span, format!("Expected two arguments to function, the parameter id and the bounds (`{f}` parameter `{name}` needs a `{}`)", crate::bounds::bound_kind_for_predicate(f).map_or("bound spec", |k| k.ty))));
                             }
                             self.add_param(name, span, PKind::Quantity(f.clone()), ann, top);
                             return;
@@ -648,6 +812,18 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             _ => {}
         }
         self.out.push(Finding::new("precondition-unrecognized-statement", e.span, "expression is not a documented feature-parameter specification"));
+    }
+
+    fn is_predicate(&self, f: &str) -> bool {
+        self.model.local_overloads(f).iter().any(|g| g.kind == GKind::Predicate) || self.model.std_kinds(f).iter().any(|k| k == "predicate")
+    }
+
+    /// `f` is known (local or std) and has no predicate overload.
+    fn known_non_predicate(&self, f: &str) -> bool {
+        if self.is_predicate(f) {
+            return false;
+        }
+        !self.model.local_overloads(f).is_empty() || !self.model.std_kinds(f).is_empty()
     }
 
     /// Walk a factored-out predicate body whose parameter stands for `definition`.

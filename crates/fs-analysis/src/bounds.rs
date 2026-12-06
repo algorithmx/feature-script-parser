@@ -19,6 +19,7 @@
 //! ([`crate::eval::Evaluator::local`]), so `-1e5`, `2 * 3` or a reference to
 //! another constant of the module are handled.
 
+use std::collections::HashSet;
 use crate::eval::Evaluator;
 use crate::model::ModuleModel;
 use crate::Finding;
@@ -240,11 +241,48 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
     if sites.is_empty() {
         return;
     }
+    let spec_args = bound_args(module);
     let mut ev = Evaluator::local(module);
-    for (_site, ty, inner) in sites {
+    for (site, ty, inner) in sites {
         let kind = bound_kind(&ty.name).unwrap();
+        let before = out.len();
         validate_spec(kind, strip_paren(inner), ev.as_mut(), out);
+        // A bound spec that is not written inline as the bounds argument of a
+        // quantity predicate (e.g. a top-level constant) is only a value: Onshape
+        // 3132 accepted `{ (millimeter) : [10, 5, 0] } as LengthBoundSpec` and
+        // `{ (meter) : [0, 1] } as LengthBoundSpec` constants and printed them at
+        // runtime (onshape-cases 36 [B] [D]). Reported as warnings there.
+        if !spec_args.contains(&(site.span.start, site.span.end)) {
+            for f in &mut out[before..] {
+                if f.severity == fs_syntax::Severity::Error {
+                    f.severity = fs_syntax::Severity::Warning;
+                    f.message.push_str(" [value only: Onshape accepts it; it fails when used as bounds]");
+                }
+            }
+        }
     }
+}
+
+/// Spans of expressions written as the bounds argument of a quantity predicate
+/// call (`isLength(definition.x, <here>)`).
+fn bound_args(module: &Module) -> HashSet<(u32, u32)> {
+    struct V(HashSet<(u32, u32)>);
+    impl fs_syntax::visit::Visitor for V {
+        fn visit_expr(&mut self, e: &Expr) {
+            if let ExprKind::Call { callee, args } = &e.kind {
+                if matches!(&callee.kind, ExprKind::Ident(f) if bound_kind_for_predicate(f).is_some()) {
+                    if let Some(a) = args.get(1) {
+                        let a = strip_paren(a);
+                        self.0.insert((a.span.start, a.span.end));
+                    }
+                }
+            }
+            fs_syntax::visit::walk_expr(self, e)
+        }
+    }
+    let mut v = V(HashSet::new());
+    fs_syntax::visit::Visitor::visit_module(&mut v, module);
+    v.0
 }
 
 fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out: &mut Vec<Finding>) {
@@ -264,11 +302,16 @@ fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out
                 if let ExprKind::Ident(u) = &strip_paren(inner).kind {
                     if let Some(d) = unit_dim(u) {
                         if !kind.dims.contains(&d) {
-                            out.push(Finding::new(
-                                "bound-spec-unit",
-                                en.key.span,
-                                format!("`({u})` has dimension {} but `{}` needs {expected} units ({})", d.name(), kind.ty, kind.doc),
-                            ));
+                            // Onshape 3132: `(unitless)` in a LengthBoundSpec is caught statically,
+                            // "Nonconforming precondition: unknown units in spec:" (onshape-cases 34);
+                            // a wrong dimension (degree in a LengthBoundSpec) only at runtime,
+                            // "Precondition failed (isLength(...))" (onshape-cases 35).
+                            let msg = if u == "unitless" {
+                                format!("Nonconforming precondition: unknown units in spec: `({u})` in a `{}` (needs {expected} units) ({})", kind.ty, kind.doc)
+                            } else {
+                                format!("`({u})` has dimension {} but `{}` needs {expected} units [beyond Onshape static: Onshape 3132 reports this only at runtime, \"Precondition failed (...)\"] ({})", d.name(), kind.ty, kind.doc)
+                            };
+                            out.push(Finding::new("bound-spec-unit", en.key.span, msg));
                         }
                     }
                 }
@@ -276,7 +319,8 @@ fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out
             ExprKind::Ident(u) | ExprKind::Str(u) => out.push(Finding::new(
                 "bound-spec-shape",
                 en.key.span,
-                format!("bound-spec key `{u}` is the string \"{u}\"; write `({u})` to use the unit value ({})", kind.doc),
+                // Onshape 3132 wording (onshape-cases 36 [C]).
+                format!("Only a unit or (unitless) allowed as a bounds map key (`{u}` is the string \"{u}\"; write `({u})`) ({})", kind.doc),
             )),
             _ => {}
         }
@@ -288,20 +332,24 @@ fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out
                     let vals: Vec<Option<f64>> = items.iter().map(&mut num).collect();
                     if let [Some(lo), Some(def), Some(hi)] = vals[..] {
                         if !(lo <= def && def <= hi) {
-                            out.push(Finding::new("bound-spec-range", en.value.span, format!("bounds must satisfy min <= default <= max, got [{lo}, {def}, {hi}] ({})", kind.doc)));
+                            // Onshape 3132 (onshape-cases 36 [A]): "Max should not be less than the
+                            // default"; the min-side wording is not verified.
+                            let what = if def > hi { "Max should not be less than the default" } else { "Min should not be greater than the default" };
+                            out.push(Finding::new("bound-spec-range", en.value.span, format!("{what} (bounds must satisfy min <= default <= max, got [{lo}, {def}, {hi}]) ({})", kind.doc)));
                         }
                     }
                     if kind.integer {
                         for (x, v) in items.iter().zip(&vals) {
                             if let Some(v) = v {
                                 if v.fract() != 0.0 && v.is_finite() {
-                                    out.push(Finding::new("bound-spec-integer", x.span, format!("`{}` values must be integers, got {v} ({})", kind.ty, kind.doc)));
+                                    out.push(Finding::new("bound-spec-integer", x.span, format!("`{}` values must be integers, got {v} [beyond Onshape static: Onshape 3132 reports this only at runtime, \"Precondition failed (...)\"] ({})", kind.ty, kind.doc)));
                                 }
                             }
                         }
                     }
                 }
-                ExprKind::Array(items) => out.push(Finding::new("bound-spec-shape", en.value.span, format!("first entry must be [min, default, max] (3 numbers), got {} element(s) ({})", items.len(), kind.doc))),
+                // Onshape 3132: "Expected a range" (onshape-cases 36).
+                ExprKind::Array(items) => out.push(Finding::new("bound-spec-shape", en.value.span, format!("Expected a range (first entry must be [min, default, max], got {} element(s)) ({})", items.len(), kind.doc))),
                 ExprKind::Number(_) | ExprKind::Str(_) | ExprKind::Map(_) | ExprKind::Bool(_) => out.push(Finding::new("bound-spec-shape", en.value.span, format!("first entry must be [min, default, max] ({})", kind.doc))),
                 _ => {}
             }

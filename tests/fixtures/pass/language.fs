@@ -1,4 +1,4 @@
-// fixture: doc-derived
+// fixture: Onshape-confirmed (FS 3132), onshape-cases 45 and 04 [D] (case 45 ran this text with `for (element in y)`; the `var` form is case 04 [D], no marker)
 // source: https://cad.onshape.com/FsDoc/variables.html , type-tags.html , top-level.html ,
 //         exceptions.html , syntax.html (examples combined into functions)
 // expect: none
@@ -43,7 +43,10 @@ export predicate canBeUsed(x, y)
     x is number;
     if (y is array)
     {
-        for (element in y)
+        // Onshape 3132 flags `for (element in y)` without `var` (onshape-cases 45:
+        // "Variable element not found or is not a variable."); see
+        // fail/onshape_3132_contradictions.fs. `var` added here.
+        for (var element in y)
         {
             element is number;
         }

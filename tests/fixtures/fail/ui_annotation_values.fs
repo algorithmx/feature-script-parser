@@ -1,5 +1,6 @@
 // fixture: doc-derived
 // source: https://cad.onshape.com/FsDoc/uispec.html (Feature parameters, UIHints, Lookup tables, Conditional visibility)
+// onshape: calibrated against FS 3132, onshape-cases 41, 06, 07: "Lookup table expression is not an identifier", "No matching predicate declaration for println", precondition analysis failed; non-string "Name" (41 [A]) has no Onshape marker (info)
 // expectations: see the `// expect:` lines at the end of this file
 FeatureScript 2960;
 import(path : "onshape/std/common.fs", version : "2960.0");
@@ -26,10 +27,10 @@ export const f = defineFeature(function(context is Context, id is Id, definition
 
 function isSomething(x) { return x == true; }
 
-// Expected diagnostics (rule @ line), derived from the cited documentation:
-// expect: annotation-value-type @ 10
-// expect: uihint-form @ 12
-// expect: lookup-table-form @ 14
-// expect: lookup-table-form @ 14
-// expect: precondition-condition-form @ 16
-// expect: precondition-unrecognized-statement @ 21
+// Expected diagnostics (rule @ line), derived from the cited documentation and calibrated against Onshape FS 3132 where noted:
+// expect: annotation-value-type @ 11
+// expect: lookup-table-not-identifier @ 15
+// expect: precondition-analysis-failed @ 8
+// expect: precondition-no-matching-predicate @ 17
+// expect: precondition-no-matching-predicate @ 22
+// expect: uihint-form @ 13

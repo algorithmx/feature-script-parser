@@ -14,6 +14,7 @@ pub struct Lexer<'a> {
     pos: usize,
     keep_doc_comments: bool,
     diags: Vec<SyntaxDiagnostic>,
+    bad_escapes: Vec<(usize, usize)>,
 }
 
 impl<'a> Lexer<'a> {
@@ -24,6 +25,7 @@ impl<'a> Lexer<'a> {
             pos: 0,
             keep_doc_comments: true,
             diags: Vec::new(),
+            bad_escapes: Vec::new(),
         }
     }
 
@@ -60,7 +62,7 @@ impl<'a> Lexer<'a> {
                     }
                 }
                 Err(e) => {
-                    let non_ascii = e.message.starts_with("non-ASCII");
+                    let non_ascii = e.message.starts_with("Character '") && e.message.contains("only US-ASCII");
                     self.diags.push(SyntaxDiagnostic::new(
                         if non_ascii { codes::NON_ASCII } else { codes::SYNTAX_ERROR },
                         Severity::Error,
@@ -190,12 +192,14 @@ impl<'a> Lexer<'a> {
         // ✨ (U+2728) = E2 9C A8
         if c == 0xE2 && self.peek_at(1) == 0x9C && self.peek_at(2) == 0xA8 {
             self.pos += 3;
+            // Onshape 3132 (onshape-cases 03): red "Character '✨' (\u2728) is not
+            // a valid token (only US-ASCII allowed outside comments and strings)".
             self.diag(
                 codes::VERSION_PLACEHOLDER,
-                Severity::Warning,
+                Severity::Error,
                 start,
                 self.pos,
-                "`✨` version placeholder is not FeatureScript (std-library mirror artifact); use a version number",
+                "Character '✨' (\\u2728) is not a valid token (only US-ASCII allowed outside comments and strings)",
             );
             return Ok(Token {
                 kind: TokenKind::Sparkle,
@@ -238,6 +242,10 @@ impl<'a> Lexer<'a> {
             (AmpAmp, 2)
         } else if two(b'|', b'|') {
             (PipePipe, 2)
+        } else if two(b'+', b'+') {
+            (PlusPlus, 2)
+        } else if two(b'-', b'-') {
+            (MinusMinus, 2)
         } else if two(b'+', b'=') {
             (PlusEq, 2)
         } else if two(b'-', b'=') {
@@ -283,7 +291,11 @@ impl<'a> Lexer<'a> {
                         // https://cad.onshape.com/FsDoc/tokens.html
                         return self.err(
                             start,
-                            format!("non-ASCII character `{ch}` outside a comment or string constant"),
+                            // Onshape 3132 wording (onshape-cases 03, 21 [J]).
+                            format!(
+                                "Character '{ch}' (\\u{:04x}) is not a valid token (only US-ASCII allowed outside comments and strings)",
+                                ch as u32
+                            ),
                         );
                     }
                     return self.err(start, format!("unexpected character `{ch}`"));
@@ -291,19 +303,6 @@ impl<'a> Lexer<'a> {
             };
             (k, 1)
         };
-        if (c == b'+' || c == b'-') && len == 1 && self.peek_at(1) == c {
-            // https://cad.onshape.com/FsDoc/tokens.html: `++`/`--` are not supported.
-            self.diag(
-                codes::INCREMENT_OPERATOR,
-                Severity::Error,
-                start,
-                start + 2,
-                format!(
-                    "`{0}{0}` is not a FeatureScript operator (increment/decrement are not supported); write `x {0}= 1`",
-                    c as char
-                ),
-            );
-        }
         self.pos += len;
         Ok(Token {
             kind,
@@ -357,13 +356,27 @@ impl<'a> Lexer<'a> {
     }
 
     fn undocumented_escape(&mut self, at: usize, esc: &str) {
-        self.diag(
-            codes::UNDOCUMENTED_ESCAPE,
-            Severity::Warning,
-            at,
-            at + esc.len().min(2),
-            format!("escape `{esc}` is not among the documented escapes (\\b \\t \\n \\f \\r \\uXXXX, and the enclosing quote)"),
-        );
+        self.bad_escapes.push((at, esc.len().min(2)));
+    }
+
+    /// Onshape 3132 rejects the whole string token when it contains an escape
+    /// outside the documented set (onshape-cases 18): `String '"a\qb"'
+    /// (\u0022) is not a valid token`. Reported once per escape, at the escape.
+    fn flush_bad_escapes(&mut self, start: usize) {
+        if self.bad_escapes.is_empty() {
+            return;
+        }
+        let lit = self.src[start..self.pos].to_string();
+        let first = lit.chars().next().unwrap_or('"') as u32;
+        for (at, len) in std::mem::take(&mut self.bad_escapes) {
+            self.diag(
+                codes::UNDOCUMENTED_ESCAPE,
+                Severity::Error,
+                at,
+                at + len,
+                format!("String '{lit}' (\\u{first:04x}) is not a valid token"),
+            );
+        }
     }
 
     fn string(&mut self, start: usize, quote: u8) -> ParseResult<Token> {
@@ -395,12 +408,9 @@ impl<'a> Lexer<'a> {
                     // Not listed on tokens.html but needed for every regex;
                     // accepted (see docs/GRAMMAR_AUDIT.md, "unverified").
                     b'\\' => out.push('\\'),
-                    b'"' | b'\'' => {
-                        if e != quote {
-                            self.undocumented_escape(self.pos - 2, if e == b'"' { "\\\"" } else { "\\'" });
-                        }
-                        out.push(e as char)
-                    }
+                    // Either quote may be escaped inside either kind of string:
+                    // Onshape 3132 accepts "\'" and '\"' silently (case 18 [D] [E]).
+                    b'"' | b'\'' => out.push(e as char),
                     b'/' => {
                         self.undocumented_escape(self.pos - 2, "\\/");
                         out.push('/')
@@ -435,6 +445,7 @@ impl<'a> Lexer<'a> {
             out.push(ch);
             self.pos += ch.len_utf8();
         }
+        self.flush_bad_escapes(start);
         Ok(Token {
             kind: TokenKind::Str(out),
             span: self.span_from(start),

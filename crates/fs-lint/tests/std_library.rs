@@ -33,33 +33,24 @@ fn std_library_lints_nearly_clean() {
         .map(|d| format!("{} {}:{}", d.rule, PathBuf::from(&d.file).file_name().unwrap().to_string_lossy(), d.line))
         .collect();
     errors.sort();
-    // Three calls that no documented or declared overload accepts (genuine
-    // library issues on rarely-taken paths; see GRAMMAR_AUDIT.md).
-    assert_eq!(
-        errors,
-        [
-            "call-argument-type matrixWithUnits.fs:164",
-            "call-argument-type sheetMetalFlange.fs:3536",
-            "call-argument-type topologyUtils.fs:190",
-        ]
-    );
+    assert!(errors.is_empty(), "errors on the std library: {errors:?}");
     let mut warnings: BTreeMap<&str, usize> = BTreeMap::new();
     for d in report.diagnostics.iter().filter(|d| d.severity == fs_syntax::Severity::Warning) {
         *warnings.entry(d.rule.as_str()).or_default() += 1;
     }
-    let allowed = [
-        "unused-variable",
-        "unreachable-code",
-        "predicate-declaration",
-        "predicate-side-effect",
-        "return-type-mismatch",
-        "undeclared-definition-parameter",
-        "definition-field-type",
-        "missing-conditional-definition-field",
-        "feature-not-exported",
-    ];
-    for (rule, n) in &warnings {
-        assert!(allowed.contains(rule), "unexpected warnings on the std library: {rule} x{n}");
-    }
-    assert!(warnings.values().sum::<usize>() <= 60, "{warnings:?}");
+    // Static argument/return type mismatches are warnings (Onshape 3132 reports
+    // them only at runtime, onshape-cases 31 [D], 32). The three calls no declared
+    // overload accepts are genuine library issues on rarely-taken paths
+    // (matrixWithUnits.fs:164, sheetMetalFlange.fs:3536, topologyUtils.fs:190);
+    // the rest are documented doc-vs-library disagreements (GRAMMAR_AUDIT.md).
+    let expected: BTreeMap<&str, usize> = [
+        ("call-argument-type", 3),
+        ("return-type-mismatch", 2),
+        ("definition-field-type", 1),
+        ("missing-conditional-definition-field", 1),
+        ("undeclared-definition-parameter", 1),
+    ]
+    .into_iter()
+    .collect();
+    assert_eq!(warnings, expected);
 }

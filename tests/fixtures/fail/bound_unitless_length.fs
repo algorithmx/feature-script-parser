@@ -1,4 +1,4 @@
-// fixture: doc-derived
+// fixture: Onshape-confirmed (FS 3132), onshape-cases 34 (yellow "Nonconforming precondition: unknown units in spec:"; feature hidden)
 // source: https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec ; units module
 // expectations: see the `// expect:` lines at the end of this file
 FeatureScript 2960;
@@ -14,7 +14,6 @@ export const f = defineFeature(function(context is Context, id is Id, definition
         println(definition.depth);
     });
 
-// Expected diagnostics (rule @ line), derived from the cited documentation:
+// Expected diagnostics (rule @ line), derived from the cited documentation and calibrated against Onshape FS 3132 where noted:
 // expect: bound-spec-unit @ 11
 // With the std copy, the interpreter-run typecheck agrees:
-// expect-std: typecheck-failed @ 11

@@ -134,4 +134,11 @@ pub mod codes {
     pub const NEW_NON_BOX: &str = "new-non-box";
     /// Missing `FeatureScript <version>;` header (docs show it on every Feature Studio).
     pub const MISSING_HEADER: &str = "missing-version-header";
+    /// `throw;` without a value. exceptions.html shows it, but Onshape 3132
+    /// rejects it: "Expected expression after throw" (onshape-cases 19, 20).
+    pub const THROW_WITHOUT_VALUE: &str = "throw-without-value";
+    /// `@name` not followed by `(`. Onshape 3132: "mismatched input ';'
+    /// expecting '('" (onshape-cases 42 [D]); tokens.html reserves `@` names
+    /// for runtime functions.
+    pub const BUILTIN_WITHOUT_CALL: &str = "builtin-without-call";
 }

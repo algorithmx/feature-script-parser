@@ -65,6 +65,16 @@ pub struct Config {
 pub const STD_MODULE_EXEMPT: &[&str] = &[
     "builtin-identifier",
     "version-placeholder",
+    // The mirror imports with the "✨" placeholder version (an export artifact).
+    "invalid-import-version",
+    // instantiator.fs / sectionpart.fs declare variables in function
+    // preconditions; Onshape 3132 rejects that in user code (onshape-cases 04),
+    // so the std copy is either compiled differently or predates the check
+    // (GRAMMAR_AUDIT.md D13).
+    "predicate-declaration",
+    "predicate-side-effect",
+    // Non-exported helper constants of the library modules.
+    "unused-declaration",
     "unknown-definition-field",
     "unknown-parameter-annotation-key",
     "unknown-feature-annotation-key",
@@ -148,6 +158,7 @@ impl Config {
             return None;
         }
         match self.rules.get(id) {
+            None if fs_analysis::rules::allowed_by_default(id) => None,
             None => Some(default),
             Some(Level::Allow) => None,
             Some(Level::Info) => Some(Severity::Info),
@@ -277,11 +288,15 @@ pub fn recovered_filter(src: &str, parsed: &fs_syntax::ParseOutput, findings: Ve
         .into_iter()
         .filter(|f| {
             let cat = rule(f.rule).map_or("", |r| r.category);
-            if f.rule == "unused-private-symbol" {
+            if matches!(f.rule, "unused-private-symbol" | "unused-declaration") {
                 return false;
             }
             if matches!(f.rule, "unknown-identifier" | "unknown-type") {
-                let name = f.message.split('`').nth(1).unwrap_or("");
+                // "Variable NAME not found." (Onshape wording) or "unknown type `NAME`".
+                let name = match f.message.strip_prefix("Variable ") {
+                    Some(rest) => rest.split(' ').next().unwrap_or(""),
+                    None => f.message.split('`').nth(1).unwrap_or(""),
+                };
                 if declared.contains(name) {
                     return false;
                 }

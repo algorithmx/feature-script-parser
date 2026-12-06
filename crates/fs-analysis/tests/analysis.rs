@@ -51,7 +51,8 @@ fn bound_spec_kinds_are_table_driven() {
 #[test]
 fn documented_signature_arity_and_types() {
     let src = format!("{STD}export function f() {{ return isLength(1 * meter, ANGLE_360_BOUNDS); }}\n");
-    assert!(rules(&src).contains(&"call-argument-type".to_string()));
+    // A bound spec of the wrong kind is `bound-spec-kind` (onshape-cases 37).
+    assert!(rules(&src).contains(&"bound-spec-kind".to_string()), "{:?}", rules(&src));
     let src = format!("{STD}export function f() {{ return isLength(1 * meter, LENGTH_BOUNDS); }}\n");
     assert!(rules(&src).is_empty(), "{:?}", rules(&src));
 }
@@ -66,7 +67,8 @@ fn std_index_has_bound_spec_typechecks_and_definition_fields() {
 
 /// Exercises the interpreter-backed typecheck path with a MOCK std module
 /// written for this test (NOT the Onshape Standard Library, which is not
-/// bundled): the mock `canBeLengthBoundSpec` rejects maps with a "bad" key.
+/// bundled): the mock `canBeLengthBoundSpec` accepts only strings, so a
+/// number (which no `bound-spec-*` rule examines) fails.
 #[test]
 fn interpreter_typecheck_with_mock_std_module() {
     let pred = StdIndex::get().typecheck_predicate("LengthBoundSpec").unwrap().to_string();
@@ -74,12 +76,12 @@ fn interpreter_typecheck_with_mock_std_module() {
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(
         dir.join("common.fs"),
-        format!("FeatureScript 1;\n// MOCK module for tests only\nexport predicate {pred}(value)\n{{\n    value is map;\n    value[\"bad\"] == undefined;\n}}\n"),
+        format!("FeatureScript 1;\n// MOCK module for tests only\nexport predicate {pred}(value)\n{{\n    value is string;\n}}\n"),
     )
     .unwrap();
     let opts = Options { std_dir: Some(dir.clone()) };
-    let bad = format!("{STD}export const B = {{ \"bad\" : 1 }} as LengthBoundSpec;\n");
-    let good = format!("{STD}export const B = {{ \"good\" : 1 }} as LengthBoundSpec;\n");
+    let bad = format!("{STD}export const B = 5 as LengthBoundSpec;\n");
+    let good = format!("{STD}export const B = \"ok\" as LengthBoundSpec;\n");
     let rb = rules_with(&bad, &opts);
     let rg = rules_with(&good, &opts);
     std::fs::remove_dir_all(&dir).ok();

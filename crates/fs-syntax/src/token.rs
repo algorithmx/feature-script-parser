@@ -53,6 +53,10 @@ pub enum TokenKind {
     QuestionBracket,
 
     // ---- operators ----
+    /// `++` / `--`: not documented, but tokens of Onshape's grammar (its
+    /// expected-token lists name them; `y++;` is accepted, onshape-cases 21/23).
+    PlusPlus,
+    MinusMinus,
     Plus,
     Minus,
     Star,
@@ -262,6 +266,8 @@ impl fmt::Display for TokenKind {
             FatArrow => "`=>`",
             ColonColon => "`::`",
             QuestionBracket => "`?[`",
+            PlusPlus => "`++`",
+            MinusMinus => "`--`",
             Plus => "`+`",
             Minus => "`-`",
             Star => "`*`",

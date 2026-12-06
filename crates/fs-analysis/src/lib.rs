@@ -71,6 +71,11 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
     if let Some(dir) = &opts.std_dir {
         eval::check_typechecks(module, &model, dir, &mut out);
     }
+    // A failed typecheck on a bound spec that a more specific bound-spec rule
+    // already explains adds nothing: drop it.
+    let bound: Vec<Span> = out.iter().filter(|f| f.rule.starts_with("bound-spec-")).map(|f| f.span).collect();
+    out.retain(|f| f.rule != "typecheck-failed" || !bound.iter().any(|b| b.start >= f.span.start && b.end <= f.span.end));
+    feature::summarize_precondition_failures(module, &mut out);
     out.sort_by_key(|f| (f.span.start, f.span.end, f.rule));
     out.dedup();
     out

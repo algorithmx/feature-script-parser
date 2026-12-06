@@ -42,6 +42,9 @@ pub struct Resolver<'m, 'a> {
     out: &'m mut Vec<Finding>,
     /// Inside a predicate body or a precondition (predicate semantics).
     predicate_depth: usize,
+    /// Inside a C-style `for (init; cond; step)` header: Onshape 3132 does not
+    /// apply the predicate declaration/assignment restriction there (onshape-cases 04 [C]).
+    for_header: usize,
     /// Top-level names referenced anywhere (for unused-private-symbol).
     pub used_globals: HashSet<String>,
     /// Locals hidden while resolving an annotation value.
@@ -56,6 +59,7 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
         scopes: Vec::new(),
         out,
         predicate_depth: 0,
+        for_header: 0,
         used_globals: HashSet::new(),
         annotation_hidden: HashSet::new(),
         returns: Vec::new(),
@@ -97,11 +101,29 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
             ItemKind::Type(t) => t.name.span,
             _ => item.span,
         };
-        r.out.push(Finding::new(
-            "unused-private-symbol",
-            span,
-            format!("`{name}` is not exported and not used in this module"),
-        ));
+        if matches!(item.kind, ItemKind::Const(_)) {
+            // Onshape 3132: yellow "Unused declaration: c08None" (onshape-cases 08, 40).
+            r.out.push(Finding::new("unused-declaration", span, format!("Unused declaration: {name}")));
+        } else {
+            r.out.push(Finding::new(
+                "unused-private-symbol",
+                span,
+                format!("`{name}` is not exported and not used in this module"),
+            ));
+        }
+    }
+}
+
+/// Definition fields the docs list without an "Optional" note but that Onshape
+/// 3132 does not require (onshape-cases 10): `getAttributes` without `name`
+/// returned `[]`; `setAttribute`'s precondition is "definition.name is string ||
+/// definition.attribute != undefined", so either field suffices.
+fn observed_optional(function: &str, field: &str, present: &HashSet<String>) -> bool {
+    match (function, field) {
+        ("getAttributes", "name") => true,
+        ("setAttribute", "name") => present.contains("attribute"),
+        ("setAttribute", "attribute") => present.contains("name"),
+        _ => false,
     }
 }
 
@@ -166,7 +188,8 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 self.report(
                     "unused-variable",
                     l.span,
-                    format!("`{n}` is declared but never read"),
+                    // Onshape 3132 wording, info (onshape-cases 28 [D]).
+                    format!("Variable {n} set but not used"),
                 );
             }
         }
@@ -177,7 +200,8 @@ impl<'m, 'a> Resolver<'m, 'a> {
         scope.pending.remove(&id.name);
         if let Some(prev) = scope.vars.get(&id.name) {
             if !prev.silent || !silent {
-                let msg = format!("`{}` is already declared in this scope", id.name);
+                // Onshape 3132 wording (onshape-cases 28 [A]).
+                let msg = format!("Variable {} already declared in this scope.", id.name);
                 self.out.push(Finding::new("redeclared-variable", id.span, msg));
             }
         }
@@ -231,7 +255,8 @@ impl<'m, 'a> Resolver<'m, 'a> {
             self.report(
                 "use-before-declaration",
                 span,
-                format!("`{name}` is used before its declaration in this scope"),
+                // Onshape 3132 wording (onshape-cases 09 [C], 28 [B]).
+                format!("Variable {name} not found. (used before its declaration in this scope)"),
             );
             return;
         }
@@ -258,10 +283,21 @@ impl<'m, 'a> Resolver<'m, 'a> {
         } else {
             ""
         };
+        if self.model.std_index_only() {
+            // Doc-index-only mode: the std library exports undocumented symbols
+            // too (corpus run: 3,112 false positives such as ErrorStringEnum), so
+            // an unresolved name is only info here.
+            self.out.push(Finding {
+                severity: fs_syntax::Severity::Info,
+                ..Finding::new("unknown-identifier", span, format!("Variable {name} not found. (not in the Standard Library documentation index; lint with the std-library source (--std) to resolve it)"))
+            });
+            return;
+        }
+        // Onshape 3132: yellow "Variable undefinedThing36 not found." (onshape-cases 28 [E]).
         self.report(
             "unknown-identifier",
             span,
-            format!("unknown identifier `{name}`{hint}"),
+            format!("Variable {name} not found.{hint}"),
         );
     }
 
@@ -276,6 +312,10 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 t.span,
                 format!("`{}`: no namespaced import with that name", t.name),
             ),
+            TypeStatus::Unknown if self.model.std_index_only() => self.out.push(Finding {
+                severity: fs_syntax::Severity::Info,
+                ..Finding::new("unknown-type", t.span, format!("unknown type `{}` (not in the Standard Library documentation index; lint with --std to resolve it)", t.name))
+            }),
             TypeStatus::Unknown => self.report(
                 "unknown-type",
                 t.span,
@@ -464,10 +504,11 @@ impl<'m, 'a> Resolver<'m, 'a> {
             StmtKind::Var(v) | StmtKind::Const(v) => {
                 let is_const = matches!(s.kind, StmtKind::Const(_));
                 if self.predicate_depth > 0 {
+                    // Onshape 3132: red, wording quoted (onshape-cases 04 [A]).
                     self.report(
                         "predicate-declaration",
                         v.name.span,
-                        format!("variable declaration `{}` is not allowed in a predicate or precondition", v.name.name),
+                        "Variable declarations are not allowed within predicates or preconditions.".into(),
                     );
                 }
                 if let Some(t) = &v.ty {
@@ -520,12 +561,15 @@ impl<'m, 'a> Resolver<'m, 'a> {
                         if let Some(e) = &v.init {
                             self.expr(e, false);
                         }
-                        if self.predicate_depth > 0 {
-                            self.report("predicate-declaration", v.name.span, format!("variable declaration `{}` is not allowed in a predicate or precondition", v.name.name));
-                        }
+                        // No predicate-declaration here: Onshape 3132 accepts a C-style
+                        // `for` in a predicate (onshape-cases 04 [C]).
                         self.declare(&v.name, false, true, None);
                     }
-                    Some(ForInit::Expr(e)) => self.expr(e, true),
+                    Some(ForInit::Expr(e)) => {
+                        self.for_header += 1;
+                        self.expr(e, true);
+                        self.for_header -= 1;
+                    }
                     None => {}
                 }
                 if let Some(c) = cond {
@@ -533,9 +577,13 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 }
                 if let Some(st) = step {
                     if !matches!(st.kind, ExprKind::Call { .. } | ExprKind::Assign { .. } | ExprKind::Pipe { .. }) {
-                        self.report("for-increment-form", st.span, "for-loop increment must be a function call or an assignment".into());
+                        // Onshape 3132: "no viable alternative at input 'i)'" (onshape-cases 30 [C]).
+                        let text = fs_syntax::print::print_expr(st);
+                        self.report("for-increment-form", st.span, format!("no viable alternative at input '{text})' (the for-loop step must be a call or an assignment)"));
                     }
+                    self.for_header += 1;
                     self.expr(st, true);
+                    self.for_header -= 1;
                 }
                 self.sub_stmt(body);
                 self.pop();
@@ -559,11 +607,25 @@ impl<'m, 'a> Resolver<'m, 'a> {
                     // variable from the surrounding scope is used." (syntax.html).
                     // Predicates show `for (element in y)` creating the variable
                     // (top-level.html), so an unknown name is declared, not reported.
+                    //
+                    // Onshape 3132 does not create the variable: `for (element in y)`
+                    // with no `element` in scope gives a yellow "Variable element not
+                    // found or is not a variable." (onshape-cases 45). Mirrored as a
+                    // warning; the name is then declared to avoid cascades.
                     for id in key.iter().chain(std::iter::once(value)) {
-                        if self.local_visible(&id.name) {
-                            self.reference(&id.name, id.span);
-                        } else {
-                            self.declare(id, false, true, None);
+                        let is_var = self.lookup_local(&id.name).map(|l| !l.is_const);
+                        match is_var {
+                            Some(true) => self.reference(&id.name, id.span),
+                            _ => {
+                                self.report(
+                                    "for-in-undeclared-variable",
+                                    id.span,
+                                    format!("Variable {} not found or is not a variable.", id.name),
+                                );
+                                if is_var.is_none() {
+                                    self.declare(id, false, true, None);
+                                }
+                            }
                         }
                     }
                 }
@@ -625,8 +687,10 @@ impl<'m, 'a> Resolver<'m, 'a> {
     }
 
     fn assign(&mut self, op: AssignOp, target: &Expr, value: &Expr) {
-        if self.predicate_depth > 0 {
-            self.report("predicate-side-effect", target.span, "assignment is not allowed in a predicate or precondition".into());
+        if self.predicate_depth > 0 && self.for_header == 0 {
+            // Onshape 3132: red, wording quoted (onshape-cases 04 [B]); not applied
+            // inside a C-style for header (04 [C]).
+            self.report("predicate-side-effect", target.span, "Assignment statements are not allowed within predicates or preconditions.".into());
         }
         if let Some((name, span)) = Self::root_ident(target) {
             let is_box = matches!(target.kind, ExprKind::Deref(_) | ExprKind::SafeDeref(_));
@@ -638,7 +702,8 @@ impl<'m, 'a> Resolver<'m, 'a> {
             // Writing through a box held in a constant mutates the box, not the constant.
             let through_box = is_box || !matches!(target.kind, ExprKind::Ident(_)) && Self::has_deref(target);
             if is_const && !through_box {
-                self.report("assign-to-constant", span, format!("cannot assign to constant `{name}`"));
+                // Onshape 3132: yellow "Cannot assign to constant c." (onshape-cases 28 [C]).
+                self.report("assign-to-constant", span, format!("Cannot assign to constant {name}."));
             }
         }
         // A plain `x = v` does not read x; anything else does.
@@ -666,6 +731,13 @@ impl<'m, 'a> Resolver<'m, 'a> {
         for en in entries {
             match &en.key.kind {
                 ExprKind::Ident(name) => {
+                    // Onshape 3132 reports no "set but not used" for `var one = 1;
+                    // { one : 5 }` (onshape-cases 30 [D]): the key counts as a use.
+                    if check_shadow {
+                        if let Some(l) = self.lookup_local(name) {
+                            l.used = true;
+                        }
+                    }
                     if check_shadow && (self.local_visible(name) || matches!(self.model.global_kind(name), Some(GKind::Const | GKind::Var))) {
                         self.report(
                             "map-key-shadows-variable",
@@ -720,7 +792,15 @@ impl<'m, 'a> Resolver<'m, 'a> {
                         self.expr(a, false);
                     }
                 }
-                _ => self.expr(i, false),
+                // `new map()`: Onshape 3132 rejects it as a parse error (reported by
+                // fs-syntax, onshape-cases 22 [E]); the name after `new` is not
+                // resolved as an identifier.
+                K::Call { args, .. } => {
+                    for a in args {
+                        self.expr(a, false);
+                    }
+                }
+                _ => {}
             },
             K::Paren(i) | K::Deref(i) | K::SafeDeref(i) => self.expr(i, false),
             K::Unary { op, expr } => {
@@ -735,7 +815,8 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 if matches!(op, BinaryOp::And | BinaryOp::Or) {
                     for side in [lhs, rhs] {
                         if let Some(k) = literal_kind(side) {
-                            self.report("non-boolean-condition", side.span, format!("operand of `{}` is a {k} literal", op.symbol()));
+                            // Onshape 3132: yellow "Non-boolean operand" (onshape-cases 14).
+                            self.report("non-boolean-condition", side.span, format!("Non-boolean operand (`{}` operand is a {k} literal)", op.symbol()));
                         }
                     }
                 }
@@ -744,7 +825,9 @@ impl<'m, 'a> Resolver<'m, 'a> {
             }
             K::Assign { op, target, value } => {
                 if !stmt_root {
-                    self.report("assignment-in-expression", e.span, "assignment used inside an expression".into());
+                    // Onshape 3132: parse error "mismatched input '=' ..." for
+                    // `if (b = true)` (onshape-cases 30 [F]).
+                    self.report("assignment-in-expression", e.span, format!("mismatched input '{}' (assignment is a statement, not an expression)", op.symbol()));
                 }
                 self.assign(*op, target, value);
             }
@@ -770,7 +853,8 @@ impl<'m, 'a> Resolver<'m, 'a> {
                                 self.report(
                                     "unknown-enum-member",
                                     name.span,
-                                    format!("`{}` is not a member of enum `{obj}`", name.name),
+                                    // Onshape 3132: yellow "Invalid enum access" (onshape-cases 33 [A] [B]).
+                                    format!("Invalid enum access (`{}` is not a member of enum `{obj}`)", name.name),
                                 );
                             }
                         }
@@ -788,7 +872,8 @@ impl<'m, 'a> Resolver<'m, 'a> {
             K::Pipe { receiver, call } => {
                 if let K::Call { callee, args } = &call.kind {
                     if !matches!(callee.kind, K::Ident(_) | K::Qualified { .. }) {
-                        self.report("pipe-callee-not-identifier", callee.span, "in `x->f(...)` the function name must be an identifier".into());
+                        // Onshape 3132: "mismatched input '->' expecting SEMI" (onshape-cases 22 [G]).
+                        self.report("pipe-callee-not-identifier", callee.span, "mismatched input '->' expecting SEMI (in `x->f(...)` the function name must be an identifier)".into());
                     }
                     self.expr(receiver, false);
                     self.call(call.span, callee, args, Some(receiver));
@@ -836,7 +921,8 @@ impl<'m, 'a> Resolver<'m, 'a> {
             ExprKind::Str(s) if !members.iter().any(|m| m == s) => self.report(
                 "invalid-enum-cast",
                 expr.span,
-                format!("\"{s}\" is not a member of enum `{}`; the conversion raises an exception", ty.name),
+                // Onshape 3132 wording (onshape-cases 33 [C]).
+                format!("Type error: value \"{s}\" cannot be enum {}", ty.name),
             ),
             ExprKind::Number(_) | ExprKind::Bool(_) | ExprKind::Array(_) | ExprKind::Map(_) => self.report(
                 "invalid-enum-cast",
@@ -900,11 +986,13 @@ impl<'m, 'a> Resolver<'m, 'a> {
             arities.sort();
             arities.dedup();
             let doc = std.first().map(|s| format!(" (documented at {})", s.url())).unwrap_or_default();
+            // Onshape 3132: yellow "Function twoArgs with 1 argument(s) not found"
+            // (onshape-cases 31 [A] [C]).
             self.report(
                 "call-arity",
                 span,
                 format!(
-                    "`{name}` called with {n} argument(s); overloads take {}{doc}",
+                    "Function {name} with {n} argument(s) not found (overloads take {}){doc}",
                     arities.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(" or ")
                 ),
             );
@@ -931,14 +1019,22 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 .find(|(_, (p, a))| !self.compatible(a.as_deref(), p.as_deref()))
             {
                 let doc = sym.map(|s| format!(" (documented at {})", s.url())).unwrap_or_default();
+                let got = a.as_deref().map(base).unwrap_or("?");
+                let want = p.as_deref().unwrap_or("?");
+                // Onshape 3132 reports these only at runtime: "Call typed(string) does
+                // not match typed(number)" (onshape-cases 31 [D]); "Call isLength(...,
+                // AngleBoundSpec (map)) does not match isLength(<any>, LengthBoundSpec)"
+                // (onshape-cases 37 [A] [B]).
+                let show = |ts: Vec<String>| ts.join(", ");
+                let call_types = show(inferred.iter().map(|t| t.as_deref().map(base).unwrap_or("<any>").to_string()).collect());
+                let sig_types = show(params.iter().map(|t| t.as_deref().map(base).unwrap_or("<any>").to_string()).collect());
+                let rule = if want.ends_with("BoundSpec") && got.ends_with("BoundSpec") { "bound-spec-kind" } else { "call-argument-type" };
                 self.report(
-                    "call-argument-type",
+                    rule,
                     all_args[i].span,
                     format!(
-                        "argument {} of `{name}` is `{}` but no overload accepts it here (expected `is {}`){doc}",
+                        "Call {name}({call_types}) does not match {name}({sig_types}): argument {} is `{got}`, expected `is {want}`{doc}",
                         i + 1,
-                        a.as_deref().map(base).unwrap_or("?"),
-                        p.as_deref().unwrap_or("?")
                     ),
                 );
             }
@@ -986,7 +1082,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
             }
             if all_literal {
                 for f in doc_fields.iter().filter(|f| f.requirement == "required") {
-                    if !present.contains(&f.name) {
+                    if !present.contains(&f.name) && !observed_optional(&sym.name, &f.name, &present) {
                         self.report(
                             "missing-definition-field",
                             arg.span,

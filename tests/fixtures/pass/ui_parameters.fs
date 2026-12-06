@@ -1,4 +1,4 @@
-// fixture: doc-derived
+// fixture: Onshape-confirmed (FS 3132), onshape-cases 44 (pasted verbatim apart from the version header; no markers)
 // source: https://cad.onshape.com/FsDoc/uispec.html (Booleans, Strings, Enums, Quantities, Queries,
 //         Arrays, Parameter groups, Conditional visibility, UIHints); snippets combined into one feature
 // expect: none

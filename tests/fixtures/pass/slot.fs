@@ -1,4 +1,4 @@
-// fixture: doc-derived
+// fixture: Onshape-confirmed (FS 3132), onshape-cases 43 (pasted verbatim apart from the version header; no markers, feature offered)
 // source: https://cad.onshape.com/FsDoc/tutorials/create-a-slot-feature.html (final code, verbatim)
 // expect: none
 FeatureScript 1890;

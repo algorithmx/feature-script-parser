@@ -5,9 +5,12 @@
 //!   interpreter typechecks).
 //! * `tests/fixtures/std/{pass,fail}/*.fs` need the std copy.
 //!
-//! Each fixture starts with `// fixture: doc-derived` (or `Onshape-confirmed`, once a
-//! file has been checked against Onshape itself; none have been yet) and a
-//! `// source:` line citing the official documentation. Fail fixtures list
+//! Each fixture starts with `// fixture: doc-derived` or `// fixture: Onshape-confirmed
+//! (FS 3132), onshape-cases NN` (every expectation matches a marker, or the absence of
+//! one, observed in Onshape FeatureScript 3132; see `../onshape-cases/results`) and a
+//! `// source:` line citing the official documentation. Doc-derived fixtures that were
+//! partly calibrated carry a `// onshape:` line naming the cases and what Onshape did.
+//! `tools/update_fixture_expectations.py` regenerates expectation lines for review. Fail fixtures list
 //! `// expect: <rule> @ <line>` lines (both modes), `// expect-std: ...` lines
 //! (std mode only), and `// ignore: <rule>`. Pass fixtures must produce no diagnostics.
 //!

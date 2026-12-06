@@ -1,4 +1,4 @@
-// fixture: doc-derived
+// fixture: Onshape-confirmed (FS 3132), onshape-cases 40 [A] [B], 08 (Missing export / must have three arguments / Unused declaration)
 // source: https://cad.onshape.com/FsDoc/uispec.html (Feature type definition); feature-types.html
 // expectations: see the `// expect:` lines at the end of this file
 FeatureScript 2960;
@@ -19,8 +19,8 @@ export const g = defineFeature(function(context is Context, definition is map)
         println(definition);
     });
 
-// Expected diagnostics (rule @ line), derived from the cited documentation:
+// Expected diagnostics (rule @ line), derived from the cited documentation and calibrated against Onshape FS 3132 where noted:
 // expect: feature-not-exported @ 7
-// expect: feature-missing-type-name @ 17
 // expect: feature-signature @ 17
+// expect: unused-declaration @ 7
 // ignore: unused-private-symbol

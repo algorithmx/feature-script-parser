@@ -218,6 +218,15 @@ impl Parser {
         self.expect(&TokenKind::Kw(kw))
     }
 
+    /// Text of the current token (for Onshape-style messages).
+    fn token_text(&self) -> String {
+        match self.peek() {
+            TokenKind::Ident(s) | TokenKind::Number(s) => s.clone(),
+            TokenKind::Eof => "<EOF>".into(),
+            other => other.to_string().trim_matches('`').to_string(),
+        }
+    }
+
     fn ident_text(kind: &TokenKind) -> Option<&str> {
         match kind {
             TokenKind::Ident(s) => Some(s.as_str()),
@@ -245,17 +254,16 @@ impl Parser {
     }
 
     fn check_reserved(&mut self, name: &str, span: Span, member: bool) {
-        if RESERVED_WORDS.contains(&name) {
-            let (sev, what) = if member {
-                (Severity::Warning, "as a map key after `.`")
-            } else {
-                (Severity::Error, "as an identifier")
-            };
+        // tokens.html (Reserved for future use) lists assert/case/default/do/
+        // switch. Onshape 3132 rejects all of them as identifiers and as a
+        // `.member` name, plus the soft keyword `silent` as an identifier, with
+        // "mismatched input 'X' expecting ID" (onshape-cases 21 [A]-[F], [I]).
+        if RESERVED_WORDS.contains(&name) || (!member && name == "silent") {
             self.diag(
                 codes::RESERVED_WORD,
-                sev,
+                Severity::Error,
                 span,
-                format!("`{name}` is reserved for future use and cannot be used {what}"),
+                format!("mismatched input '{name}' expecting ID"),
             );
         }
     }
@@ -279,7 +287,18 @@ impl Parser {
             self.advance();
             Ok(Ident { name, span })
         } else {
-            self.error(format!("expected identifier, found {}", self.peek()))
+            match self.peek() {
+                // Onshape 3132 wording for a keyword in name position
+                // (onshape-cases 21 [G] `inf`, [H] `typeconvert`).
+                TokenKind::Kw(k) => {
+                    let k = k.as_str();
+                    self.error(format!("mismatched input '{k}' expecting ID"))
+                }
+                other => {
+                    let other = other.to_string();
+                    self.error(format!("expected identifier, found {other}"))
+                }
+            }
         }
     }
 
@@ -314,11 +333,12 @@ impl Parser {
             // https://cad.onshape.com/FsDoc/tutorials/create-a-slot-feature.html shows every
             // Feature Studio starting with `FeatureScript <version>;`; the docs do not
             // state what happens without it (unverified).
+            // Onshape 3132 marks this red at the first item (onshape-cases 24).
             self.diag(
                 codes::MISSING_HEADER,
-                Severity::Info,
+                Severity::Error,
                 Span::new(start.start, start.start),
-                "module has no `FeatureScript <version>;` header",
+                "Missing FeatureScript version",
             );
             None
         };
@@ -683,7 +703,8 @@ impl Parser {
                 codes::OPERATOR_NOT_OVERLOADABLE,
                 Severity::Error,
                 sp,
-                format!("operator `{op}` cannot be overloaded; only + - * / % ^ < can"),
+                // Onshape 3132 wording (onshape-cases 29 [D]).
+                format!("mismatched input '{op}' expecting {{'+', '-', '*', '/', '%', '^', '<'}}"),
             );
         }
         self.advance();
@@ -741,7 +762,7 @@ impl Parser {
             if self.at(&TokenKind::RBrace) {
                 self.diag(
                     codes::ENUM_TRAILING_COMMA,
-                    Severity::Error,
+                    Severity::Info,
                     comma,
                     "trailing comma is not allowed in an enum declaration",
                 );
@@ -753,7 +774,7 @@ impl Parser {
         if self.eat(&TokenKind::Semi) {
             self.diag(
                 codes::ENUM_TRAILING_SEMICOLON,
-                Severity::Error,
+                Severity::Info,
                 semi,
                 "semicolon after an enum declaration is not allowed",
             );
@@ -784,7 +805,7 @@ impl Parser {
                 // https://cad.onshape.com/FsDoc/syntax.html: "an initial value is required"
                 self.diag(
                     codes::CONST_WITHOUT_INIT,
-                    Severity::Error,
+                    Severity::Info,
                     name.span,
                     format!("constant `{}` must have an initializer", name.name),
                 );
@@ -792,7 +813,7 @@ impl Parser {
                 // https://cad.onshape.com/FsDoc/variables.html (section "Type constraints")
                 self.diag(
                     codes::TYPED_VAR_WITHOUT_INIT,
-                    Severity::Error,
+                    Severity::Info,
                     t.span,
                     format!(
                         "variable `{}` has a type constraint and must be initialized",
@@ -924,8 +945,17 @@ impl Parser {
             }
             TokenKind::Kw(K::Throw) => {
                 self.advance();
-                // `throw;` is valid: https://cad.onshape.com/FsDoc/exceptions.html
+                // exceptions.html shows `throw;`, but Onshape 3132 rejects it
+                // with "Expected expression after throw" (onshape-cases 19, 20;
+                // GRAMMAR_AUDIT.md). Reported, then parsed as a rethrow.
                 let value = if self.at(&TokenKind::Semi) {
+                    let sp = self.span();
+                    self.diag(
+                        codes::THROW_WITHOUT_VALUE,
+                        Severity::Error,
+                        sp,
+                        "Expected expression after throw",
+                    );
                     None
                 } else {
                     Some(self.expr()?)
@@ -1088,11 +1118,14 @@ impl Parser {
             return self.error("invalid assignment target");
         }
         if lhs_has_paren(&lhs) {
+            // Onshape 3132: "no viable alternative at input '(m).x ='"
+            // (onshape-cases 22 [C]).
+            let text = crate::print::print_expr(&lhs);
             self.diag(
                 codes::PAREN_ASSIGN_TARGET,
                 Severity::Error,
                 lhs.span,
-                "redundant parentheses are not allowed on the left-hand side of an assignment",
+                format!("no viable alternative at input '{text} ='"),
             );
         }
         self.advance();
@@ -1323,6 +1356,37 @@ impl Parser {
                         },
                     );
                 }
+                // Postfix `++` / `--`: absent from tokens.html, but Onshape 3132
+                // accepts `y++;` silently and lists '++' / '--' among expected
+                // tokens after an operand (onshape-cases 21 [M], 23). Desugared
+                // to `y += 1` / `y -= 1` (runtime semantics unverified).
+                TokenKind::PlusPlus | TokenKind::MinusMinus => {
+                    let inc = self.at(&TokenKind::PlusPlus);
+                    let op_start = self.span();
+                    self.advance();
+                    let sym = if inc { "++" } else { "--" };
+                    if !is_assignable(&e) {
+                        // Onshape reports only the token that follows (`2--2`:
+                        // "extraneous input '2' expecting SEMI"), so the
+                        // operator itself is skipped without a diagnostic.
+                        continue;
+                    }
+                    self.diag(
+                        codes::INCREMENT_OPERATOR,
+                        Severity::Info,
+                        op_start,
+                        format!("`{sym}` is accepted by Onshape but not documented; `x {}= 1` is the documented form", &sym[..1]),
+                    );
+                    let one = self.mk(op_start, ExprKind::Number(1.0));
+                    e = self.mk(
+                        start,
+                        ExprKind::Assign {
+                            op: if inc { AssignOp::Add } else { AssignOp::Sub },
+                            target: Box::new(e),
+                            value: Box::new(one),
+                        },
+                    );
+                }
                 _ => break,
             }
         }
@@ -1533,7 +1597,7 @@ impl Parser {
                     codes::SWITCH_EXPRESSION,
                     Severity::Info,
                     start,
-                    "`switch` is listed as reserved for future use; its expression form is not documented",
+                    "`switch` is listed as reserved for future use; its `switch (x) { ... }` form is undocumented (Onshape 3132 accepts and evaluates it)",
                 );
                 self.advance();
                 self.expect(&TokenKind::LParen)?;
@@ -1554,11 +1618,21 @@ impl Parser {
                 let is_box = matches!(&inner.kind, ExprKind::Call { callee, args }
                     if args.len() == 1 && matches!(&callee.kind, ExprKind::Ident(n) if n == "box"));
                 if !is_box {
+                    // Onshape 3132: "mismatched input 'map' expecting 'box'"
+                    // (onshape-cases 22 [E]).
+                    let got = match &inner.kind {
+                        ExprKind::Call { callee, .. } => match &callee.kind {
+                            ExprKind::Ident(n) => n.clone(),
+                            _ => "(".into(),
+                        },
+                        ExprKind::Ident(n) => n.clone(),
+                        _ => "(".into(),
+                    };
                     self.diag(
                         codes::NEW_NON_BOX,
-                        Severity::Warning,
+                        Severity::Error,
                         inner.span,
-                        "only `new box(value)` is documented",
+                        format!("mismatched input '{got}' expecting 'box'"),
                     );
                 }
                 Ok(self.mk(start, ExprKind::New(Box::new(inner))))
@@ -1592,6 +1666,18 @@ impl Parser {
                             body: Box::new(body),
                         },
                     ));
+                }
+                if name.name.starts_with('@') && !self.at(&TokenKind::LParen) {
+                    // Onshape 3132: `@x;` -> "mismatched input ';' expecting '('"
+                    // (onshape-cases 42 [D]): `@` names are only called.
+                    let next = self.token_text();
+                    let sp = self.span();
+                    self.diag(
+                        codes::BUILTIN_WITHOUT_CALL,
+                        Severity::Error,
+                        sp,
+                        format!("mismatched input '{next}' expecting '('"),
+                    );
                 }
                 Ok(self.mk(start, ExprKind::Ident(name.name)))
             }

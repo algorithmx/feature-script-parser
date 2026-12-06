@@ -1,5 +1,6 @@
 // fixture: doc-derived
 // source: https://cad.onshape.com/FsDoc/type-tags.html ; imports.html ; top-level.html (Type declarations); syntax.html
+// onshape: calibrated against FS 3132, onshape-cases 42: only [D] (`@internalThing;` -> red "mismatched input ';' expecting '('") verified; the parse error masked [A]-[C] (unverified)
 // expectations: see the `// expect:` lines at the end of this file
 FeatureScript 2960;
 import(path : "onshape/std/common.fs", version : "2960.0");
@@ -22,11 +23,12 @@ export predicate p(v)
     v = 1;
 }
 
-// Expected diagnostics (rule @ line), derived from the cited documentation:
-// expect: type-without-typecheck @ 8
-// expect: unknown-type @ 12
-// expect: unknown-namespace @ 13
-// expect: unknown-std-symbol @ 14
-// expect: builtin-identifier @ 15
-// expect: pipe-callee-not-identifier @ 16
-// expect: predicate-side-effect @ 22
+// Expected diagnostics (rule @ line), derived from the cited documentation and calibrated against Onshape FS 3132 where noted:
+// expect: builtin-identifier @ 16
+// expect: builtin-without-call @ 16
+// expect: pipe-callee-not-identifier @ 17
+// expect: predicate-side-effect @ 23
+// expect: type-without-typecheck @ 9
+// expect: unknown-namespace @ 14
+// expect: unknown-std-symbol @ 15
+// expect: unknown-type @ 13

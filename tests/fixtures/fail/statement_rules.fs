@@ -1,5 +1,6 @@
 // fixture: doc-derived
 // source: https://cad.onshape.com/FsDoc/syntax.html (Statement types); variables.html (Maps)
+// onshape: calibrated against FS 3132, onshape-cases 30: [C] "no viable alternative at input 'i)'" and [F] assignment in condition confirmed (red); [B] [D] [E] no Onshape marker
 // expectations: see the `// expect:` lines at the end of this file
 FeatureScript 2960;
 import(path : "onshape/std/common.fs", version : "2960.0");
@@ -23,11 +24,10 @@ export function g(x is number)
     return m;
 }
 
-// Expected diagnostics (rule @ line), derived from the cited documentation:
-// expect: non-boolean-condition @ 8
-// expect: expression-statement-no-effect @ 12
-// expect: for-increment-form @ 13
-// expect: unused-variable @ 17
-// expect: map-key-shadows-variable @ 18
-// expect: duplicate-map-key @ 18
-// expect: assignment-in-expression @ 19
+// Expected diagnostics (rule @ line), derived from the cited documentation and calibrated against Onshape FS 3132 where noted:
+// expect: assignment-in-expression @ 20
+// expect: duplicate-map-key @ 19
+// expect: expression-statement-no-effect @ 13
+// expect: for-increment-form @ 14
+// expect: map-key-shadows-variable @ 19
+// expect: non-boolean-condition @ 9

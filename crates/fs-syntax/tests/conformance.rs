@@ -93,8 +93,13 @@ fn reserved_words_and_increment() {
 fn escapes() {
     // https://cad.onshape.com/FsDoc/tokens.html: b t n f r, \u, matching quote.
     assert!(codes_of(&format!("{H}const S = \"a\\bb\\f\\u263A\\\"\";")).is_empty());
-    let c = codes_of(&format!("{H}const S = \"a\\/b\\'\";"));
+    // Onshape 3132 (onshape-cases 18): \/ and \0 are rejected, the other
+    // quote is accepted in either kind of string.
+    let c = codes_of(&format!("{H}const S = \"a\\/b\\0\\'\";"));
     assert_eq!(c, vec![codes::UNDOCUMENTED_ESCAPE, codes::UNDOCUMENTED_ESCAPE]);
+    let out = parse_module_recovering(&format!("{H}const S = \"a\\qb\";"));
+    assert_eq!(out.diagnostics[0].message, r#"String '"a\qb"' (\u0022) is not a valid token"#);
+    assert_eq!(out.diagnostics[0].severity, Severity::Error);
 }
 
 #[test]
@@ -118,8 +123,33 @@ fn recovery_reports_multiple_errors() {
 }
 
 #[test]
-fn missing_header_is_info() {
+fn missing_header_is_an_error() {
+    // Onshape 3132: red "Missing FeatureScript version" (onshape-cases 24).
     let out = parse_module_recovering("const X = 1;");
     assert_eq!(out.diagnostics[0].code, codes::MISSING_HEADER);
-    assert_eq!(out.diagnostics[0].severity, Severity::Info);
+    assert_eq!(out.diagnostics[0].severity, Severity::Error);
+    assert_eq!(out.diagnostics[0].message, "Missing FeatureScript version");
+}
+
+/// Onshape 3132 parse-level behaviour (onshape-cases 19-22, 42).
+#[test]
+fn onshape_3132_parse_rules() {
+    let c = codes_of(&format!("{H}function f() {{ throw; }}"));
+    assert_eq!(c, vec![codes::THROW_WITHOUT_VALUE]);
+    let c = codes_of(&format!("{H}function f() {{ return @internalThing; }}"));
+    assert_eq!(c, vec![codes::BUILTIN_WITHOUT_CALL]);
+    assert!(codes_of(&format!("{H}function f() {{ return @size([1]); }}")).is_empty());
+    let c = codes_of(&format!("{H}function f() {{ var silent = 1; return silent; }}"));
+    assert_eq!(c, vec![codes::RESERVED_WORD, codes::RESERVED_WORD]);
+    let c = codes_of(&format!("{H}function f(m) {{ return m.case; }}"));
+    assert_eq!(c, vec![codes::RESERVED_WORD]);
+    // `y++;` is accepted (info only); `2--2` is a syntax error.
+    let out = parse_module_recovering(&format!("{H}function f() {{ var y = 1; y++; y--; return y; }}"));
+    assert!(out.diagnostics.iter().all(|d| d.code == codes::INCREMENT_OPERATOR && d.severity == Severity::Info), "{:?}", out.diagnostics);
+    assert_eq!(out.diagnostics.len(), 2);
+    let out = parse_module_recovering(&format!("{H}function f() {{ var y = 2--2; return y; }}"));
+    assert!(out.diagnostics.iter().any(|d| d.is_hard_error()));
+    let out = parse_module_recovering(&format!("{H}function f() {{ return new map(); }}"));
+    assert_eq!(out.diagnostics[0].message, "mismatched input 'map' expecting 'box'");
+    assert_eq!(out.diagnostics[0].severity, Severity::Error);
 }

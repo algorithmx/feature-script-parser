@@ -14,6 +14,6 @@ export function g(context is Context, id is Id, q is Query)
     });
 }
 
-// Expected diagnostics (rule @ line), derived from the cited documentation:
+// Expected diagnostics (rule @ line), derived from the cited documentation and calibrated against Onshape FS 3132 where noted:
 // expect: definition-field-type @ 8
 // expect: definition-field-type @ 10

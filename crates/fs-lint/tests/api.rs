@@ -6,7 +6,7 @@ const SRC: &str = "FeatureScript 2960;\nexport function f()\n{\n    var unused =
 #[test]
 fn config_allow_and_deny() {
     let (d, _) = lint_source("a.fs", SRC, &Config::default());
-    assert!(d.iter().any(|d| d.rule == "unused-variable" && d.severity == Severity::Warning));
+    assert!(d.iter().any(|d| d.rule == "unused-variable" && d.severity == Severity::Info));
 
     let mut cfg = Config::default();
     cfg.set("unused-variable", Level::Allow).unwrap();
@@ -53,7 +53,8 @@ fn json_report_shape_is_stable() {
     assert_eq!(d["rule"], "unused-variable");
     assert_eq!(d["line"], 4);
     assert_eq!(d["column"], 9);
-    assert_eq!(v["summary"]["warning"], 1);
+    // unused-variable is info, as in Onshape 3132 (onshape-cases 28 [D]).
+    assert_eq!(v["summary"]["info"], 1);
     std::fs::remove_dir_all(&dir).ok();
 }
 
@@ -74,4 +75,50 @@ fn semantic_analysis_runs_on_recovered_trees() {
     // while scope findings inside a broken item are dropped, and names the text
     // declares (helper, whose header failed to parse) are not reported unknown.
     assert!(!rules.contains(&"unknown-identifier"), "{d:?}");
+}
+
+/// Rules relaxed to allow-by-default after Onshape 3132 accepted the construct
+/// silently (onshape-cases 01, 05, 11, 22 [I] [J]) stay available on request.
+#[test]
+fn allow_by_default_rules_fire_when_enabled() {
+    let src = r#"FeatureScript 2960;
+import(path : "onshape/std/common.fs", version : "2960.0");
+export enum E1 { A, B, }
+export enum E2 { C, D };
+export function sw(x) { return switch (x) { "a" : 1, "b" : 2 }; }
+export predicate namedLength(definition is map, label is string)
+{
+    annotation { "Name" : label }
+    isLength(definition.len, LENGTH_BOUNDS);
+}
+annotation { "Feature Type Name" : "F", "Bogus Feature Key" : 1 }
+export const f = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Flag", "Bogus Key" : 1 }
+        definition.flag is boolean;
+    }
+    {
+    });
+"#;
+    let rules = [
+        "enum-trailing-comma",
+        "enum-trailing-semicolon",
+        "switch-expression",
+        "annotation-local-variable",
+        "unknown-feature-annotation-key",
+        "unknown-parameter-annotation-key",
+    ];
+    let (d, _) = lint_source("a.fs", src, &Config::default());
+    for r in rules {
+        assert!(!d.iter().any(|d| d.rule == r), "{r} should be allow-by-default");
+    }
+    let mut cfg = Config::default();
+    for r in rules {
+        cfg.set(r, Level::Info).unwrap();
+    }
+    let (d, _) = lint_source("a.fs", src, &cfg);
+    for r in rules {
+        assert!(d.iter().any(|d| d.rule == r && d.severity == Severity::Info), "{r} not reported when enabled: {d:?}");
+    }
 }

@@ -67,6 +67,14 @@ pub fn is_std_path(p: &str) -> bool {
 }
 
 impl<'a> ModuleModel<'a> {
+    /// Std imports are resolved from the documentation index alone (no
+    /// std-library source): the index lists only documented symbols, while the
+    /// real library exports many more (ErrorStringEnum, TOLERANCE, makeQuery, ...),
+    /// so unresolved names are not reliable evidence of an error.
+    pub fn std_index_only(&self) -> bool {
+        self.std_visible && self.std_fallback
+    }
+
     pub fn build(module: &'a Module) -> ModuleModel<'a> {
         Self::build_with(module, None)
     }
@@ -349,6 +357,31 @@ fn contains_new(e: &Expr) -> Option<Span> {
     v.0
 }
 
+/// A version string Onshape accepts in an import: digits with an optional
+/// `.digits` suffix (e.g. "3132.0"). "✨" and "" are rejected (onshape-cases 02, 25).
+/// Version strings of std imports (`onshape/...`) are version numbers ("2960.0").
+/// Imports of other document elements carry an editor-generated microversion id
+/// (hex, imports.html "Importing a Part Studio"); their only checked property is
+/// that the id is alphanumeric (the doc example's `""` placeholder is accepted:
+/// unverified against Onshape, which was only probed with std paths).
+fn valid_import_version_for(path: &str, v: &str) -> bool {
+    if path.starts_with("onshape/") {
+        valid_import_version(v)
+    } else {
+        v.bytes().all(|b| b.is_ascii_alphanumeric())
+    }
+}
+
+fn valid_import_version(v: &str) -> bool {
+    let mut parts = v.split('.');
+    let ok = |p: &str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
+    match (parts.next(), parts.next(), parts.next()) {
+        (Some(a), None, None) => ok(a),
+        (Some(a), Some(b), None) => ok(a) && ok(b),
+        _ => false,
+    }
+}
+
 /// Structural rules on top-level declarations.
 pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdGraph>, out: &mut Vec<Finding>) {
     for item in &module.items {
@@ -356,7 +389,8 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
             ItemKind::Var(v) => out.push(Finding::new(
                 "top-level-var",
                 v.name.span,
-                format!("`var {}` at top level: only imports, functions, predicates, operators, constants, enums and types are top-level constructs", v.name.name),
+                // Onshape 3132 wording (onshape-cases 25 [D]); top-level.html lists the top-level constructs.
+                "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}",
             )),
             ItemKind::Const(v) => {
                 if let Some(sp) = v.init.as_ref().and_then(contains_new) {
@@ -370,18 +404,37 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
                     && names.contains(&"version")
                     && imp.args.iter().all(|a| matches!(a.value.kind, ExprKind::Str(_)));
                 if !well_formed {
-                    out.push(Finding::new("import-form", imp.span, "import must be `import(path : \"...\", version : \"...\");` with two string arguments"));
+                    // Onshape 3132 (onshape-cases 25 [A], path only): "mismatched input ')' expecting {'import', ID}".
+                    let msg = if names == ["path"] {
+                        "mismatched input ')' expecting {'import', ID} (import needs `path` and `version`)".to_string()
+                    } else {
+                        "import must be `import(path : \"...\", version : \"...\");` with two string arguments".to_string()
+                    };
+                    out.push(Finding::new("import-form", imp.span, msg));
+                }
+                // Onshape 3132 (onshape-cases 02, 25 [C]): red "Invalid version in import: <path>@<version>"
+                // for a version string that is not a version number ("✨", "").
+                let version = imp.args.iter().find(|a| a.name.name == "version").and_then(|a| match &a.value.kind {
+                    ExprKind::Str(v) => Some(v.as_str()),
+                    _ => None,
+                });
+                if let (Some(p), Some(v)) = (imp.path(), version) {
+                    if !valid_import_version_for(p, v) {
+                        out.push(Finding::new("invalid-import-version", imp.span, format!("Invalid version in import: {p}@{v}")));
+                    }
                 }
                 if let Some(p) = imp.path() {
                     if let Some(file) = p.strip_prefix("onshape/std/") {
                         if !ModuleModel::std_module_known(file, graph) {
-                            out.push(Finding::new("unknown-std-module", imp.span, format!("`{p}` is not a module in the Standard Library documentation{}", if graph.is_some() { " or the std-library copy" } else { "" })));
+                            // Onshape 3132 wording (onshape-cases 25 [B]).
+                            out.push(Finding::new("unknown-std-module", imp.span, format!("Module not found for import: (path : \"{p}\", version : \"{}\")", version.unwrap_or(""))));
                         }
                     }
                 }
             }
             ItemKind::Type(t) => match &t.typecheck {
-                None => out.push(Finding::new("type-without-typecheck", t.name.span, format!("type `{}` has no `typecheck` predicate", t.name.name))),
+                // Onshape 3132: parse error "mismatched input ';' expecting {'[', 'typecheck'}" (onshape-cases 29 [I]).
+                None => out.push(Finding::new("type-without-typecheck", t.name.span, format!("mismatched input ';' expecting {{'[', 'typecheck'}} (type `{}` needs a typecheck)", t.name.name))),
                 Some(tc) => {
                     let local = model.globals.get(&tc.name);
                     if let Some(gs) = local {
@@ -419,7 +472,7 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
                 let mut seen: HashMap<&str, Span> = HashMap::new();
                 for m in &e.members {
                     if seen.insert(&m.name.name, m.name.span).is_some() {
-                        out.push(Finding::new("duplicate-enum-member", m.name.span, format!("enum member `{}` declared twice in `{}`", m.name.name, e.name.name)));
+                        out.push(Finding::new("duplicate-enum-member", m.name.span, format!("Duplicate enumeration {}", m.name.name)));
                     }
                 }
             }

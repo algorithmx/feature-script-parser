@@ -91,6 +91,18 @@ pub const STD_API_RULES: &[&str] =
     &["unknown-identifier", "unknown-enum-member", "unknown-type", "call-arity", "unknown-std-module", "unknown-std-symbol"];
 
 /// Run every analysis pass over a parsed module.
+/// Drop findings that a more specific finding within their span already
+/// explains (`RuleInfo::explained_by`, e.g. a failed typecheck on a bound spec
+/// that a `bound-spec-*` rule describes).
+fn drop_explained(out: &mut Vec<Finding>) {
+    let explains = |f: &Finding, by: &Finding| {
+        rules::rule(f.rule).is_some_and(|r| r.explained_by.contains(&by.rule)) && by.span.start >= f.span.start && by.span.end <= f.span.end
+    };
+    let keep: Vec<bool> = out.iter().map(|f| !out.iter().any(|by| explains(f, by))).collect();
+    let mut keep = keep.into_iter();
+    out.retain(|_| keep.next().unwrap());
+}
+
 pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
     let graph = opts.std_dir.as_deref().and_then(stdgraph::StdGraph::load);
     let resolver =
@@ -105,10 +117,7 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
     if let Some(dir) = &opts.std_dir {
         eval::check_typechecks(module, &model, dir, &mut out);
     }
-    // A failed typecheck on a bound spec that a more specific bound-spec rule
-    // already explains adds nothing: drop it.
-    let bound: Vec<Span> = out.iter().filter(|f| f.rule.starts_with("bound-spec-")).map(|f| f.span).collect();
-    out.retain(|f| f.rule != "typecheck-failed" || !bound.iter().any(|b| b.start >= f.span.start && b.end <= f.span.end));
+    drop_explained(&mut out);
     feature::summarize_precondition_failures(module, &mut out);
     for u in &model.unresolved_imports {
         let form = if u.external { "a tab of another document" } else { "another tab of this document" };

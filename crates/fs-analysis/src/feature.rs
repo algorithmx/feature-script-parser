@@ -146,41 +146,9 @@ fn param_ref<'e>(e: &'e Expr, roots: &[String]) -> Option<(&'e str, &'e str, Spa
     None
 }
 
-/// Rules whose messages Onshape prefixes with "definition.<param>: ".
-const PARAM_PREFIXED: &[&str] = &[
-    "uihint-form",
-    "query-filter-form",
-    "parameter-default-type",
-    "enum-parameter-not-exported",
-    "lookup-table-not-identifier",
-    "array-parameter-annotation",
-];
-
-/// Precondition findings that make Onshape hide the feature. Onshape 3132 shows
-/// them as yellow warnings plus "Nonconforming feature function 'X': precondition
-/// analysis failed", and does not offer the feature in the Part Studio
-/// (onshape-cases 06, 07, 11, 34, 36-39, 41). `bound-spec-unit` hides the feature
-/// too but Onshape reported it without the summary line (case 34).
-pub const HIDES_FEATURE: &[&str] = &[
-    "uihint-form",
-    "query-filter-form",
-    "parameter-default-type",
-    "enum-parameter-not-exported",
-    "lookup-table-not-identifier",
-    "array-parameter-annotation",
-    "array-parameter-loop",
-    "precondition-no-matching-predicate",
-    "condition-references-unspecified-parameter",
-    "quantity-missing-bounds",
-    "bound-spec-range",
-    "bound-spec-shape",
-    // PENDING checks 09/09b: an error only while the legacy form is treated as rejected.
-    "bound-spec-legacy-minmax",
-];
-
 /// Add "Nonconforming feature function 'X': precondition analysis failed" for
 /// every UI feature whose precondition has an error-level finding of a
-/// [`HIDES_FEATURE`] rule (run after all passes, since bound specs are checked
+/// rule flagged `hides_feature` in the registry (run after all passes, since bound specs are checked
 /// separately).
 pub fn summarize_precondition_failures(module: &Module, out: &mut Vec<Finding>) {
     let mut extra = Vec::new();
@@ -196,7 +164,9 @@ pub fn summarize_precondition_failures(module: &Module, out: &mut Vec<Finding>) 
         let Some(ExprKind::Function(sig)) = args.first().map(|a| &a.kind) else { continue };
         let Some(pre) = &sig.precondition else { continue };
         let inside = |sp: Span| sp.start >= pre.span.start && sp.end <= pre.span.end;
-        let failed = out.iter().any(|f| f.severity == fs_syntax::Severity::Error && HIDES_FEATURE.contains(&f.rule) && inside(f.span));
+        let failed = out.iter().any(|f| {
+            f.severity == fs_syntax::Severity::Error && crate::rules::rule(f.rule).is_some_and(|r| r.hides_feature) && inside(f.span)
+        });
         if failed {
             extra.push(Finding::new(
                 "precondition-analysis-failed",
@@ -436,7 +406,7 @@ impl FeatureCx<'_, '_> {
         // Onshape prefixes per-parameter precondition errors with "definition.<name>: ".
         let prefix = format!("{}.{name}: ", self.def);
         for f in &mut self.out[before..] {
-            if PARAM_PREFIXED.contains(&f.rule) && !f.message.starts_with(&prefix) {
+            if crate::rules::rule(f.rule).is_some_and(|r| r.param_prefixed) && !f.message.starts_with(&prefix) {
                 f.message = format!("{prefix}{}", f.message);
             }
         }

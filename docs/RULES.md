@@ -57,7 +57,7 @@ and how the Onshape evidence resolved them.
 **PENDING** in the evidence column: the severity waits for an Onshape 3132 check in
 `../corpus/onshape-checks/` (02/03 precondition `var`/assignment, 09/09b legacy
 `"min"`/`"max"` bound specs, 10 enum trailing comma). The current severity is kept; flipping
-one is a one-line change in `RULES`/`ALLOW_BY_DEFAULT` plus its `ONSHAPE` and `PENDING`
+one is a one-line change of the rule's severity (or `.allow_by_default()`) plus its `.onshape(...)` and `.pending(...)`
 entries in `crates/fs-analysis/src/rules.rs`.
 
 **Version awareness**: when a file's `FeatureScript N;` header is older than the loaded

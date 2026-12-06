@@ -128,7 +128,7 @@ fscript rules [--markdown]
 * **Linting the std copy itself.** `builtin-identifier`, `version-placeholder`,
   `invalid-import-version`, `unused-declaration`, `predicate-declaration` /
   `predicate-side-effect` and the documentation-coverage rules are not applied to its
-  modules (see `STD_MODULE_EXEMPT`). Result on the approved copy (v2960): 0 errors, 8 warnings,
+  modules (registry flag `std_module_exempt`). Result on the approved copy (v2960): 0 errors, 8 warnings,
   124 infos; on a 3132 std snapshot (local only, not in this repo): 0 errors, 8 warnings, 129 infos.
 * **Allow-by-default rules.** Constructs the docs forbid but Onshape 3132 accepts silently
   (`switch-expression`, `annotation-local-variable`, `unknown-feature-annotation-key`,
@@ -139,7 +139,7 @@ fscript rules [--markdown]
   unknown-identifier reports for names the text declares somewhere.
 * **Pending Onshape checks.** The severities of `bound-spec-legacy-minmax` (checks 09/09b),
   `enum-trailing-comma` (check 10) and `predicate-declaration` / `predicate-side-effect` in
-  feature preconditions (checks 02/03) are provisional; `rules::PENDING` lists them, and
+  feature preconditions (checks 02/03) are provisional; the registry marks them `.pending(...)` (`rules::pending_rules()`), and
   each flips with a one-line change in the registry.
 * Config file: `{"rules": {"unused-variable": "allow", "missing-version-header": "error"}, "std_dir": "...", "import_map": "imports.json"}`.
 

@@ -65,29 +65,6 @@ pub struct Config {
     pub import_map_data: Option<std::sync::Arc<fs_analysis::imports::ImportMap>>,
 }
 
-/// Rules not applied to modules of the Standard Library itself: the library is
-/// the runtime's own code (`@` builtins are reserved for it, tokens.html), the
-/// mirror's `✨` version placeholder is an artifact of the copy, and the
-/// documentation-coverage rules flag the library's own undocumented internals
-/// (fields, annotation keys), which is expected rather than an error.
-pub const STD_MODULE_EXEMPT: &[&str] = &[
-    "builtin-identifier",
-    "version-placeholder",
-    // The mirror imports with the "✨" placeholder version (an export artifact).
-    "invalid-import-version",
-    // instantiator.fs / sectionpart.fs declare variables in function
-    // preconditions; Onshape 3132 rejects that in user code (onshape-cases 04),
-    // so the std copy is either compiled differently or predates the check
-    // (GRAMMAR_AUDIT.md D19).
-    "predicate-declaration",
-    "predicate-side-effect",
-    // Non-exported defineFeature constants of the library modules (transformCopy.fs).
-    "unused-declaration",
-    "unknown-definition-field",
-    "unknown-parameter-annotation-key",
-    "unknown-feature-annotation-key",
-];
-
 /// Directory names searched for a local std-library copy, in each ancestor of
 /// the linted file and of the current directory.
 pub const STD_DIR_NAMES: &[&str] = &["onshape-std-library-mirror", "feature_script_std", "onshape-std-library"];
@@ -196,7 +173,7 @@ impl Config {
     }
 
     fn effective(&self, id: &str, default: Severity) -> Option<Severity> {
-        if self.std_module && STD_MODULE_EXEMPT.contains(&id) && !self.rules.contains_key(id) {
+        if self.std_module && rule(id).is_some_and(|r| r.std_module_exempt) && !self.rules.contains_key(id) {
             return None;
         }
         match self.rules.get(id) {

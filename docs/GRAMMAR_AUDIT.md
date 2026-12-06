@@ -277,7 +277,7 @@ Grounding stays the documentation; nothing below changes the grammar.
 * **Pipe form in preconditions.** syntax.html: "x->f(y, z) is equivalent to f(x, y, z)",
   so `definition.x->isLength(B);` is treated as the parameter spec `isLength(definition.x, B);`
   (also in visibility conditions). Unverified in Onshape (check 12 covers condition forms).
-* **Pending Onshape checks** (severity kept, one-line flips listed in `rules::PENDING`):
+* **Pending Onshape checks** (severity kept, one-line flips marked `.pending(...)` in the registry):
   legacy `"min"` / `"max"` bound specs (09, 09b; `bound-spec-legacy-minmax`, error at
   parameter sites, which also hides the feature), enum trailing comma (10; allow by
   default), `var` / assignment in feature and function preconditions (02, 03; errors).

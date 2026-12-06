@@ -37,8 +37,10 @@ Keep a binary you want to compare against outside any folder named `target`.
    Update the repo manifest from the local one if the pull changed.
 
 The std 3132 snapshot is the `std__12312312` document of the pull (Onshape Standard
-Library Source); copy its files to `$FS_CORPUS_DIR/std-3132-snapshot/` for the
-`--std` runs.
+Library Source, 277 studios). For the `--std` runs it must use the module file names,
+which are the studio names (`geometry.fs`, `annotationattachmentlocation.gen.fs`, ...), not
+unpack.py's slugs: write each studio of that document from `fs-pull-*.json` to
+`$FS_CORPUS_DIR/std-3132-snapshot/<studio name>`.
 
 ## Linting and triage
 

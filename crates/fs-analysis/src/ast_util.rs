@@ -71,6 +71,37 @@ pub fn define_feature(e: &Expr) -> Option<(&FunctionSig, Option<&Expr>)> {
     }
 }
 
+/// Top-level `const X = defineFeature(function ..., defaults?)` items: the
+/// features the feature pass checks.
+pub fn features(module: &Module) -> impl Iterator<Item = (&Item, &VarDecl, &FunctionSig, Option<&Expr>)> {
+    module.items.iter().filter_map(|item| {
+        let ItemKind::Const(v) = &item.kind else { return None };
+        let (sig, defaults) = v.init.as_ref().and_then(define_feature)?;
+        Some((item, v, sig, defaults))
+    })
+}
+
+/// Signature spans of [`features`] (their preconditions are feature preconditions).
+pub fn feature_sig_spans(module: &Module) -> std::collections::HashSet<(u32, u32)> {
+    features(module).map(|(_, _, sig, _)| (sig.span.start, sig.span.end)).collect()
+}
+
+/// Names used as plain identifiers anywhere in `b`.
+pub fn idents_in_block(b: &Block) -> std::collections::HashSet<&str> {
+    struct V<'a>(std::collections::HashSet<&'a str>);
+    impl<'a> Visitor<'a> for V<'a> {
+        fn visit_expr(&mut self, e: &'a Expr) {
+            if let ExprKind::Ident(n) = &e.kind {
+                self.0.insert(n.as_str());
+            }
+            visit::walk_expr(self, e)
+        }
+    }
+    let mut v = V(Default::default());
+    v.visit_block(b);
+    v.0
+}
+
 /// Strip any number of parentheses.
 pub fn strip_paren(e: &Expr) -> &Expr {
     match &e.kind {

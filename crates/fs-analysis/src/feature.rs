@@ -146,17 +146,29 @@ fn param_ref<'e>(e: &'e Expr, roots: &[String]) -> Option<(&'e str, &'e str, Spa
 /// rule flagged `hides_feature` in the registry (run after all passes, since bound specs are checked
 /// separately).
 pub fn summarize_precondition_failures(module: &Module, out: &mut Vec<Finding>) {
+    // Top-level constants by name: a precondition that uses one (e.g. a bound
+    // spec constant) fails with it (Onshape check 09: the legacy spec in
+    // `LEGACY_INT_BOUNDS` hid the feature that used it).
+    let consts: HashMap<&str, Span> = module
+        .items
+        .iter()
+        .filter_map(|i| match &i.kind {
+            ItemKind::Const(v) => Some((v.name.name.as_str(), i.span)),
+            _ => None,
+        })
+        .collect();
     let mut extra = Vec::new();
-    for item in &module.items {
-        let ItemKind::Const(v) = &item.kind else { continue };
+    for (item, v, sig, _) in crate::ast_util::features(module) {
         if item.annotation.is_none() {
             continue;
         }
-        let Some((sig, _)) = v.init.as_ref().and_then(crate::ast_util::define_feature) else { continue };
         let Some(pre) = &sig.precondition else { continue };
-        let inside = |sp: Span| sp.start >= pre.span.start && sp.end <= pre.span.end;
+        let mut regions = vec![pre.span];
+        regions.extend(crate::ast_util::idents_in_block(pre).into_iter().filter_map(|n| consts.get(n).copied()));
         let failed = out.iter().any(|f| {
-            f.severity == fs_syntax::Severity::Error && crate::rules::rule(f.rule).is_some_and(|r| r.hides_feature) && inside(f.span)
+            f.severity == fs_syntax::Severity::Error
+                && crate::rules::rule(f.rule).is_some_and(|r| r.hides_feature)
+                && regions.iter().any(|r| f.span.start >= r.start && f.span.end <= r.end)
         });
         if failed {
             extra.push(Finding::new(
@@ -170,9 +182,7 @@ pub fn summarize_precondition_failures(module: &Module, out: &mut Vec<Finding>) 
 }
 
 pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
-    for item in &module.items {
-        let ItemKind::Const(v) = &item.kind else { continue };
-        let Some((sig, defaults)) = v.init.as_ref().and_then(crate::ast_util::define_feature) else { continue };
+    for (item, v, sig, defaults) in crate::ast_util::features(module) {
         check_feature(item, v, sig, defaults, model, out);
     }
 }
@@ -699,6 +709,11 @@ impl FeatureCx<'_, '_> {
     fn stmt(&mut self, s: &Stmt, roots: &[String], top: bool) {
         let ann = s.annotation.as_ref();
         match &s.kind {
+            // Onshape 3132 (check 02): yellow "Unexpected statement type (variable
+            // declaration)" / "(assignment)", and the feature fails precondition
+            // analysis and is not offered.
+            StmtKind::Var(_) | StmtKind::Const(_) => self.unexpected_statement(s.span, "variable declaration"),
+            StmtKind::Expr(Expr { kind: ExprKind::Assign { .. }, .. }) => self.unexpected_statement(s.span, "assignment"),
             StmtKind::Expr(e) => self.spec(e, ann, roots, top),
             StmtKind::If { cond, then, else_ } => {
                 self.condition(cond, roots);
@@ -763,6 +778,10 @@ impl FeatureCx<'_, '_> {
                 "statement is not a documented feature-parameter form",
             )),
         }
+    }
+
+    fn unexpected_statement(&mut self, span: Span, what: &str) {
+        self.out.push(Finding::new("precondition-unexpected-statement", span, format!("Unexpected statement type ({what})")));
     }
 
     /// Body of an array-parameter loop: specs on the item variable are inner params.
@@ -857,9 +876,7 @@ impl FeatureCx<'_, '_> {
                         // Any other predicate applied to a parameter (e.g. std's
                         // `is3dLengthVector(definition.corner)`): a validity check that
                         // declares the parameter without a documented UI kind.
-                        let is_pred = self.model.local_overloads(f).iter().any(|g| g.kind == GKind::Predicate)
-                            || self.model.std_kinds(f).iter().any(|k| k == "predicate");
-                        if is_pred {
+                        if self.is_predicate(f) {
                             self.add_param(name, span, PKind::Other(f.clone()), ann, top);
                             return;
                         }

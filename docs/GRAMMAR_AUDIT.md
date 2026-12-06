@@ -271,7 +271,7 @@ Grounding stays the documentation; nothing below changes the grammar.
   that the std precondition treats as optional (corpus: 27 model hits). A missing
   documented-required field is now info unless the std precondition checks it
   unconditionally (then a warning, std-source) (**D21**, unverified in Onshape).
-* **Version awareness.** A std copy has a version (highest numeric header, else the highest
+* **Version awareness.** (Updated in v4.1 below.) A std copy has a version (highest numeric header, else the highest
   `FeatureScriptVersionNumber` member: mirror 2960, snapshot 3132); without one the
   reference is 3132. For files with an older header, std-API existence findings are info,
   with a note (Onshape check 11b: `BoundingType.SYMMETRIC` and `SecondDirectionBoundingType`,
@@ -282,15 +282,19 @@ Grounding stays the documentation; nothing below changes the grammar.
   so `definition.x->isLength(B);` is treated as the parameter spec `isLength(definition.x, B);`
   (also in visibility conditions). Confirmed by Onshape check 12, which also accepts a
   predicate call and a computed key (`definition["mo" ~ "de"] == E.B`) as conditions.
-* **Pending Onshape checks** (severity kept, one-line flips marked `.pending(...)` in the registry):
-  legacy `"min"` / `"max"` bound specs at the current version (09; `bound-spec-legacy-minmax`,
-  error at parameter sites, which also hides the feature), `var` / assignment in feature and
-  function preconditions (02, 03; errors). Results for checks 01–09 are being recovered.
-
-## v4.1: Onshape checks 09b and 10–15 (FS 3132)
+## v4.1: Onshape checks 01–15 (FS 3132)
 
 | Check | Onshape 3132 | Linter now |
 |---|---|---|
+| 01 setAttribute / getAttributes without `name` | no marker; works for plain and typed attributes | not flagged (`data/onshape_facts.json`) |
+| 02 `var` / assignment in a feature precondition | yellow "Unexpected statement type (variable declaration)" / "(assignment)" + "precondition analysis failed"; feature not offered | new `precondition-unexpected-statement` **error** (feature-hiding policy) with that text, plus `precondition-analysis-failed`; `predicate-declaration` / `predicate-side-effect` no longer fire in feature preconditions |
+| 03 `const` and C-style `for` in a function precondition | no marker; works, the precondition is enforced at runtime | not flagged (`const` exempt in function preconditions; `var` there stays an error, unverified; predicate bodies unchanged, case 04) |
+| 04 `return undefined;` / `return;` with a return type | no marker; runtime "Function with a return type returned undefined." and the call throws | `return-type-mismatch` warning with that text |
+| 05 std overload mismatches | no marker; runtime "No matching function for regenError(...)", "Call transpose(map) does not match transpose(Matrix)"; calls throw | `call-argument-type` warning; wording follows Onshape ("No matching function for" with several overloads) |
+| 06 version-gated read of an undeclared parameter | no marker; reads undefined | `undeclared-definition-parameter` now info |
+| 07 private unannotated helper feature; dead code | no marker; works | not flagged / `unreachable-code` info |
+| 08 ErrorStringEnum, FeatureScriptVersionNumber, TOLERANCE, makeQuery; `getCurrentVersion(context, 2)` | names resolve; yellow "Function getCurrentVersion with 2 argument(s) not found" (undocumented function) and it throws | no error ever (info in doc-index-only mode); `call-arity` warning from the std-source signature |
+| 09 legacy `"min"`/`"max"` at header 3132 | yellow "definition.count: min and max no longer allowed (see valueBounds.fs documentation)" at the constant used as bounds, "definition.count: Expected a range", "precondition analysis failed"; feature not offered; an unused legacy constant is silent | `bound-spec-legacy-minmax` **error** with that text where the spec is used as bounds (inline or through a constant), info where it is only a value; the "Expected a range" companion marker is not reproduced (the one finding covers it). Older headers: info (09b). The cutoff version is unknown: Onshape checks this in its precondition analysis, not in the std source (valueBounds.fs documents only the `(unit) : [min, default, max]` form) |
 | 09b legacy `"min"`/`"max"` at header 347 | silent; feature offered | `bound-spec-legacy-minmax` info for older headers (`when_older`) |
 | 10 enum trailing comma | silent; values work | `enum-trailing-comma` allow-by-default, Onshape-confirmed (D22) |
 | 11 removed std API at 3132 | yellow "Invalid enum access: BoundingType.SYMMETRIC", "Variable SecondDirectionBoundingType not found.", "Function setProperty with 4 argument(s) not found"; red flip map key | warnings with that wording (the enum finding now spans `BoundingType.SYMMETRIC`, as Onshape's 29:36); `map-key-shadows-variable` error |

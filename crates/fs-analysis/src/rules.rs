@@ -52,10 +52,6 @@ pub struct RuleInfo {
     /// "silent" = no marker; "beyond Onshape static" = Onshape only fails at
     /// runtime (or never), the linter reports it anyway. `None`: not tested.
     pub onshape: Option<&'static str>,
-    /// The severity waits for an Onshape 3132 verdict (corpus/onshape-checks). To
-    /// flip it, change the severity (or `allow_by_default`), update `onshape` and
-    /// drop `pending`.
-    pub pending: Option<&'static str>,
     /// Off (`allow`) unless enabled in the config: Onshape 3132 accepts the
     /// construct silently and it works (switch: case 01; annotation locals: case
     /// 05; unknown annotation keys: cases 08, 11, 38; enum trailing
@@ -71,6 +67,10 @@ pub struct RuleInfo {
     /// Onshape prefixes the message with "definition.<param>: " when the finding
     /// belongs to a feature parameter (onshape-cases 11, 39, 41).
     pub param_prefixed: bool,
+    /// The finding is a claim about the whole module ("never used"): on a file
+    /// with syntax errors it is dropped, since a statement lost in error
+    /// recovery may have been the use.
+    pub whole_module: bool,
     /// Not applied to modules of the Standard Library copy itself: the library is
     /// the runtime's own code (`@` builtins are reserved for it, tokens.html), the
     /// mirror's `✨` version placeholder and import versions are artifacts of the
@@ -110,10 +110,10 @@ impl RuleInfo {
             doc,
             summary,
             onshape: None,
-            pending: None,
             allow_by_default: false,
             hides_feature: false,
             param_prefixed: false,
+            whole_module: false,
             std_module_exempt: false,
             explained_by: &[],
             when_older: None,
@@ -127,10 +127,6 @@ impl RuleInfo {
         self.onshape = Some(evidence);
         self
     }
-    const fn pending(mut self, check: &'static str) -> Self {
-        self.pending = Some(check);
-        self
-    }
     const fn allow_by_default(mut self) -> Self {
         self.allow_by_default = true;
         self
@@ -141,6 +137,10 @@ impl RuleInfo {
     }
     const fn param_prefixed(mut self) -> Self {
         self.param_prefixed = true;
+        self
+    }
+    const fn whole_module(mut self) -> Self {
+        self.whole_module = true;
         self
     }
     const fn std_module_exempt(mut self) -> Self {
@@ -258,9 +258,11 @@ pub const RULES: &[RuleInfo] = &[
         .onshape("info \"Variable unused set but not used\" (case 28 [D]); none for a name used as an unquoted map key (case 30 [D])"),
     r!("unused-declaration", Warning, "scope", Convention, "https://cad.onshape.com/FsDoc/top-level.html", "Non-exported `defineFeature` constant never used in the module (Onshape: \"Unused declaration\"); other unused private symbols are `unused-private-symbol`.")
         .onshape("yellow \"Unused declaration: c08None\" on non-exported feature constants (cases 08, 40); unused plain constants silent (cases 21 [K], 25 [F], 27, 36 [F])")
+        .whole_module()
         .std_module_exempt(),
     r!("unused-private-symbol", Info, "scope", Convention, "https://cad.onshape.com/FsDoc/top-level.html", "Non-exported top-level function/predicate/constant/enum/type never used in the module (`defineFeature` constants: `unused-declaration`).")
-        .onshape("silent for unused private functions and plain constants (cases 21, 22, 25, 27, 29, 36)"),
+        .onshape("silent for unused private functions and plain constants (cases 21, 22, 25, 27, 29, 36)")
+        .whole_module(),
     r!("for-in-undeclared-variable", Warning, "scope", Unverified, "https://cad.onshape.com/FsDoc/syntax.html (for loops); https://cad.onshape.com/FsDoc/top-level.html (Predicates example)", "`for (x in ...)` without `var` needs an existing variable `x`; the predicate example in top-level.html omits `var`, and Onshape 3132 flags it.")
         .onshape("yellow \"Variable element not found or is not a variable.\" (case 45)"),
     r!("builtin-identifier", Info, "scope", DocDerived, "https://cad.onshape.com/FsDoc/tokens.html", "\"Identifiers prefixed with @ are reserved for functions provided by the runtime.\"")
@@ -269,14 +271,12 @@ pub const RULES: &[RuleInfo] = &[
         .std_module_exempt(),
     // ---- statements and expressions ----
     r!("unreachable-code", Info, "flow", Convention, "https://cad.onshape.com/FsDoc/syntax.html (Statement types)", "Statement after return/throw/break/continue never executes.")
-        .onshape("silent; runs (case 28 [F])"),
+        .onshape("silent; runs (case 28 [F]; check 07 [B] [C] after an exhaustive if/else and after throw)"),
     r!("predicate-declaration", Error, "flow", DocDerived, "https://cad.onshape.com/FsDoc/top-level.html (Predicates)", "No variable declarations in a predicate or precondition (a for-in loop variable and a C-style `for` header are accepted by Onshape).")
-        .onshape("red \"Variable declarations are not allowed within predicates or preconditions.\" (case 04 [A]); C-style for header silent (04 [C])")
-        .pending("checks 02/03: a `var` in a feature precondition / function precondition. Current: error (case 04 [A] was for a predicate)")
+        .onshape("red \"Variable declarations are not allowed within predicates or preconditions.\" in a predicate body (case 04 [A]); C-style for header silent (04 [C]); `const` in a function precondition silent and works (check 03 [A]), so not reported there; `var` in a function precondition unverified; feature preconditions: see precondition-unexpected-statement (check 02)")
         .std_module_exempt(),
     r!("predicate-side-effect", Error, "flow", DocDerived, "https://cad.onshape.com/FsDoc/top-level.html (Predicates)", "No assignments in a predicate or precondition (a C-style `for` header is accepted by Onshape).")
-        .onshape("red \"Assignment statements are not allowed within predicates or preconditions.\" (case 04 [B])")
-        .pending("checks 02/03: an assignment in a feature precondition / C-style for header. Current: error (case 04 [B])")
+        .onshape("red \"Assignment statements are not allowed within predicates or preconditions.\" in a predicate body (case 04 [B]); `i += 1` in a C-style for header of a function precondition silent and works (check 03 [B]); function preconditions otherwise unverified; feature preconditions: see precondition-unexpected-statement (check 02)")
         .std_module_exempt(),
     r!("expression-statement-no-effect", Info, "flow", DocDerived, "https://cad.onshape.com/FsDoc/syntax.html (Statement types)", "Expression statement that is not a call or assignment \"probably won't have any effect\".")
         .onshape("silent (case 30 [B])"),
@@ -299,18 +299,18 @@ pub const RULES: &[RuleInfo] = &[
     r!("invalid-enum-cast", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/type-tags.html (Enumerations)", "`\"Z\" as E` / `0 as E`: only strings naming a member convert.")
         .onshape("yellow `Type error: value \"PURPLE\" cannot be enum C33Color` (case 33 [C])"),
     r!("return-type-mismatch", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/top-level.html (Functions)", "A `returns T` function returns a value whose static type cannot satisfy T, or returns without a value (undefined) where T excludes undefined.")
-        .onshape("runtime only: \"Return value should be number, was string\" etc. (case 32); beyond Onshape static"),
+        .onshape("runtime only: \"Return value should be number, was string\" etc. (case 32); `return undefined;` / `return;`: no marker, runtime yellow \"Function with a return type returned undefined.\" and the call throws (check 04); beyond Onshape static"),
     r!("call-arity", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/top-level.html (Overload resolution); https://cad.onshape.com/FsDoc/library.html", "No overload (local or documented std) takes this many arguments.")
         .onshape("yellow \"Function twoArgs with 1 argument(s) not found\" (case 31 [A] [C]); removed std overloads: yellow \"Function setProperty with 4 argument(s) not found\" at 3132 and still at header 1420, where the call throws (checks 11 [C] [D], 11b); opExtrude with 2 args only at runtime (31 [B])"),
     r!("call-argument-type", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/top-level.html (Overload resolution); https://cad.onshape.com/FsDoc/library.html", "Statically known argument type satisfies no overload's `is` constraints.")
-        .onshape("runtime only: \"Call typed(string) does not match typed(number)\" (case 31 [D]), \"Call plane(Plane (map)) does not match plane(CoordSystem)\" (check 15 [B]); beyond Onshape static"),
+        .onshape("runtime only, and the call throws: \"Call typed(string) does not match typed(number)\" (case 31 [D]), \"Call plane(Plane (map)) does not match plane(CoordSystem)\" (check 15 [B]), \"Call transpose(map) does not match transpose(Matrix)\", \"No matching function for regenError(ErrorStringEnum (string), string)\" (check 05); beyond Onshape static"),
     r!("bound-spec-kind", Error, "types", DocDerived, "https://cad.onshape.com/FsDoc/uispec.html (Quantities); https://cad.onshape.com/FsDoc/library.html#isLength-map-LengthBoundSpec", "Bound spec of the wrong kind for the quantity predicate (e.g. an AngleBoundSpec passed to isLength).")
         .onshape("runtime only: \"Call isLength(..., AngleBoundSpec (map)) does not match isLength(<any>, LengthBoundSpec)\" (case 37 [A] [B]); beyond Onshape static"),
     r!("unknown-definition-field", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html", "Key in a definition-map literal neither documented for that std function nor used by its std source.")
         .onshape("silent for skConstraint `localFirst` / `localSecond` (undocumented, used by the std source; check 14); beyond Onshape static")
         .std_module_exempt(),
     r!("missing-definition-field", Info, "types", Unverified, "https://cad.onshape.com/FsDoc/library.html", "Definition-map field without an \"Optional\"/\"Required if\" note missing. The docs mark optional fields explicitly; treating unmarked fields as required is an inference.")
-        .onshape("silent statically; getAttributes without name works, setAttribute needs name or attribute (case 10)"),
+        .onshape("silent statically; getAttributes without name works, setAttribute needs name or attribute (case 10); setAttribute / getAttributes without `name` for plain and typed attributes: no marker, works (check 01); data/onshape_facts.json"),
     r!("missing-conditional-definition-field", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html (\"Required if ...\" field notes)", "A field documented as \"Required if `f` is `V`\" is missing while the literal map sets `f` to `V` (e.g. opExtrude endDepth with endBound BLIND)."),
     r!("definition-field-type", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html", "Literal value of a definition-map field conflicts with the documented field type."),
     r!("typecheck-failed", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html (typecheck predicates); https://cad.onshape.com/FsDoc/top-level.html (Type declarations)", "Interpreter evaluation against the std library: a value tagged `as T` fails T's documented typecheck. (The docs note typechecks are not currently executed by Onshape on tagging, so this is a warning.)")
@@ -318,10 +318,9 @@ pub const RULES: &[RuleInfo] = &[
         .explained_by(&["bound-spec-kind", "bound-spec-unit", "bound-spec-legacy-minmax", "bound-spec-shape", "bound-spec-range", "bound-spec-integer"]),
     r!("bound-spec-unit", Error, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec (also AngleBoundSpec, IntegerBoundSpec, RealBoundSpec; units module)", "Bound-spec key unit has the wrong dimension for the spec type.")
         .onshape("(unitless): yellow \"Nonconforming precondition: unknown units in spec:\", feature hidden (case 34); wrong dimension: runtime only (case 35), beyond Onshape static; HIDES FEATURE: Onshape shows a yellow warning, but the feature is hidden (not offered in the Part Studio), so it is an error here"),
-    r!("bound-spec-legacy-minmax", Error, "types", Unverified, "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec", "Bound spec in the old `{ \"min\" : a, \"max\" : b, unit : [min, default, max] }` form (one finding per spec instead of several bound-spec-shape findings). The docs show only `{ unit : [min, default, max] }`. Error at parameter sites, warning elsewhere, PENDING Onshape checks 09/09b.")
-        .onshape("silent at header 347: the feature is offered and regenerates (check 09b)")
-        .pending("check 09 (header 3132): is the legacy \"min\"/\"max\" form still accepted? Current: error at parameter sites for files at the current version")
-        .when_older(Severity::Info, "Onshape accepts this form at header 347 (check 09b)")
+    r!("bound-spec-legacy-minmax", Error, "types", Unverified, "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec", "Bound spec in the old `{ \"min\" : a, \"max\" : b, unit : [min, default, max] }` form (one finding per spec instead of several bound-spec-shape findings). The docs show only `{ unit : [min, default, max] }`. Error where the spec is used as bounds (inline or through a constant), info where it is only a value; info for older headers.")
+        .onshape("CONFIRMED at header 3132: yellow \"definition.count: min and max no longer allowed (see valueBounds.fs documentation)\" at the constant used as bounds, \"definition.count: Expected a range\" and \"precondition analysis failed\"; the feature is not offered (check 09 [A]); an unused legacy constant is silent (09 [B]); silent at header 347, the feature is offered and regenerates (check 09b); the version where it stopped being accepted is unknown (not in the std source); HIDES FEATURE: Onshape shows a yellow warning, but the feature is hidden (not offered in the Part Studio), so it is an error here")
+        .when_older(Severity::Info, "Onshape accepts this form at header 347 (check 09b); the cutoff version is unknown")
         .hides_feature(),
     r!("bound-spec-shape", Error, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec", "First bound-spec entry must be [min, default, max]; others a default number; keys `(unit)`.")
         .onshape("yellow \"Only a unit or (unitless) allowed as a bounds map key\" / \"Expected a range\", feature hidden (case 36); constants accepted as values (36 [D]); HIDES FEATURE: Onshape shows a yellow warning, but the feature is hidden (not offered in the Part Studio), so it is an error here")
@@ -380,6 +379,9 @@ pub const RULES: &[RuleInfo] = &[
     r!("quantity-missing-bounds", Error, "feature", DocDerived, "https://cad.onshape.com/FsDoc/uispec.html (Quantities)", "isLength/isAngle/isInteger/isReal parameters require a bounds argument.")
         .onshape("yellow \"Expected two arguments to function, the parameter id and the bounds\" (case 37 [C]); HIDES FEATURE: Onshape shows a yellow warning, but the feature is hidden (not offered in the Part Studio), so it is an error here")
         .hides_feature(),
+    r!("precondition-unexpected-statement", Error, "feature", DocDerived, "https://cad.onshape.com/FsDoc/uispec.html (Defining a feature dialog); https://cad.onshape.com/FsDoc/top-level.html (Predicates)", "A variable declaration or an assignment statement in a feature precondition.")
+        .onshape("CONFIRMED yellow \"Unexpected statement type (variable declaration)\" / \"Unexpected statement type (assignment)\" plus \"Nonconforming feature function 'chk02a': precondition analysis failed\"; the feature is not offered (check 02); HIDES FEATURE: Onshape shows a yellow warning, but the feature is hidden (not offered in the Part Studio), so it is an error here")
+        .hides_feature(),
     r!("precondition-unrecognized-statement", Info, "feature", DocDerived, "https://cad.onshape.com/FsDoc/uispec.html (Defining a feature dialog)", "Statement in a feature precondition that is not a documented parameter form.")
         .onshape("not verified"),
     r!("precondition-no-matching-predicate", Error, "feature", DocDerived, "https://cad.onshape.com/FsDoc/uispec.html (Defining a feature dialog; Conditional visibility)", "A precondition statement or visibility condition calls something that is not a predicate (e.g. a function, `println`).")
@@ -398,25 +400,15 @@ pub const RULES: &[RuleInfo] = &[
         .hides_feature(),
     r!("precondition-analysis-failed", Error, "feature", DocDerived, "https://cad.onshape.com/FsDoc/uispec.html (Defining a feature dialog)", "Summary at the feature constant when any precondition problem above makes Onshape hide the feature.")
         .onshape("yellow \"Nonconforming feature function 'c06': precondition analysis failed\" (cases 06, 07, 11, 36, 37, 39, 41); HIDES FEATURE: Onshape shows a yellow warning, but the feature is hidden (not offered in the Part Studio), so it is an error here"),
-    r!("undeclared-definition-parameter", Warning, "feature", DocDerived, "https://cad.onshape.com/FsDoc/uispec.html (Feature parameters)", "`definition.x` used in the feature body but never specified in the precondition.")
-        .onshape("silent (case 39 [F] [G])"),
+    r!("undeclared-definition-parameter", Info, "feature", DocDerived, "https://cad.onshape.com/FsDoc/uispec.html (Feature parameters)", "`definition.x` used in the feature body but never specified in the precondition.")
+        .onshape("silent (case 39 [F] [G]); a version-gated read of an undeclared parameter returns undefined, no marker (check 06)"),
     r!("lookup-table-form", Warning, "feature", DocDerived, "https://cad.onshape.com/FsDoc/uispec.html (Lookup tables)", "Lookup table node (named by a constant) must have \"name\", \"displayName\", \"entries\" (optional \"default\").")
         .onshape("not verified for constants"),
 ];
 
-/// Severity waiting for an Onshape 3132 verdict (corpus/onshape-checks), if any.
-pub fn pending(id: &str) -> Option<&'static str> {
-    rule(id).and_then(|r| r.pending)
-}
-
 /// Off unless enabled in the config.
 pub fn allowed_by_default(id: &str) -> bool {
     rule(id).is_some_and(|r| r.allow_by_default)
-}
-
-/// Rules whose severity waits for an Onshape check.
-pub fn pending_rules() -> impl Iterator<Item = &'static RuleInfo> {
-    RULES.iter().filter(|r| r.pending.is_some())
 }
 
 /// Onshape 3132 evidence for a rule ("not tested" when no case covered it).
@@ -443,11 +435,7 @@ pub fn markdown_table() -> String {
             r.category,
             r.basis.as_str(),
             r.doc,
-            match pending(r.id) {
-                Some(p) => format!("{}; PENDING: {}", onshape(r.id), p),
-                None => onshape(r.id).to_string(),
-            }
-            .replace('|', "\\|"),
+            onshape(r.id).replace('|', "\\|"),
             r.summary.replace('|', "\\|")
         ));
     }

@@ -47,11 +47,17 @@ crates/
                 bound specs, feature precondition/UI checks, interpreter-backed typechecks
     data/std_index.json   Standard Library index extracted from FsDoc library.html
                           (tools/extract_std_index.py): signatures, enums, definition fields
-    src/rules.rs          rule registry: id, default severity, category, basis, doc citation
+    data/onshape_facts.json  observed Onshape behaviour (with evidence) that refines the index
+    src/rules.rs          rule registry: id, default severity, category, basis, doc citation,
+                          Onshape evidence and behaviour flags
   fs-lint/      diagnostics, configuration, text and JSON output
+    tests/onshape_golden.rs  Onshape 3132 markers for tests/onshape/checks
   fscript/      CLI binary
-tests/fixtures/{pass,fail}/*.fs   doc-derived regression fixtures with expected diagnostics
-docs/           RULES.md, GRAMMAR_AUDIT.md, JSON_SCHEMA.md
+tests/fixtures/{pass,fail,std}/*.fs  regression fixtures (doc-derived or Onshape-confirmed)
+tests/onshape/  Onshape 3132 evidence: 45 calibration cases and 17 corpus checks with results
+tools/corpus/   corpus pull, lint, triage and mutation scripts; sources-free corpus manifest
+docs/           ARCHITECTURE.md, RULES.md, GRAMMAR_AUDIT.md, JSON_SCHEMA.md
+REVIEW.md       code review: refactors, hacks removed, Onshape-driven changes
 ```
 
 ## CLI
@@ -140,10 +146,13 @@ fscript rules [--markdown]
 * **Files with syntax errors** still get semantic analysis of the recovered tree. Scope
   and flow findings inside the broken top-level items are dropped, as are
   unknown-identifier reports for names the text declares somewhere.
-* **Pending Onshape checks.** The severities of `bound-spec-legacy-minmax` (checks 09/09b),
-  `enum-trailing-comma` (check 10) and `predicate-declaration` / `predicate-side-effect` in
-  feature preconditions (checks 02/03) are provisional; the registry marks them `.pending(...)` (`rules::pending_rules()`), and
-  each flips with a one-line change in the registry.
+* **Onshape-calibrated.** Severities and wording follow Onshape 3132 where it was tested
+  (45 cases and 17 follow-up checks in `tests/onshape/`; evidence column of
+  docs/RULES.md). Yellow markers that make Onshape hide the feature are errors; markers or
+  failures Onshape shows only at runtime are warnings. `tests/onshape_golden.rs` pins the
+  observed markers. Feature preconditions: a variable declaration or assignment is
+  `precondition-unexpected-statement` ("Unexpected statement type (...)", check 02);
+  function preconditions accept `const` and C-style `for` (check 03).
 * Config file: `{"rules": {"unused-variable": "allow", "missing-version-header": "error"}, "std_dir": "...", "import_map": "imports.json"}`.
 
 ## Library

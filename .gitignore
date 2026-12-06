@@ -1,3 +1,13 @@
 target/
 Cargo.lock.bak
 .claude-done
+# Third-party corpus sources and the std snapshot: local testing only, never committed
+# (tools/corpus/README.md). Kept outside the repo by default; ignored here in case.
+corpus/
+dcowden-featurescript-fs/
+std-*-snapshot/
+tmp-models/
+runs/
+fs-pull-*.json
+__pycache__/
+tests/onshape/cases/ready/

@@ -309,7 +309,8 @@ pub fn lint_source(file: &str, src: &str, cfg: &Config) -> (Vec<Diagnostic>, boo
 /// the statements/items that failed to parse, so:
 /// * scope and flow findings inside a top-level item that contains a syntax
 ///   error are dropped (a declaration there may have been lost);
-/// * `unused-private-symbol` is dropped (a lost statement may have used it);
+/// * whole-module claims (registry `whole_module`: `unused-private-symbol`,
+///   `unused-declaration`) are dropped (a lost statement may have used it);
 /// * `unknown-identifier` / `unknown-type` are dropped for names the source
 ///   text declares somewhere (a lost item may have declared them).
 ///
@@ -322,8 +323,9 @@ pub fn recovered_filter(src: &str, parsed: &fs_syntax::ParseOutput, findings: Ve
     findings
         .into_iter()
         .filter(|f| {
-            let cat = rule(f.rule).map_or("", |r| r.category);
-            if matches!(f.rule, "unused-private-symbol" | "unused-declaration") {
+            let info = rule(f.rule);
+            let cat = info.map_or("", |r| r.category);
+            if info.is_some_and(|r| r.whole_module) {
                 return false;
             }
             if f.subject.as_ref().is_some_and(|n| declared.contains(n)) {

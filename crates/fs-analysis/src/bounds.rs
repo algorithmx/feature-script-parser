@@ -23,7 +23,7 @@ use crate::eval::Evaluator;
 use crate::model::ModuleModel;
 use crate::Finding;
 use fs_syntax::ast::*;
-use std::collections::HashSet;
+use std::collections::HashMap;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Dim {
@@ -151,51 +151,107 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
     if sites.is_empty() {
         return;
     }
-    let spec_args = bound_args(module);
+    let uses = bound_uses(module);
+    // Top-level constants by the span of their (unparenthesized) initializer.
+    let const_inits: HashMap<(u32, u32), &str> = module
+        .items
+        .iter()
+        .filter_map(|i| match &i.kind {
+            ItemKind::Const(v) => v.init.as_ref().map(|e| {
+                let e = strip_paren(e);
+                ((e.span.start, e.span.end), v.name.name.as_str())
+            }),
+            _ => None,
+        })
+        .collect();
     let mut ev = Evaluator::local(module);
     for (site, ty, inner) in sites {
         let kind = bound_kind(&ty.name).unwrap();
-        let before = out.len();
-        validate_spec(kind, strip_paren(inner), ev.as_mut(), out);
-        // A bound spec that is not written inline as the bounds argument of a
-        // quantity predicate (e.g. a top-level constant) is only a value: Onshape
-        // 3132 accepted `{ (millimeter) : [10, 5, 0] } as LengthBoundSpec` and
-        // `{ (meter) : [0, 1] } as LengthBoundSpec` constants and printed them at
-        // runtime (onshape-cases 36 [B] [D]). Reported as warnings there.
-        if !spec_args.contains(&(site.span.start, site.span.end)) {
-            for f in &mut out[before..] {
-                if f.severity == fs_syntax::Severity::Error {
-                    f.severity = fs_syntax::Severity::Warning;
-                    f.message.push_str(" [value only: Onshape accepts it; it fails when used as bounds]");
-                }
-            }
-        }
+        let key = (site.span.start, site.span.end);
+        let param = uses.inline.get(&key).or_else(|| const_inits.get(&key).and_then(|c| uses.by_const.get(*c)));
+        let role = match param {
+            Some(p) => SpecRole::Bounds(p.clone()),
+            None => SpecRole::ValueOnly,
+        };
+        validate_spec(kind, strip_paren(inner), ev.as_mut(), &mut SpecSink { out, role });
     }
 }
 
-/// Spans of expressions written as the bounds argument of a quantity predicate
-/// call (`isLength(definition.x, <here>)`).
-fn bound_args(module: &Module) -> HashSet<(u32, u32)> {
-    struct V(HashSet<(u32, u32)>);
+/// Where a bound spec is used.
+#[derive(Clone, PartialEq)]
+enum SpecRole {
+    /// As the bounds argument of a quantity predicate, inline or through a
+    /// top-level constant (Onshape follows the constant: check 09 reported
+    /// "definition.count: ..." at the constant), for the parameter named here
+    /// (`definition.count`, or "" when the first argument is not a parameter).
+    Bounds(String),
+    /// Anywhere else (e.g. a top-level constant): only a value. Onshape 3132
+    /// accepted `{ (millimeter) : [10, 5, 0] } as LengthBoundSpec` and
+    /// `{ (meter) : [0, 1] } as LengthBoundSpec` constants and printed them at
+    /// runtime (onshape-cases 36 [B] [D]), so errors are warnings there.
+    ValueOnly,
+}
+
+/// Receives the findings for one spec and applies its [`SpecRole`] as each
+/// finding is emitted.
+struct SpecSink<'a> {
+    out: &'a mut Vec<Finding>,
+    role: SpecRole,
+}
+
+impl SpecSink<'_> {
+    fn push(&mut self, mut f: Finding) {
+        if self.role == SpecRole::ValueOnly && f.severity == fs_syntax::Severity::Error {
+            f.severity = fs_syntax::Severity::Warning;
+            f.message.push_str(" [value only: Onshape accepts it; it fails when used as bounds]");
+        }
+        self.out.push(f);
+    }
+}
+
+/// Bounds arguments of quantity predicate calls (`isLength(definition.x, <here>)`).
+struct BoundUses {
+    /// Inline spec expression span -> parameter (`definition.x`).
+    inline: HashMap<(u32, u32), String>,
+    /// Constant used by name as the bounds -> parameter of its first use.
+    by_const: HashMap<String, String>,
+}
+
+fn bound_uses(module: &Module) -> BoundUses {
+    struct V(BoundUses);
     impl fs_syntax::visit::Visitor<'_> for V {
         fn visit_expr(&mut self, e: &Expr) {
             if let ExprKind::Call { callee, args } = &e.kind {
                 if matches!(&callee.kind, ExprKind::Ident(f) if bound_kind_for_predicate(f).is_some()) {
                     if let Some(a) = args.get(1) {
+                        let param = match args.first().map(|p| &strip_paren(p).kind) {
+                            Some(ExprKind::Member { object, name, .. }) => match &object.kind {
+                                ExprKind::Ident(root) => format!("{root}.{}", name.name),
+                                _ => String::new(),
+                            },
+                            _ => String::new(),
+                        };
                         let a = strip_paren(a);
-                        self.0.insert((a.span.start, a.span.end));
+                        match &a.kind {
+                            ExprKind::Ident(c) => {
+                                self.0.by_const.entry(c.clone()).or_insert(param);
+                            }
+                            _ => {
+                                self.0.inline.insert((a.span.start, a.span.end), param);
+                            }
+                        }
                     }
                 }
             }
             fs_syntax::visit::walk_expr(self, e)
         }
     }
-    let mut v = V(HashSet::new());
+    let mut v = V(BoundUses { inline: HashMap::new(), by_const: HashMap::new() });
     fs_syntax::visit::Visitor::visit_module(&mut v, module);
     v.0
 }
 
-fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out: &mut Vec<Finding>) {
+fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out: &mut SpecSink) {
     let ExprKind::Map(entries) = &e.kind else {
         // Not a literal (e.g. a computed map): nothing static to check.
         return;
@@ -224,18 +280,20 @@ fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out
         .collect();
     let entries: Vec<_> = entries.iter().filter(|en| !is_legacy_key(&en.key)).collect();
     if !legacy.is_empty() {
-        out.push(
-            Finding::new(
-                "bound-spec-legacy-minmax",
-                e.span,
-                format!(
-                    "legacy bound spec form with {} key(s): the documented form is only `(unit) : [min, default, max]` entries [unverified at the current version: pending Onshape check 09] ({})",
-                    legacy.iter().map(|k| format!("\"{k}\"")).collect::<Vec<_>>().join(" and "),
-                    kind.doc
-                ),
-            )
-            .version_sensitive(),
-        );
+        // Onshape 3132 wording (check 09 [A]), with the parameter prefix where the
+        // spec is used as bounds; silent where it is only a value (09 [B]).
+        let f = Finding::new("bound-spec-legacy-minmax", e.span, "").version_sensitive();
+        out.push(match &out.role {
+            SpecRole::Bounds(param) => {
+                let prefix = if param.is_empty() { String::new() } else { format!("{param}: ") };
+                Finding { message: format!("{prefix}min and max no longer allowed (see valueBounds.fs documentation)"), ..f }
+            }
+            SpecRole::ValueOnly => Finding {
+                message: "min and max no longer allowed (see valueBounds.fs documentation) [value only: Onshape 3132 reports it only where the spec is used as bounds]".into(),
+                ..f
+            }
+            .with_severity(fs_syntax::Severity::Info),
+        });
         if entries.is_empty() {
             return;
         }

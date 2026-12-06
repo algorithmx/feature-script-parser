@@ -10,11 +10,18 @@
 //! documented std symbol visible (documented limitation).
 
 use crate::model::{GKind, ModuleModel, NsKind, TypeStatus};
-use crate::stdlib::{is_standard_type, StdIndex, StdSymbol};
+use crate::stdlib::StdIndex;
 use crate::Finding;
 use fs_syntax::ast::*;
 use fs_syntax::Span;
 use std::collections::{HashMap, HashSet};
+
+mod calls;
+mod flow;
+
+pub use calls::base;
+use calls::declared;
+use flow::{block_terminates, has_effect, is_terminator, returns_value};
 
 #[derive(Debug, Clone)]
 struct Local {
@@ -31,9 +38,6 @@ struct Scope {
     vars: HashMap<String, Local>,
     /// Names declared later in this block (for use-before-declaration).
     pending: HashMap<String, Span>,
-    /// Function boundary (lambda / subroutine body).
-    #[allow(dead_code)]
-    function: bool,
 }
 
 /// Why a name may be unknown in doc-index-only mode (no std source loaded).
@@ -43,8 +47,12 @@ pub struct Resolver<'m, 'a> {
     model: &'m ModuleModel<'a>,
     scopes: Vec<Scope>,
     out: &'m mut Vec<Finding>,
-    /// Inside a predicate body or a precondition (predicate semantics).
-    predicate_depth: usize,
+    /// The innermost predicate-like context (predicate body or precondition),
+    /// `None` in ordinary code.
+    pred_ctx: Option<PredCtx>,
+    /// Signature spans of `defineFeature` functions (their precondition is a
+    /// feature precondition).
+    feature_sigs: HashSet<(u32, u32)>,
     /// Inside a C-style `for (init; cond; step)` header: Onshape 3132 does not
     /// apply the predicate declaration/assignment restriction there (onshape-cases 04 [C]).
     for_header: usize,
@@ -56,12 +64,39 @@ pub struct Resolver<'m, 'a> {
     returns: Vec<Option<TypeRef>>,
 }
 
+/// Where predicate semantics apply, and which restrictions Onshape 3132 enforces there.
+#[derive(Clone, Copy, PartialEq)]
+enum PredCtx {
+    /// A `predicate` body: `var`/`const` and assignments are red errors (onshape-cases 04 [A] [B]).
+    Predicate,
+    /// A function precondition: `const` is accepted and works (check 03 [A]);
+    /// `var` and assignments are reported as in predicates [unverified].
+    FunctionPrecondition,
+    /// A `defineFeature` precondition: declarations and assignments are reported
+    /// by the feature pass with Onshape's wording (check 02), not here.
+    FeaturePrecondition,
+}
+
+impl PredCtx {
+    fn forbids_declaration(self, is_const: bool) -> bool {
+        match self {
+            PredCtx::Predicate => true,
+            PredCtx::FunctionPrecondition => !is_const,
+            PredCtx::FeaturePrecondition => false,
+        }
+    }
+    fn forbids_assignment(self) -> bool {
+        self != PredCtx::FeaturePrecondition
+    }
+}
+
 pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
     let mut r = Resolver {
         model,
         scopes: Vec::new(),
         out,
-        predicate_depth: 0,
+        pred_ctx: None,
+        feature_sigs: crate::ast_util::feature_sig_spans(module),
         for_header: 0,
         used_globals: HashSet::new(),
         annotation_hidden: HashSet::new(),
@@ -121,28 +156,6 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
 
 use crate::ast_util::is_define_feature_call;
 
-/// Definition fields the docs list without an "Optional" note but that Onshape
-/// 3132 does not require (onshape-cases 10): `getAttributes` without `name`
-/// returned `[]`; `setAttribute`'s precondition is "definition.name is string ||
-/// definition.attribute != undefined", so either field suffices.
-fn observed_optional(function: &str, field: &str, present: &HashSet<String>) -> bool {
-    match (function, field) {
-        ("getAttributes", "name") => true,
-        ("setAttribute", "name") => present.contains("attribute"),
-        ("setAttribute", "attribute") => present.contains("name"),
-        _ => false,
-    }
-}
-
-fn is_terminator(s: &Stmt) -> bool {
-    match &s.kind {
-        StmtKind::Return(_) | StmtKind::Throw(_) | StmtKind::Break | StmtKind::Continue => true,
-        StmtKind::Block(b) => b.stmts.iter().any(is_terminator),
-        StmtKind::If { then, else_: Some(e), .. } => is_terminator(then) && is_terminator(e),
-        _ => false,
-    }
-}
-
 fn literal_kind(e: &Expr) -> Option<&'static str> {
     match &e.kind {
         ExprKind::Number(_) => Some("number"),
@@ -178,8 +191,8 @@ impl Resolver<'_, '_> {
 
     // ---------------- scopes ----------------
 
-    fn push(&mut self, function: bool) {
-        self.scopes.push(Scope { function, ..Default::default() });
+    fn push(&mut self) {
+        self.scopes.push(Scope::default());
     }
 
     fn pop(&mut self) {
@@ -362,12 +375,12 @@ impl Resolver<'_, '_> {
             ItemKind::Function(f) => self.sig(&f.sig, false),
             ItemKind::Operator(o) => self.sig(&o.sig, false),
             ItemKind::Predicate(p) => {
-                self.push(true);
+                self.push();
                 self.params(&p.params);
                 if let Some(pre) = &p.precondition {
-                    self.predicate_block(pre);
+                    self.predicate_block(pre, PredCtx::FunctionPrecondition);
                 }
-                self.predicate_block(&p.body);
+                self.predicate_block(&p.body, PredCtx::Predicate);
                 self.pop();
             }
             ItemKind::Enum(e) => {
@@ -382,7 +395,7 @@ impl Resolver<'_, '_> {
                     self.type_ref(t);
                 }
                 if let Some(init) = &v.init {
-                    self.push(true);
+                    self.push();
                     self.expr(init, true);
                     self.pop();
                 }
@@ -394,7 +407,7 @@ impl Resolver<'_, '_> {
         // Annotation values "do not have access to function local variables".
         let saved = std::mem::take(&mut self.scopes);
         self.annotation_hidden = saved.iter().flat_map(|s| s.vars.keys().cloned()).collect();
-        self.push(true);
+        self.push();
         for e in &a.entries {
             if !matches!(e.key.kind, ExprKind::Str(_) | ExprKind::Ident(_)) {
                 self.expr(&e.key, false);
@@ -416,13 +429,18 @@ impl Resolver<'_, '_> {
     }
 
     fn sig(&mut self, sig: &FunctionSig, _lambda: bool) {
-        self.push(true);
+        self.push();
         self.params(&sig.params);
         if let Some(t) = &sig.returns {
             self.type_ref(t);
         }
         if let Some(pre) = &sig.precondition {
-            self.predicate_block(pre);
+            let ctx = if self.feature_sigs.contains(&(sig.span.start, sig.span.end)) {
+                PredCtx::FeaturePrecondition
+            } else {
+                PredCtx::FunctionPrecondition
+            };
+            self.predicate_block(pre, ctx);
         }
         self.returns.push(sig.returns.clone());
         self.block(&sig.body);
@@ -443,7 +461,14 @@ impl Resolver<'_, '_> {
         };
         if !self.compatible(ty.as_deref(), Some(&t.name)) {
             let shown = ty.as_deref().map(base).unwrap_or("?").to_string();
-            self.report("return-type-mismatch", span, format!("returns `{shown}`, which cannot satisfy the declared `returns {}`", t.name));
+            // Onshape 3132 reports `return undefined;` / `return;` only at runtime:
+            // "Function with a return type returned undefined." (check 04).
+            let msg = if shown == "undefined" {
+                format!("Function with a return type returned undefined. (declared `returns {}`)", t.name)
+            } else {
+                format!("returns `{shown}`, which cannot satisfy the declared `returns {}`", t.name)
+            };
+            self.report("return-type-mismatch", span, msg);
         }
     }
 
@@ -462,16 +487,16 @@ impl Resolver<'_, '_> {
         }
     }
 
-    fn predicate_block(&mut self, b: &Block) {
-        self.predicate_depth += 1;
+    fn predicate_block(&mut self, b: &Block, ctx: PredCtx) {
+        let saved = self.pred_ctx.replace(ctx);
         self.block(b);
-        self.predicate_depth -= 1;
+        self.pred_ctx = saved;
     }
 
     // ---------------- statements ----------------
 
     fn block(&mut self, b: &Block) {
-        self.push(false);
+        self.push();
         // Record names declared directly in this block, for use-before-declaration.
         for s in &b.stmts {
             if let StmtKind::Var(v) | StmtKind::Const(v) = &s.kind {
@@ -521,7 +546,7 @@ impl Resolver<'_, '_> {
         match &s.kind {
             StmtKind::Var(v) | StmtKind::Const(v) => {
                 let is_const = matches!(s.kind, StmtKind::Const(_));
-                if self.predicate_depth > 0 {
+                if self.pred_ctx.is_some_and(|c| c.forbids_declaration(is_const)) {
                     // Onshape 3132: red, wording quoted (onshape-cases 04 [A]).
                     self.report(
                         "predicate-declaration",
@@ -544,7 +569,7 @@ impl Resolver<'_, '_> {
                 self.declare(&v.name, is_const, false, ty);
             }
             StmtKind::Expr(e) => {
-                if self.predicate_depth == 0 {
+                if self.pred_ctx.is_none() {
                     // Any call or assignment inside (e.g. a `switch` whose selected
                     // entry calls a function) can have an effect.
                     let effect = has_effect(e);
@@ -567,7 +592,7 @@ impl Resolver<'_, '_> {
                 }
             }
             StmtKind::For { init, cond, step, body } => {
-                self.push(false);
+                self.push();
                 match init {
                     Some(ForInit::Var(v)) => {
                         if let Some(e) = &v.init {
@@ -606,7 +631,7 @@ impl Resolver<'_, '_> {
             }
             StmtKind::ForIn { declared, key, value, iter, body } => {
                 self.expr(iter, false);
-                self.push(false);
+                self.push();
                 if *declared {
                     if let Some(k) = key {
                         self.declare(k, false, true, None);
@@ -650,7 +675,7 @@ impl Resolver<'_, '_> {
                 if let Some(e) = e {
                     self.expr(e, false);
                 }
-                if self.predicate_depth == 0 {
+                if self.pred_ctx.is_none() {
                     self.check_return_value(e.as_ref(), s.span);
                 }
             }
@@ -662,7 +687,7 @@ impl Resolver<'_, '_> {
             StmtKind::Try { body, catch, .. } => {
                 self.block(body);
                 if let Some(c) = catch {
-                    self.push(false);
+                    self.push();
                     if let Some(p) = &c.param {
                         self.declare(p, false, true, None);
                     }
@@ -679,7 +704,7 @@ impl Resolver<'_, '_> {
         if matches!(s.kind, StmtKind::Block(_)) {
             self.stmt(s);
         } else {
-            self.push(false);
+            self.push();
             self.stmt(s);
             self.pop();
         }
@@ -697,7 +722,7 @@ impl Resolver<'_, '_> {
     }
 
     fn assign(&mut self, op: AssignOp, target: &Expr, value: &Expr) {
-        if self.predicate_depth > 0 && self.for_header == 0 {
+        if self.pred_ctx.is_some_and(PredCtx::forbids_assignment) && self.for_header == 0 {
             // Onshape 3132: red, wording quoted (onshape-cases 04 [B]); not applied
             // inside a C-style for header (04 [C]).
             self.report(
@@ -925,13 +950,12 @@ impl Resolver<'_, '_> {
                 }
             }
             K::Lambda { params, returns, body } => {
-                self.push(true);
+                self.push();
                 self.params(params);
                 if let Some(t) = returns {
                     self.type_ref(t);
                 }
-                let saved = self.predicate_depth;
-                self.predicate_depth = 0;
+                let saved = self.pred_ctx.take();
                 self.returns.push(returns.clone());
                 match &**body {
                     LambdaBody::Expr(x) => {
@@ -944,14 +968,13 @@ impl Resolver<'_, '_> {
                     }
                 }
                 self.returns.pop();
-                self.predicate_depth = saved;
+                self.pred_ctx = saved;
                 self.pop();
             }
             K::Function(sig) => {
-                let saved = self.predicate_depth;
-                self.predicate_depth = 0;
+                let saved = self.pred_ctx.take();
                 self.sig(sig, true);
-                self.predicate_depth = saved;
+                self.pred_ctx = saved;
             }
             K::Try { expr, .. } => self.expr(expr, false),
         }
@@ -972,467 +995,4 @@ impl Resolver<'_, '_> {
             _ => {}
         }
     }
-
-    // ---------------- calls (schema-driven) ----------------
-
-    fn call(&mut self, span: Span, callee: &Expr, args: &[Expr], receiver: Option<&Expr>) {
-        self.expr(callee, false);
-        for a in args {
-            self.expr(a, false);
-        }
-        let (name, ns) = match &callee.kind {
-            ExprKind::Ident(n) => (n.as_str(), None),
-            ExprKind::Qualified { namespace, name } if self.model.namespaces.get(&namespace.name) == Some(&NsKind::Std) => {
-                (name.name.as_str(), Some(namespace.name.as_str()))
-            }
-            _ => return,
-        };
-        let std_only = ns.is_some();
-        if !std_only && self.local_visible(name) {
-            return; // calling a lambda held in a variable: no static signature
-        }
-        let all_args: Vec<&Expr> = receiver.into_iter().chain(args.iter()).collect();
-        let n = all_args.len();
-        let local: Vec<Vec<Option<String>>> =
-            if std_only { vec![] } else { self.model.local_overloads(name).iter().map(|g| g.params.clone()).collect() };
-        let (std, source): (Vec<&StdSymbol>, Vec<_>) = match ns {
-            Some(ns) => self.model.ns_overloads(ns, name),
-            None => (self.model.std_overloads(name), self.model.std_source_overloads(name)),
-        };
-        // Undocumented std callables are checked against the signatures declared
-        // in the std copy (basis std-source), when one is loaded.
-        let source_only = local.is_empty() && std.is_empty();
-        if source_only && source.is_empty() {
-            return;
-        }
-        let src_module = source.first().map(|s| s.module.clone()).unwrap_or_default();
-        let mut sigs: Vec<(Vec<Option<String>>, Option<&StdSymbol>)> = local.into_iter().map(|p| (p, None)).collect();
-        for s in &std {
-            if let Some(p) = &s.params {
-                sigs.push((p.iter().map(|p| p.ty.clone()).collect(), Some(*s)));
-            }
-        }
-        // Overloads present in the std copy but missing from the docs exist
-        // nonetheless; accept calls that match them (never reported against).
-        let n_documented = sigs.len();
-        for s in &source {
-            let p = s.params.clone();
-            if !sigs[..n_documented].iter().any(|(q, _)| *q == p) {
-                sigs.push((p, None));
-            }
-        }
-        let arity_ok: Vec<_> = sigs.iter().filter(|(p, _)| p.len() == n).collect();
-        if arity_ok.is_empty() {
-            let mut arities: Vec<usize> = sigs.iter().map(|(p, _)| p.len()).collect();
-            arities.sort();
-            arities.dedup();
-            let doc = match std.first() {
-                Some(s) => format!(" (documented at {})", s.url()),
-                None if source_only => format!(" (std-source: {src_module})"),
-                None => String::new(),
-            };
-            // Onshape 3132: yellow "Function twoArgs with 1 argument(s) not found"
-            // (onshape-cases 31 [A] [C]).
-            let f = Finding::new(
-                "call-arity",
-                span,
-                format!(
-                    "Function {name} with {n} argument(s) not found (overloads take {}){doc}",
-                    arities.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(" or ")
-                ),
-            );
-            // Not version-sensitive: Onshape still reports a removed std overload
-            // at the file's old header, and the call throws (check 11b).
-            self.out.push(if source_only { f.std_source() } else { f });
-            return;
-        }
-        // Argument type constraints.
-        let inferred: Vec<Option<String>> = all_args.iter().map(|a| self.infer(a)).collect();
-        let satisfied: Vec<_> = arity_ok
-            .iter()
-            .filter(|(params, _)| params.iter().zip(&inferred).all(|(p, a)| self.compatible(a.as_deref(), p.as_deref())))
-            .collect();
-        if satisfied.is_empty() {
-            // Name the first offending argument of the closest overload (fewest
-            // incompatible arguments; documented order breaks ties).
-            let mismatches = |params: &Vec<Option<String>>| {
-                params.iter().zip(&inferred).filter(|(p, a)| !self.compatible(a.as_deref(), p.as_deref())).count()
-            };
-            let (params, sym) = *arity_ok.iter().min_by_key(|(p, _)| mismatches(p)).unwrap();
-            let several = arity_ok.len() > 1;
-            if let Some((i, (p, a))) =
-                params.iter().zip(&inferred).enumerate().find(|(_, (p, a))| !self.compatible(a.as_deref(), p.as_deref()))
-            {
-                let doc = match sym {
-                    Some(s) => format!(" (documented at {})", s.url()),
-                    None if source_only => format!(" (std-source: {src_module})"),
-                    None => String::new(),
-                };
-                let got = a.as_deref().map(base).unwrap_or("?");
-                let want = p.as_deref().unwrap_or("?");
-                // Onshape 3132 reports these only at runtime: "Call typed(string) does
-                // not match typed(number)" (onshape-cases 31 [D]); "Call isLength(...,
-                // AngleBoundSpec (map)) does not match isLength(<any>, LengthBoundSpec)"
-                // (onshape-cases 37 [A] [B]).
-                let show = |ts: Vec<String>| ts.join(", ");
-                let call_types = show(inferred.iter().map(|t| t.as_deref().map(base).unwrap_or("<any>").to_string()).collect());
-                let sig_types = show(params.iter().map(|t| t.as_deref().map(base).unwrap_or("<any>").to_string()).collect());
-                let rule = if want.ends_with("BoundSpec") && got.ends_with("BoundSpec") { "bound-spec-kind" } else { "call-argument-type" };
-                let closest = if several { " (closest overload)" } else { "" };
-                let f = Finding::new(
-                    rule,
-                    all_args[i].span,
-                    format!(
-                        "Call {name}({call_types}) does not match {name}({sig_types}){closest}: argument {} is `{got}`, expected `is {want}`{doc}",
-                        i + 1,
-                    ),
-                );
-                self.out.push(if source_only { f.std_source() } else { f });
-            }
-            return;
-        }
-        // Definition-map fields: only when exactly one documented std overload matches.
-        let std_matches: Vec<&StdSymbol> = satisfied.iter().filter_map(|(_, s)| *s).collect();
-        if std_matches.len() == 1 && satisfied.len() == 1 {
-            self.definition_fields(std_matches[0], &all_args);
-        }
-    }
-
-    fn definition_fields(&mut self, sym: &StdSymbol, args: &[&Expr]) {
-        let (Some(params), Some(fields)) = (&sym.params, &sym.fields) else { return };
-        let graph = self.model.graph.clone();
-        let facts = graph.as_deref().and_then(|g| g.field_facts(&sym.name));
-        for (i, p) in params.iter().enumerate() {
-            let Some(doc_fields) = fields.get(&p.name) else { continue };
-            let Some(arg) = args.get(i) else { continue };
-            let ExprKind::Map(entries) = &arg.kind else { continue };
-            let mut present = HashSet::new();
-            let mut all_literal = true;
-            for en in entries {
-                let Some(k) = literal_key(&en.key).filter(|k| !k.starts_with('#')) else {
-                    all_literal = false;
-                    continue;
-                };
-                present.insert(k.clone());
-                match doc_fields.iter().find(|f| f.name == k) {
-                    None if facts.is_some_and(|ff| ff.known.contains(&k)) => {}
-                    None => {
-                        // Did-you-mean against documented and std-source fields.
-                        let mut cands: Vec<&str> = doc_fields.iter().map(|f| f.name.as_str()).collect();
-                        if let Some(ff) = facts {
-                            cands.extend(ff.known.iter().map(|s| s.as_str()));
-                        }
-                        cands.sort_unstable();
-                        cands.dedup();
-                        let near = crate::imports::near_miss(&k, cands);
-                        let msg = match (near, facts) {
-                            (Some(c), _) => format!("`{}` is not a field of `{}` for `{}`; did you mean `{c}`? ({})", k, p.name, sym.name, sym.url()),
-                            (None, Some(ff)) => format!("`{}` is neither a documented field of `{}` for `{}` ({}) nor one the std source uses (std-source: {})", k, p.name, sym.name, sym.url(), ff.module),
-                            (None, None) if graph.is_some() => format!("`{}` is not a documented field of `{}` for `{}` ({}; the docs list only some fields, and the std source hands the map to the runtime, so the field list cannot be confirmed)", k, p.name, sym.name, sym.url()),
-                            (None, None) => format!("`{}` is not a documented field of `{}` for `{}` ({}; the docs list only some fields of some functions: lint with --std to check the std source)", k, p.name, sym.name, sym.url()),
-                        };
-                        let f = Finding::new("unknown-definition-field", en.key.span, msg);
-                        // Without a std copy the documented field list may be partial:
-                        // info unless it is a near miss of a known field.
-                        let f = match (near, facts) {
-                            (None, None) => f.with_severity(fs_syntax::Severity::Info),
-                            (None, Some(_)) => f.std_source(),
-                            _ => f,
-                        };
-                        self.out.push(f);
-                    }
-                    Some(f) => {
-                        if let (Some(ft), Some(vt)) = (f.ty.as_deref().filter(|t| !t.is_empty()), self.infer(&en.value)) {
-                            if !self.field_compatible(&vt, ft) {
-                                self.report(
-                                    "definition-field-type",
-                                    en.value.span,
-                                    format!(
-                                        "field `{k}` of `{}` is documented as `{ft}`, value is `{}` ({})",
-                                        sym.name,
-                                        base(&vt),
-                                        sym.url()
-                                    ),
-                                );
-                            }
-                        }
-                    }
-                }
-            }
-            if all_literal {
-                for f in doc_fields.iter().filter(|f| f.requirement == "required") {
-                    if !present.contains(&f.name) && !observed_optional(&sym.name, &f.name, &present) {
-                        // Documented as required; a warning only when the std source's
-                        // precondition requires it unconditionally, else info (the docs
-                        // mark many fields required that the library treats as optional).
-                        match facts {
-                            Some(ff) if ff.required.contains(&f.name) => self.out.push(
-                                Finding::new(
-                                    "missing-definition-field",
-                                    arg.span,
-                                    format!(
-                                        "`{}` requires field `{}` in `{}` ({}; its precondition checks it, std-source: {})",
-                                        sym.name,
-                                        f.name,
-                                        p.name,
-                                        sym.url(),
-                                        ff.module
-                                    ),
-                                )
-                                .std_source()
-                                .with_severity(fs_syntax::Severity::Warning),
-                            ),
-                            Some(ff) if ff.optional.contains(&f.name) => {}
-                            _ => {
-                                let why = if graph.is_some() {
-                                    "not confirmed by the std source"
-                                } else {
-                                    "lint with --std to check the std source"
-                                };
-                                self.report(
-                                    "missing-definition-field",
-                                    arg.span,
-                                    format!("`{}` requires field `{}` in `{}` ({}; {why})", sym.name, f.name, p.name, sym.url()),
-                                )
-                            }
-                        }
-                    }
-                }
-                // "Required if `f` is `V`" fields whose condition is statically met.
-                for f in doc_fields.iter().filter(|f| f.requirement == "conditional") {
-                    if present.contains(&f.name) {
-                        continue;
-                    }
-                    let Some(cond) = &f.condition else { continue };
-                    let Some(clauses) = &cond.all else { continue };
-                    if clauses.iter().all(|c| condition_met(entries, c) == Some(true)) {
-                        self.report(
-                            "missing-conditional-definition-field",
-                            arg.span,
-                            format!(
-                                "`{}` requires field `{}` in `{}` here: documented as \"{}\" ({})",
-                                sym.name,
-                                f.name,
-                                p.name,
-                                cond.text,
-                                sym.url()
-                            ),
-                        );
-                    }
-                }
-            }
-        }
-    }
-
-    /// Field types in the doc tables are free text ("Query", "ValueWithUnits",
-    /// "boolean", "array of Query", "Vector or Line"...). Only compare when
-    /// the documented type is a single known type name.
-    fn field_compatible(&self, value_ty: &str, doc_ty: &str) -> bool {
-        let single = doc_ty.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
-        if !single {
-            return true;
-        }
-        if !(is_standard_type(doc_ty) || self.model.is_enum(doc_ty)) {
-            // A documented custom type (Query, ValueWithUnits, ...) is satisfied only by a
-            // value carrying that type tag (type-tags.html: `is` on a custom type checks the
-            // tag). An untagged string/boolean/number literal type can never carry it;
-            // anything else needs the typecheck itself, so it is skipped.
-            return !matches!(value_ty, "string" | "boolean" | "number");
-        }
-        self.compatible(Some(value_ty), Some(doc_ty))
-    }
-
-    /// Can a value whose static type is `arg` satisfy `is param`?
-    /// (https://cad.onshape.com/FsDoc/type-tags.html: one standard type plus at
-    /// most one tag; `is` on a standard type checks the standard type, on a
-    /// custom type checks the tag.)
-    pub fn compatible(&self, arg: Option<&str>, param: Option<&str>) -> bool {
-        let (Some(a), Some(p)) = (arg, param) else { return true };
-        if let Some(a0) = a.strip_prefix('~') {
-            // Declared standard type: the value may additionally carry any tag.
-            return if is_standard_type(p) { a0 == p } else { true };
-        }
-        if a == p {
-            return true;
-        }
-        let a_std = is_standard_type(a);
-        let p_std = is_standard_type(p);
-        let p_known_custom = !p_std && self.model.is_custom_type(p);
-        let a_known_custom = !a_std && self.model.is_custom_type(a);
-        match (a_std, p_std) {
-            (true, true) => false,
-            // Untagged value vs custom-type constraint: never satisfied.
-            (true, false) => !p_known_custom,
-            // Tagged value vs standard constraint: depends on the underlying standard type.
-            (false, true) => {
-                if self.model.is_enum(a) {
-                    p == "string"
-                } else {
-                    true
-                }
-            }
-            // Two different tags: a value has at most one tag.
-            (false, false) => !(a_known_custom && p_known_custom),
-        }
-    }
-
-    /// Conservative static type of an expression (a standard type or a tag).
-    pub fn infer(&self, e: &Expr) -> Option<String> {
-        self.infer_depth(e, 0)
-    }
-
-    fn infer_depth(&self, e: &Expr, depth: u32) -> Option<String> {
-        if depth > 8 {
-            return None;
-        }
-        use ExprKind as K;
-        Some(match &e.kind {
-            K::Number(_) => "number".into(),
-            K::Str(_) => "string".into(),
-            K::Bool(_) => "boolean".into(),
-            K::Undefined => "undefined".into(),
-            K::Array(_) => "array".into(),
-            K::Map(_) => "map".into(),
-            K::Function(_) | K::Lambda { .. } => "function".into(),
-            K::New(_) => "box".into(),
-            K::Is { .. } => "boolean".into(),
-            K::Unary { op: UnaryOp::Not, .. } => "boolean".into(),
-            K::Binary { op, .. } => match op {
-                BinaryOp::Eq | BinaryOp::Ne | BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge | BinaryOp::And | BinaryOp::Or => {
-                    "boolean".into()
-                }
-                BinaryOp::Concat => "string".into(),
-                _ => return None,
-            },
-            K::As { ty, .. } => ty.name.clone(),
-            K::Paren(i) => return self.infer_depth(i, depth + 1),
-            K::Member { object, name, .. } => {
-                if let K::Ident(obj) = &object.kind {
-                    if !self.local_visible(obj) {
-                        if let Some(m) = self.model.enum_members(obj) {
-                            if m.contains(&name.name) {
-                                return Some(obj.clone());
-                            }
-                        }
-                    }
-                }
-                return None;
-            }
-            K::Ident(n) => {
-                if let Some(l) = self.scopes.iter().rev().find_map(|s| s.vars.get(n)) {
-                    return l.ty.clone();
-                }
-                if let Some(g) = self.model.global(n) {
-                    return match g.kind {
-                        GKind::Const => g.decl_ty.as_deref().map(declared).or_else(|| g.init.and_then(|i| self.infer_depth(i, depth + 1))),
-                        GKind::Function | GKind::Predicate => Some("function".into()),
-                        GKind::Enum => Some("map".into()),
-                        _ => None,
-                    };
-                }
-                return self.model.std_const_type(n);
-            }
-            K::Call { callee, .. } => {
-                if let K::Ident(n) = &callee.kind {
-                    if self.local_visible(n) || !self.model.local_overloads(n).is_empty() {
-                        return None;
-                    }
-                    let std = self.model.std_overloads(n);
-                    let rets: HashSet<_> = std.iter().map(|s| s.returns.clone()).collect();
-                    if rets.len() == 1 {
-                        let r = rets.into_iter().next().unwrap()?;
-                        if r.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-                            return Some(declared(&r));
-                        }
-                    }
-                }
-                return None;
-            }
-            _ => return None,
-        })
-    }
-}
-
-/// Evaluate one documented "Required if" clause against a map literal:
-/// `Some(true/false)` when the controlling field is present with a literal
-/// enum member (`Enum.MEMBER`) or boolean, `None` when it cannot be decided.
-fn condition_met(entries: &[MapEntry], c: &crate::stdlib::StdClause) -> Option<bool> {
-    let en = entries.iter().find(|e| literal_key(&e.key).as_deref() == Some(c.field.as_str()))?;
-    let actual = match &en.value.kind {
-        ExprKind::Bool(b) => b.to_string(),
-        ExprKind::Member { object, name, .. } if matches!(object.kind, ExprKind::Ident(_)) => name.name.clone(),
-        _ => return None,
-    };
-    let hit = c.values.iter().any(|v| v.rsplit('.').next() == Some(actual.as_str()));
-    Some(hit != c.negated)
-}
-
-/// Type from a declaration (`is T`, `returns T`): a standard type there only
-/// bounds the value's standard type; the value may still carry a type tag
-/// (type-tags.html). Marked with a leading `~`; see [`base`].
-fn declared(t: &str) -> String {
-    if is_standard_type(t) {
-        format!("~{t}")
-    } else {
-        t.to_string()
-    }
-}
-
-/// Strip the `~` "declared standard type" marker for display / comparison.
-pub fn base(t: &str) -> &str {
-    t.strip_prefix('~').unwrap_or(t)
-}
-
-fn has_effect(e: &Expr) -> bool {
-    struct V(bool);
-    impl fs_syntax::visit::Visitor<'_> for V {
-        fn visit_expr(&mut self, e: &Expr) {
-            if self.0 {
-                return;
-            }
-            match &e.kind {
-                ExprKind::Call { .. } | ExprKind::Assign { .. } | ExprKind::Pipe { .. } | ExprKind::Try { .. } => self.0 = true,
-                ExprKind::Function(_) | ExprKind::Lambda { .. } => {}
-                _ => fs_syntax::visit::walk_expr(self, e),
-            }
-        }
-    }
-    let mut v = V(false);
-    fs_syntax::visit::Visitor::visit_expr(&mut v, e);
-    v.0
-}
-
-/// Conservatively: does control certainly not fall off the end of `b`?
-/// Loops and `try` are assumed to terminate (no report).
-fn block_terminates(b: &Block) -> bool {
-    b.stmts.last().is_some_and(stmt_terminates)
-}
-
-fn stmt_terminates(s: &Stmt) -> bool {
-    match &s.kind {
-        StmtKind::Return(_) | StmtKind::Throw(_) => true,
-        StmtKind::Block(b) => block_terminates(b),
-        StmtKind::If { then, else_, .. } => else_.as_ref().is_some_and(|e| stmt_terminates(then) && stmt_terminates(e)),
-        StmtKind::While { .. } | StmtKind::For { .. } | StmtKind::ForIn { .. } | StmtKind::Try { .. } => true,
-        _ => false,
-    }
-}
-
-/// Does `b` contain `return <expr>;` (outside nested functions)?
-fn returns_value(b: &Block) -> bool {
-    struct V(bool);
-    impl fs_syntax::visit::Visitor<'_> for V {
-        fn visit_stmt(&mut self, s: &Stmt) {
-            if let StmtKind::Return(Some(_)) = &s.kind {
-                self.0 = true;
-            }
-            fs_syntax::visit::walk_stmt(self, s);
-        }
-        fn visit_expr(&mut self, _e: &Expr) {}
-    }
-    let mut v = V(false);
-    for s in &b.stmts {
-        fs_syntax::visit::Visitor::visit_stmt(&mut v, s);
-    }
-    v.0
 }

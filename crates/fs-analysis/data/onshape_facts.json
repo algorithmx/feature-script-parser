@@ -1,0 +1,8 @@
+{
+  "_doc": "Observed Onshape FeatureScript 3132 behaviour that refines the documentation index. Every entry cites the case that showed it (tests/onshape). Read by crates/fs-analysis/src/facts.rs.",
+  "optional_fields": [
+    { "function": "getAttributes", "field": "name", "satisfied_by": [], "evidence": "onshape-cases 10: getAttributes without `name` returned []" },
+    { "function": "setAttribute", "field": "name", "satisfied_by": ["attribute"], "evidence": "onshape-cases 10: the precondition is `definition.name is string || definition.attribute != undefined`" },
+    { "function": "setAttribute", "field": "attribute", "satisfied_by": ["name"], "evidence": "onshape-cases 10: the precondition is `definition.name is string || definition.attribute != undefined`" }
+  ]
+}

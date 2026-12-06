@@ -21,6 +21,7 @@
 pub mod ast_util;
 pub mod bounds;
 pub mod eval;
+pub mod facts;
 pub mod feature;
 pub mod imports;
 pub mod model;

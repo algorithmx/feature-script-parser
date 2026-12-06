@@ -1,0 +1,87 @@
+# Architecture
+
+The official Onshape documentation (https://cad.onshape.com/FsDoc/) is the only grammar
+reference. Onshape FeatureScript 3132 behaviour (tests/onshape) calibrates severities and
+wording. The approved std mirror and the local std 3132 snapshot are runtime/index data
+only: symbol visibility, signatures, typechecks. They are never grammar evidence.
+
+## Crates
+
+| crate | responsibility |
+|---|---|
+| `fs-syntax` | Lexer (`lexer.rs`, `token.rs`), recovering parser (`parser.rs`) to the AST (`ast.rs`, with spans), syntax diagnostics (`error.rs`), the lifetime-generic `Visitor<'ast>` with `walk_*` functions (`visit.rs`), and a pretty-printer (`print.rs`). |
+| `fs-interp` | Tree-walking interpreter: values, maps/arrays, boxes, type tags, enums, overloads, preconditions, `try`/`throw`, imports. Geometry goes through `@builtin` calls to a `Kernel`. The linter uses it only to run std typechecks (`typecheck-failed`). |
+| `fs-analysis` | Semantic rules. Input: a parsed `Module` plus optional std data. Output: `Vec<Finding>`. No I/O except reading a std copy or import-map files the caller points to. |
+| `fs-lint` | Driver: configuration (`.fslint.json`, `--allow/--info/--warn/--deny`), std-copy detection, the std-module profile, the recovered-tree filter, conversion of findings to `Diagnostic` (line/column, doc citation, basis), text/JSON rendering. |
+| `fscript` | CLI: `check` (syntax only), `lint`, `rules [--markdown]`. |
+
+## fs-analysis modules
+
+| module | contents |
+|---|---|
+| `rules.rs` | The rule registry: one `RuleInfo` per rule with default severity, category, basis, documentation URL, summary, Onshape evidence and behaviour flags (below). `markdown_table()` generates docs/RULES.md (a test keeps it in sync). |
+| `stdlib.rs` | Documentation index (`data/std_index.json`, extracted from library.html): documented std symbols, signatures, definition fields, enum members. |
+| `stdgraph.rs` | A local std copy as data: export graph per module, declared signatures of undocumented functions, field facts read from the source (`definition.x` reads, precondition checks), the copy's FeatureScript version. |
+| `facts.rs` | Observed Onshape behaviour as data (`data/onshape_facts.json`), each entry with its evidence, e.g. definition fields that are documented as required but not required in practice. |
+| `imports.rs` | Import maps and resolution of other Feature Studios (`<eid>.fs` beside the file or `--import-map`), near-miss matching. |
+| `model.rs` | `ModuleModel`: top-level declarations, visible std scope (from the graph, else the doc index), namespaces, resolved and unresolved imports. Every rule queries names and types through it. |
+| `ast_util.rs` | Shared AST queries: `as_sites`, `define_feature`, `features`, `feature_sig_spans`, `idents_in_block`, `strip_paren`. |
+| `scope/mod.rs` | Scope resolution and the rules that need it: unknown names/types, use before declaration, shadowing, unused locals and private symbols, predicate/precondition restrictions (`PredCtx`), statement and map-key rules, return types. |
+| `scope/calls.rs` | Calls against local overloads and std signatures: arity, argument types, definition-map fields, static type inference. |
+| `scope/flow.rs` | Termination and effect helpers. |
+| `feature.rs` | Feature definitions: annotations, signature, precondition parameter forms, visibility conditions, UI annotation values, defaults, `precondition-analysis-failed` summary. |
+| `bounds.rs` | Bound specs (`LengthBoundSpec` etc.): shape, units, ranges, integer defaults, legacy `"min"`/`"max"`. Each spec is checked in its `SpecRole` (used as bounds for a parameter, or only a value). |
+| `eval.rs` | Runs std typechecks for `as T` values through `fs-interp` (std mode only). |
+
+## Data flow
+
+```
+source ──fs-syntax──> Module (+ syntax diagnostics)
+                         │
+       std copy ──> StdGraph ──┐   data/std_index.json ──> StdIndex
+       import map ──> Resolver ─┼──> ModuleModel::build_full
+                                ▼
+fs_analysis::analyze:
+  structure checks (model) → scope (scope/) → feature.rs → bounds.rs → eval (std only)
+  → drop_explained (registry `explained_by`)
+  → apply_version_policy (registry `when_older`, Finding.version_sensitive)
+  → summarize_precondition_failures (registry `hides_feature`)
+  → unresolved-import infos → sort, dedup
+                                ▼
+fs-lint: recovered_filter (files with syntax errors; registry `whole_module`, Finding.subject)
+  → Config::effective (allow-by-default, std-module exemptions, user overrides)
+  → Diagnostic (line/column, doc URL, basis: registry basis or Finding.basis) → text / JSON
+```
+
+`Finding` = rule, severity, span, message, `basis` (e.g. `std-source`), `version_sensitive`,
+`subject` (the name an unknown-name finding is about).
+
+## Registry flags (behaviour as metadata, not as rule-name checks)
+
+* `.onshape("...")`: evidence text (RULES.md column).
+* `.allow_by_default()`: off unless enabled (constructs the docs forbid but Onshape accepts).
+* `.hides_feature()`: an error of this rule inside a feature precondition (or in a constant
+  the precondition uses) makes Onshape hide the feature: adds `precondition-analysis-failed`.
+* `.param_prefixed()`: Onshape prefixes the message with `definition.<param>: `.
+* `.std_module_exempt()`: not applied to the std library's own modules.
+* `.explained_by(&[...])`: dropped when a more specific finding lies in its span.
+* `.when_older(severity, note)`: severity and note for version-sensitive findings in files
+  whose header is older than the std copy (or 3132 without one).
+* `.whole_module()`: a "never used" claim, dropped on files with syntax errors.
+
+## Adding a rule
+
+1. Add an `r!(id, Severity, category, Basis, doc URL, summary)` entry to `RULES` in
+   `rules.rs` (keep the category grouping), with the builders that apply and an
+   `.onshape(...)` line once there is Onshape evidence.
+2. Emit it from the pass that owns the construct with `Finding::new(id, span, msg)` (plus
+   `.about(name)`, `.version_sensitive()`, `.std_source()`, `.with_severity(..)` as needed).
+   Use Onshape's wording when Onshape reports the same thing. Do not special-case names:
+   put observed facts in `data/onshape_facts.json` and behaviour in registry flags.
+3. Add a fixture under `tests/fixtures/{pass,fail}` (`// fixture:` provenance, `// source:`
+   doc line, `// expect: rule @ line`); `tools/update_fixture_expectations.py` rewrites the
+   expectation lines for review. Onshape-observed behaviour also goes into
+   `crates/fs-lint/tests/onshape_golden.rs` when it comes from `tests/onshape/checks`.
+4. Regenerate docs/RULES.md: `fscript rules --markdown` (the `docs` test checks it).
+5. `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+   `cargo test`, and a corpus re-run (`tools/corpus`) for false positives.

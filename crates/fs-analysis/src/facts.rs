@@ -1,0 +1,53 @@
+//! Observed Onshape behaviour as data (`data/onshape_facts.json`): facts that
+//! refine the documentation index, each with the Onshape case that showed it.
+//! Keeping them in a table (instead of name checks in the rules) means a new
+//! observation is a data change with its evidence next to it.
+
+use serde::Deserialize;
+use std::collections::HashSet;
+use std::sync::OnceLock;
+
+#[derive(Debug, Deserialize)]
+pub struct OptionalField {
+    pub function: String,
+    pub field: String,
+    /// The field is not required when any of these fields is present; empty:
+    /// never required.
+    pub satisfied_by: Vec<String>,
+    pub evidence: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct OnshapeFacts {
+    pub optional_fields: Vec<OptionalField>,
+}
+
+impl OnshapeFacts {
+    pub fn get() -> &'static OnshapeFacts {
+        static FACTS: OnceLock<OnshapeFacts> = OnceLock::new();
+        FACTS.get_or_init(|| serde_json::from_str(include_str!("../data/onshape_facts.json")).expect("data/onshape_facts.json is valid"))
+    }
+
+    /// Is the documented-required `field` of `function` optional in practice,
+    /// given the fields `present` in the definition map?
+    pub fn field_not_required(&self, function: &str, field: &str, present: &HashSet<String>) -> bool {
+        self.optional_fields.iter().any(|o| {
+            o.function == function && o.field == field && (o.satisfied_by.is_empty() || o.satisfied_by.iter().any(|f| present.contains(f)))
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn set_attribute_needs_name_or_attribute() {
+        let f = OnshapeFacts::get();
+        let with = |k: &[&str]| k.iter().map(|s| s.to_string()).collect::<HashSet<_>>();
+        assert!(f.field_not_required("getAttributes", "name", &with(&[])));
+        assert!(f.field_not_required("setAttribute", "name", &with(&["attribute"])));
+        assert!(!f.field_not_required("setAttribute", "name", &with(&["entities"])));
+        assert!(f.optional_fields.iter().all(|o| !o.evidence.is_empty()));
+    }
+}

@@ -40,14 +40,9 @@ fn std_library_lints_nearly_clean() {
     // overload accepts are genuine library issues on rarely-taken paths
     // (matrixWithUnits.fs:164, sheetMetalFlange.fs:3536, topologyUtils.fs:190);
     // the rest are documented doc-vs-library disagreements (GRAMMAR_AUDIT.md).
-    let expected: BTreeMap<&str, usize> = [
-        ("call-argument-type", 3),
-        ("return-type-mismatch", 2),
-        ("definition-field-type", 1),
-        ("missing-conditional-definition-field", 1),
-        ("undeclared-definition-parameter", 1),
-    ]
-    .into_iter()
-    .collect();
+    let expected: BTreeMap<&str, usize> =
+        [("call-argument-type", 3), ("return-type-mismatch", 2), ("definition-field-type", 1), ("missing-conditional-definition-field", 1)]
+            .into_iter()
+            .collect();
     assert_eq!(warnings, expected);
 }

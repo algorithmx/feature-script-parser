@@ -102,10 +102,7 @@ pub struct StubKernel {
 
 impl StubKernel {
     pub fn new() -> Self {
-        StubKernel {
-            version: 2960.0,
-            ..Default::default()
-        }
+        StubKernel { version: 2960.0, ..Default::default() }
     }
 }
 
@@ -113,35 +110,20 @@ impl Kernel for StubKernel {
     fn builtin(&mut self, name: &str, args: &[Value], _host: &mut dyn Host) -> BuiltinResult {
         match name {
             "@newContext" => {
-                let version = args
-                    .first()
-                    .and_then(enum_or_number)
-                    .unwrap_or(self.version);
+                let version = args.first().and_then(enum_or_number).unwrap_or(self.version);
                 BuiltinResult::Value(Value::native(StubContext { version }))
             }
-            "@isContext" => BuiltinResult::Value(Value::Bool(
-                args.first()
-                    .is_some_and(|v| v.as_native::<StubContext>().is_some()),
-            )),
+            "@isContext" => BuiltinResult::Value(Value::Bool(args.first().is_some_and(|v| v.as_native::<StubContext>().is_some()))),
             "@getCurrentVersion" => {
-                let v = args
-                    .first()
-                    .and_then(|c| c.as_native::<StubContext>())
-                    .map(|c| c.version)
-                    .unwrap_or(self.version);
+                let v = args.first().and_then(|c| c.as_native::<StubContext>()).map(|c| c.version).unwrap_or(self.version);
                 BuiltinResult::Value(Value::Number(v))
             }
             // `@isAtVersionOrLater(context, introduced)`: everything is "at
             // or later" than the newest std release we know about.
             "@isAtVersionOrLater" => BuiltinResult::Value(Value::Bool(true)),
-            "@clampContextVersion" => {
-                BuiltinResult::Value(args.first().cloned().unwrap_or(Value::Undefined))
-            }
+            "@clampContextVersion" => BuiltinResult::Value(args.first().cloned().unwrap_or(Value::Undefined)),
             _ => {
-                self.calls.borrow_mut().push(RecordedCall {
-                    name: name.to_string(),
-                    args: args.to_vec(),
-                });
+                self.calls.borrow_mut().push(RecordedCall { name: name.to_string(), args: args.to_vec() });
                 BuiltinResult::NotHandled
             }
         }
@@ -161,12 +143,7 @@ impl Kernel for StubKernel {
 fn enum_or_number(v: &Value) -> Option<f64> {
     match v.untagged() {
         Value::Number(n) => Some(*n),
-        Value::Enum(e) => e
-            .name()
-            .trim_start_matches('V')
-            .split('_')
-            .next()
-            .and_then(|s| s.parse().ok()),
+        Value::Enum(e) => e.name().trim_start_matches('V').split('_').next().and_then(|s| s.parse().ok()),
         _ => None,
     }
 }

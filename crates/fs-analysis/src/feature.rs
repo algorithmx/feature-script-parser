@@ -233,15 +233,28 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
         // Onshape 3132 shows no marker either way (onshape-cases 08 [A] [B], 38 [F]);
         // without any annotation nothing is reported at all.
         None if ann.is_none() => {}
-        None => out.push(Finding::new("feature-missing-type-name", v.name.span, format!("feature `{}` has an annotation but no \"Feature Type Name\", so it is not offered as a feature (Onshape shows no marker)", v.name.name))),
-        Some(e) if !matches!(e.value.kind, ExprKind::Str(_)) => out.push(Finding::new("annotation-value-type", e.value.span, "\"Feature Type Name\" must be a string")),
+        None => out.push(Finding::new(
+            "feature-missing-type-name",
+            v.name.span,
+            format!(
+                "feature `{}` has an annotation but no \"Feature Type Name\", so it is not offered as a feature (Onshape shows no marker)",
+                v.name.name
+            ),
+        )),
+        Some(e) if !matches!(e.value.kind, ExprKind::Str(_)) => {
+            out.push(Finding::new("annotation-value-type", e.value.span, "\"Feature Type Name\" must be a string"))
+        }
         _ => {}
     }
     if let Some(a) = ann {
         for e in &a.entries {
             let Some(k) = literal_key(&e.key) else { continue };
             if !FEATURE_ANNOTATION_KEYS.contains(&k.as_str()) {
-                out.push(Finding::new("unknown-feature-annotation-key", e.key.span, format!("\"{k}\" is not a documented feature annotation key")));
+                out.push(Finding::new(
+                    "unknown-feature-annotation-key",
+                    e.key.span,
+                    format!("\"{k}\" is not a documented feature annotation key"),
+                ));
             }
             match k.as_str() {
                 "Manipulator Change Function" | "Editing Logic Function" => match &e.value.kind {
@@ -254,10 +267,16 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
                                 Some(ExprKind::Str(t)) => t.clone(),
                                 _ => v.name.name.clone(),
                             };
-                            out.push(Finding::new("feature-callback-not-found", e.value.span, format!("Nonconforming feature function '{fname}': {what} {f} not found as a symbol")));
+                            out.push(Finding::new(
+                                "feature-callback-not-found",
+                                e.value.span,
+                                format!("Nonconforming feature function '{fname}': {what} {f} not found as a symbol"),
+                            ));
                         }
                     }
-                    _ => out.push(Finding::new("annotation-value-type", e.value.span, format!("\"{k}\" must be a string naming a function"))),
+                    _ => {
+                        out.push(Finding::new("annotation-value-type", e.value.span, format!("\"{k}\" must be a string naming a function")))
+                    }
                 },
                 "Filter Selector" => {
                     let ok = match &e.value.kind {
@@ -266,7 +285,11 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
                         _ => false,
                     };
                     if !ok {
-                        out.push(Finding::new("annotation-value-type", e.value.span, "\"Filter Selector\" must be a string or an array of strings"));
+                        out.push(Finding::new(
+                            "annotation-value-type",
+                            e.value.span,
+                            "\"Filter Selector\" must be a string or an array of strings",
+                        ));
                     }
                 }
                 "UIHint" => uihint_form(&e.value, model, out),
@@ -286,19 +309,31 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
     let types: Vec<Option<&str>> = sig.params.iter().map(|p| p.ty.as_ref().map(|t| t.name.as_str())).collect();
     if sig.params.len() != 3 {
         // Onshape 3132 wording (onshape-cases 40 [B]).
-        out.push(Finding::new("feature-signature", sig.span, format!("Nonconforming feature function '{fname}': must have three arguments: context, id, definition")));
+        out.push(Finding::new(
+            "feature-signature",
+            sig.span,
+            format!("Nonconforming feature function '{fname}': must have three arguments: context, id, definition"),
+        ));
     } else if types.iter().zip(want).any(|(t, w)| *t != Some(w)) {
         // Three arguments with other constraints: not verified against Onshape.
         out.push(Finding {
             severity: fs_syntax::Severity::Warning,
-            ..Finding::new("feature-signature", sig.span, "feature function should be `function(context is Context, id is Id, definition is map)`")
+            ..Finding::new(
+                "feature-signature",
+                sig.span,
+                "feature function should be `function(context is Context, id is Id, definition is map)`",
+            )
         });
     }
     let def_name = sig.params.get(2).map(|p| p.name.name.clone()).unwrap_or_else(|| "definition".into());
     let Some(pre) = &sig.precondition else {
         if ui_feature {
             // Onshape 3132 wording (onshape-cases 40 [C]).
-            out.push(Finding::new("feature-missing-precondition", sig.span, format!("Nonconforming feature function '{fname}': Missing precondition")));
+            out.push(Finding::new(
+                "feature-missing-precondition",
+                sig.span,
+                format!("Nonconforming feature function '{fname}': Missing precondition"),
+            ));
         }
         return;
     };
@@ -335,7 +370,11 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
         };
         for (name, span) in reads {
             if !declared.contains(&name) && !defaulted.contains(&name) && !assigned.contains(&name) && reported.insert(name.clone()) {
-                out.push(Finding::new("undeclared-definition-parameter", span, format!("`{def_name}.{name}` is not specified in the feature precondition")));
+                out.push(Finding::new(
+                    "undeclared-definition-parameter",
+                    span,
+                    format!("`{def_name}.{name}` is not specified in the feature precondition"),
+                ));
             }
         }
         if let Some(Expr { kind: ExprKind::Map(entries), .. }) = defaults {
@@ -389,7 +428,7 @@ fn non_string_literal(e: &Expr) -> bool {
     matches!(strip(e).kind, ExprKind::Number(_) | ExprKind::Bool(_) | ExprKind::Array(_) | ExprKind::Map(_) | ExprKind::Undefined)
 }
 
-impl<'m, 'a> FeatureCx<'m, 'a> {
+impl FeatureCx<'_, '_> {
     fn add_param(&mut self, name: &str, span: Span, kind: PKind, ann: Option<&Annotation>, top: bool) {
         self.last = Some(name.to_string());
         let before = self.out.len();
@@ -410,8 +449,13 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             let has = |k: &str| ann.is_some_and(|a| a.entries.iter().any(|e| literal_key(&e.key).as_deref() == Some(k)));
             if let Some(a) = ann {
                 if has("MaxNumberOfPicks") && !has("Driven query") {
-                    let sp = a.entries.iter().find(|e| literal_key(&e.key).as_deref() == Some("MaxNumberOfPicks")).map_or(span, |e| e.key.span);
-                    self.out.push(Finding::new("array-parameter-annotation", sp, "Array parameter with MaxNumberOfPicks must have a driven query"));
+                    let sp =
+                        a.entries.iter().find(|e| literal_key(&e.key).as_deref() == Some("MaxNumberOfPicks")).map_or(span, |e| e.key.span);
+                    self.out.push(Finding::new(
+                        "array-parameter-annotation",
+                        sp,
+                        "Array parameter with MaxNumberOfPicks must have a driven query",
+                    ));
                     self.bad_arrays.insert(name.to_string());
                 }
             }
@@ -421,7 +465,11 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             }
         }
         if let Some(_prev) = self.all.insert(name.to_string(), span) {
-            self.out.push(Finding::new("duplicate-parameter", span, format!("parameter `{name}` is specified more than once in this feature")));
+            self.out.push(Finding::new(
+                "duplicate-parameter",
+                span,
+                format!("parameter `{name}` is specified more than once in this feature"),
+            ));
         }
         self.check_annotation(name, &kind, ann);
         if top {
@@ -441,7 +489,11 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                     } else {
                         ""
                     };
-                    self.out.push(Finding::new("unknown-parameter-annotation-key", e.key.span, format!("\"{k}\" is not documented for {} parameter `{name}`{extra}", kind.label())));
+                    self.out.push(Finding::new(
+                        "unknown-parameter-annotation-key",
+                        e.key.span,
+                        format!("\"{k}\" is not documented for {} parameter `{name}`{extra}", kind.label()),
+                    ));
                 }
             }
             let v = &e.value;
@@ -456,7 +508,11 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                 "UIHint" => uihint_form(v, self.model, self.out),
                 "MaxNumberOfPicks" => {
                     if !matches!(v.kind, ExprKind::Number(n) if n.fract() == 0.0 && n.is_finite()) {
-                        self.out.push(Finding::new("max-picks-not-integer-literal", v.span, "\"MaxNumberOfPicks\" must be an integer literal"));
+                        self.out.push(Finding::new(
+                            "max-picks-not-integer-literal",
+                            v.span,
+                            "\"MaxNumberOfPicks\" must be an integer literal",
+                        ));
                     }
                 }
                 "Filter" if *kind == PKind::Query => self.query_filter(v),
@@ -482,12 +538,18 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                 ..Finding::new("parameter-default-type", v.span, "Boolean parameter has non-boolean default")
             }),
             // Onshape 3132 shows no marker for a number default on a string (39 [E]).
-            PKind::Str if !matches!(v.kind, ExprKind::Str(_)) => bad(self, format!("\"Default\" of string parameter `{name}` must be a string")),
-            PKind::Anything if !matches!(v.kind, ExprKind::Str(_)) => bad(self, format!("\"Default\" of isAnything parameter `{name}` must be a string containing a parameter expression")),
+            PKind::Str if !matches!(v.kind, ExprKind::Str(_)) => {
+                bad(self, format!("\"Default\" of string parameter `{name}` must be a string"))
+            }
+            PKind::Anything if !matches!(v.kind, ExprKind::Str(_)) => {
+                bad(self, format!("\"Default\" of isAnything parameter `{name}` must be a string containing a parameter expression"))
+            }
             PKind::Enum(en) => {
                 let members = self.model.enum_members(en);
                 match (&v.kind, members) {
-                    (ExprKind::Str(s), Some(m)) if !m.contains(s) => bad(self, format!("\"Default\" \"{s}\" is not a member of enum `{en}`")),
+                    (ExprKind::Str(s), Some(m)) if !m.contains(s) => {
+                        bad(self, format!("\"Default\" \"{s}\" is not a member of enum `{en}`"))
+                    }
                     (ExprKind::Member { object, name: mem, .. }, Some(m)) => {
                         if let ExprKind::Ident(obj) = &object.kind {
                             if obj != en {
@@ -513,7 +575,9 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                 ExprKind::Paren(i) => ok(i, m),
                 ExprKind::Unary { op: UnaryOp::Not, expr } => ok(expr, m),
                 ExprKind::Binary { op: BinaryOp::And | BinaryOp::Or, lhs, rhs } => ok(lhs, m) && ok(rhs, m),
-                ExprKind::Member { object, .. } => matches!(&object.kind, ExprKind::Ident(n) if QUERY_FILTER_ENUMS.contains(&n.as_str()) || m.is_enum(n)),
+                ExprKind::Member { object, .. } => {
+                    matches!(&object.kind, ExprKind::Ident(n) if QUERY_FILTER_ENUMS.contains(&n.as_str()) || m.is_enum(n))
+                }
                 _ => false,
             }
         }
@@ -561,7 +625,8 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             if let ExprKind::Map(children) = &en.value.kind {
                 for c in children {
                     if let ExprKind::Map(inner) = &c.value.kind {
-                        let is_node = inner.iter().any(|x| matches!(literal_key(&x.key).as_deref(), Some("entries" | "name" | "displayName")));
+                        let is_node =
+                            inner.iter().any(|x| matches!(literal_key(&x.key).as_deref(), Some("entries" | "name" | "displayName")));
                         if is_node {
                             self.lookup_node(&c.value, depth + 1);
                         }
@@ -593,7 +658,11 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             if is_top {
                 match self.top.iter().find(|(n, _)| n == name) {
                     // Onshape 3132 wording (onshape-cases 39 [D]).
-                    None if !self.opaque => self.out.push(Finding::new("condition-references-unspecified-parameter", span, format!("Condition must refer to existing parameter. (`{root}.{name}` is not specified before this point)"))),
+                    None if !self.opaque => self.out.push(Finding::new(
+                        "condition-references-unspecified-parameter",
+                        span,
+                        format!("Condition must refer to existing parameter. (`{root}.{name}` is not specified before this point)"),
+                    )),
                     // A parameter typed with a type we cannot resolve (an enum from an
                     // unresolved import or an old std) is not known to be a non-enum.
                     Some((_, PKind::Other(t))) if !matches!(self.model.type_known(t), TypeStatus::Known) || self.model.is_enum(t) => {}
@@ -630,7 +699,11 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                 // the feature fails precondition analysis. Predicate calls are accepted.
                 if let ExprKind::Ident(f) = &callee.kind {
                     if self.known_non_predicate(f) {
-                        self.out.push(Finding::new("precondition-no-matching-predicate", callee.span, format!("No matching predicate declaration for {f}")));
+                        self.out.push(Finding::new(
+                            "precondition-no-matching-predicate",
+                            callee.span,
+                            format!("No matching predicate declaration for {f}"),
+                        ));
                     } else if !self.is_predicate(f) {
                         *form_ok = false;
                     }
@@ -639,7 +712,9 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                 }
             }
             ExprKind::Binary { op: BinaryOp::Eq | BinaryOp::Ne, lhs, rhs } => {
-                let fixed = |x: &Expr| matches!(strip(x).kind, ExprKind::Member { .. } | ExprKind::Bool(_) | ExprKind::Str(_) | ExprKind::Number(_));
+                let fixed = |x: &Expr| {
+                    matches!(strip(x).kind, ExprKind::Member { .. } | ExprKind::Bool(_) | ExprKind::Str(_) | ExprKind::Number(_))
+                };
                 let l = self.cond_ref(strip(lhs), roots, form_ok);
                 let r = if l { false } else { self.cond_ref(strip(rhs), roots, form_ok) };
                 if !((l && fixed(rhs)) || (r && fixed(lhs))) {
@@ -676,12 +751,20 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                     for e in &a.entries {
                         if let Some(k) = literal_key(&e.key) {
                             if !GROUP_KEYS.contains(&k.as_str()) {
-                                self.out.push(Finding::new("unknown-parameter-annotation-key", e.key.span, format!("\"{k}\" is not a documented parameter-group key")));
+                                self.out.push(Finding::new(
+                                    "unknown-parameter-annotation-key",
+                                    e.key.span,
+                                    format!("\"{k}\" is not a documented parameter-group key"),
+                                ));
                             }
                             if k == "Driving Parameter" {
                                 if let ExprKind::Str(p) = &e.value.kind {
                                     if !matches!(self.top.iter().find(|(n, _)| n == p), Some((_, PKind::Boolean))) && !self.opaque {
-                                        self.out.push(Finding::new("condition-references-unspecified-parameter", e.value.span, format!("\"Driving Parameter\" `{p}` is not a boolean parameter specified before this group")));
+                                        self.out.push(Finding::new(
+                                            "condition-references-unspecified-parameter",
+                                            e.value.span,
+                                            format!("\"Driving Parameter\" `{p}` is not a boolean parameter specified before this group"),
+                                        ));
                                     }
                                 }
                             }
@@ -696,16 +779,28 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                     if (!is_array || self.bad_arrays.contains(name)) && !self.opaque {
                         // Onshape 3132 (onshape-cases 11): "definition.items: Array parameter
                         // not defined before loop" (also when the array spec was rejected).
-                        self.out.push(Finding::new("array-parameter-loop", iter.span, format!("{root}.{name}: Array parameter not defined before loop")));
+                        self.out.push(Finding::new(
+                            "array-parameter-loop",
+                            iter.span,
+                            format!("{root}.{name}: Array parameter not defined before loop"),
+                        ));
                     }
                     let inner = vec![roots[0].clone(), value.name.clone()];
                     self.stmt_inner(body, &inner);
                 } else {
-                    self.out.push(Finding::new("precondition-unrecognized-statement", s.span, "for-loop in a precondition that does not iterate an array parameter"));
+                    self.out.push(Finding::new(
+                        "precondition-unrecognized-statement",
+                        s.span,
+                        "for-loop in a precondition that does not iterate an array parameter",
+                    ));
                 }
             }
             StmtKind::Empty => {}
-            _ => self.out.push(Finding::new("precondition-unrecognized-statement", s.span, "statement is not a documented feature-parameter form")),
+            _ => self.out.push(Finding::new(
+                "precondition-unrecognized-statement",
+                s.span,
+                "statement is not a documented feature-parameter form",
+            )),
         }
     }
 
@@ -757,7 +852,11 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                             if let Some(g) = self.model.globals.get(t).and_then(|g| g.iter().find(|g| g.kind == GKind::Enum)) {
                                 if !g.exported {
                                     // Onshape 3132 wording (onshape-cases 39 [B]); prefixed in add_param.
-                                    self.out.push(Finding::new("enum-parameter-not-exported", ty.span, format!("Enum used as parameter type must be exported (`{t}`)")));
+                                    self.out.push(Finding::new(
+                                        "enum-parameter-not-exported",
+                                        ty.span,
+                                        format!("Enum used as parameter type must be exported (`{t}`)"),
+                                    ));
                                 }
                             }
                             PKind::Enum(t.to_string())
@@ -774,7 +873,11 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                         // Onshape 3132 (onshape-cases 41 [C], `println(...)` in a precondition):
                         // "definition.t: No matching predicate declaration for println".
                         let prefix = self.last.as_ref().map(|l| format!("{}.{l}: ", self.def)).unwrap_or_default();
-                        self.out.push(Finding::new("precondition-no-matching-predicate", callee.span, format!("{prefix}No matching predicate declaration for {f}")));
+                        self.out.push(Finding::new(
+                            "precondition-no-matching-predicate",
+                            callee.span,
+                            format!("{prefix}No matching predicate declaration for {f}"),
+                        ));
                         return;
                     }
                     if let Some((_, name, span)) = args.first().and_then(|a| param_ref(a, roots)) {
@@ -826,7 +929,11 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             }
             _ => {}
         }
-        self.out.push(Finding::new("precondition-unrecognized-statement", e.span, "expression is not a documented feature-parameter specification"));
+        self.out.push(Finding::new(
+            "precondition-unrecognized-statement",
+            e.span,
+            "expression is not a documented feature-parameter specification",
+        ));
     }
 
     fn is_predicate(&self, f: &str) -> bool {

@@ -21,11 +21,7 @@ impl Interp {
     }
 
     /// Checking mode: `Ok(false)` as soon as a check fails.
-    pub(crate) fn exec_stmts_checking(
-        &mut self,
-        stmts: &[Stmt],
-        env: &Rc<Env>,
-    ) -> FlowResult<bool> {
+    pub(crate) fn exec_stmts_checking(&mut self, stmts: &[Stmt], env: &Rc<Env>) -> FlowResult<bool> {
         for s in stmts {
             if !self.exec_checking(s, env)? {
                 return Ok(false);
@@ -42,12 +38,7 @@ impl Interp {
                     Some(b) => Ok(b),
                     // An assignment or call used for effect inside a predicate.
                     None if v.is_undefined() => Ok(true),
-                    None => Err(Error::type_error(format!(
-                        "predicate statement must be boolean, got {}",
-                        v.type_name()
-                    ))
-                    .at(e.span)
-                    .into()),
+                    None => Err(Error::type_error(format!("predicate statement must be boolean, got {}", v.type_name())).at(e.span).into()),
                 }
             }
             StmtKind::Block(b) => {
@@ -63,9 +54,7 @@ impl Interp {
                     Ok(true)
                 }
             }
-            StmtKind::ForIn { .. } | StmtKind::For { .. } | StmtKind::While { .. } => {
-                self.exec_loop(s, env, true)
-            }
+            StmtKind::ForIn { .. } | StmtKind::For { .. } | StmtKind::While { .. } => self.exec_loop(s, env, true),
             // Declarations and control flow behave as in ordinary execution.
             _ => {
                 self.exec(s, env)?;
@@ -93,9 +82,7 @@ impl Interp {
                     Ok(())
                 }
             }
-            StmtKind::For { .. } | StmtKind::ForIn { .. } | StmtKind::While { .. } => {
-                self.exec_loop(s, env, false).map(|_| ())
-            }
+            StmtKind::For { .. } | StmtKind::ForIn { .. } | StmtKind::While { .. } => self.exec_loop(s, env, false).map(|_| ()),
             StmtKind::Break => Err(Flow::Break),
             StmtKind::Continue => Err(Flow::Continue),
             StmtKind::Return(e) => {
@@ -138,14 +125,9 @@ impl Interp {
         };
         if let Some(ty) = &v.ty {
             if !self.check_type(&value, &ty.name, env)? {
-                return Err(Error::type_error(format!(
-                    "`{}` is declared `is {}` but got {}",
-                    v.name.name,
-                    ty.name,
-                    value.type_name()
-                ))
-                .at(v.span)
-                .into());
+                return Err(Error::type_error(format!("`{}` is declared `is {}` but got {}", v.name.name, ty.name, value.type_name()))
+                    .at(v.span)
+                    .into());
             }
         }
         env.declare(&v.name.name, value, is_const);
@@ -157,20 +139,15 @@ impl Interp {
     fn exec_loop(&mut self, s: &Stmt, env: &Rc<Env>, checking: bool) -> FlowResult<bool> {
         // Runs the body once; maps break/continue to a loop decision.
         // Returns Ok(Some(passed)) to keep going, Ok(None) to break.
-        let run_body =
-            |this: &mut Interp, body: &Stmt, scope: &Rc<Env>| -> FlowResult<Option<bool>> {
-                let r = if checking {
-                    this.exec_checking(body, scope)
-                } else {
-                    this.exec(body, scope).map(|_| true)
-                };
-                match r {
-                    Ok(passed) => Ok(Some(passed)),
-                    Err(Flow::Break) => Ok(None),
-                    Err(Flow::Continue) => Ok(Some(true)),
-                    Err(other) => Err(other),
-                }
-            };
+        let run_body = |this: &mut Interp, body: &Stmt, scope: &Rc<Env>| -> FlowResult<Option<bool>> {
+            let r = if checking { this.exec_checking(body, scope) } else { this.exec(body, scope).map(|_| true) };
+            match r {
+                Ok(passed) => Ok(Some(passed)),
+                Err(Flow::Break) => Ok(None),
+                Err(Flow::Continue) => Ok(Some(true)),
+                Err(other) => Err(other),
+            }
+        };
 
         match &s.kind {
             StmtKind::While { cond, body } => {
@@ -187,12 +164,7 @@ impl Interp {
                 }
                 Ok(true)
             }
-            StmtKind::For {
-                init,
-                cond,
-                step,
-                body,
-            } => {
+            StmtKind::For { init, cond, step, body } => {
                 let loop_env = Env::child(env);
                 match init {
                     Some(ForInit::Var(v)) => self.declare(v, &loop_env, false)?,
@@ -219,29 +191,12 @@ impl Interp {
                 }
                 Ok(true)
             }
-            StmtKind::ForIn {
-                key,
-                value,
-                iter,
-                body,
-                ..
-            } => {
+            StmtKind::ForIn { key, value, iter, body, .. } => {
                 let container = self.eval(iter, env)?;
                 let entries: Vec<(Value, Value)> = match container.untagged() {
-                    Value::Array(a) => a
-                        .iter()
-                        .enumerate()
-                        .map(|(i, v)| (Value::Number(i as f64), v.clone()))
-                        .collect(),
+                    Value::Array(a) => a.iter().enumerate().map(|(i, v)| (Value::Number(i as f64), v.clone())).collect(),
                     Value::Map(m) => m.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
-                    other => {
-                        return Err(Error::type_error(format!(
-                            "cannot iterate over a {}",
-                            other.type_name()
-                        ))
-                        .at(iter.span)
-                        .into())
-                    }
+                    other => return Err(Error::type_error(format!("cannot iterate over a {}", other.type_name())).at(iter.span).into()),
                 };
                 let is_map = container.as_map().is_some();
                 for (k, v) in entries {

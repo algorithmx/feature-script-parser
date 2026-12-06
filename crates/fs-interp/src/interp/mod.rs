@@ -47,10 +47,7 @@ pub struct MemoryLoader {
 
 impl ModuleLoader for MemoryLoader {
     fn source(&self, path: &str) -> Option<String> {
-        self.modules
-            .get(path)
-            .cloned()
-            .or_else(|| self.fallback.as_ref().and_then(|f| f.source(path)))
+        self.modules.get(path).cloned().or_else(|| self.fallback.as_ref().and_then(|f| f.source(path)))
     }
 }
 
@@ -68,16 +65,7 @@ pub struct Interp {
 }
 
 /// Builtin type names accepted by `is` / `as`.
-const BUILTIN_TYPES: &[&str] = &[
-    "number",
-    "string",
-    "boolean",
-    "array",
-    "map",
-    "box",
-    "function",
-    "undefined",
-];
+const BUILTIN_TYPES: &[&str] = &["number", "string", "boolean", "array", "map", "box", "function", "undefined"];
 
 impl Interp {
     pub fn new(kernel: Box<dyn Kernel>, loader: Box<dyn ModuleLoader>) -> Interp {
@@ -94,10 +82,7 @@ impl Interp {
 
     /// Convenience: a stub kernel and a std-library directory.
     pub fn with_std_dir(root: impl Into<PathBuf>) -> Interp {
-        Interp::new(
-            Box::new(crate::kernel::StubKernel::new()),
-            Box::new(DirLoader { root: root.into() }),
-        )
+        Interp::new(Box::new(crate::kernel::StubKernel::new()), Box::new(DirLoader { root: root.into() }))
     }
 
     pub fn module(&self, path: &str) -> Option<&Rc<ModuleEnv>> {
@@ -121,12 +106,8 @@ impl Interp {
         if let Some(m) = self.modules.get(path) {
             return Ok(m.clone());
         }
-        let src = self
-            .loader
-            .source(path)
-            .ok_or_else(|| Error::new(ErrorKind::Load(format!("module not found: {path}"))))?;
-        let ast = parse_module(&src)
-            .map_err(|e| Error::new(ErrorKind::Load(e.render(path, &src).to_string())))?;
+        let src = self.loader.source(path).ok_or_else(|| Error::new(ErrorKind::Load(format!("module not found: {path}"))))?;
+        let ast = parse_module(&src).map_err(|e| Error::new(ErrorKind::Load(e.render(path, &src).to_string())))?;
         self.load_parsed(path, Rc::new(ast))
     }
 
@@ -167,12 +148,7 @@ impl Interp {
                         body: p.body.clone(),
                         span: p.span,
                     });
-                    let ov = Rc::new(Overload {
-                        sig,
-                        env: scope.clone(),
-                        module: module.clone(),
-                        kind: FnKind::Predicate,
-                    });
+                    let ov = Rc::new(Overload { sig, env: scope.clone(), module: module.clone(), kind: FnKind::Predicate });
                     module.declare_overload(&p.name.name, ov, item.export);
                 }
                 ItemKind::Enum(e) => {
@@ -198,9 +174,7 @@ impl Interp {
         // Pass 2: imports.
         for item in &ast.items {
             if let ItemKind::Import(imp) = &item.kind {
-                let target = imp.path().ok_or_else(|| {
-                    Error::new(ErrorKind::Load("import without a path".into())).at(imp.span)
-                })?;
+                let target = imp.path().ok_or_else(|| Error::new(ErrorKind::Load("import without a path".into())).at(imp.span))?;
                 let dep = self.load_module(target)?;
                 module.imports.borrow_mut().push(dep.clone());
                 if item.export {
@@ -220,12 +194,7 @@ impl Interp {
                 let is_const = matches!(item.kind, ItemKind::Const(_));
                 module.declare_lazy(
                     &v.name.name,
-                    LazyGlobal {
-                        init: v.init.clone(),
-                        ty: v.ty.clone(),
-                        span: v.span,
-                        evaluating: std::cell::Cell::new(false),
-                    },
+                    LazyGlobal { init: v.init.clone(), ty: v.ty.clone(), span: v.span, evaluating: std::cell::Cell::new(false) },
                     is_const,
                     item.export,
                 );
@@ -258,10 +227,7 @@ impl Interp {
             });
         };
         if lazy.evaluating.get() {
-            return Err(Error::runtime(format!(
-                "constant `{name}` depends on itself during initialisation"
-            ))
-            .at(lazy.span));
+            return Err(Error::runtime(format!("constant `{name}` depends on itself during initialisation")).at(lazy.span));
         }
         lazy.evaluating.set(true);
         let scope = Env::module_scope(module.clone());
@@ -273,9 +239,7 @@ impl Interp {
             };
             if let Some(ty) = &lazy.ty {
                 if !self.check_type(&value, &ty.name, &scope)? {
-                    return Err(
-                        Error::type_error(format!("`{name}` is not a {}", ty.name)).at(lazy.span)
-                    );
+                    return Err(Error::type_error(format!("`{name}` is not a {}", ty.name)).at(lazy.span));
                 }
             }
             Ok(value)
@@ -300,19 +264,8 @@ impl Interp {
         env.module.collect_overloads(name, self.generation)
     }
 
-    fn make_overload(
-        &self,
-        sig: &FunctionSig,
-        env: &Rc<Env>,
-        module: &Rc<ModuleEnv>,
-        kind: FnKind,
-    ) -> Rc<Overload> {
-        Rc::new(Overload {
-            sig: Rc::new(sig.clone()),
-            env: env.clone(),
-            module: module.clone(),
-            kind,
-        })
+    fn make_overload(&self, sig: &FunctionSig, env: &Rc<Env>, module: &Rc<ModuleEnv>, kind: FnKind) -> Rc<Overload> {
+        Rc::new(Overload { sig: Rc::new(sig.clone()), env: env.clone(), module: module.clone(), kind })
     }
 
     fn locate(&self, mut e: Error, module: &str) -> Error {
@@ -328,8 +281,7 @@ impl Interp {
 
     /// Evaluate an expression in the top-level scope of a loaded module.
     pub fn eval_in(&mut self, module: &Rc<ModuleEnv>, src: &str) -> EvalResult<Value> {
-        let expr = fs_syntax::parse_expr(src)
-            .map_err(|e| Error::new(ErrorKind::Load(e.render("<expr>", src).to_string())))?;
+        let expr = fs_syntax::parse_expr(src).map_err(|e| Error::new(ErrorKind::Load(e.render("<expr>", src).to_string())))?;
         let scope = Env::module_scope(module.clone());
         let saved = self.current_module.replace(module.clone());
         let r = self.eval(&expr, &scope);
@@ -346,18 +298,10 @@ impl Interp {
     // Calls
     // ------------------------------------------------------------------
 
-    pub(crate) fn call_value(
-        &mut self,
-        callee: &Value,
-        args: Vec<Value>,
-        span: Option<Span>,
-    ) -> EvalResult<Value> {
+    pub(crate) fn call_value(&mut self, callee: &Value, args: Vec<Value>, span: Option<Span>) -> EvalResult<Value> {
         match callee.untagged() {
             Value::Function(f) => self.call_overloads(&f.name, &f.overloads, args, span),
-            other => Err(Error::type_error(format!(
-                "cannot call a {}",
-                other.type_name()
-            ))),
+            other => Err(Error::type_error(format!("cannot call a {}", other.type_name()))),
         }
     }
 
@@ -371,10 +315,7 @@ impl Interp {
     ) -> EvalResult<Value> {
         let chosen = self.select_overload(overloads, &args)?.ok_or_else(|| {
             let types: Vec<String> = args.iter().map(|a| a.type_name()).collect();
-            Error::type_error(format!(
-                "no overload of `{name}` accepts ({})",
-                types.join(", ")
-            ))
+            Error::type_error(format!("no overload of `{name}` accepts ({})", types.join(", ")))
         })?;
         self.invoke(name, &chosen, args, span)
     }
@@ -382,11 +323,7 @@ impl Interp {
     /// Overload resolution: arity must match and every `is Type` parameter
     /// constraint must hold; among candidates the one satisfying the most
     /// typed parameters wins, ties going to the earliest declaration.
-    fn select_overload(
-        &mut self,
-        overloads: &[Rc<Overload>],
-        args: &[Value],
-    ) -> EvalResult<Option<Rc<Overload>>> {
+    fn select_overload(&mut self, overloads: &[Rc<Overload>], args: &[Value]) -> EvalResult<Option<Rc<Overload>>> {
         let mut best: Option<(usize, Rc<Overload>)> = None;
         for ov in overloads {
             if ov.sig.params.len() != args.len() {
@@ -411,18 +348,9 @@ impl Interp {
         Ok(best.map(|(_, ov)| ov))
     }
 
-    fn invoke(
-        &mut self,
-        name: &str,
-        ov: &Rc<Overload>,
-        args: Vec<Value>,
-        span: Option<Span>,
-    ) -> EvalResult<Value> {
+    fn invoke(&mut self, name: &str, ov: &Rc<Overload>, args: Vec<Value>, span: Option<Span>) -> EvalResult<Value> {
         if self.call_stack.len() >= self.max_call_depth {
-            return Err(Error::runtime(format!(
-                "call depth exceeded ({}) calling `{name}`",
-                self.max_call_depth
-            )));
+            return Err(Error::runtime(format!("call depth exceeded ({}) calling `{name}`", self.max_call_depth)));
         }
         let scope = Env::child(&ov.env);
         for (p, a) in ov.sig.params.iter().zip(args) {
@@ -447,9 +375,7 @@ impl Interp {
     fn run_body(&mut self, name: &str, ov: &Rc<Overload>, scope: &Rc<Env>) -> EvalResult<Value> {
         if let Some(pre) = &ov.sig.precondition {
             if !self.check_block(pre, scope)? {
-                return Err(
-                    Error::precondition(format!("precondition of `{name}` failed")).at(pre.span),
-                );
+                return Err(Error::precondition(format!("precondition of `{name}` failed")).at(pre.span));
             }
         }
         match ov.kind {
@@ -458,9 +384,7 @@ impl Interp {
                 Ok(()) => Ok(Value::Undefined),
                 Err(Flow::Return(v)) => Ok(v),
                 Err(Flow::Error(e)) => Err(e),
-                Err(Flow::Break) | Err(Flow::Continue) => {
-                    Err(Error::runtime("`break`/`continue` outside of a loop"))
-                }
+                Err(Flow::Break) | Err(Flow::Continue) => Err(Error::runtime("`break`/`continue` outside of a loop")),
             },
         }
     }
@@ -473,19 +397,12 @@ impl Interp {
             Ok(ok) => Ok(ok),
             Err(Flow::Error(e)) => Err(e),
             Err(Flow::Return(_)) => Err(Error::runtime("`return` inside a predicate")),
-            Err(Flow::Break) | Err(Flow::Continue) => {
-                Err(Error::runtime("`break`/`continue` outside of a loop"))
-            }
+            Err(Flow::Break) | Err(Flow::Continue) => Err(Error::runtime("`break`/`continue` outside of a loop")),
         }
     }
 
     /// `@name(args)`: intrinsics first, then the kernel.
-    pub(crate) fn call_builtin(
-        &mut self,
-        name: &str,
-        args: Vec<Value>,
-        span: Span,
-    ) -> EvalResult<Value> {
+    pub(crate) fn call_builtin(&mut self, name: &str, args: Vec<Value>, span: Span) -> EvalResult<Value> {
         match name {
             "@print" => {
                 let text = args.first().map(|v| v.to_fs_string()).unwrap_or_default();
@@ -493,23 +410,15 @@ impl Interp {
                 return Ok(Value::Undefined);
             }
             "@getLanguageVersion" => {
-                let v = self
-                    .current_module
-                    .as_ref()
-                    .and_then(|m| *m.language_version.borrow());
-                return Ok(v
-                    .map(|n| Value::Number(n as f64))
-                    .unwrap_or(Value::Undefined));
+                let v = self.current_module.as_ref().and_then(|m| *m.language_version.borrow());
+                return Ok(v.map(|n| Value::Number(n as f64)).unwrap_or(Value::Undefined));
             }
             "@internalType" => {
-                return Ok(Value::from(
-                    args.first().map(|v| v.type_name()).unwrap_or_default(),
-                ));
+                return Ok(Value::from(args.first().map(|v| v.type_name()).unwrap_or_default()));
             }
             _ => {}
         }
-        if let Some(r) = intrinsics::call(name, &args).or_else(|| crate::matrix::call(name, &args))
-        {
+        if let Some(r) = intrinsics::call(name, &args).or_else(|| crate::matrix::call(name, &args)) {
             return r.map_err(|e| e.at(span));
         }
         // Detach the kernel so it can call back into the interpreter.
@@ -530,43 +439,25 @@ impl Interp {
     // ------------------------------------------------------------------
 
     /// `value is <type_name>`, resolving custom types/enums in `scope`.
-    pub(crate) fn check_type(
-        &mut self,
-        value: &Value,
-        type_name: &str,
-        scope: &Rc<Env>,
-    ) -> EvalResult<bool> {
+    pub(crate) fn check_type(&mut self, value: &Value, type_name: &str, scope: &Rc<Env>) -> EvalResult<bool> {
         if BUILTIN_TYPES.contains(&type_name) {
             return Ok(value.type_name() == type_name);
         }
         match self.lookup(scope, type_name)? {
             Some(Value::Type(t)) => Ok(value.has_tag(&t)),
-            Some(Value::EnumType(def)) => {
-                Ok(matches!(value.untagged(), Value::Enum(e) if Rc::ptr_eq(&e.def, &def)))
-            }
-            Some(other) => Err(Error::type_error(format!(
-                "`{type_name}` is not a type (it is a {})",
-                other.type_name()
-            ))),
+            Some(Value::EnumType(def)) => Ok(matches!(value.untagged(), Value::Enum(e) if Rc::ptr_eq(&e.def, &def))),
+            Some(other) => Err(Error::type_error(format!("`{type_name}` is not a type (it is a {})", other.type_name()))),
             None => Err(Error::name(format!("unknown type `{type_name}`"))),
         }
     }
 
     /// `value as <type_name>`: builtin types strip tags; custom types run the
     /// typecheck predicate and add the tag.
-    pub(crate) fn cast(
-        &mut self,
-        value: Value,
-        type_name: &str,
-        scope: &Rc<Env>,
-    ) -> EvalResult<Value> {
+    pub(crate) fn cast(&mut self, value: Value, type_name: &str, scope: &Rc<Env>) -> EvalResult<Value> {
         if BUILTIN_TYPES.contains(&type_name) {
             let inner = value.untagged().clone();
             if inner.type_name() != type_name {
-                return Err(Error::type_error(format!(
-                    "cannot cast {} to {type_name}",
-                    inner.type_name()
-                )));
+                return Err(Error::type_error(format!("cannot cast {} to {type_name}", inner.type_name())));
             }
             return Ok(inner);
         }
@@ -576,16 +467,15 @@ impl Interp {
                     return Ok(value);
                 }
                 if let Some(pred_name) = &t.typecheck {
-                    let decl_module = self.modules.get(&t.module).cloned().ok_or_else(|| {
-                        Error::name(format!(
-                            "module `{}` for type `{}` not loaded",
-                            t.module, t.name
-                        ))
-                    })?;
+                    let decl_module = self
+                        .modules
+                        .get(&t.module)
+                        .cloned()
+                        .ok_or_else(|| Error::name(format!("module `{}` for type `{}` not loaded", t.module, t.name)))?;
                     let decl_scope = Env::module_scope(decl_module);
-                    let pred = self.lookup(&decl_scope, pred_name)?.ok_or_else(|| {
-                        Error::name(format!("typecheck predicate `{pred_name}` not found"))
-                    })?;
+                    let pred = self
+                        .lookup(&decl_scope, pred_name)?
+                        .ok_or_else(|| Error::name(format!("typecheck predicate `{pred_name}` not found")))?;
                     let ok = self.call_value(&pred, vec![value.clone()], None)?;
                     if ok.as_bool() != Some(true) {
                         return Err(Error::type_error(format!(
@@ -601,39 +491,20 @@ impl Interp {
                 Value::Enum(e) if Rc::ptr_eq(&e.def, &def) => Ok(value.clone()),
                 Value::Str(name) => match def.members.iter().position(|m| m == &**name) {
                     Some(index) => Ok(Value::Enum(crate::value::EnumValue { def, index })),
-                    None => Err(Error::type_error(format!(
-                        "`{name}` is not a member of enum `{type_name}`"
-                    ))),
+                    None => Err(Error::type_error(format!("`{name}` is not a member of enum `{type_name}`"))),
                 },
-                other => Err(Error::type_error(format!(
-                    "cannot cast {} to enum `{type_name}`",
-                    other.type_name()
-                ))),
+                other => Err(Error::type_error(format!("cannot cast {} to enum `{type_name}`", other.type_name()))),
             },
-            Some(other) => Err(Error::type_error(format!(
-                "`{type_name}` is not a type (it is a {})",
-                other.type_name()
-            ))),
+            Some(other) => Err(Error::type_error(format!("`{type_name}` is not a type (it is a {})", other.type_name()))),
             None => Err(Error::name(format!("unknown type `{type_name}`"))),
         }
     }
 
     /// Build a closure for `function(...) {...}` or a lambda.
-    pub(crate) fn make_closure(
-        &self,
-        name: &str,
-        sig: Rc<FunctionSig>,
-        env: &Rc<Env>,
-        kind: FnKind,
-    ) -> Value {
+    pub(crate) fn make_closure(&self, name: &str, sig: Rc<FunctionSig>, env: &Rc<Env>, kind: FnKind) -> Value {
         Value::Function(Rc::new(Function {
             name: name.to_string(),
-            overloads: vec![Rc::new(Overload {
-                sig,
-                env: env.clone(),
-                module: env.module.clone(),
-                kind,
-            })],
+            overloads: vec![Rc::new(Overload { sig, env: env.clone(), module: env.module.clone(), kind })],
         }))
     }
 }
@@ -642,10 +513,7 @@ impl Interp {
     /// Scope used to resolve names for [`Host`] calls: the module currently
     /// executing, or the first loaded module.
     fn host_scope(&self) -> Option<Rc<Env>> {
-        self.current_module
-            .clone()
-            .or_else(|| self.modules().into_iter().next())
-            .map(Env::module_scope)
+        self.current_module.clone().or_else(|| self.modules().into_iter().next()).map(Env::module_scope)
     }
 
     fn host_lookup(&mut self, name: &str) -> EvalResult<Value> {
@@ -662,9 +530,7 @@ impl Interp {
                 }
             }
         }
-        Err(Error::name(format!(
-            "host: `{name}` is not defined in any loaded module"
-        )))
+        Err(Error::name(format!("host: `{name}` is not defined in any loaded module")))
     }
 }
 
@@ -688,16 +554,10 @@ impl Host for Interp {
     fn cast(&mut self, value: Value, type_name: &str) -> EvalResult<Value> {
         let ty = self.host_lookup(type_name)?;
         let Value::Type(t) = ty else {
-            return Err(Error::type_error(format!(
-                "host: `{type_name}` is not a type"
-            )));
+            return Err(Error::type_error(format!("host: `{type_name}` is not a type")));
         };
         // Cast in the declaring module's scope so the typecheck resolves.
-        let module = self
-            .modules
-            .get(&t.module)
-            .cloned()
-            .ok_or_else(|| Error::name(format!("module `{}` not loaded", t.module)))?;
+        let module = self.modules.get(&t.module).cloned().ok_or_else(|| Error::name(format!("module `{}` not loaded", t.module)))?;
         let scope = Env::module_scope(module);
         Interp::cast(self, value, type_name, &scope)
     }
@@ -706,24 +566,13 @@ impl Host for Interp {
         let ty = self.host_lookup(type_name)?;
         match ty {
             Value::Type(t) => Ok(value.has_tag(&t)),
-            Value::EnumType(def) => {
-                Ok(matches!(value.untagged(), Value::Enum(e) if Rc::ptr_eq(&e.def, &def)))
-            }
-            _ => Err(Error::type_error(format!(
-                "host: `{type_name}` is not a type"
-            ))),
+            Value::EnumType(def) => Ok(matches!(value.untagged(), Value::Enum(e) if Rc::ptr_eq(&e.def, &def))),
+            _ => Err(Error::type_error(format!("host: `{type_name}` is not a type"))),
         }
     }
 }
 
 /// Wrap a lambda's expression body as `{ return expr; }`.
 pub(crate) fn return_block(expr: &fs_syntax::ast::Expr) -> Block {
-    Block {
-        stmts: vec![Stmt {
-            annotation: None,
-            kind: StmtKind::Return(Some(expr.clone())),
-            span: expr.span,
-        }],
-        span: expr.span,
-    }
+    Block { stmts: vec![Stmt { annotation: None, kind: StmtKind::Return(Some(expr.clone())), span: expr.span }], span: expr.span }
 }

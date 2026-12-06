@@ -17,11 +17,8 @@ fn std_dir() -> Option<PathBuf> {
 #[test]
 fn std_library_lints_nearly_clean() {
     let Some(dir) = std_dir() else { return eprintln!("std copy not found; skipped") };
-    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
-        .unwrap()
-        .map(|e| e.unwrap().path())
-        .filter(|p| p.extension().is_some_and(|e| e == "fs"))
-        .collect();
+    let mut files: Vec<PathBuf> =
+        std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "fs")).collect();
     files.sort();
     assert!(files.len() > 200);
     let report = lint_files(&files, &Config::default()).unwrap();

@@ -72,28 +72,14 @@ impl ModuleEnv {
     }
 
     pub fn declare(&self, name: &str, value: Value, is_const: bool, export: bool) {
-        self.globals.borrow_mut().insert(
-            name.to_string(),
-            Slot {
-                value,
-                is_const,
-                lazy: None,
-            },
-        );
+        self.globals.borrow_mut().insert(name.to_string(), Slot { value, is_const, lazy: None });
         if export {
             self.exports.borrow_mut().insert(name.to_string());
         }
     }
 
     pub fn declare_lazy(&self, name: &str, lazy: LazyGlobal, is_const: bool, export: bool) {
-        self.globals.borrow_mut().insert(
-            name.to_string(),
-            Slot {
-                value: Value::Undefined,
-                is_const,
-                lazy: Some(Rc::new(lazy)),
-            },
-        );
+        self.globals.borrow_mut().insert(name.to_string(), Slot { value: Value::Undefined, is_const, lazy: Some(Rc::new(lazy)) });
         if export {
             self.exports.borrow_mut().insert(name.to_string());
         }
@@ -115,31 +101,16 @@ impl ModuleEnv {
     /// function value on first use.
     pub fn declare_overload(&self, name: &str, overload: Rc<Overload>, export: bool) {
         let mut globals = self.globals.borrow_mut();
-        let existing = globals
-            .get(name)
-            .and_then(|s| s.value.as_function().cloned());
+        let existing = globals.get(name).and_then(|s| s.value.as_function().cloned());
         let func = match existing {
             Some(f) => {
                 let mut overloads = f.overloads.clone();
                 overloads.push(overload);
-                Rc::new(Function {
-                    name: name.to_string(),
-                    overloads,
-                })
+                Rc::new(Function { name: name.to_string(), overloads })
             }
-            None => Rc::new(Function {
-                name: name.to_string(),
-                overloads: vec![overload],
-            }),
+            None => Rc::new(Function { name: name.to_string(), overloads: vec![overload] }),
         };
-        globals.insert(
-            name.to_string(),
-            Slot {
-                value: Value::Function(func),
-                is_const: true,
-                lazy: None,
-            },
-        );
+        globals.insert(name.to_string(), Slot { value: Value::Function(func), is_const: true, lazy: None });
         if export {
             self.exports.borrow_mut().insert(name.to_string());
         }
@@ -148,11 +119,7 @@ impl ModuleEnv {
     /// Look a name up in this module, then in its imports' exports.
     pub fn lookup(self: &Rc<Self>, name: &str) -> Option<Lookup> {
         if let Some(s) = self.globals.borrow().get(name) {
-            return Some(if s.lazy.is_some() {
-                Lookup::Lazy(self.clone(), name.to_string())
-            } else {
-                Lookup::Value(s.value.clone())
-            });
+            return Some(if s.lazy.is_some() { Lookup::Lazy(self.clone(), name.to_string()) } else { Lookup::Value(s.value.clone()) });
         }
         let mut visited = HashSet::new();
         for import in self.imports.borrow().iter() {
@@ -163,21 +130,13 @@ impl ModuleEnv {
         None
     }
 
-    fn lookup_export(
-        self: &Rc<Self>,
-        name: &str,
-        visited: &mut HashSet<*const ModuleEnv>,
-    ) -> Option<Lookup> {
+    fn lookup_export(self: &Rc<Self>, name: &str, visited: &mut HashSet<*const ModuleEnv>) -> Option<Lookup> {
         if !visited.insert(Rc::as_ptr(self)) {
             return None;
         }
         if self.exports.borrow().contains(name) {
             if let Some(s) = self.globals.borrow().get(name) {
-                return Some(if s.lazy.is_some() {
-                    Lookup::Lazy(self.clone(), name.to_string())
-                } else {
-                    Lookup::Value(s.value.clone())
-                });
+                return Some(if s.lazy.is_some() { Lookup::Lazy(self.clone(), name.to_string()) } else { Lookup::Value(s.value.clone()) });
             }
         }
         for re in self.reexports.borrow().iter() {
@@ -210,18 +169,11 @@ impl ModuleEnv {
             import.collect_exported_overloads(name, &mut out, &mut visited);
         }
         let out = Rc::new(out);
-        self.overload_cache
-            .borrow_mut()
-            .insert(name.to_string(), (generation, out.clone()));
+        self.overload_cache.borrow_mut().insert(name.to_string(), (generation, out.clone()));
         out
     }
 
-    fn collect_exported_overloads(
-        &self,
-        name: &str,
-        out: &mut Vec<Rc<Overload>>,
-        visited: &mut HashSet<*const ModuleEnv>,
-    ) {
+    fn collect_exported_overloads(&self, name: &str, out: &mut Vec<Rc<Overload>>, visited: &mut HashSet<*const ModuleEnv>) {
         if !visited.insert(self as *const _) {
             return;
         }
@@ -240,9 +192,7 @@ impl ModuleEnv {
     pub fn assign_global(&self, name: &str, value: Value) -> EvalResult<bool> {
         let mut globals = self.globals.borrow_mut();
         match globals.get_mut(name) {
-            Some(slot) if slot.is_const => {
-                Err(Error::runtime(format!("cannot assign to const `{name}`")))
-            }
+            Some(slot) if slot.is_const => Err(Error::runtime(format!("cannot assign to const `{name}`"))),
             Some(slot) => {
                 slot.value = value;
                 Ok(true)
@@ -261,30 +211,15 @@ pub struct Env {
 
 impl Env {
     pub fn module_scope(module: Rc<ModuleEnv>) -> Rc<Env> {
-        Rc::new(Env {
-            vars: RefCell::new(IndexMap::new()),
-            parent: None,
-            module,
-        })
+        Rc::new(Env { vars: RefCell::new(IndexMap::new()), parent: None, module })
     }
 
     pub fn child(parent: &Rc<Env>) -> Rc<Env> {
-        Rc::new(Env {
-            vars: RefCell::new(IndexMap::new()),
-            parent: Some(parent.clone()),
-            module: parent.module.clone(),
-        })
+        Rc::new(Env { vars: RefCell::new(IndexMap::new()), parent: Some(parent.clone()), module: parent.module.clone() })
     }
 
     pub fn declare(&self, name: &str, value: Value, is_const: bool) {
-        self.vars.borrow_mut().insert(
-            name.to_string(),
-            Slot {
-                value,
-                is_const,
-                lazy: None,
-            },
-        );
+        self.vars.borrow_mut().insert(name.to_string(), Slot { value, is_const, lazy: None });
     }
 
     /// Block-scope lookup, falling back to the module namespace. A `Lazy`
@@ -335,9 +270,7 @@ impl Env {
                     if env.module.assign_global(name, value)? {
                         return Ok(());
                     }
-                    return Err(Error::name(format!(
-                        "assignment to undeclared variable `{name}`"
-                    )));
+                    return Err(Error::name(format!("assignment to undeclared variable `{name}`")));
                 }
             }
         }

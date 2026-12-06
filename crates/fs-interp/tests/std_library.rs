@@ -9,13 +9,7 @@ fn corpus_dir() -> Option<PathBuf> {
         return Some(PathBuf::from(p));
     }
     let here = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    [
-        "../../../feature_script_std",
-        "../../../onshape-std-library-mirror",
-    ]
-    .iter()
-    .map(|c| here.join(c))
-    .find(|c| c.is_dir())
+    ["../../../feature_script_std", "../../../onshape-std-library-mirror"].iter().map(|c| here.join(c)).find(|c| c.is_dir())
 }
 
 fn std_interp() -> Option<Interp> {
@@ -29,9 +23,7 @@ fn whole_library_loads_and_constants_evaluate() {
         eprintln!("corpus not found; set FS_STD_CORPUS");
         return;
     };
-    interp
-        .load_module("onshape/std/geometry.fs")
-        .unwrap_or_else(|e| panic!("{e}"));
+    interp.load_module("onshape/std/geometry.fs").unwrap_or_else(|e| panic!("{e}"));
     let modules = interp.modules();
     assert!(modules.len() > 200, "only {} modules loaded", modules.len());
     let mut failures = Vec::new();
@@ -44,16 +36,10 @@ fn whole_library_loads_and_constants_evaluate() {
     // function with no arguments; Onshape never evaluates those constants.
     let unexpected: Vec<String> = failures
         .iter()
-        .filter(|(path, _, err)| {
-            !(path.ends_with("tolerance.fs") && matches!(err.kind, ErrorKind::Type(_)))
-        })
+        .filter(|(path, _, err)| !(path.ends_with("tolerance.fs") && matches!(err.kind, ErrorKind::Type(_))))
         .map(|(p, n, e)| format!("{p}:{n}: {e}"))
         .collect();
-    assert!(
-        unexpected.is_empty(),
-        "unexpected failures:\n{}",
-        unexpected.join("\n")
-    );
+    assert!(unexpected.is_empty(), "unexpected failures:\n{}", unexpected.join("\n"));
     assert_eq!(failures.len(), 3);
 }
 
@@ -96,9 +82,7 @@ fn std_library_expressions() {
             Err(e) => format!("<error> {e}"),
         };
         if got != *expected {
-            failures.push(format!(
-                "{expr}\n    expected: {expected}\n    got:      {got}"
-            ));
+            failures.push(format!("{expr}\n    expected: {expected}\n    got:      {got}"));
         }
     }
     assert!(failures.is_empty(), "{}", failures.join("\n"));
@@ -113,16 +97,8 @@ fn rotation_through_transform_module() {
     let v = interp
         .eval_in(&g, "rotationAround(line(vector(0, 0, 0) * meter, vector(0, 0, 1)), 90 * degree) * (vector(1, 0, 0) * meter)")
         .unwrap();
-    let comps: Vec<f64> = v
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|c| c.get(&"value".into()).unwrap().as_number().unwrap())
-        .collect();
-    assert!(
-        comps[0].abs() < 1e-12 && (comps[1] - 1.0).abs() < 1e-12 && comps[2].abs() < 1e-12,
-        "{comps:?}"
-    );
+    let comps: Vec<f64> = v.as_array().unwrap().iter().map(|c| c.get(&"value".into()).unwrap().as_number().unwrap()).collect();
+    assert!(comps[0].abs() < 1e-12 && (comps[1] - 1.0).abs() < 1e-12 && comps[2].abs() < 1e-12, "{comps:?}");
 }
 
 #[test]
@@ -132,16 +108,8 @@ fn stub_kernel_records_geometry_builtins() {
     };
     let g = interp.load_module("onshape/std/geometry.fs").unwrap();
     // opPoint goes straight to @opPoint, which the stub does not implement.
-    let err = interp
-        .eval_in(
-            &g,
-            "opPoint(newContext(), makeId(\"p\"), { \"point\" : vector(0, 0, 0) * meter })",
-        )
-        .unwrap_err();
-    assert!(
-        matches!(err.kind, ErrorKind::Unimplemented(ref b) if b == "@opPoint"),
-        "{err}"
-    );
+    let err = interp.eval_in(&g, "opPoint(newContext(), makeId(\"p\"), { \"point\" : vector(0, 0, 0) * meter })").unwrap_err();
+    assert!(matches!(err.kind, ErrorKind::Unimplemented(ref b) if b == "@opPoint"), "{err}");
     let stub = interp.kernel.as_any().downcast_ref::<StubKernel>().unwrap();
     assert!(stub.calls.borrow().iter().any(|c| c.name == "@opPoint"));
 }

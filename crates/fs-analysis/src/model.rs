@@ -4,10 +4,10 @@
 use crate::stdgraph::{std_file, Exports, StdGraph, SymInfo};
 use crate::stdlib::{is_standard_type, StdIndex, StdSymbol};
 use crate::Finding;
-use std::sync::Arc;
 use fs_syntax::ast::*;
 use fs_syntax::Span;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum GKind {
@@ -107,10 +107,7 @@ impl<'a> ModuleModel<'a> {
                     let resolved = graph.zip(imp.path().and_then(std_file)).and_then(|(g, f)| g.exports(f));
                     match &imp.namespace {
                         Some(ns) => {
-                            m.namespaces.insert(
-                                ns.name.clone(),
-                                if std { NsKind::Std } else { NsKind::Opaque },
-                            );
+                            m.namespaces.insert(ns.name.clone(), if std { NsKind::Std } else { NsKind::Opaque });
                             if let Some(e) = resolved {
                                 m.ns_scopes.insert(ns.name.clone(), e);
                             }
@@ -166,28 +163,28 @@ impl<'a> ModuleModel<'a> {
                     }
                     continue;
                 }
-                ItemKind::Function(f) => (f.name.name.clone(), (GKind::Function, f.name.span, sig_types(&f.sig.params), vec![], None, None)),
+                ItemKind::Function(f) => {
+                    (f.name.name.clone(), (GKind::Function, f.name.span, sig_types(&f.sig.params), vec![], None, None))
+                }
                 ItemKind::Predicate(p) => (p.name.name.clone(), (GKind::Predicate, p.name.span, sig_types(&p.params), vec![], None, None)),
-                ItemKind::Operator(o) => (format!("operator{}", o.op), (GKind::Operator, o.span, sig_types(&o.sig.params), vec![], None, None)),
+                ItemKind::Operator(o) => {
+                    (format!("operator{}", o.op), (GKind::Operator, o.span, sig_types(&o.sig.params), vec![], None, None))
+                }
                 ItemKind::Type(t) => (t.name.name.clone(), (GKind::Type, t.name.span, vec![], vec![], None, None)),
                 ItemKind::Enum(e) => (
                     e.name.name.clone(),
                     (GKind::Enum, e.name.span, vec![], e.members.iter().map(|m| m.name.name.clone()).collect(), None, None),
                 ),
-                ItemKind::Const(v) => (v.name.name.clone(), (GKind::Const, v.name.span, vec![], vec![], v.ty.as_ref().map(|t| t.name.clone()), v.init.as_ref())),
-                ItemKind::Var(v) => (v.name.name.clone(), (GKind::Var, v.name.span, vec![], vec![], v.ty.as_ref().map(|t| t.name.clone()), v.init.as_ref())),
+                ItemKind::Const(v) => (
+                    v.name.name.clone(),
+                    (GKind::Const, v.name.span, vec![], vec![], v.ty.as_ref().map(|t| t.name.clone()), v.init.as_ref()),
+                ),
+                ItemKind::Var(v) => {
+                    (v.name.name.clone(), (GKind::Var, v.name.span, vec![], vec![], v.ty.as_ref().map(|t| t.name.clone()), v.init.as_ref()))
+                }
             };
             let (kind, span, params, members, decl_ty, init) = g;
-            m.globals.entry(name).or_default().push(Global {
-                kind,
-                span,
-                exported: item.export,
-                params,
-                members,
-                decl_ty,
-                init,
-                item,
-            });
+            m.globals.entry(name).or_default().push(Global { kind, span, exported: item.export, params, members, decl_ty, init, item });
         }
         m
     }
@@ -271,7 +268,10 @@ impl<'a> ModuleModel<'a> {
     /// `name` is visible through a resolved non-std import (`--import-map` or
     /// `<element id>.fs`), not through the std library.
     pub fn from_local_import(&self, name: &str) -> bool {
-        self.std_scope.as_ref().and_then(|s| s.get(name)).is_some_and(|v| v.iter().any(|s| s.module.starts_with(crate::imports::IMPORT_LABEL)))
+        self.std_scope
+            .as_ref()
+            .and_then(|s| s.get(name))
+            .is_some_and(|v| v.iter().any(|s| s.module.starts_with(crate::imports::IMPORT_LABEL)))
     }
 
     /// `name` comes from the Standard Library (not this module or a local import).
@@ -323,10 +323,7 @@ impl<'a> ModuleModel<'a> {
         match self.ns_scopes.get(ns) {
             Some(scope) => {
                 let syms = scope.get(name).cloned().unwrap_or_default();
-                let doc = Self::filter_documented(StdIndex::get().lookup(name), &syms)
-                    .into_iter()
-                    .filter(|s| s.is_callable())
-                    .collect();
+                let doc = Self::filter_documented(StdIndex::get().lookup(name), &syms).into_iter().filter(|s| s.is_callable()).collect();
                 (doc, syms.into_iter().filter(|s| matches!(s.kind, GKind::Function | GKind::Predicate)).collect())
             }
             None => (StdIndex::get().callables(name), vec![]),
@@ -337,11 +334,7 @@ impl<'a> ModuleModel<'a> {
     pub fn local_overloads(&self, name: &str) -> Vec<&Global<'a>> {
         self.globals
             .get(name)
-            .map(|v| {
-                v.iter()
-                    .filter(|g| matches!(g.kind, GKind::Function | GKind::Predicate))
-                    .collect()
-            })
+            .map(|v| v.iter().filter(|g| matches!(g.kind, GKind::Function | GKind::Predicate)).collect())
             .unwrap_or_default()
     }
 
@@ -353,11 +346,7 @@ impl<'a> ModuleModel<'a> {
     /// Signatures of visible std callables as declared in the std copy (used
     /// only so that existing-but-undocumented overloads are not flagged).
     pub fn std_source_overloads(&self, name: &str) -> Vec<Arc<SymInfo>> {
-        self.scope_syms(name)
-            .iter()
-            .filter(|s| matches!(s.kind, GKind::Function | GKind::Predicate))
-            .cloned()
-            .collect()
+        self.scope_syms(name).iter().filter(|s| matches!(s.kind, GKind::Function | GKind::Predicate)).cloned().collect()
     }
 
     /// Type of a visible std constant: documented ("A `T` ...") or declared.
@@ -372,14 +361,17 @@ impl<'a> ModuleModel<'a> {
     pub fn std_kinds(&self, name: &str) -> Vec<String> {
         let mut k: Vec<String> = self.std_documented(name).iter().map(|s| s.kind.clone()).collect();
         for s in self.scope_syms(name) {
-            k.push(match s.kind {
-                GKind::Function => "function",
-                GKind::Predicate => "predicate",
-                GKind::Operator => "operator",
-                GKind::Const | GKind::Var => "const",
-                GKind::Enum => "enum",
-                GKind::Type => "type",
-            }.to_string());
+            k.push(
+                match s.kind {
+                    GKind::Function => "function",
+                    GKind::Predicate => "predicate",
+                    GKind::Operator => "operator",
+                    GKind::Const | GKind::Var => "const",
+                    GKind::Enum => "enum",
+                    GKind::Type => "type",
+                }
+                .to_string(),
+            );
         }
         k
     }
@@ -565,7 +557,11 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
         for (i, a) in subs.iter().enumerate() {
             for b in &subs[i + 1..] {
                 if a.params == b.params {
-                    out.push(Finding::new("ambiguous-overload", b.span, format!("`{name}` overload with the same argument count and constraints as an earlier one")));
+                    out.push(Finding::new(
+                        "ambiguous-overload",
+                        b.span,
+                        format!("`{name}` overload with the same argument count and constraints as an earlier one"),
+                    ));
                 }
             }
         }

@@ -49,9 +49,7 @@ impl ParseOutput {
 /// that all of them are reported (statement-level and item-level
 /// resynchronisation). Doc-conformance diagnostics are included as well.
 pub fn parse_module_recovering(src: &str) -> ParseOutput {
-    let (tokens, mut diagnostics) = Lexer::new(src)
-        .keep_doc_comments(true)
-        .tokenize_with_diagnostics();
+    let (tokens, mut diagnostics) = Lexer::new(src).keep_doc_comments(true).tokenize_with_diagnostics();
     let mut p = Parser::new(tokens);
     let module = p.module_recovering();
     diagnostics.extend(p.diags);
@@ -102,12 +100,7 @@ pub struct Parser {
 
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Self {
-        let mut p = Parser {
-            tokens,
-            pos: 0,
-            pending_doc: None,
-            diags: Vec::new(),
-        };
+        let mut p = Parser { tokens, pos: 0, pending_doc: None, diags: Vec::new() };
         p.skip_docs();
         p
     }
@@ -243,11 +236,7 @@ impl Parser {
 
     fn record_error(&mut self, e: ParseError) {
         // One hard error per position: avoids cascades after recovery.
-        if self
-            .diags
-            .iter()
-            .any(|d| d.is_hard_error() && d.span.start == e.span.start)
-        {
+        if self.diags.iter().any(|d| d.is_hard_error() && d.span.start == e.span.start) {
             return;
         }
         self.diag(codes::SYNTAX_ERROR, Severity::Error, e.span, e.message);
@@ -259,12 +248,7 @@ impl Parser {
         // `.member` name, plus the soft keyword `silent` as an identifier, with
         // "mismatched input 'X' expecting ID" (onshape-cases 21 [A]-[F], [I]).
         if RESERVED_WORDS.contains(&name) || (!member && name == "silent") {
-            self.diag(
-                codes::RESERVED_WORD,
-                Severity::Error,
-                span,
-                format!("mismatched input '{name}' expecting ID"),
-            );
+            self.diag(codes::RESERVED_WORD, Severity::Error, span, format!("mismatched input '{name}' expecting ID"));
         }
     }
 
@@ -334,12 +318,7 @@ impl Parser {
             // Feature Studio starting with `FeatureScript <version>;`; the docs do not
             // state what happens without it (unverified).
             // Onshape 3132 marks this red at the first item (onshape-cases 24).
-            self.diag(
-                codes::MISSING_HEADER,
-                Severity::Error,
-                Span::new(start.start, start.start),
-                "Missing FeatureScript version",
-            );
+            self.diag(codes::MISSING_HEADER, Severity::Error, Span::new(start.start, start.start), "Missing FeatureScript version");
             None
         };
         let mut items = Vec::new();
@@ -354,11 +333,7 @@ impl Parser {
             }
         }
         let end = self.prev_span();
-        Module {
-            header,
-            items,
-            span: start.to(end),
-        }
+        Module { header, items, span: start.to(end) }
     }
 
     fn at_item_start(&self) -> bool {
@@ -374,8 +349,7 @@ impl Parser {
             TokenKind::Kw(K::Operator) => !matches!(self.peek_nth(1), TokenKind::LParen),
             TokenKind::Kw(K::Type) => self.at_ident_nth(1),
             TokenKind::Ident(_) => {
-                matches!(self.peek_nth(1), TokenKind::ColonColon)
-                    && matches!(self.peek_nth(2), TokenKind::Kw(K::Import))
+                matches!(self.peek_nth(1), TokenKind::ColonColon) && matches!(self.peek_nth(2), TokenKind::Kw(K::Import))
             }
             _ => false,
         }
@@ -393,13 +367,8 @@ impl Parser {
                 return;
             }
             match self.peek() {
-                TokenKind::LParen
-                | TokenKind::LBracket
-                | TokenKind::LBrace
-                | TokenKind::QuestionBracket => depth += 1,
-                TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace => {
-                    depth = (depth - 1).max(0)
-                }
+                TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace | TokenKind::QuestionBracket => depth += 1,
+                TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace => depth = (depth - 1).max(0),
                 _ => {}
             }
             self.advance();
@@ -414,10 +383,7 @@ impl Parser {
         loop {
             match self.peek() {
                 TokenKind::Eof => return,
-                TokenKind::LParen
-                | TokenKind::LBracket
-                | TokenKind::LBrace
-                | TokenKind::QuestionBracket => depth += 1,
+                TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace | TokenKind::QuestionBracket => depth += 1,
                 TokenKind::RParen | TokenKind::RBracket => {
                     if depth > 0 {
                         depth -= 1
@@ -452,36 +418,23 @@ impl Parser {
         let version = match self.peek().clone() {
             TokenKind::Number(n) => {
                 self.advance();
-                let v = n
-                    .parse::<f64>()
-                    .map_err(|_| ParseError::new(start, "invalid version number"))?;
+                let v = n.parse::<f64>().map_err(|_| ParseError::new(start, "invalid version number"))?;
                 Version::Number(v as u64)
             }
             TokenKind::Sparkle => {
                 self.advance();
                 Version::Sparkle
             }
-            other => {
-                return self.error(format!(
-                    "expected version number after `FeatureScript`, found {other}"
-                ))
-            }
+            other => return self.error(format!("expected version number after `FeatureScript`, found {other}")),
         };
         self.expect(&TokenKind::Semi)?;
-        Ok(VersionHeader {
-            version,
-            span: start.to(self.prev_span()),
-        })
+        Ok(VersionHeader { version, span: start.to(self.prev_span()) })
     }
 
     fn item(&mut self) -> ParseResult<Item> {
         let doc = self.take_doc();
         let start = self.span();
-        let annotation = if self.at_kw(Keyword::Annotation) {
-            Some(self.annotation()?)
-        } else {
-            None
-        };
+        let annotation = if self.at_kw(Keyword::Annotation) { Some(self.annotation()?) } else { None };
         // A doc comment may also sit between the annotation and the declaration.
         let doc = self.take_doc().or(doc);
         let export = self.eat_kw(Keyword::Export);
@@ -489,8 +442,7 @@ impl Parser {
             TokenKind::Kw(Keyword::Import) => ItemKind::Import(self.import(None)?),
             // `Namespace::import(...)`, https://cad.onshape.com/FsDoc/imports.html
             TokenKind::Ident(_)
-                if matches!(self.peek_nth(1), TokenKind::ColonColon)
-                    && matches!(self.peek_nth(2), TokenKind::Kw(Keyword::Import)) =>
+                if matches!(self.peek_nth(1), TokenKind::ColonColon) && matches!(self.peek_nth(2), TokenKind::Kw(Keyword::Import)) =>
             {
                 let ns = self.expect_ident()?;
                 self.expect(&TokenKind::ColonColon)?;
@@ -511,23 +463,14 @@ impl Parser {
             }
             other => return self.error(format!("expected a declaration, found {other}")),
         };
-        Ok(Item {
-            doc,
-            annotation,
-            export,
-            kind,
-            span: start.to(self.prev_span()),
-        })
+        Ok(Item { doc, annotation, export, kind, span: start.to(self.prev_span()) })
     }
 
     fn annotation(&mut self) -> ParseResult<Annotation> {
         let start = self.span();
         self.expect_kw(Keyword::Annotation)?;
         let entries = self.map_body()?;
-        Ok(Annotation {
-            entries,
-            span: start.to(self.prev_span()),
-        })
+        Ok(Annotation { entries, span: start.to(self.prev_span()) })
     }
 
     fn import(&mut self, namespace: Option<Ident>) -> ParseResult<Import> {
@@ -540,22 +483,14 @@ impl Parser {
             let name = self.expect_ident()?;
             self.expect(&TokenKind::Colon)?;
             let value = self.expr()?;
-            args.push(NamedArg {
-                name,
-                value,
-                span: a_start.to(self.prev_span()),
-            });
+            args.push(NamedArg { name, value, span: a_start.to(self.prev_span()) });
             if !self.eat(&TokenKind::Comma) {
                 break;
             }
         }
         self.expect(&TokenKind::RParen)?;
         self.expect(&TokenKind::Semi)?;
-        Ok(Import {
-            namespace,
-            args,
-            span: start.to(self.prev_span()),
-        })
+        Ok(Import { namespace, args, span: start.to(self.prev_span()) })
     }
 
     fn function_decl(&mut self) -> ParseResult<FunctionDecl> {
@@ -563,35 +498,17 @@ impl Parser {
         self.expect_kw(Keyword::Function)?;
         let name = self.expect_ident()?;
         let sig = self.function_sig()?;
-        Ok(FunctionDecl {
-            name,
-            sig,
-            span: start.to(self.prev_span()),
-        })
+        Ok(FunctionDecl { name, sig, span: start.to(self.prev_span()) })
     }
 
     /// `(params) [returns T] [precondition Block] Block`
     fn function_sig(&mut self) -> ParseResult<FunctionSig> {
         let start = self.span();
         let params = self.params()?;
-        let returns = if self.eat_kw(Keyword::Returns) {
-            Some(self.type_ref()?)
-        } else {
-            None
-        };
-        let precondition = if self.eat_kw(Keyword::Precondition) {
-            Some(self.precondition_body()?)
-        } else {
-            None
-        };
+        let returns = if self.eat_kw(Keyword::Returns) { Some(self.type_ref()?) } else { None };
+        let precondition = if self.eat_kw(Keyword::Precondition) { Some(self.precondition_body()?) } else { None };
         let body = self.block()?;
-        Ok(FunctionSig {
-            params,
-            returns,
-            precondition,
-            body,
-            span: start.to(self.prev_span()),
-        })
+        Ok(FunctionSig { params, returns, precondition, body, span: start.to(self.prev_span()) })
     }
 
     /// `precondition { ... }` or the brace-less `precondition expr;` form; the
@@ -602,10 +519,7 @@ impl Parser {
         }
         let stmt = self.stmt()?;
         let span = stmt.span;
-        Ok(Block {
-            stmts: vec![stmt],
-            span,
-        })
+        Ok(Block { stmts: vec![stmt], span })
     }
 
     fn params(&mut self) -> ParseResult<Vec<Param>> {
@@ -614,16 +528,8 @@ impl Parser {
         while !self.at(&TokenKind::RParen) {
             let start = self.span();
             let name = self.expect_ident()?;
-            let ty = if self.eat_kw(Keyword::Is) {
-                Some(self.type_ref()?)
-            } else {
-                None
-            };
-            params.push(Param {
-                name,
-                ty,
-                span: start.to(self.prev_span()),
-            });
+            let ty = if self.eat_kw(Keyword::Is) { Some(self.type_ref()?) } else { None };
+            params.push(Param { name, ty, span: start.to(self.prev_span()) });
             if !self.eat(&TokenKind::Comma) {
                 break;
             }
@@ -647,10 +553,7 @@ impl Parser {
             // `NS::Type` from a namespaced import.
             self.advance();
             let inner = self.expect_ident()?;
-            return Ok(TypeRef {
-                name: format!("{name}::{}", inner.name),
-                span: span.to(inner.span),
-            });
+            return Ok(TypeRef { name: format!("{name}::{}", inner.name), span: span.to(inner.span) });
         }
         Ok(TypeRef { name, span })
     }
@@ -660,19 +563,9 @@ impl Parser {
         self.expect_kw(Keyword::Predicate)?;
         let name = self.expect_ident()?;
         let params = self.params()?;
-        let precondition = if self.eat_kw(Keyword::Precondition) {
-            Some(self.precondition_body()?)
-        } else {
-            None
-        };
+        let precondition = if self.eat_kw(Keyword::Precondition) { Some(self.precondition_body()?) } else { None };
         let body = self.block()?;
-        Ok(PredicateDecl {
-            name,
-            params,
-            precondition,
-            body,
-            span: start.to(self.prev_span()),
-        })
+        Ok(PredicateDecl { name, params, precondition, body, span: start.to(self.prev_span()) })
     }
 
     fn operator_decl(&mut self) -> ParseResult<OperatorDecl> {
@@ -709,28 +602,16 @@ impl Parser {
         }
         self.advance();
         let sig = self.function_sig()?;
-        Ok(OperatorDecl {
-            op,
-            sig,
-            span: start.to(self.prev_span()),
-        })
+        Ok(OperatorDecl { op, sig, span: start.to(self.prev_span()) })
     }
 
     fn type_decl(&mut self) -> ParseResult<TypeDecl> {
         let start = self.span();
         self.expect_kw(Keyword::Type)?;
         let name = self.expect_ident()?;
-        let typecheck = if self.eat_kw(Keyword::Typecheck) {
-            Some(self.expect_ident()?)
-        } else {
-            None
-        };
+        let typecheck = if self.eat_kw(Keyword::Typecheck) { Some(self.expect_ident()?) } else { None };
         self.expect(&TokenKind::Semi)?;
-        Ok(TypeDecl {
-            name,
-            typecheck,
-            span: start.to(self.prev_span()),
-        })
+        Ok(TypeDecl { name, typecheck, span: start.to(self.prev_span()) })
     }
 
     fn enum_decl(&mut self) -> ParseResult<EnumDecl> {
@@ -742,63 +623,32 @@ impl Parser {
         while !self.at(&TokenKind::RBrace) {
             let doc = self.take_doc();
             let m_start = self.span();
-            let annotation = if self.at_kw(Keyword::Annotation) {
-                Some(self.annotation()?)
-            } else {
-                None
-            };
+            let annotation = if self.at_kw(Keyword::Annotation) { Some(self.annotation()?) } else { None };
             let doc = self.take_doc().or(doc);
             let name = self.expect_ident()?;
-            members.push(EnumMember {
-                doc,
-                annotation,
-                name,
-                span: m_start.to(self.prev_span()),
-            });
+            members.push(EnumMember { doc, annotation, name, span: m_start.to(self.prev_span()) });
             let comma = self.span();
             if !self.eat(&TokenKind::Comma) {
                 break;
             }
             if self.at(&TokenKind::RBrace) {
-                self.diag(
-                    codes::ENUM_TRAILING_COMMA,
-                    Severity::Info,
-                    comma,
-                    "trailing comma is not allowed in an enum declaration",
-                );
+                self.diag(codes::ENUM_TRAILING_COMMA, Severity::Info, comma, "trailing comma is not allowed in an enum declaration");
             }
         }
         self.expect(&TokenKind::RBrace)?;
         // Some files terminate the enum with `;`; the docs say it is not allowed.
         let semi = self.span();
         if self.eat(&TokenKind::Semi) {
-            self.diag(
-                codes::ENUM_TRAILING_SEMICOLON,
-                Severity::Info,
-                semi,
-                "semicolon after an enum declaration is not allowed",
-            );
+            self.diag(codes::ENUM_TRAILING_SEMICOLON, Severity::Info, semi, "semicolon after an enum declaration is not allowed");
         }
-        Ok(EnumDecl {
-            name,
-            members,
-            span: start.to(self.prev_span()),
-        })
+        Ok(EnumDecl { name, members, span: start.to(self.prev_span()) })
     }
 
     /// After `var` / `const` has been consumed: `name [is T] [= expr] ;`
     fn var_decl_rest(&mut self, start: Span, is_const: bool) -> ParseResult<VarDecl> {
         let name = self.expect_ident()?;
-        let ty = if self.eat_kw(Keyword::Is) {
-            Some(self.type_ref()?)
-        } else {
-            None
-        };
-        let init = if self.eat(&TokenKind::Eq) {
-            Some(self.expr()?)
-        } else {
-            None
-        };
+        let ty = if self.eat_kw(Keyword::Is) { Some(self.type_ref()?) } else { None };
+        let init = if self.eat(&TokenKind::Eq) { Some(self.expr()?) } else { None };
         self.expect(&TokenKind::Semi)?;
         if init.is_none() {
             if is_const {
@@ -815,19 +665,11 @@ impl Parser {
                     codes::TYPED_VAR_WITHOUT_INIT,
                     Severity::Info,
                     t.span,
-                    format!(
-                        "variable `{}` has a type constraint and must be initialized",
-                        name.name
-                    ),
+                    format!("variable `{}` has a type constraint and must be initialized", name.name),
                 );
             }
         }
-        Ok(VarDecl {
-            name,
-            ty,
-            init,
-            span: start.to(self.prev_span()),
-        })
+        Ok(VarDecl { name, ty, init, span: start.to(self.prev_span()) })
     }
 
     // ------------------------------------------------------------------
@@ -842,10 +684,7 @@ impl Parser {
             if self.at(&TokenKind::Eof) {
                 let e = ParseError::new(self.span(), "unexpected end of file inside block");
                 self.record_error(e);
-                return Ok(Block {
-                    stmts,
-                    span: start.to(self.prev_span()),
-                });
+                return Ok(Block { stmts, span: start.to(self.prev_span()) });
             }
             if self.diags.len() >= MAX_DIAGNOSTICS {
                 return self.error("too many errors");
@@ -860,25 +699,14 @@ impl Parser {
             }
         }
         self.expect(&TokenKind::RBrace)?;
-        Ok(Block {
-            stmts,
-            span: start.to(self.prev_span()),
-        })
+        Ok(Block { stmts, span: start.to(self.prev_span()) })
     }
 
     fn stmt(&mut self) -> ParseResult<Stmt> {
         let start = self.span();
-        let annotation = if self.at_kw(Keyword::Annotation) {
-            Some(self.annotation()?)
-        } else {
-            None
-        };
+        let annotation = if self.at_kw(Keyword::Annotation) { Some(self.annotation()?) } else { None };
         let kind = self.stmt_kind(start)?;
-        Ok(Stmt {
-            annotation,
-            kind,
-            span: start.to(self.prev_span()),
-        })
+        Ok(Stmt { annotation, kind, span: start.to(self.prev_span()) })
     }
 
     fn boxed_stmt(&mut self) -> ParseResult<Box<Stmt>> {
@@ -907,11 +735,7 @@ impl Parser {
                 let cond = self.expr()?;
                 self.expect(&TokenKind::RParen)?;
                 let then = self.boxed_stmt()?;
-                let else_ = if self.eat_kw(K::Else) {
-                    Some(self.boxed_stmt()?)
-                } else {
-                    None
-                };
+                let else_ = if self.eat_kw(K::Else) { Some(self.boxed_stmt()?) } else { None };
                 Ok(StmtKind::If { cond, then, else_ })
             }
             TokenKind::Kw(K::While) => {
@@ -935,11 +759,7 @@ impl Parser {
             }
             TokenKind::Kw(K::Return) => {
                 self.advance();
-                let value = if self.at(&TokenKind::Semi) {
-                    None
-                } else {
-                    Some(self.expr()?)
-                };
+                let value = if self.at(&TokenKind::Semi) { None } else { Some(self.expr()?) };
                 self.expect(&TokenKind::Semi)?;
                 Ok(StmtKind::Return(value))
             }
@@ -950,12 +770,7 @@ impl Parser {
                 // GRAMMAR_AUDIT.md). Reported, then parsed as a rethrow.
                 let value = if self.at(&TokenKind::Semi) {
                     let sp = self.span();
-                    self.diag(
-                        codes::THROW_WITHOUT_VALUE,
-                        Severity::Error,
-                        sp,
-                        "Expected expression after throw",
-                    );
+                    self.diag(codes::THROW_WITHOUT_VALUE, Severity::Error, sp, "Expected expression after throw");
                     None
                 } else {
                     Some(self.expr()?)
@@ -980,19 +795,11 @@ impl Parser {
                         None
                     };
                     let body = self.block()?;
-                    Some(CatchClause {
-                        param,
-                        body,
-                        span: c_start.to(self.prev_span()),
-                    })
+                    Some(CatchClause { param, body, span: c_start.to(self.prev_span()) })
                 } else {
                     None
                 };
-                Ok(StmtKind::Try {
-                    silent,
-                    body,
-                    catch,
-                })
+                Ok(StmtKind::Try { silent, body, catch })
             }
             _ => {
                 let e = self.expr()?;
@@ -1038,13 +845,7 @@ impl Parser {
             let iter = self.expr()?;
             self.expect(&TokenKind::RParen)?;
             let body = self.boxed_stmt()?;
-            return Ok(StmtKind::ForIn {
-                declared,
-                key,
-                value,
-                iter,
-                body,
-            });
+            return Ok(StmtKind::ForIn { declared, key, value, iter, body });
         }
 
         // C-style.
@@ -1060,25 +861,12 @@ impl Parser {
             self.expect(&TokenKind::Semi)?;
             Some(ForInit::Expr(e))
         };
-        let cond = if self.at(&TokenKind::Semi) {
-            None
-        } else {
-            Some(self.expr()?)
-        };
+        let cond = if self.at(&TokenKind::Semi) { None } else { Some(self.expr()?) };
         self.expect(&TokenKind::Semi)?;
-        let step = if self.at(&TokenKind::RParen) {
-            None
-        } else {
-            Some(self.expr()?)
-        };
+        let step = if self.at(&TokenKind::RParen) { None } else { Some(self.expr()?) };
         self.expect(&TokenKind::RParen)?;
         let body = self.boxed_stmt()?;
-        Ok(StmtKind::For {
-            init,
-            cond,
-            step,
-            body,
-        })
+        Ok(StmtKind::For { init, cond, step, body })
     }
 
     // ------------------------------------------------------------------
@@ -1090,10 +878,7 @@ impl Parser {
     }
 
     fn mk(&self, start: Span, kind: ExprKind) -> Expr {
-        Expr {
-            kind,
-            span: start.to(self.prev_span()),
-        }
+        Expr { kind, span: start.to(self.prev_span()) }
     }
 
     fn assignment(&mut self) -> ParseResult<Expr> {
@@ -1121,23 +906,11 @@ impl Parser {
             // Onshape 3132: "no viable alternative at input '(m).x ='"
             // (onshape-cases 22 [C]).
             let text = crate::print::print_expr(&lhs);
-            self.diag(
-                codes::PAREN_ASSIGN_TARGET,
-                Severity::Error,
-                lhs.span,
-                format!("no viable alternative at input '{text} ='"),
-            );
+            self.diag(codes::PAREN_ASSIGN_TARGET, Severity::Error, lhs.span, format!("no viable alternative at input '{text} ='"));
         }
         self.advance();
         let value = self.assignment()?;
-        Ok(self.mk(
-            start,
-            ExprKind::Assign {
-                op,
-                target: Box::new(lhs),
-                value: Box::new(value),
-            },
-        ))
+        Ok(self.mk(start, ExprKind::Assign { op, target: Box::new(lhs), value: Box::new(value) }))
     }
 
     fn ternary(&mut self) -> ParseResult<Expr> {
@@ -1147,14 +920,7 @@ impl Parser {
             let then = self.assignment()?;
             self.expect(&TokenKind::Colon)?;
             let else_ = self.assignment()?;
-            return Ok(self.mk(
-                start,
-                ExprKind::Ternary {
-                    cond: Box::new(cond),
-                    then: Box::new(then),
-                    else_: Box::new(else_),
-                },
-            ));
+            return Ok(self.mk(start, ExprKind::Ternary { cond: Box::new(cond), then: Box::new(then), else_: Box::new(else_) }));
         }
         Ok(cond)
     }
@@ -1202,40 +968,17 @@ impl Parser {
             match op {
                 BinOrType::Is => {
                     let ty = self.type_ref()?;
-                    lhs = self.mk(
-                        start,
-                        ExprKind::Is {
-                            expr: Box::new(lhs),
-                            ty,
-                        },
-                    );
+                    lhs = self.mk(start, ExprKind::Is { expr: Box::new(lhs), ty });
                 }
                 BinOrType::As => {
                     let ty = self.type_ref()?;
-                    lhs = self.mk(
-                        start,
-                        ExprKind::As {
-                            expr: Box::new(lhs),
-                            ty,
-                        },
-                    );
+                    lhs = self.mk(start, ExprKind::As { expr: Box::new(lhs), ty });
                 }
                 BinOrType::Bin(op) => {
                     // `^` is right-associative; everything else is left.
-                    let next_min = if op == BinaryOp::Pow {
-                        level
-                    } else {
-                        level + 1
-                    };
+                    let next_min = if op == BinaryOp::Pow { level } else { level + 1 };
                     let rhs = self.binary(next_min)?;
-                    lhs = self.mk(
-                        start,
-                        ExprKind::Binary {
-                            op,
-                            lhs: Box::new(lhs),
-                            rhs: Box::new(rhs),
-                        },
-                    );
+                    lhs = self.mk(start, ExprKind::Binary { op, lhs: Box::new(lhs), rhs: Box::new(rhs) });
                 }
             }
         }
@@ -1252,13 +995,7 @@ impl Parser {
         if let Some(op) = op {
             self.advance();
             let expr = self.unary()?;
-            return Ok(self.mk(
-                start,
-                ExprKind::Unary {
-                    op,
-                    expr: Box::new(expr),
-                },
-            ));
+            return Ok(self.mk(start, ExprKind::Unary { op, expr: Box::new(expr) }));
         }
         self.postfix()
     }
@@ -1272,14 +1009,7 @@ impl Parser {
                     let safe = self.at(&TokenKind::QuestionDot);
                     self.advance();
                     let name = self.expect_member_name()?;
-                    e = self.mk(
-                        start,
-                        ExprKind::Member {
-                            object: Box::new(e),
-                            name,
-                            safe,
-                        },
-                    );
+                    e = self.mk(start, ExprKind::Member { object: Box::new(e), name, safe });
                 }
                 TokenKind::LBracket | TokenKind::QuestionBracket => {
                     // `?[` (no space) is safe navigation:
@@ -1288,36 +1018,16 @@ impl Parser {
                     self.advance();
                     if self.eat(&TokenKind::RBracket) {
                         let inner = Box::new(e);
-                        e = self.mk(
-                            start,
-                            if safe {
-                                ExprKind::SafeDeref(inner)
-                            } else {
-                                ExprKind::Deref(inner)
-                            },
-                        );
+                        e = self.mk(start, if safe { ExprKind::SafeDeref(inner) } else { ExprKind::Deref(inner) });
                         continue;
                     }
                     let index = self.expr()?;
                     self.expect(&TokenKind::RBracket)?;
-                    e = self.mk(
-                        start,
-                        ExprKind::Index {
-                            object: Box::new(e),
-                            index: Box::new(index),
-                            safe,
-                        },
-                    );
+                    e = self.mk(start, ExprKind::Index { object: Box::new(e), index: Box::new(index), safe });
                 }
                 TokenKind::LParen => {
                     let args = self.call_args()?;
-                    e = self.mk(
-                        start,
-                        ExprKind::Call {
-                            callee: Box::new(e),
-                            args,
-                        },
-                    );
+                    e = self.mk(start, ExprKind::Call { callee: Box::new(e), args });
                 }
                 TokenKind::Arrow => {
                     self.advance();
@@ -1328,33 +1038,14 @@ impl Parser {
                     while matches!(self.peek(), TokenKind::Dot) {
                         self.advance();
                         let name = self.expect_member_name()?;
-                        callee = self.mk(
-                            c_start,
-                            ExprKind::Member {
-                                object: Box::new(callee),
-                                name,
-                                safe: false,
-                            },
-                        );
+                        callee = self.mk(c_start, ExprKind::Member { object: Box::new(callee), name, safe: false });
                     }
                     if !self.at(&TokenKind::LParen) {
                         return self.error("expected call arguments after `->`");
                     }
                     let args = self.call_args()?;
-                    let call = self.mk(
-                        c_start,
-                        ExprKind::Call {
-                            callee: Box::new(callee),
-                            args,
-                        },
-                    );
-                    e = self.mk(
-                        start,
-                        ExprKind::Pipe {
-                            receiver: Box::new(e),
-                            call: Box::new(call),
-                        },
-                    );
+                    let call = self.mk(c_start, ExprKind::Call { callee: Box::new(callee), args });
+                    e = self.mk(start, ExprKind::Pipe { receiver: Box::new(e), call: Box::new(call) });
                 }
                 // Postfix `++` / `--`: absent from tokens.html, but Onshape 3132
                 // accepts `y++;` silently and lists '++' / '--' among expected
@@ -1380,11 +1071,7 @@ impl Parser {
                     let one = self.mk(op_start, ExprKind::Number(1.0));
                     e = self.mk(
                         start,
-                        ExprKind::Assign {
-                            op: if inc { AssignOp::Add } else { AssignOp::Sub },
-                            target: Box::new(e),
-                            value: Box::new(one),
-                        },
+                        ExprKind::Assign { op: if inc { AssignOp::Add } else { AssignOp::Sub }, target: Box::new(e), value: Box::new(one) },
                     );
                 }
                 _ => break,
@@ -1452,15 +1139,7 @@ impl Parser {
         match self.peek_nth(1) {
             RBrace => return true,
             Kw(k)
-                if !k.is_soft()
-                    && !matches!(
-                        k,
-                        Keyword::True
-                            | Keyword::False
-                            | Keyword::Undefined
-                            | Keyword::Function
-                            | Keyword::Try
-                    ) =>
+                if !k.is_soft() && !matches!(k, Keyword::True | Keyword::False | Keyword::Undefined | Keyword::Function | Keyword::Try) =>
             {
                 return false
             }
@@ -1488,8 +1167,7 @@ impl Parser {
                     }
                 }
                 Semi if depth == 0 => return false,
-                Eq | PlusEq | MinusEq | StarEq | SlashEq | PercentEq | CaretEq | TildeEq
-                | PipePipeEq | AmpAmpEq | QuestionQuestionEq
+                Eq | PlusEq | MinusEq | StarEq | SlashEq | PercentEq | CaretEq | TildeEq | PipePipeEq | AmpAmpEq | QuestionQuestionEq
                     if depth == 0 =>
                 {
                     return false
@@ -1507,9 +1185,7 @@ impl Parser {
         match tok {
             TokenKind::Number(text) => {
                 self.advance();
-                let v = text
-                    .parse::<f64>()
-                    .map_err(|_| ParseError::new(start, format!("invalid number `{text}`")))?;
+                let v = text.parse::<f64>().map_err(|_| ParseError::new(start, format!("invalid number `{text}`")))?;
                 Ok(self.mk(start, ExprKind::Number(v)))
             }
             TokenKind::Str(s) => {
@@ -1536,21 +1212,10 @@ impl Parser {
             TokenKind::LParen => {
                 if self.at_paren_lambda() {
                     let params = self.params()?;
-                    let returns = if self.eat_kw(Keyword::Returns) {
-                        Some(self.type_ref()?)
-                    } else {
-                        None
-                    };
+                    let returns = if self.eat_kw(Keyword::Returns) { Some(self.type_ref()?) } else { None };
                     self.expect(&TokenKind::FatArrow)?;
                     let body = self.lambda_body()?;
-                    return Ok(self.mk(
-                        start,
-                        ExprKind::Lambda {
-                            params,
-                            returns,
-                            body: Box::new(body),
-                        },
-                    ));
+                    return Ok(self.mk(start, ExprKind::Lambda { params, returns, body: Box::new(body) }));
                 }
                 self.advance();
                 let inner = self.expr()?;
@@ -1584,13 +1249,7 @@ impl Parser {
                 self.expect(&TokenKind::LParen)?;
                 let expr = self.expr()?;
                 self.expect(&TokenKind::RParen)?;
-                Ok(self.mk(
-                    start,
-                    ExprKind::Try {
-                        silent,
-                        expr: Box::new(expr),
-                    },
-                ))
+                Ok(self.mk(start, ExprKind::Try { silent, expr: Box::new(expr) }))
             }
             TokenKind::Kw(K::Switch) if matches!(self.peek_nth(1), TokenKind::LParen) => {
                 self.diag(
@@ -1604,13 +1263,7 @@ impl Parser {
                 let scrutinee = self.expr()?;
                 self.expect(&TokenKind::RParen)?;
                 let cases = self.map_body()?;
-                Ok(self.mk(
-                    start,
-                    ExprKind::Switch {
-                        scrutinee: Box::new(scrutinee),
-                        cases,
-                    },
-                ))
+                Ok(self.mk(start, ExprKind::Switch { scrutinee: Box::new(scrutinee), cases }))
             }
             TokenKind::Kw(K::New) if self.at_ident_nth(1) => {
                 self.advance();
@@ -1628,12 +1281,7 @@ impl Parser {
                         ExprKind::Ident(n) => n.clone(),
                         _ => "(".into(),
                     };
-                    self.diag(
-                        codes::NEW_NON_BOX,
-                        Severity::Error,
-                        inner.span,
-                        format!("mismatched input '{got}' expecting 'box'"),
-                    );
+                    self.diag(codes::NEW_NON_BOX, Severity::Error, inner.span, format!("mismatched input '{got}' expecting 'box'"));
                 }
                 Ok(self.mk(start, ExprKind::New(Box::new(inner))))
             }
@@ -1643,41 +1291,19 @@ impl Parser {
                     // `NS::name`, https://cad.onshape.com/FsDoc/imports.html
                     self.advance();
                     let inner = self.expect_ident()?;
-                    return Ok(self.mk(
-                        start,
-                        ExprKind::Qualified {
-                            namespace: name,
-                            name: inner,
-                        },
-                    ));
+                    return Ok(self.mk(start, ExprKind::Qualified { namespace: name, name: inner }));
                 }
                 if self.eat(&TokenKind::FatArrow) {
-                    let param = Param {
-                        span: name.span,
-                        name,
-                        ty: None,
-                    };
+                    let param = Param { span: name.span, name, ty: None };
                     let body = self.lambda_body()?;
-                    return Ok(self.mk(
-                        start,
-                        ExprKind::Lambda {
-                            params: vec![param],
-                            returns: None,
-                            body: Box::new(body),
-                        },
-                    ));
+                    return Ok(self.mk(start, ExprKind::Lambda { params: vec![param], returns: None, body: Box::new(body) }));
                 }
                 if name.name.starts_with('@') && !self.at(&TokenKind::LParen) {
                     // Onshape 3132: `@x;` -> "mismatched input ';' expecting '('"
                     // (onshape-cases 42 [D]): `@` names are only called.
                     let next = self.token_text();
                     let sp = self.span();
-                    self.diag(
-                        codes::BUILTIN_WITHOUT_CALL,
-                        Severity::Error,
-                        sp,
-                        format!("mismatched input '{next}' expecting '('"),
-                    );
+                    self.diag(codes::BUILTIN_WITHOUT_CALL, Severity::Error, sp, format!("mismatched input '{next}' expecting '('"));
                 }
                 Ok(self.mk(start, ExprKind::Ident(name.name)))
             }
@@ -1698,11 +1324,7 @@ impl Parser {
             let key = self.expr()?;
             self.expect(&TokenKind::Colon)?;
             let value = self.expr()?;
-            entries.push(MapEntry {
-                key,
-                value,
-                span: start.to(self.prev_span()),
-            });
+            entries.push(MapEntry { key, value, span: start.to(self.prev_span()) });
             if !self.eat(&TokenKind::Comma) {
                 break;
             }
@@ -1729,11 +1351,7 @@ fn lhs_has_paren(e: &Expr) -> bool {
 
 fn is_assignable(e: &Expr) -> bool {
     match &e.kind {
-        ExprKind::Ident(_)
-        | ExprKind::Member { .. }
-        | ExprKind::Index { .. }
-        | ExprKind::Deref(_)
-        | ExprKind::SafeDeref(_) => true,
+        ExprKind::Ident(_) | ExprKind::Member { .. } | ExprKind::Index { .. } | ExprKind::Deref(_) | ExprKind::SafeDeref(_) => true,
         ExprKind::Paren(inner) => is_assignable(inner),
         _ => false,
     }
@@ -1760,11 +1378,7 @@ mod tests {
             }
             ExprKind::Is { expr, .. } => format!("({} is T)", grouped(expr)),
             ExprKind::As { expr, .. } => format!("({} as T)", grouped(expr)),
-            ExprKind::Unary { op, expr } => format!(
-                "{}{}",
-                if *op == UnaryOp::Neg { "-" } else { "!" },
-                grouped(expr)
-            ),
+            ExprKind::Unary { op, expr } => format!("{}{}", if *op == UnaryOp::Neg { "-" } else { "!" }, grouped(expr)),
             ExprKind::Number(n) => format!("{n}"),
             ExprKind::Str(s) => format!("{s:?}"),
             ExprKind::Bool(b) => format!("{b}"),
@@ -1816,15 +1430,9 @@ mod tests {
     /// The printer must re-parenthesize according to the same table.
     #[test]
     fn printer_round_trips_onshape_precedence() {
-        for src in [
-            r#"("a" ~ "b") == "ab""#,
-            "(1 ?? 2) || true",
-            "2 * (3 is number)",
-            "(-2) ^ 2",
-            "-(2 ^ 2)",
-            "(a ~ b) == c",
-            "(x == y) ~ z",
-        ] {
+        for src in
+            [r#"("a" ~ "b") == "ab""#, "(1 ?? 2) || true", "2 * (3 is number)", "(-2) ^ 2", "-(2 ^ 2)", "(a ~ b) == c", "(x == y) ~ z"]
+        {
             let e = expr(src);
             let printed = crate::print::print_expr(&e);
             assert_eq!(grouped(&expr(&printed)), grouped(&e), "{src} -> {printed}");
@@ -1835,84 +1443,33 @@ mod tests {
     fn precedence_arith() {
         let e = expr("1 + 2 * 3 ^ 2 ^ 2");
         // (1 + (2 * (3 ^ (2 ^ 2))))
-        let ExprKind::Binary {
-            op: BinaryOp::Add,
-            rhs,
-            ..
-        } = &e.kind
-        else {
-            panic!()
-        };
-        let ExprKind::Binary {
-            op: BinaryOp::Mul,
-            rhs,
-            ..
-        } = &rhs.kind
-        else {
-            panic!()
-        };
-        let ExprKind::Binary {
-            op: BinaryOp::Pow,
-            rhs,
-            ..
-        } = &rhs.kind
-        else {
-            panic!()
-        };
-        assert!(matches!(
-            rhs.kind,
-            ExprKind::Binary {
-                op: BinaryOp::Pow,
-                ..
-            }
-        ));
+        let ExprKind::Binary { op: BinaryOp::Add, rhs, .. } = &e.kind else { panic!() };
+        let ExprKind::Binary { op: BinaryOp::Mul, rhs, .. } = &rhs.kind else { panic!() };
+        let ExprKind::Binary { op: BinaryOp::Pow, rhs, .. } = &rhs.kind else { panic!() };
+        assert!(matches!(rhs.kind, ExprKind::Binary { op: BinaryOp::Pow, .. }));
     }
 
     #[test]
     fn is_and_as_bind_tighter_than_arithmetic() {
         let e = expr("value is map && x is undefined");
-        let ExprKind::Binary {
-            op: BinaryOp::And,
-            lhs,
-            rhs,
-        } = &e.kind
-        else {
-            panic!()
-        };
+        let ExprKind::Binary { op: BinaryOp::And, lhs, rhs } = &e.kind else { panic!() };
         assert!(matches!(lhs.kind, ExprKind::Is { .. }));
-        let ExprKind::Is { ty, .. } = &rhs.kind else {
-            panic!()
-        };
+        let ExprKind::Is { ty, .. } = &rhs.kind else { panic!() };
         assert_eq!(ty.name, "undefined");
         // (parameter as Vector) * meter
         let e = expr("parameter as Vector * meter");
-        let ExprKind::Binary {
-            op: BinaryOp::Mul,
-            lhs,
-            ..
-        } = &e.kind
-        else {
-            panic!()
-        };
+        let ExprKind::Binary { op: BinaryOp::Mul, lhs, .. } = &e.kind else { panic!() };
         assert!(matches!(lhs.kind, ExprKind::As { .. }));
         // !(x is boolean) is what people write; unparenthesised `!x is boolean` is `(!x) is boolean`.
         assert!(matches!(expr("!x is boolean").kind, ExprKind::Is { .. }));
-        assert!(matches!(
-            expr("x ||= y").kind,
-            ExprKind::Assign {
-                op: AssignOp::Or,
-                ..
-            }
-        ));
+        assert!(matches!(expr("x ||= y").kind, ExprKind::Assign { op: AssignOp::Or, .. }));
     }
 
     #[test]
     fn pipe_desugars() {
         let e = expr("ALL_BODIES -> qBodyType(BodyType.SOLID) -> qFilter(x)");
         let d = e.desugar_pipe();
-        let ExprKind::Call { callee, args } = &d.kind else {
-            panic!()
-        };
+        let ExprKind::Call { callee, args } = &d.kind else { panic!() };
         assert!(matches!(&callee.kind, ExprKind::Ident(n) if n == "qFilter"));
         assert_eq!(args.len(), 2);
         assert!(matches!(args[0].kind, ExprKind::Pipe { .. }));
@@ -1921,11 +1478,7 @@ mod tests {
     #[test]
     fn lambdas() {
         assert!(matches!(expr("x => x + 1").kind, ExprKind::Lambda { .. }));
-        let ExprKind::Lambda { params, .. } =
-            expr("(soFar, next) => soFar->mergeMaps([next], true)").kind
-        else {
-            panic!()
-        };
+        let ExprKind::Lambda { params, .. } = expr("(soFar, next) => soFar->mergeMaps([next], true)").kind else { panic!() };
         assert_eq!(params.len(), 2);
         // Parenthesised expression is not a lambda.
         assert!(matches!(expr("(a) + 1").kind, ExprKind::Binary { .. }));
@@ -1933,90 +1486,42 @@ mod tests {
 
     #[test]
     fn try_expr_and_stmt() {
-        assert!(matches!(
-            expr("try silent(f(x))").kind,
-            ExprKind::Try { silent: true, .. }
-        ));
+        assert!(matches!(expr("try silent(f(x))").kind, ExprKind::Try { silent: true, .. }));
         let m = module("function f() { try { g(); } catch (e) { throw e; } try silent { h(); } }");
-        let ItemKind::Function(f) = &m.items[0].kind else {
-            panic!()
-        };
-        assert!(matches!(
-            &f.sig.body.stmts[0].kind,
-            StmtKind::Try {
-                silent: false,
-                catch: Some(_),
-                ..
-            }
-        ));
-        assert!(matches!(
-            &f.sig.body.stmts[1].kind,
-            StmtKind::Try {
-                silent: true,
-                catch: None,
-                ..
-            }
-        ));
+        let ItemKind::Function(f) = &m.items[0].kind else { panic!() };
+        assert!(matches!(&f.sig.body.stmts[0].kind, StmtKind::Try { silent: false, catch: Some(_), .. }));
+        assert!(matches!(&f.sig.body.stmts[1].kind, StmtKind::Try { silent: true, catch: None, .. }));
     }
 
     #[test]
     fn typed_lambda_block_body_and_deref() {
         let e = expr("(index is number, data is map) => { \"index\" : index, \"data\" : data }");
-        let ExprKind::Lambda { params, body, .. } = &e.kind else {
-            panic!()
-        };
+        let ExprKind::Lambda { params, body, .. } = &e.kind else { panic!() };
         assert_eq!(params[0].ty.as_ref().unwrap().name, "number");
         let e = expr("(c is Context) returns boolean => { return true; }");
-        let ExprKind::Lambda {
-            returns: Some(r), ..
-        } = &e.kind
-        else {
-            panic!()
-        };
+        let ExprKind::Lambda { returns: Some(r), .. } = &e.kind else { panic!() };
         assert_eq!(r.name, "boolean");
         assert!(matches!(**body, LambdaBody::Expr(_)));
         let e = expr("q => { const a = f(q); return a; }");
-        let ExprKind::Lambda { body, .. } = &e.kind else {
-            panic!()
-        };
+        let ExprKind::Lambda { body, .. } = &e.kind else { panic!() };
         assert!(matches!(**body, LambdaBody::Block(_)));
         let e = expr("x => { y = a ? b : c; }");
-        let ExprKind::Lambda { body, .. } = &e.kind else {
-            panic!()
-        };
+        let ExprKind::Lambda { body, .. } = &e.kind else { panic!() };
         assert!(matches!(**body, LambdaBody::Block(_)));
         assert!(matches!(expr("counter[]").kind, ExprKind::Deref(_)));
-        assert!(matches!(
-            expr("counter[] = 1").kind,
-            ExprKind::Assign { .. }
-        ));
+        assert!(matches!(expr("counter[] = 1").kind, ExprKind::Assign { .. }));
         let m = module("function f(v) precondition @size(v) == 3; { return v; } function g() { for (e in xs) {} } predicate p(a, b) precondition a.unit == b.unit; { a < b; }");
-        let ItemKind::Function(f) = &m.items[0].kind else {
-            panic!()
-        };
+        let ItemKind::Function(f) = &m.items[0].kind else { panic!() };
         assert_eq!(f.sig.precondition.as_ref().unwrap().stmts.len(), 1);
-        let ItemKind::Function(g) = &m.items[1].kind else {
-            panic!()
-        };
-        assert!(matches!(
-            &g.sig.body.stmts[0].kind,
-            StmtKind::ForIn {
-                declared: false,
-                ..
-            }
-        ));
-        let ItemKind::Predicate(p) = &m.items[2].kind else {
-            panic!()
-        };
+        let ItemKind::Function(g) = &m.items[1].kind else { panic!() };
+        assert!(matches!(&g.sig.body.stmts[0].kind, StmtKind::ForIn { declared: false, .. }));
+        let ItemKind::Predicate(p) = &m.items[2].kind else { panic!() };
         assert!(p.precondition.is_some());
     }
 
     #[test]
     fn switch_and_new() {
-        assert!(matches!(
-            expr("switch (k) { A.X : 0, A.Y : 1 }").kind,
-            ExprKind::Switch { .. }
-        ));
+        assert!(matches!(expr("switch (k) { A.X : 0, A.Y : 1 }").kind, ExprKind::Switch { .. }));
         assert!(matches!(expr("new box({})").kind, ExprKind::New(_)));
     }
 
@@ -2051,71 +1556,29 @@ export predicate canBeFoo(value) { value is map; for (var k, v in value) v is nu
         assert!(it.export);
         assert_eq!(it.doc.as_deref(), Some(" Doc for extrude. "));
         assert!(it.annotation.is_some());
-        let ItemKind::Const(v) = &it.kind else {
-            panic!()
-        };
-        let ExprKind::Call { args, .. } = &v.init.as_ref().unwrap().kind else {
-            panic!()
-        };
-        let ExprKind::Function(sig) = &args[0].kind else {
-            panic!()
-        };
+        let ItemKind::Const(v) = &it.kind else { panic!() };
+        let ExprKind::Call { args, .. } = &v.init.as_ref().unwrap().kind else { panic!() };
+        let ExprKind::Function(sig) = &args[0].kind else { panic!() };
         let pre = sig.precondition.as_ref().unwrap();
         assert!(pre.stmts[0].annotation.is_some());
-        assert!(
-            matches!(&pre.stmts[0].kind, StmtKind::Expr(e) if matches!(e.kind, ExprKind::Is { .. }))
-        );
-        let ItemKind::Import(i) = &m.items[0].kind else {
-            panic!()
-        };
+        assert!(matches!(&pre.stmts[0].kind, StmtKind::Expr(e) if matches!(e.kind, ExprKind::Is { .. })));
+        let ItemKind::Import(i) = &m.items[0].kind else { panic!() };
         assert_eq!(i.path(), Some("onshape/std/geometry.fs"));
-        let ItemKind::Enum(e) = &m.items[2].kind else {
-            panic!()
-        };
+        let ItemKind::Enum(e) = &m.items[2].kind else { panic!() };
         assert!(e.members[0].annotation.is_some());
         assert_eq!(e.members[1].name.name, "B");
-        let ItemKind::Operator(o) = &m.items[4].kind else {
-            panic!()
-        };
+        let ItemKind::Operator(o) = &m.items[4].kind else { panic!() };
         assert_eq!(o.op, "+");
     }
 
     #[test]
     fn for_forms() {
-        let m = module(
-            "function f() { for (var i = 0; i < n; i += 1) {} for (var x in xs) g(x); for (var k, v in m) {} for (;;) break; }",
-        );
-        let ItemKind::Function(f) = &m.items[0].kind else {
-            panic!()
-        };
-        assert!(matches!(
-            &f.sig.body.stmts[0].kind,
-            StmtKind::For {
-                init: Some(ForInit::Var(_)),
-                ..
-            }
-        ));
-        assert!(matches!(
-            &f.sig.body.stmts[1].kind,
-            StmtKind::ForIn {
-                key: None,
-                declared: true,
-                ..
-            }
-        ));
-        assert!(matches!(
-            &f.sig.body.stmts[2].kind,
-            StmtKind::ForIn { key: Some(_), .. }
-        ));
-        assert!(matches!(
-            &f.sig.body.stmts[3].kind,
-            StmtKind::For {
-                init: None,
-                cond: None,
-                step: None,
-                ..
-            }
-        ));
+        let m = module("function f() { for (var i = 0; i < n; i += 1) {} for (var x in xs) g(x); for (var k, v in m) {} for (;;) break; }");
+        let ItemKind::Function(f) = &m.items[0].kind else { panic!() };
+        assert!(matches!(&f.sig.body.stmts[0].kind, StmtKind::For { init: Some(ForInit::Var(_)), .. }));
+        assert!(matches!(&f.sig.body.stmts[1].kind, StmtKind::ForIn { key: None, declared: true, .. }));
+        assert!(matches!(&f.sig.body.stmts[2].kind, StmtKind::ForIn { key: Some(_), .. }));
+        assert!(matches!(&f.sig.body.stmts[3].kind, StmtKind::For { init: None, cond: None, step: None, .. }));
     }
 
     #[test]

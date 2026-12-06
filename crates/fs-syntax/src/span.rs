@@ -17,10 +17,7 @@ impl Span {
 
     /// Smallest span covering both `self` and `other`.
     pub fn to(self, other: Span) -> Span {
-        Span {
-            start: self.start.min(other.start),
-            end: self.end.max(other.end),
-        }
+        Span { start: self.start.min(other.start), end: self.end.max(other.end) }
     }
 
     pub fn len(self) -> usize {
@@ -78,10 +75,7 @@ impl LineIndex {
             Ok(i) => i,
             Err(i) => i - 1,
         };
-        LineCol {
-            line: line as u32 + 1,
-            col: offset - self.line_starts[line] + 1,
-        }
+        LineCol { line: line as u32 + 1, col: offset - self.line_starts[line] + 1 }
     }
 
     pub fn line_count(&self) -> usize {

@@ -51,14 +51,7 @@ pub struct Finding {
 impl Finding {
     pub fn new(rule: &'static str, span: Span, message: impl Into<String>) -> Finding {
         let severity = rules::rule(rule).map_or(Severity::Warning, |r| r.severity);
-        Finding {
-            rule,
-            severity,
-            span,
-            message: message.into(),
-            basis: None,
-            std_api: false,
-        }
+        Finding { rule, severity, span, message: message.into(), basis: None, std_api: false }
     }
 
     /// Mark as a Standard Library API finding when `std` holds.
@@ -94,16 +87,14 @@ pub struct Options {
 /// Rules whose findings are about the existence or shape of Standard Library
 /// API. For a file whose `FeatureScript N;` header is older than the loaded std
 /// copy they are at most warnings, with a note: the API may have existed then.
-pub const STD_API_RULES: &[&str] = &["unknown-identifier", "unknown-enum-member", "unknown-type", "call-arity", "unknown-std-module", "unknown-std-symbol"];
+pub const STD_API_RULES: &[&str] =
+    &["unknown-identifier", "unknown-enum-member", "unknown-type", "call-arity", "unknown-std-module", "unknown-std-symbol"];
 
 /// Run every analysis pass over a parsed module.
 pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
     let graph = opts.std_dir.as_deref().and_then(stdgraph::StdGraph::load);
-    let resolver = imports::Resolver {
-        map: opts.import_map.as_deref(),
-        dir: opts.file.as_deref().and_then(|f| f.parent()),
-        graph: graph.as_deref(),
-    };
+    let resolver =
+        imports::Resolver { map: opts.import_map.as_deref(), dir: opts.file.as_deref().and_then(|f| f.parent()), graph: graph.as_deref() };
     let mut model = model::ModuleModel::build_full(module, graph.as_deref(), Some(resolver));
     model.graph = graph.clone();
     let mut out = Vec::new();

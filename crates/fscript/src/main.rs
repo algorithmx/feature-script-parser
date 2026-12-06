@@ -239,10 +239,7 @@ fn dump(args: &[String]) -> std::io::Result<bool> {
     match parse_module(&src) {
         Ok(module) => {
             if json {
-                println!(
-                    "{}",
-                    serde_json::to_string_pretty(&module).expect("serialize")
-                );
+                println!("{}", serde_json::to_string_pretty(&module).expect("serialize"));
             } else {
                 println!("{module:#?}");
             }
@@ -265,11 +262,7 @@ fn tokens(args: &[String]) -> std::io::Result<bool> {
     match Lexer::new(&src).tokenize() {
         Ok(toks) => {
             for t in toks {
-                println!(
-                    "{:>6}  {:?}",
-                    index.line_col(t.span.start).to_string(),
-                    t.kind
-                );
+                println!("{:>6}  {:?}", index.line_col(t.span.start).to_string(), t.kind);
             }
             Ok(true)
         }
@@ -348,10 +341,7 @@ fn std_args(args: &[String]) -> Result<(String, Vec<String>, Vec<String>), Strin
                 i += 1;
             }
             "-m" => {
-                flags.push(format!(
-                    "-m={}",
-                    args.get(i + 1).cloned().unwrap_or_default()
-                ));
+                flags.push(format!("-m={}", args.get(i + 1).cloned().unwrap_or_default()));
                 i += 2;
             }
             other => {
@@ -375,13 +365,7 @@ fn eval(args: &[String]) -> std::io::Result<bool> {
     let module = flags
         .iter()
         .find_map(|f| f.strip_prefix("-m="))
-        .map(|m| {
-            if m.contains('/') {
-                m.to_string()
-            } else {
-                format!("onshape/std/{m}")
-            }
-        })
+        .map(|m| if m.contains('/') { m.to_string() } else { format!("onshape/std/{m}") })
         .unwrap_or_else(|| "onshape/std/geometry.fs".to_string());
     let expr = positional.join(" ");
     let mut interp = fs_interp::Interp::with_std_dir(&std);
@@ -424,12 +408,7 @@ fn std_check(args: &[String]) -> std::io::Result<bool> {
     let mut total = 0usize;
     let mut by_kind: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for m in &modules {
-        total += m
-            .globals
-            .borrow()
-            .values()
-            .filter(|s| s.lazy.is_some())
-            .count();
+        total += m.globals.borrow().values().filter(|s| s.lazy.is_some()).count();
         for (name, err) in interp.force_all_globals(m) {
             let kind = match &err.kind {
                 fs_interp::ErrorKind::Unimplemented(b) => format!("unimplemented {b}"),
@@ -441,11 +420,7 @@ fn std_check(args: &[String]) -> std::io::Result<bool> {
                 fs_interp::ErrorKind::Runtime(_) => "runtime".to_string(),
             };
             let short = m.path.trim_start_matches("onshape/std/");
-            by_kind.entry(kind).or_default().push(if verbose {
-                format!("{short}:{name}: {err}")
-            } else {
-                format!("{short}:{name}")
-            });
+            by_kind.entry(kind).or_default().push(if verbose { format!("{short}:{name}: {err}") } else { format!("{short}:{name}") });
         }
     }
     let failed: usize = by_kind.values().map(|v| v.len()).sum();

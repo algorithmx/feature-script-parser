@@ -39,9 +39,7 @@ impl Visitor for KernelCalls {
 }
 
 fn main() {
-    let path = std::env::args()
-        .nth(1)
-        .expect("usage: kernel_calls <file.fs>");
+    let path = std::env::args().nth(1).expect("usage: kernel_calls <file.fs>");
     let src = std::fs::read_to_string(&path).expect("read file");
     let module = match parse_module(&src) {
         Ok(m) => m,
@@ -55,9 +53,6 @@ fn main() {
     v.visit_module(&module);
     println!("{:<40} {:>5}  first use", "call", "count");
     for (name, n) in &v.counts {
-        println!(
-            "{name:<40} {n:>5}  line {}",
-            index.line_col(v.first_seen[name]).line
-        );
+        println!("{name:<40} {n:>5}  line {}", index.line_col(v.first_seen[name]).line);
     }
 }

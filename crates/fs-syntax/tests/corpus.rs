@@ -14,13 +14,7 @@ fn corpus_dir() -> Option<PathBuf> {
         return Some(PathBuf::from(p));
     }
     let here = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    [
-        "../../../feature_script_std",
-        "../../../onshape-std-library-mirror",
-    ]
-    .iter()
-    .map(|c| here.join(c))
-    .find(|c| c.is_dir())
+    ["../../../feature_script_std", "../../../onshape-std-library-mirror"].iter().map(|c| here.join(c)).find(|c| c.is_dir())
 }
 
 fn corpus_files() -> Vec<PathBuf> {
@@ -56,10 +50,7 @@ fn every_std_library_file_parses_and_round_trips() {
         let reparsed = match parse_module(&printed) {
             Ok(m) => m,
             Err(e) => {
-                failures.push(format!(
-                    "{name}: re-parse of printed output failed: {}",
-                    e.render(&name, &printed)
-                ));
+                failures.push(format!("{name}: re-parse of printed output failed: {}", e.render(&name, &printed)));
                 continue;
             }
         };
@@ -67,23 +58,10 @@ fn every_std_library_file_parses_and_round_trips() {
         // structural difference shows up as a textual one (spans excluded).
         let reprinted = print_module(&reparsed);
         if printed != reprinted {
-            let diff = printed
-                .lines()
-                .zip(reprinted.lines())
-                .enumerate()
-                .find(|(_, (x, y))| x != y);
-            failures.push(format!(
-                "{name}: round-trip mismatch at {:?}",
-                diff.map(|(i, (x, y))| (i, x.trim(), y.trim()))
-            ));
+            let diff = printed.lines().zip(reprinted.lines()).enumerate().find(|(_, (x, y))| x != y);
+            failures.push(format!("{name}: round-trip mismatch at {:?}", diff.map(|(i, (x, y))| (i, x.trim(), y.trim()))));
         }
     }
-    assert!(
-        failures.is_empty(),
-        "{} of {} files failed:\n{}",
-        failures.len(),
-        files.len(),
-        failures.join("\n")
-    );
+    assert!(failures.is_empty(), "{} of {} files failed:\n{}", failures.len(), files.len(), failures.join("\n"));
     eprintln!("{} files parsed and round-tripped", files.len());
 }

@@ -5,11 +5,7 @@ use fs_syntax::ast::*;
 use fs_syntax::{codes, parse_module, parse_module_recovering, print_module, Severity};
 
 fn codes_of(src: &str) -> Vec<&'static str> {
-    parse_module_recovering(src)
-        .diagnostics
-        .iter()
-        .map(|d| d.code)
-        .collect()
+    parse_module_recovering(src).diagnostics.iter().map(|d| d.code).collect()
 }
 
 const H: &str = "FeatureScript 2960;\n";
@@ -110,9 +106,7 @@ fn non_ascii_outside_literals_is_reported_and_recovered() {
 
 #[test]
 fn recovery_reports_multiple_errors() {
-    let src = format!(
-        "{H}function f() {{\n  var a = ;\n  var b = 1;\n  b = = 2;\n  return b;\n}}\nconst X = ;\nconst Y = 3;\n"
-    );
+    let src = format!("{H}function f() {{\n  var a = ;\n  var b = 1;\n  b = = 2;\n  return b;\n}}\nconst X = ;\nconst Y = 3;\n");
     let out = parse_module_recovering(&src);
     let hard: Vec<_> = out.diagnostics.iter().filter(|d| d.is_hard_error()).collect();
     assert_eq!(hard.len(), 3, "{:#?}", out.diagnostics);

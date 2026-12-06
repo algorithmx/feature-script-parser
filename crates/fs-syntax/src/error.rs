@@ -11,10 +11,7 @@ pub struct ParseError {
 
 impl ParseError {
     pub fn new(span: Span, message: impl Into<String>) -> Self {
-        ParseError {
-            span,
-            message: message.into(),
-        }
+        ParseError { span, message: message.into() }
     }
 
     /// Render as `file:line:col: message` with the offending source line and a caret.
@@ -22,11 +19,7 @@ impl ParseError {
         let index = LineIndex::new(src);
         let lc = index.line_col(self.span.start);
         let line_text = src.lines().nth(lc.line as usize - 1).unwrap_or("");
-        let caret_len = self
-            .span
-            .len()
-            .max(1)
-            .min(line_text.len().saturating_sub(lc.col as usize - 1).max(1));
+        let caret_len = self.span.len().max(1).min(line_text.len().saturating_sub(lc.col as usize - 1).max(1));
         format!(
             "{file}:{lc}: error: {msg}\n  {line}\n  {pad}{caret}",
             msg = self.message,

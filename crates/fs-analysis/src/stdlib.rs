@@ -102,8 +102,7 @@ impl StdIndex {
     pub fn get() -> &'static StdIndex {
         static INDEX: OnceLock<StdIndex> = OnceLock::new();
         INDEX.get_or_init(|| {
-            let raw: RawIndex = serde_json::from_str(include_str!("../data/std_index.json"))
-                .expect("data/std_index.json is valid");
+            let raw: RawIndex = serde_json::from_str(include_str!("../data/std_index.json")).expect("data/std_index.json is valid");
             let mut by_name: HashMap<String, Vec<StdSymbol>> = HashMap::new();
             let mut typecheck_of = HashMap::new();
             let mut modules = HashSet::new();
@@ -119,13 +118,7 @@ impl StdIndex {
                     }
                 }
             }
-            StdIndex {
-                source: raw.source,
-                fetched: raw.fetched,
-                modules,
-                by_name,
-                typecheck_of,
-            }
+            StdIndex { source: raw.source, fetched: raw.fetched, modules, by_name, typecheck_of }
         })
     }
 
@@ -139,10 +132,7 @@ impl StdIndex {
         self.by_name.contains_key(name)
     }
     pub fn enum_members(&self, name: &str) -> Option<&[String]> {
-        self.lookup(name)
-            .iter()
-            .find(|s| s.kind == "enum")
-            .and_then(|s| s.members.as_deref())
+        self.lookup(name).iter().find(|s| s.kind == "enum").and_then(|s| s.members.as_deref())
     }
     pub fn is_enum(&self, name: &str) -> bool {
         self.lookup(name).iter().any(|s| s.kind == "enum")
@@ -154,10 +144,7 @@ impl StdIndex {
         self.lookup(name).iter().filter(|s| s.is_callable()).collect()
     }
     pub fn const_doc_type(&self, name: &str) -> Option<&str> {
-        self.lookup(name)
-            .iter()
-            .find(|s| s.kind == "const")
-            .and_then(|s| s.doc_type.as_deref())
+        self.lookup(name).iter().find(|s| s.kind == "const").and_then(|s| s.doc_type.as_deref())
     }
     pub fn is_const(&self, name: &str) -> bool {
         self.lookup(name).iter().any(|s| s.kind == "const")
@@ -172,9 +159,7 @@ impl StdIndex {
 }
 
 /// Standard types, https://cad.onshape.com/FsDoc/type-tags.html
-pub const STANDARD_TYPES: &[&str] = &[
-    "undefined", "boolean", "number", "string", "array", "map", "box", "builtin", "function",
-];
+pub const STANDARD_TYPES: &[&str] = &["undefined", "boolean", "number", "string", "array", "map", "box", "builtin", "function"];
 
 pub fn is_standard_type(t: &str) -> bool {
     STANDARD_TYPES.contains(&t)

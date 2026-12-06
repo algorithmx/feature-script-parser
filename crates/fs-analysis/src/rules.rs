@@ -47,14 +47,7 @@ pub struct RuleInfo {
 
 macro_rules! r {
     ($id:expr, $sev:ident, $cat:expr, $basis:ident, $doc:expr, $sum:expr) => {
-        RuleInfo {
-            id: $id,
-            severity: Severity::$sev,
-            category: $cat,
-            basis: Basis::$basis,
-            doc: $doc,
-            summary: $sum,
-        }
+        RuleInfo { id: $id, severity: Severity::$sev, category: $cat, basis: Basis::$basis, doc: $doc, summary: $sum }
     };
 }
 
@@ -180,9 +173,18 @@ pub const ALLOW_BY_DEFAULT: &[&str] = &[
 /// flip one, change its severity in `RULES` (or add/remove it in
 /// `ALLOW_BY_DEFAULT`), update its `ONSHAPE` evidence, and drop it here.
 pub const PENDING: &[(&str, &str)] = &[
-    ("bound-spec-legacy-minmax", "checks 09 (header 3132) and 09b (header 347): is the legacy \"min\"/\"max\" form accepted? Current: error at parameter sites"),
-    ("enum-trailing-comma", "check 10 (a trailing comma at 3132 in a feature-visible enum). Current: allow by default (case 22 [I] was silent)"),
-    ("predicate-declaration", "checks 02/03: a `var` in a feature precondition / function precondition. Current: error (case 04 [A] was for a predicate)"),
+    (
+        "bound-spec-legacy-minmax",
+        "checks 09 (header 3132) and 09b (header 347): is the legacy \"min\"/\"max\" form accepted? Current: error at parameter sites",
+    ),
+    (
+        "enum-trailing-comma",
+        "check 10 (a trailing comma at 3132 in a feature-visible enum). Current: allow by default (case 22 [I] was silent)",
+    ),
+    (
+        "predicate-declaration",
+        "checks 02/03: a `var` in a feature precondition / function precondition. Current: error (case 04 [A] was for a predicate)",
+    ),
     ("predicate-side-effect", "checks 02/03: an assignment in a feature precondition / C-style for header. Current: error (case 04 [B])"),
 ];
 
@@ -303,9 +305,12 @@ pub fn rule(id: &str) -> Option<&'static RuleInfo> {
 
 /// Markdown table for docs/RULES.md.
 pub fn markdown_table() -> String {
-    let mut s = String::from("| id | default | category | basis | official source | Onshape 3132 evidence | summary |\n|---|---|---|---|---|---|---|\n");
+    let mut s = String::from(
+        "| id | default | category | basis | official source | Onshape 3132 evidence | summary |\n|---|---|---|---|---|---|---|\n",
+    );
     for r in RULES {
-        let default = if allowed_by_default(r.id) { format!("allow ({} if enabled)", r.severity.as_str()) } else { r.severity.as_str().to_string() };
+        let default =
+            if allowed_by_default(r.id) { format!("allow ({} if enabled)", r.severity.as_str()) } else { r.severity.as_str().to_string() };
         s.push_str(&format!(
             "| `{}` | {} | {} | {} | {} | {} | {} |\n",
             r.id,
@@ -343,7 +348,25 @@ mod tests {
         for id in super::ALLOW_BY_DEFAULT {
             assert!(super::rule(id).is_some(), "{id}");
         }
-        for c in [THROW_WITHOUT_VALUE, BUILTIN_WITHOUT_CALL, SYNTAX_ERROR, NON_ASCII, VERSION_PLACEHOLDER, INCREMENT_OPERATOR, UNDOCUMENTED_ESCAPE, RESERVED_WORD, SWITCH_EXPRESSION, ENUM_TRAILING_COMMA, ENUM_TRAILING_SEMICOLON, OPERATOR_NOT_OVERLOADABLE, TYPED_VAR_WITHOUT_INIT, CONST_WITHOUT_INIT, PAREN_ASSIGN_TARGET, NEW_NON_BOX, MISSING_HEADER] {
+        for c in [
+            THROW_WITHOUT_VALUE,
+            BUILTIN_WITHOUT_CALL,
+            SYNTAX_ERROR,
+            NON_ASCII,
+            VERSION_PLACEHOLDER,
+            INCREMENT_OPERATOR,
+            UNDOCUMENTED_ESCAPE,
+            RESERVED_WORD,
+            SWITCH_EXPRESSION,
+            ENUM_TRAILING_COMMA,
+            ENUM_TRAILING_SEMICOLON,
+            OPERATOR_NOT_OVERLOADABLE,
+            TYPED_VAR_WITHOUT_INIT,
+            CONST_WITHOUT_INIT,
+            PAREN_ASSIGN_TARGET,
+            NEW_NON_BOX,
+            MISSING_HEADER,
+        ] {
             assert!(super::rule(c).is_some(), "{c}");
         }
     }

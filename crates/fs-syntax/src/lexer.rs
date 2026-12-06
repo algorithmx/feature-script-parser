@@ -19,14 +19,7 @@ pub struct Lexer<'a> {
 
 impl<'a> Lexer<'a> {
     pub fn new(src: &'a str) -> Self {
-        Lexer {
-            src,
-            bytes: src.as_bytes(),
-            pos: 0,
-            keep_doc_comments: true,
-            diags: Vec::new(),
-            bad_escapes: Vec::new(),
-        }
+        Lexer { src, bytes: src.as_bytes(), pos: 0, keep_doc_comments: true, diags: Vec::new(), bad_escapes: Vec::new() }
     }
 
     /// Whether `/** ... */` comments are emitted as [`TokenKind::DocComment`]
@@ -131,10 +124,7 @@ impl<'a> Lexer<'a> {
                     }
                     if is_doc && self.keep_doc_comments {
                         let text = &self.src[start + 3..self.pos - 2];
-                        return Ok(Some(Token {
-                            kind: TokenKind::DocComment(text.to_string()),
-                            span: self.span_from(start),
-                        }));
+                        return Ok(Some(Token { kind: TokenKind::DocComment(text.to_string()), span: self.span_from(start) }));
                     }
                 }
                 _ => return Ok(None),
@@ -148,10 +138,7 @@ impl<'a> Lexer<'a> {
         }
         let start = self.pos;
         if self.pos >= self.bytes.len() {
-            return Ok(Token {
-                kind: TokenKind::Eof,
-                span: self.span_from(start),
-            });
+            return Ok(Token { kind: TokenKind::Eof, span: self.span_from(start) });
         }
         let c = self.peek();
 
@@ -175,10 +162,7 @@ impl<'a> Lexer<'a> {
                     None => TokenKind::Ident(text.to_string()),
                 }
             };
-            return Ok(Token {
-                kind,
-                span: self.span_from(start),
-            });
+            return Ok(Token { kind, span: self.span_from(start) });
         }
 
         if c.is_ascii_digit() || (c == b'.' && self.peek_at(1).is_ascii_digit()) {
@@ -201,17 +185,12 @@ impl<'a> Lexer<'a> {
                 self.pos,
                 "Character '✨' (\\u2728) is not a valid token (only US-ASCII allowed outside comments and strings)",
             );
-            return Ok(Token {
-                kind: TokenKind::Sparkle,
-                span: self.span_from(start),
-            });
+            return Ok(Token { kind: TokenKind::Sparkle, span: self.span_from(start) });
         }
 
         use TokenKind::*;
         let two = |a: u8, b: u8| -> bool { c == a && self.peek_at(1) == b };
-        let three = |a: u8, b: u8, d: u8| -> bool {
-            c == a && self.peek_at(1) == b && self.peek_at(2) == d
-        };
+        let three = |a: u8, b: u8, d: u8| -> bool { c == a && self.peek_at(1) == b && self.peek_at(2) == d };
         let (kind, len) = if three(b'|', b'|', b'=') {
             (PipePipeEq, 3)
         } else if three(b'&', b'&', b'=') {
@@ -304,10 +283,7 @@ impl<'a> Lexer<'a> {
             (k, 1)
         };
         self.pos += len;
-        Ok(Token {
-            kind,
-            span: self.span_from(start),
-        })
+        Ok(Token { kind, span: self.span_from(start) })
     }
 
     fn number(&mut self, start: usize) -> ParseResult<Token> {
@@ -319,11 +295,8 @@ impl<'a> Lexer<'a> {
         // is member access on a number (never seen in practice, but be safe).
         let next = self.peek_at(1);
         let exponent_follows = matches!(next, b'e' | b'E')
-            && (self.peek_at(2).is_ascii_digit()
-                || (matches!(self.peek_at(2), b'+' | b'-') && self.peek_at(3).is_ascii_digit()));
-        if self.peek() == b'.'
-            && (exponent_follows || !(next.is_ascii_alphabetic() || next == b'_'))
-        {
+            && (self.peek_at(2).is_ascii_digit() || (matches!(self.peek_at(2), b'+' | b'-') && self.peek_at(3).is_ascii_digit()));
+        if self.peek() == b'.' && (exponent_follows || !(next.is_ascii_alphabetic() || next == b'_')) {
             self.pos += 1;
             while self.peek().is_ascii_digit() {
                 self.pos += 1;
@@ -349,10 +322,7 @@ impl<'a> Lexer<'a> {
             return self.err(start, "invalid numeric literal");
         }
         let text = self.src[start..self.pos].to_string();
-        Ok(Token {
-            kind: TokenKind::Number(text),
-            span: self.span_from(start),
-        })
+        Ok(Token { kind: TokenKind::Number(text), span: self.span_from(start) })
     }
 
     fn undocumented_escape(&mut self, at: usize, esc: &str) {
@@ -446,10 +416,7 @@ impl<'a> Lexer<'a> {
             self.pos += ch.len_utf8();
         }
         self.flush_bad_escapes(start);
-        Ok(Token {
-            kind: TokenKind::Str(out),
-            span: self.span_from(start),
-        })
+        Ok(Token { kind: TokenKind::Str(out), span: self.span_from(start) })
     }
 }
 
@@ -469,9 +436,7 @@ mod tests {
 
     #[test]
     fn header_and_import() {
-        let k = kinds(
-            "FeatureScript ✨; import(path : \"onshape/std/geometry.fs\", version : \"✨\");",
-        );
+        let k = kinds("FeatureScript ✨; import(path : \"onshape/std/geometry.fs\", version : \"✨\");");
         assert_eq!(k[0], Kw(Keyword::FeatureScript));
         assert_eq!(k[1], Sparkle);
         assert_eq!(k[2], Semi);
@@ -484,28 +449,14 @@ mod tests {
     #[test]
     fn numbers() {
         let k = kinds("1 2.5 1e-8 0. 1.e5 .5 3E+2");
-        let nums: Vec<_> = k
-            .iter()
-            .filter_map(|t| {
-                if let Number(s) = t {
-                    Some(s.as_str())
-                } else {
-                    None
-                }
-            })
-            .collect();
+        let nums: Vec<_> = k.iter().filter_map(|t| if let Number(s) = t { Some(s.as_str()) } else { None }).collect();
         assert_eq!(nums, ["1", "2.5", "1e-8", "0.", "1.e5", ".5", "3E+2"]);
     }
 
     #[test]
     fn operators() {
-        let k =
-            kinds("a -> b => c ?. d ?? e ~= f ^ g != h <= i >= j && k || l += m ||= n &&= o ??= p");
-        let ops: Vec<_> = k
-            .iter()
-            .filter(|t| !matches!(t, Ident(_) | Eof))
-            .cloned()
-            .collect();
+        let k = kinds("a -> b => c ?. d ?? e ~= f ^ g != h <= i >= j && k || l += m ||= n &&= o ??= p");
+        let ops: Vec<_> = k.iter().filter(|t| !matches!(t, Ident(_) | Eof)).cloned().collect();
         assert_eq!(
             ops,
             vec![
@@ -539,20 +490,9 @@ mod tests {
 
     #[test]
     fn comments() {
-        let toks = Lexer::new("/** doc */ x // line\n /* block */ y /**/ z")
-            .tokenize()
-            .unwrap();
+        let toks = Lexer::new("/** doc */ x // line\n /* block */ y /**/ z").tokenize().unwrap();
         let k: Vec<_> = toks.into_iter().map(|t| t.kind).collect();
-        assert_eq!(
-            k,
-            vec![
-                DocComment(" doc ".into()),
-                Ident("x".into()),
-                Ident("y".into()),
-                Ident("z".into()),
-                Eof
-            ]
-        );
+        assert_eq!(k, vec![DocComment(" doc ".into()), Ident("x".into()), Ident("y".into()), Ident("z".into()), Eof]);
     }
 
     #[test]

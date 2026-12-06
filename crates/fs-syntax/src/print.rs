@@ -9,19 +9,13 @@ use crate::ast::*;
 use std::fmt::Write;
 
 pub fn print_module(m: &Module) -> String {
-    let mut p = Printer {
-        out: String::new(),
-        indent: 0,
-    };
+    let mut p = Printer { out: String::new(), indent: 0 };
     p.module(m);
     p.out
 }
 
 pub fn print_expr(e: &Expr) -> String {
-    let mut p = Printer {
-        out: String::new(),
-        indent: 0,
-    };
+    let mut p = Printer { out: String::new(), indent: 0 };
     p.expr(e);
     p.out
 }
@@ -262,12 +256,7 @@ impl Printer {
                     self.body(e);
                 }
             }
-            StmtKind::For {
-                init,
-                cond,
-                step,
-                body,
-            } => {
+            StmtKind::For { init, cond, step, body } => {
                 self.out.push_str("for (");
                 match init {
                     Some(ForInit::Var(v)) => {
@@ -292,13 +281,7 @@ impl Printer {
                 self.out.push(')');
                 self.body(body);
             }
-            StmtKind::ForIn {
-                declared,
-                key,
-                value,
-                iter,
-                body,
-            } => {
+            StmtKind::ForIn { declared, key, value, iter, body } => {
                 self.out.push_str("for (");
                 if *declared {
                     self.out.push_str("var ");
@@ -331,13 +314,8 @@ impl Printer {
                 self.expr(e);
                 self.out.push(';');
             }
-            StmtKind::Try {
-                silent,
-                body,
-                catch,
-            } => {
-                self.out
-                    .push_str(if *silent { "try silent" } else { "try" });
+            StmtKind::Try { silent, body, catch } => {
+                self.out.push_str(if *silent { "try silent" } else { "try" });
                 self.nl();
                 self.block(body);
                 if let Some(c) = catch {
@@ -441,11 +419,7 @@ impl Printer {
             Binary { op, lhs, rhs } => {
                 let p = prec(e);
                 // Left-assoc: rhs needs one more; `^` is right-assoc.
-                let (lmin, rmin) = if *op == BinaryOp::Pow {
-                    (p + 1, p)
-                } else {
-                    (p, p + 1)
-                };
+                let (lmin, rmin) = if *op == BinaryOp::Pow { (p + 1, p) } else { (p, p + 1) };
                 self.sub(lhs, lmin);
                 write!(self.out, " {} ", op.symbol()).unwrap();
                 self.sub(rhs, rmin);
@@ -501,11 +475,7 @@ impl Printer {
                 self.out.push_str(" -> ");
                 self.expr(call);
             }
-            Lambda {
-                params,
-                returns,
-                body,
-            } => {
+            Lambda { params, returns, body } => {
                 self.params(params);
                 if let Some(r) = returns {
                     write!(self.out, " returns {}", r.name).unwrap();
@@ -521,8 +491,7 @@ impl Printer {
                 self.sig(sig);
             }
             Try { silent, expr } => {
-                self.out
-                    .push_str(if *silent { "try silent(" } else { "try(" });
+                self.out.push_str(if *silent { "try silent(" } else { "try(" });
                 self.expr(expr);
                 self.out.push(')');
             }

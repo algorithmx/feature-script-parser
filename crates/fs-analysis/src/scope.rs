@@ -111,11 +111,7 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
             // get no Onshape marker (cases 21 [K], 25 [E] [F], 27, 36 [B] [D] [F]).
             r.out.push(Finding::new("unused-declaration", span, format!("Unused declaration: {name}")));
         } else {
-            r.out.push(Finding::new(
-                "unused-private-symbol",
-                span,
-                format!("`{name}` is not exported and not used in this module"),
-            ));
+            r.out.push(Finding::new("unused-private-symbol", span, format!("`{name}` is not exported and not used in this module")));
         }
     }
 }
@@ -145,11 +141,7 @@ fn is_terminator(s: &Stmt) -> bool {
     match &s.kind {
         StmtKind::Return(_) | StmtKind::Throw(_) | StmtKind::Break | StmtKind::Continue => true,
         StmtKind::Block(b) => b.stmts.iter().any(is_terminator),
-        StmtKind::If {
-            then,
-            else_: Some(e),
-            ..
-        } => is_terminator(then) && is_terminator(e),
+        StmtKind::If { then, else_: Some(e), .. } => is_terminator(then) && is_terminator(e),
         _ => false,
     }
 }
@@ -176,7 +168,7 @@ pub fn literal_key(e: &Expr) -> Option<String> {
     }
 }
 
-impl<'m, 'a> Resolver<'m, 'a> {
+impl Resolver<'_, '_> {
     /// Report a finding about Standard Library API existence or shape when
     /// `std` holds (see [`crate::STD_API_RULES`]: version-aware severity).
     fn report_api(&mut self, rule: &'static str, span: Span, msg: String, std: bool) {
@@ -190,19 +182,12 @@ impl<'m, 'a> Resolver<'m, 'a> {
     // ---------------- scopes ----------------
 
     fn push(&mut self, function: bool) {
-        self.scopes.push(Scope {
-            function,
-            ..Default::default()
-        });
+        self.scopes.push(Scope { function, ..Default::default() });
     }
 
     fn pop(&mut self) {
         if let Some(s) = self.scopes.pop() {
-            let mut unused: Vec<_> = s
-                .vars
-                .into_iter()
-                .filter(|(n, l)| !l.used && !l.silent && !n.starts_with('_'))
-                .collect();
+            let mut unused: Vec<_> = s.vars.into_iter().filter(|(n, l)| !l.used && !l.silent && !n.starts_with('_')).collect();
             unused.sort_by_key(|(_, l)| l.span.start);
             for (n, l) in unused {
                 self.report(
@@ -226,23 +211,11 @@ impl<'m, 'a> Resolver<'m, 'a> {
             }
         }
         let scope = self.scopes.last_mut().unwrap();
-        scope.vars.insert(
-            id.name.clone(),
-            Local {
-                span: id.span,
-                is_const,
-                used: false,
-                silent,
-                ty,
-            },
-        );
+        scope.vars.insert(id.name.clone(), Local { span: id.span, is_const, used: false, silent, ty });
     }
 
     fn lookup_local(&mut self, name: &str) -> Option<&mut Local> {
-        self.scopes
-            .iter_mut()
-            .rev()
-            .find_map(|s| s.vars.get_mut(name))
+        self.scopes.iter_mut().rev().find_map(|s| s.vars.get_mut(name))
     }
 
     fn local_visible(&self, name: &str) -> bool {
@@ -256,11 +229,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
     /// Resolve a value reference.
     fn reference(&mut self, name: &str, span: Span) {
         if name.starts_with('@') {
-            self.report(
-                "builtin-identifier",
-                span,
-                format!("`{name}`: identifiers prefixed with @ are reserved for the runtime"),
-            );
+            self.report("builtin-identifier", span, format!("`{name}`: identifiers prefixed with @ are reserved for the runtime"));
             return;
         }
         if let Some(l) = self.lookup_local(name) {
@@ -295,7 +264,9 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 self.report_api(
                     "unknown-identifier",
                     span,
-                    format!("Variable {name} not found. Did you mean `{c}`? (this file has unresolved imports, which might export `{name}`)"),
+                    format!(
+                        "Variable {name} not found. Did you mean `{c}`? (this file has unresolved imports, which might export `{name}`)"
+                    ),
                     std,
                 );
             }
@@ -305,7 +276,9 @@ impl<'m, 'a> Resolver<'m, 'a> {
             self.report(
                 "annotation-local-variable",
                 span,
-                format!("annotation value uses local `{name}`; the docs say annotation values do not have access to function local variables"),
+                format!(
+                    "annotation value uses local `{name}`; the docs say annotation values do not have access to function local variables"
+                ),
             );
             return;
         }
@@ -360,14 +333,17 @@ impl<'m, 'a> Resolver<'m, 'a> {
             }
             TypeStatus::Opaque => {}
             TypeStatus::UnknownNamespace if self.model.any_unresolved() => {}
-            TypeStatus::UnknownNamespace => self.report(
-                "unknown-namespace",
-                t.span,
-                format!("`{}`: no namespaced import with that name", t.name),
-            ),
+            TypeStatus::UnknownNamespace => {
+                self.report("unknown-namespace", t.span, format!("`{}`: no namespaced import with that name", t.name))
+            }
             TypeStatus::Unknown if self.model.std_index_only() => self.out.push(Finding {
                 severity: fs_syntax::Severity::Info,
-                ..Finding::new("unknown-type", t.span, format!("unknown type `{}` (not in the Standard Library documentation index; lint with --std to resolve it)", t.name)).std_api()
+                ..Finding::new(
+                    "unknown-type",
+                    t.span,
+                    format!("unknown type `{}` (not in the Standard Library documentation index; lint with --std to resolve it)", t.name),
+                )
+                .std_api()
             }),
             TypeStatus::Unknown => {
                 let std = self.model.std_visible;
@@ -468,11 +444,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
         };
         if !self.compatible(ty.as_deref(), Some(&t.name)) {
             let shown = ty.as_deref().map(base).unwrap_or("?").to_string();
-            self.report(
-                "return-type-mismatch",
-                span,
-                format!("returns `{shown}`, which cannot satisfy the declared `returns {}`", t.name),
-            );
+            self.report("return-type-mismatch", span, format!("returns `{shown}`, which cannot satisfy the declared `returns {}`", t.name));
         }
     }
 
@@ -504,12 +476,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
         // Record names declared directly in this block, for use-before-declaration.
         for s in &b.stmts {
             if let StmtKind::Var(v) | StmtKind::Const(v) = &s.kind {
-                self.scopes
-                    .last_mut()
-                    .unwrap()
-                    .pending
-                    .entry(v.name.name.clone())
-                    .or_insert(v.name.span);
+                self.scopes.last_mut().unwrap().pending.entry(v.name.name.clone()).or_insert(v.name.span);
             }
         }
         let mut terminated = false;
@@ -569,13 +536,12 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 if let Some(init) = &v.init {
                     self.expr(init, false);
                 }
-                let ty = v
-                    .ty
-                    .as_ref()
-                    .map(|t| declared(&t.name))
-                    // An unconstrained `var` may later hold any type, so only constants
-                    // keep their initializer's inferred type.
-                    .or_else(|| if is_const { v.init.as_ref().and_then(|e| self.infer(e)) } else { None });
+                let ty =
+                    v.ty.as_ref()
+                        .map(|t| declared(&t.name))
+                        // An unconstrained `var` may later hold any type, so only constants
+                        // keep their initializer's inferred type.
+                        .or_else(|| if is_const { v.init.as_ref().and_then(|e| self.infer(e)) } else { None });
                 self.declare(&v.name, is_const, false, ty);
             }
             StmtKind::Expr(e) => {
@@ -601,12 +567,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
                     self.sub_stmt(e);
                 }
             }
-            StmtKind::For {
-                init,
-                cond,
-                step,
-                body,
-            } => {
+            StmtKind::For { init, cond, step, body } => {
                 self.push(false);
                 match init {
                     Some(ForInit::Var(v)) => {
@@ -631,7 +592,11 @@ impl<'m, 'a> Resolver<'m, 'a> {
                     if !matches!(st.kind, ExprKind::Call { .. } | ExprKind::Assign { .. } | ExprKind::Pipe { .. }) {
                         // Onshape 3132: "no viable alternative at input 'i)'" (onshape-cases 30 [C]).
                         let text = fs_syntax::print::print_expr(st);
-                        self.report("for-increment-form", st.span, format!("no viable alternative at input '{text})' (the for-loop step must be a call or an assignment)"));
+                        self.report(
+                            "for-increment-form",
+                            st.span,
+                            format!("no viable alternative at input '{text})' (the for-loop step must be a call or an assignment)"),
+                        );
                     }
                     self.for_header += 1;
                     self.expr(st, true);
@@ -640,13 +605,7 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 self.sub_stmt(body);
                 self.pop();
             }
-            StmtKind::ForIn {
-                declared,
-                key,
-                value,
-                iter,
-                body,
-            } => {
+            StmtKind::ForIn { declared, key, value, iter, body } => {
                 self.expr(iter, false);
                 self.push(false);
                 if *declared {
@@ -742,7 +701,11 @@ impl<'m, 'a> Resolver<'m, 'a> {
         if self.predicate_depth > 0 && self.for_header == 0 {
             // Onshape 3132: red, wording quoted (onshape-cases 04 [B]); not applied
             // inside a C-style for header (04 [C]).
-            self.report("predicate-side-effect", target.span, "Assignment statements are not allowed within predicates or preconditions.".into());
+            self.report(
+                "predicate-side-effect",
+                target.span,
+                "Assignment statements are not allowed within predicates or preconditions.".into(),
+            );
         }
         if let Some((name, span)) = Self::root_ident(target) {
             let is_box = matches!(target.kind, ExprKind::Deref(_) | ExprKind::SafeDeref(_));
@@ -790,7 +753,8 @@ impl<'m, 'a> Resolver<'m, 'a> {
                             l.used = true;
                         }
                     }
-                    if check_shadow && (self.local_visible(name) || matches!(self.model.global_kind(name), Some(GKind::Const | GKind::Var))) {
+                    if check_shadow && (self.local_visible(name) || matches!(self.model.global_kind(name), Some(GKind::Const | GKind::Var)))
+                    {
                         self.report(
                             "map-key-shadows-variable",
                             en.key.span,
@@ -820,7 +784,9 @@ impl<'m, 'a> Resolver<'m, 'a> {
             K::Qualified { namespace, name } => match self.model.namespaces.get(&namespace.name) {
                 // An unresolved import may `export import` a namespaced module.
                 None if self.model.any_unresolved() => {}
-                None => self.report("unknown-namespace", namespace.span, format!("`{}::`: no namespaced import with that name", namespace.name)),
+                None => {
+                    self.report("unknown-namespace", namespace.span, format!("`{}::`: no namespaced import with that name", namespace.name))
+                }
                 Some(NsKind::Std) if !self.model.ns_has(&namespace.name, &name.name) => self.report_api(
                     "unknown-std-symbol",
                     name.span,
@@ -871,7 +837,11 @@ impl<'m, 'a> Resolver<'m, 'a> {
                     for side in [lhs, rhs] {
                         if let Some(k) = literal_kind(side) {
                             // Onshape 3132: yellow "Non-boolean operand" (onshape-cases 14).
-                            self.report("non-boolean-condition", side.span, format!("Non-boolean operand (`{}` operand is a {k} literal)", op.symbol()));
+                            self.report(
+                                "non-boolean-condition",
+                                side.span,
+                                format!("Non-boolean operand (`{}` operand is a {k} literal)", op.symbol()),
+                            );
                         }
                     }
                 }
@@ -882,7 +852,11 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 if !stmt_root {
                     // Onshape 3132: parse error "mismatched input '=' ..." for
                     // `if (b = true)` (onshape-cases 30 [F]).
-                    self.report("assignment-in-expression", e.span, format!("mismatched input '{}' (assignment is a statement, not an expression)", op.symbol()));
+                    self.report(
+                        "assignment-in-expression",
+                        e.span,
+                        format!("mismatched input '{}' (assignment is a statement, not an expression)", op.symbol()),
+                    );
                 }
                 self.assign(*op, target, value);
             }
@@ -930,7 +904,11 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 if let K::Call { callee, args } = &call.kind {
                     if !matches!(callee.kind, K::Ident(_) | K::Qualified { .. }) {
                         // Onshape 3132: "mismatched input '->' expecting SEMI" (onshape-cases 22 [G]).
-                        self.report("pipe-callee-not-identifier", callee.span, "mismatched input '->' expecting SEMI (in `x->f(...)` the function name must be an identifier)".into());
+                        self.report(
+                            "pipe-callee-not-identifier",
+                            callee.span,
+                            "mismatched input '->' expecting SEMI (in `x->f(...)` the function name must be an identifier)".into(),
+                        );
                     }
                     self.expr(receiver, false);
                     self.call(call.span, callee, args, Some(receiver));
@@ -981,11 +959,9 @@ impl<'m, 'a> Resolver<'m, 'a> {
                 // Onshape 3132 wording (onshape-cases 33 [C]).
                 format!("Type error: value \"{s}\" cannot be enum {}", ty.name),
             ),
-            ExprKind::Number(_) | ExprKind::Bool(_) | ExprKind::Array(_) | ExprKind::Map(_) => self.report(
-                "invalid-enum-cast",
-                expr.span,
-                format!("only strings can be tagged as enum `{}`", ty.name),
-            ),
+            ExprKind::Number(_) | ExprKind::Bool(_) | ExprKind::Array(_) | ExprKind::Map(_) => {
+                self.report("invalid-enum-cast", expr.span, format!("only strings can be tagged as enum `{}`", ty.name))
+            }
             _ => {}
         }
     }
@@ -999,7 +975,9 @@ impl<'m, 'a> Resolver<'m, 'a> {
         }
         let (name, ns) = match &callee.kind {
             ExprKind::Ident(n) => (n.as_str(), None),
-            ExprKind::Qualified { namespace, name } if self.model.namespaces.get(&namespace.name) == Some(&NsKind::Std) => (name.name.as_str(), Some(namespace.name.as_str())),
+            ExprKind::Qualified { namespace, name } if self.model.namespaces.get(&namespace.name) == Some(&NsKind::Std) => {
+                (name.name.as_str(), Some(namespace.name.as_str()))
+            }
             _ => return,
         };
         let std_only = ns.is_some();
@@ -1008,11 +986,8 @@ impl<'m, 'a> Resolver<'m, 'a> {
         }
         let all_args: Vec<&Expr> = receiver.into_iter().chain(args.iter()).collect();
         let n = all_args.len();
-        let local: Vec<Vec<Option<String>>> = if std_only {
-            vec![]
-        } else {
-            self.model.local_overloads(name).iter().map(|g| g.params.clone()).collect()
-        };
+        let local: Vec<Vec<Option<String>>> =
+            if std_only { vec![] } else { self.model.local_overloads(name).iter().map(|g| g.params.clone()).collect() };
         let (std, source): (Vec<&StdSymbol>, Vec<_>) = match ns {
             Some(ns) => self.model.ns_overloads(ns, name),
             None => (self.model.std_overloads(name), self.model.std_source_overloads(name)),
@@ -1067,24 +1042,18 @@ impl<'m, 'a> Resolver<'m, 'a> {
         let inferred: Vec<Option<String>> = all_args.iter().map(|a| self.infer(a)).collect();
         let satisfied: Vec<_> = arity_ok
             .iter()
-            .filter(|(params, _)| {
-                params
-                    .iter()
-                    .zip(&inferred)
-                    .all(|(p, a)| self.compatible(a.as_deref(), p.as_deref()))
-            })
+            .filter(|(params, _)| params.iter().zip(&inferred).all(|(p, a)| self.compatible(a.as_deref(), p.as_deref())))
             .collect();
         if satisfied.is_empty() {
             // Name the first offending argument of the closest overload (fewest
             // incompatible arguments; documented order breaks ties).
-            let mismatches = |params: &Vec<Option<String>>| params.iter().zip(&inferred).filter(|(p, a)| !self.compatible(a.as_deref(), p.as_deref())).count();
+            let mismatches = |params: &Vec<Option<String>>| {
+                params.iter().zip(&inferred).filter(|(p, a)| !self.compatible(a.as_deref(), p.as_deref())).count()
+            };
             let (params, sym) = *arity_ok.iter().min_by_key(|(p, _)| mismatches(p)).unwrap();
             let several = arity_ok.len() > 1;
-            if let Some((i, (p, a))) = params
-                .iter()
-                .zip(&inferred)
-                .enumerate()
-                .find(|(_, (p, a))| !self.compatible(a.as_deref(), p.as_deref()))
+            if let Some((i, (p, a))) =
+                params.iter().zip(&inferred).enumerate().find(|(_, (p, a))| !self.compatible(a.as_deref(), p.as_deref()))
             {
                 let doc = match sym {
                     Some(s) => format!(" (documented at {})", s.url()),
@@ -1170,7 +1139,12 @@ impl<'m, 'a> Resolver<'m, 'a> {
                                 self.report(
                                     "definition-field-type",
                                     en.value.span,
-                                    format!("field `{k}` of `{}` is documented as `{ft}`, value is `{}` ({})", sym.name, base(&vt), sym.url()),
+                                    format!(
+                                        "field `{k}` of `{}` is documented as `{ft}`, value is `{}` ({})",
+                                        sym.name,
+                                        base(&vt),
+                                        sym.url()
+                                    ),
                                 );
                             }
                         }
@@ -1189,13 +1163,24 @@ impl<'m, 'a> Resolver<'m, 'a> {
                                 ..Finding::new(
                                     "missing-definition-field",
                                     arg.span,
-                                    format!("`{}` requires field `{}` in `{}` ({}; its precondition checks it, std-source: {})", sym.name, f.name, p.name, sym.url(), ff.module),
+                                    format!(
+                                        "`{}` requires field `{}` in `{}` ({}; its precondition checks it, std-source: {})",
+                                        sym.name,
+                                        f.name,
+                                        p.name,
+                                        sym.url(),
+                                        ff.module
+                                    ),
                                 )
                                 .std_source()
                             }),
                             Some(ff) if ff.optional.contains(&f.name) => {}
                             _ => {
-                                let why = if graph.is_some() { "not confirmed by the std source" } else { "lint with --std to check the std source" };
+                                let why = if graph.is_some() {
+                                    "not confirmed by the std source"
+                                } else {
+                                    "lint with --std to check the std source"
+                                };
                                 self.report(
                                     "missing-definition-field",
                                     arg.span,
@@ -1216,7 +1201,14 @@ impl<'m, 'a> Resolver<'m, 'a> {
                         self.report(
                             "missing-conditional-definition-field",
                             arg.span,
-                            format!("`{}` requires field `{}` in `{}` here: documented as \"{}\" ({})", sym.name, f.name, p.name, cond.text, sym.url()),
+                            format!(
+                                "`{}` requires field `{}` in `{}` here: documented as \"{}\" ({})",
+                                sym.name,
+                                f.name,
+                                p.name,
+                                cond.text,
+                                sym.url()
+                            ),
                         );
                     }
                 }
@@ -1298,7 +1290,9 @@ impl<'m, 'a> Resolver<'m, 'a> {
             K::Is { .. } => "boolean".into(),
             K::Unary { op: UnaryOp::Not, .. } => "boolean".into(),
             K::Binary { op, .. } => match op {
-                BinaryOp::Eq | BinaryOp::Ne | BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge | BinaryOp::And | BinaryOp::Or => "boolean".into(),
+                BinaryOp::Eq | BinaryOp::Ne | BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge | BinaryOp::And | BinaryOp::Or => {
+                    "boolean".into()
+                }
                 BinaryOp::Concat => "string".into(),
                 _ => return None,
             },

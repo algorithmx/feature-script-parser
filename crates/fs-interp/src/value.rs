@@ -54,10 +54,7 @@ pub trait NativeValue: Any + fmt::Debug {
     fn as_any(&self) -> &dyn Any;
     /// Identity-based equality by default; override for value-like handles.
     fn eq_native(&self, other: &dyn NativeValue) -> bool {
-        std::ptr::eq(
-            self.as_any() as *const _ as *const u8,
-            other.as_any() as *const _ as *const u8,
-        )
+        std::ptr::eq(self.as_any() as *const _ as *const u8, other.as_any() as *const _ as *const u8)
     }
 }
 
@@ -155,17 +152,13 @@ impl Value {
     }
 
     pub fn has_tag(&self, ty: &TypeDef) -> bool {
-        self.tags()
-            .iter()
-            .any(|t| t.name == ty.name && t.module == ty.module)
+        self.tags().iter().any(|t| t.name == ty.name && t.module == ty.module)
     }
 
     /// Re-apply `self`'s tags (outermost first) onto `inner`.
     pub fn retag(&self, inner: Value) -> Value {
         let tags = self.tags();
-        tags.into_iter()
-            .rev()
-            .fold(inner, |acc, t| Value::Tagged(t, Rc::new(acc)))
+        tags.into_iter().rev().fold(inner, |acc, t| Value::Tagged(t, Rc::new(acc)))
     }
 
     pub fn is_undefined(&self) -> bool {
@@ -431,12 +424,7 @@ impl fmt::Debug for Value {
 
 impl fmt::Debug for Function {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            f,
-            "function {} ({} overloads)",
-            self.name,
-            self.overloads.len()
-        )
+        write!(f, "function {} ({} overloads)", self.name, self.overloads.len())
     }
 }
 

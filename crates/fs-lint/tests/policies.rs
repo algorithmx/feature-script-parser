@@ -16,7 +16,8 @@ fn tmp(name: &str) -> PathBuf {
     d
 }
 
-const UNKNOWN_TYPE: &str = "import(path : \"onshape/std/common.fs\", version : \"2960.0\");\nexport function f(x is NoSuchTypeAnywhere)\n{\n    return x;\n}\n";
+const UNKNOWN_TYPE: &str =
+    "import(path : \"onshape/std/common.fs\", version : \"2960.0\");\nexport function f(x is NoSuchTypeAnywhere)\n{\n    return x;\n}\n";
 
 #[test]
 fn std_api_findings_are_warnings_for_older_files() {
@@ -29,7 +30,11 @@ fn std_api_findings_are_warnings_for_older_files() {
     let (old, _) = lint_source("a.fs", &format!("FeatureScript 1000;\n{UNKNOWN_TYPE}"), &cfg);
     let t = old.iter().find(|d| d.rule == "unknown-type").expect("unknown-type");
     assert_eq!(t.severity, Severity::Warning);
-    assert!(t.message.ends_with("(file targets FeatureScript 1000; std is 2960: the API may have differed at version 1000)"), "{}", t.message);
+    assert!(
+        t.message.ends_with("(file targets FeatureScript 1000; std is 2960: the API may have differed at version 1000)"),
+        "{}",
+        t.message
+    );
 }
 
 #[test]
@@ -52,7 +57,8 @@ fn element_id_import_resolves_from_the_directory_and_the_import_map() {
     // 1. `<element id>.fs` beside the file.
     std::fs::write(dir.join("cccccccccccccccccccccccc.fs"), lib).unwrap();
     let r = lint_files(&[dir.join("main.fs")], &Config { no_std: true, ..Config::default() }).unwrap();
-    let got: Vec<(&str, &str)> = r.diagnostics.iter().filter(|d| d.file.ends_with("main.fs")).map(|d| (d.rule.as_str(), d.message.as_str())).collect();
+    let got: Vec<(&str, &str)> =
+        r.diagnostics.iter().filter(|d| d.file.ends_with("main.fs")).map(|d| (d.rule.as_str(), d.message.as_str())).collect();
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!(got[0].0, "unknown-identifier");
     assert!(got[0].1.starts_with("Variable helperAA not found."), "{}", got[0].1);

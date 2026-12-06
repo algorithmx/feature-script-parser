@@ -109,13 +109,10 @@ node! {
 
 impl Import {
     fn string_arg(&self, name: &str) -> Option<&str> {
-        self.args
-            .iter()
-            .find(|a| a.name.name == name)
-            .and_then(|a| match &a.value.kind {
-                ExprKind::Str(s) => Some(s.as_str()),
-                _ => None,
-            })
+        self.args.iter().find(|a| a.name.name == name).and_then(|a| match &a.value.kind {
+            ExprKind::Str(s) => Some(s.as_str()),
+            _ => None,
+        })
     }
     pub fn path(&self) -> Option<&str> {
         self.string_arg("path")
@@ -544,13 +541,7 @@ impl Expr {
                 let mut new_args = Vec::with_capacity(args.len() + 1);
                 new_args.push((**receiver).clone());
                 new_args.extend(args.iter().cloned());
-                return Expr {
-                    kind: ExprKind::Call {
-                        callee: callee.clone(),
-                        args: new_args,
-                    },
-                    span: self.span,
-                };
+                return Expr { kind: ExprKind::Call { callee: callee.clone(), args: new_args }, span: self.span };
             }
         }
         self.clone()

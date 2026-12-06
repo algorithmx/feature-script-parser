@@ -26,17 +26,10 @@ pub fn call(name: &str, args: &[Value]) -> Option<EvalResult<Value>> {
         "@intersectMaps" => intersect_maps(args),
         // ---- strings ------------------------------------------------------
         "@length" => str_fn(args, |s| Ok(Value::Number(s.chars().count() as f64))),
-        "@splitIntoCharacters" => str_fn(args, |s| {
-            Ok(Value::array(
-                s.chars().map(|c| Value::from(c.to_string())).collect(),
-            ))
-        }),
-        "@stringToNumber" => str_fn(args, |s| {
-            s.trim()
-                .parse::<f64>()
-                .map(Value::Number)
-                .map_err(|_| Error::runtime(format!("`{s}` is not a number")))
-        }),
+        "@splitIntoCharacters" => str_fn(args, |s| Ok(Value::array(s.chars().map(|c| Value::from(c.to_string())).collect()))),
+        "@stringToNumber" => {
+            str_fn(args, |s| s.trim().parse::<f64>().map(Value::Number).map_err(|_| Error::runtime(format!("`{s}` is not a number"))))
+        }
         "@substring" => substring(args),
         "@startsWith" => str2(args, |s, p| Value::Bool(s.starts_with(p))),
         "@endsWith" => str2(args, |s, p| Value::Bool(s.ends_with(p))),
@@ -51,9 +44,7 @@ pub fn call(name: &str, args: &[Value]) -> Option<EvalResult<Value>> {
         "@indexOfRegexp" => index_of_regexp(args),
         "@splitByRegexp" => split_by_regexp(args),
         "@parseJson" => str_fn(args, |s| {
-            serde_json::from_str::<serde_json::Value>(s)
-                .map(json_to_value)
-                .map_err(|e| Error::runtime(format!("invalid JSON: {e}")))
+            serde_json::from_str::<serde_json::Value>(s).map(json_to_value).map_err(|e| Error::runtime(format!("invalid JSON: {e}")))
         }),
         // ---- math ---------------------------------------------------------
         "@sqrt" => math1(args, f64::sqrt),
@@ -91,41 +82,29 @@ pub fn call(name: &str, args: &[Value]) -> Option<EvalResult<Value>> {
 // ---------------------------------------------------------------------------
 
 fn arg(args: &[Value], i: usize) -> EvalResult<&Value> {
-    args.get(i)
-        .ok_or_else(|| Error::runtime(format!("builtin expects at least {} arguments", i + 1)))
+    args.get(i).ok_or_else(|| Error::runtime(format!("builtin expects at least {} arguments", i + 1)))
 }
 
 fn arg_num(args: &[Value], i: usize) -> EvalResult<f64> {
-    arg(args, i)?
-        .as_number()
-        .ok_or_else(|| Error::type_error(format!("argument {} must be a number", i + 1)))
+    arg(args, i)?.as_number().ok_or_else(|| Error::type_error(format!("argument {} must be a number", i + 1)))
 }
 
 fn arg_str(args: &[Value], i: usize) -> EvalResult<&str> {
-    arg(args, i)?
-        .as_str()
-        .ok_or_else(|| Error::type_error(format!("argument {} must be a string", i + 1)))
+    arg(args, i)?.as_str().ok_or_else(|| Error::type_error(format!("argument {} must be a string", i + 1)))
 }
 
 fn arg_array(args: &[Value], i: usize) -> EvalResult<&Rc<Vec<Value>>> {
-    arg(args, i)?
-        .as_array()
-        .ok_or_else(|| Error::type_error(format!("argument {} must be an array", i + 1)))
+    arg(args, i)?.as_array().ok_or_else(|| Error::type_error(format!("argument {} must be an array", i + 1)))
 }
 
 fn arg_map(args: &[Value], i: usize) -> EvalResult<&Rc<Map>> {
-    arg(args, i)?
-        .as_map()
-        .ok_or_else(|| Error::type_error(format!("argument {} must be a map", i + 1)))
+    arg(args, i)?.as_map().ok_or_else(|| Error::type_error(format!("argument {} must be a map", i + 1)))
 }
 
 fn arg_index(args: &[Value], i: usize) -> EvalResult<usize> {
     let n = arg_num(args, i)?;
     if n.fract() != 0.0 || n < 0.0 {
-        return Err(Error::type_error(format!(
-            "argument {} must be a non-negative integer",
-            i + 1
-        )));
+        return Err(Error::type_error(format!("argument {} must be a non-negative integer", i + 1)));
     }
     Ok(n as usize)
 }
@@ -156,10 +135,7 @@ fn size(args: &[Value]) -> EvalResult<Value> {
         Value::Array(a) => Ok(Value::Number(a.len() as f64)),
         Value::Map(m) => Ok(Value::Number(m.len() as f64)),
         Value::Str(s) => Ok(Value::Number(s.chars().count() as f64)),
-        other => Err(Error::type_error(format!(
-            "@size: expected array or map, got {}",
-            other.type_name()
-        ))),
+        other => Err(Error::type_error(format!("@size: expected array or map, got {}", other.type_name()))),
     }
 }
 
@@ -178,16 +154,9 @@ fn sub_array(args: &[Value]) -> EvalResult<Value> {
     let src = arg(args, 0)?;
     let arr = arg_array(args, 0)?;
     let start = arg_index(args, 1)?;
-    let end = if args.len() > 2 {
-        arg_index(args, 2)?
-    } else {
-        arr.len()
-    };
+    let end = if args.len() > 2 { arg_index(args, 2)? } else { arr.len() };
     if start > end || end > arr.len() {
-        return Err(Error::runtime(format!(
-            "@subArray: range {start}..{end} out of bounds for length {}",
-            arr.len()
-        )));
+        return Err(Error::runtime(format!("@subArray: range {start}..{end} out of bounds for length {}", arr.len())));
     }
     Ok(src.retag(Value::array(arr[start..end].to_vec())))
 }
@@ -196,9 +165,7 @@ fn concatenate_arrays(args: &[Value]) -> EvalResult<Value> {
     let list = arg_array(args, 0)?;
     let mut out = Vec::new();
     for a in list.iter() {
-        let inner = a
-            .as_array()
-            .ok_or_else(|| Error::type_error("@concatenateArrays: all elements must be arrays"))?;
+        let inner = a.as_array().ok_or_else(|| Error::type_error("@concatenateArrays: all elements must be arrays"))?;
         out.extend(inner.iter().cloned());
     }
     Ok(Value::array(out))
@@ -207,12 +174,7 @@ fn concatenate_arrays(args: &[Value]) -> EvalResult<Value> {
 fn index_of(args: &[Value]) -> EvalResult<Value> {
     let arr = arg_array(args, 0)?;
     let needle = arg(args, 1)?;
-    Ok(Value::Number(
-        arr.iter()
-            .position(|v| v == needle)
-            .map(|i| i as f64)
-            .unwrap_or(-1.0),
-    ))
+    Ok(Value::Number(arr.iter().position(|v| v == needle).map(|i| i as f64).unwrap_or(-1.0)))
 }
 
 fn reverse(args: &[Value]) -> EvalResult<Value> {
@@ -225,17 +187,11 @@ fn reverse(args: &[Value]) -> EvalResult<Value> {
 fn range(args: &[Value]) -> EvalResult<Value> {
     let start = arg_num(args, 0)?;
     let end = arg_num(args, 1)?;
-    let count = if args.len() > 2 {
-        arg_index(args, 2)?
-    } else {
-        (end - start).abs() as usize + 1
-    };
+    let count = if args.len() > 2 { arg_index(args, 2)? } else { (end - start).abs() as usize + 1 };
     let out = if count <= 1 {
         vec![Value::Number(start)]
     } else {
-        (0..count)
-            .map(|i| Value::Number(start + (end - start) * i as f64 / (count - 1) as f64))
-            .collect()
+        (0..count).map(|i| Value::Number(start + (end - start) * i as f64 / (count - 1) as f64)).collect()
     };
     Ok(Value::array(out))
 }
@@ -245,18 +201,13 @@ fn normalize(args: &[Value]) -> EvalResult<Value> {
     let arr = arg_array(args, 0)?;
     let nums: Vec<f64> = arr
         .iter()
-        .map(|v| {
-            v.as_number()
-                .ok_or_else(|| Error::type_error("@normalize: expected numeric array"))
-        })
+        .map(|v| v.as_number().ok_or_else(|| Error::type_error("@normalize: expected numeric array")))
         .collect::<EvalResult<_>>()?;
     let len = nums.iter().map(|x| x * x).sum::<f64>().sqrt();
     if len == 0.0 {
         return Err(Error::runtime("@normalize: zero-length vector"));
     }
-    Ok(src.retag(Value::array(
-        nums.iter().map(|x| Value::Number(x / len)).collect(),
-    )))
+    Ok(src.retag(Value::array(nums.iter().map(|x| Value::Number(x / len)).collect())))
 }
 
 /// `@tolerantSort(values, tolerance)` — indices that sort `values`, treating
@@ -266,24 +217,17 @@ fn tolerant_sort(args: &[Value]) -> EvalResult<Value> {
     let tol = arg_num(args, 1)?;
     let nums: Vec<f64> = arr
         .iter()
-        .map(|v| {
-            v.as_number()
-                .ok_or_else(|| Error::type_error("@tolerantSort: expected numeric array"))
-        })
+        .map(|v| v.as_number().ok_or_else(|| Error::type_error("@tolerantSort: expected numeric array")))
         .collect::<EvalResult<_>>()?;
     let mut idx: Vec<usize> = (0..nums.len()).collect();
     idx.sort_by(|&a, &b| {
         if (nums[a] - nums[b]).abs() <= tol {
             std::cmp::Ordering::Equal
         } else {
-            nums[a]
-                .partial_cmp(&nums[b])
-                .unwrap_or(std::cmp::Ordering::Equal)
+            nums[a].partial_cmp(&nums[b]).unwrap_or(std::cmp::Ordering::Equal)
         }
     });
-    Ok(Value::array(
-        idx.into_iter().map(|i| Value::Number(i as f64)).collect(),
-    ))
+    Ok(Value::array(idx.into_iter().map(|i| Value::Number(i as f64)).collect()))
 }
 
 // ---------------------------------------------------------------------------
@@ -319,25 +263,15 @@ fn intersect_maps(args: &[Value]) -> EvalResult<Value> {
         let list = arg_array(args, 0)?;
         list.iter()
             .enumerate()
-            .map(|(i, v)| {
-                v.as_map()
-                    .cloned()
-                    .ok_or_else(|| Error::type_error(format!("element {i} must be a map")))
-            })
+            .map(|(i, v)| v.as_map().cloned().ok_or_else(|| Error::type_error(format!("element {i} must be a map"))))
             .collect::<EvalResult<_>>()?
     } else {
-        (0..args.len())
-            .map(|i| arg_map(args, i).cloned())
-            .collect::<EvalResult<_>>()?
+        (0..args.len()).map(|i| arg_map(args, i).cloned()).collect::<EvalResult<_>>()?
     };
     let Some(last) = maps.last() else {
         return Ok(Value::empty_map());
     };
-    let out: Map = last
-        .iter()
-        .filter(|(k, _)| maps.iter().all(|m| m.contains_key(*k)))
-        .map(|(k, v)| (k.clone(), v.clone()))
-        .collect();
+    let out: Map = last.iter().filter(|(k, _)| maps.iter().all(|m| m.contains_key(*k))).map(|(k, v)| (k.clone(), v.clone())).collect();
     Ok(Value::map(out))
 }
 
@@ -346,24 +280,15 @@ fn intersect_maps(args: &[Value]) -> EvalResult<Value> {
 // ---------------------------------------------------------------------------
 
 fn char_offset(s: &str, char_index: usize) -> usize {
-    s.char_indices()
-        .nth(char_index)
-        .map(|(b, _)| b)
-        .unwrap_or(s.len())
+    s.char_indices().nth(char_index).map(|(b, _)| b).unwrap_or(s.len())
 }
 
 fn substring(args: &[Value]) -> EvalResult<Value> {
     let s = arg_str(args, 0)?;
     let start = arg_index(args, 1)?;
-    let end = if args.len() > 2 {
-        arg_index(args, 2)?
-    } else {
-        s.chars().count()
-    };
+    let end = if args.len() > 2 { arg_index(args, 2)? } else { s.chars().count() };
     if start > end || end > s.chars().count() {
-        return Err(Error::runtime(format!(
-            "@substring: range {start}..{end} out of bounds"
-        )));
+        return Err(Error::runtime(format!("@substring: range {start}..{end} out of bounds")));
     }
     Ok(Value::from(&s[char_offset(s, start)..char_offset(s, end)]))
 }
@@ -371,22 +296,14 @@ fn substring(args: &[Value]) -> EvalResult<Value> {
 fn index_of_string(args: &[Value]) -> EvalResult<Value> {
     let s = arg_str(args, 0)?;
     let needle = arg_str(args, 1)?;
-    let start = if args.len() > 2 {
-        arg_index(args, 2)?
-    } else {
-        0
-    };
+    let start = if args.len() > 2 { arg_index(args, 2)? } else { 0 };
     let from = char_offset(s, start);
-    let found = s[from..]
-        .find(needle)
-        .map(|b| s[..from + b].chars().count() as f64)
-        .unwrap_or(-1.0);
+    let found = s[from..].find(needle).map(|b| s[..from + b].chars().count() as f64).unwrap_or(-1.0);
     Ok(Value::Number(found))
 }
 
 fn compile(pattern: &str) -> EvalResult<regex::Regex> {
-    regex::Regex::new(pattern)
-        .map_err(|e| Error::runtime(format!("invalid regular expression `{pattern}`: {e}")))
+    regex::Regex::new(pattern).map_err(|e| Error::runtime(format!("invalid regular expression `{pattern}`: {e}")))
 }
 
 /// `@match(s, regExp)` → `{ "hasMatch" : bool, "captures" : [s, group1, ...] }`;
@@ -398,13 +315,7 @@ fn regex_match(args: &[Value]) -> EvalResult<Value> {
     match re.captures(s) {
         Some(caps) => {
             out.insert("hasMatch".into(), Value::Bool(true));
-            let captures: Vec<Value> = caps
-                .iter()
-                .map(|m| {
-                    m.map(|m| Value::from(m.as_str()))
-                        .unwrap_or(Value::from(""))
-                })
-                .collect();
+            let captures: Vec<Value> = caps.iter().map(|m| m.map(|m| Value::from(m.as_str())).unwrap_or(Value::from(""))).collect();
             out.insert("captures".into(), Value::array(captures));
         }
         None => {
@@ -426,16 +337,9 @@ fn regex_replace(args: &[Value]) -> EvalResult<Value> {
 fn index_of_regexp(args: &[Value]) -> EvalResult<Value> {
     let s = arg_str(args, 0)?;
     let re = compile(arg_str(args, 1)?)?;
-    let start = if args.len() > 2 {
-        arg_index(args, 2)?
-    } else {
-        0
-    };
+    let start = if args.len() > 2 { arg_index(args, 2)? } else { 0 };
     let from = char_offset(s, start);
-    let found = re
-        .find(&s[from..])
-        .map(|m| s[..from + m.start()].chars().count() as f64)
-        .unwrap_or(-1.0);
+    let found = re.find(&s[from..]).map(|m| s[..from + m.start()].chars().count() as f64).unwrap_or(-1.0);
     Ok(Value::Number(found))
 }
 
@@ -453,10 +357,6 @@ fn json_to_value(j: serde_json::Value) -> Value {
         J::Number(n) => Value::Number(n.as_f64().unwrap_or(f64::NAN)),
         J::String(s) => Value::from(s),
         J::Array(a) => Value::array(a.into_iter().map(json_to_value).collect()),
-        J::Object(o) => Value::map(
-            o.into_iter()
-                .map(|(k, v)| (Value::from(k), json_to_value(v)))
-                .collect(),
-        ),
+        J::Object(o) => Value::map(o.into_iter().map(|(k, v)| (Value::from(k), json_to_value(v))).collect()),
     }
 }

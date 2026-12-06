@@ -99,7 +99,9 @@ pub(crate) fn sym_of(file: &str, item: &Item) -> Option<Arc<SymInfo>> {
         ItemKind::Import(_) => return None,
         ItemKind::Function(f) => mk(&f.name.name, GKind::Function, sig(&f.sig.params), f.sig.returns.as_ref(), vec![], None),
         ItemKind::Predicate(p) => mk(&p.name.name, GKind::Predicate, sig(&p.params), None, vec![], None),
-        ItemKind::Operator(o) => mk(&format!("operator{}", o.op), GKind::Operator, sig(&o.sig.params), o.sig.returns.as_ref(), vec![], None),
+        ItemKind::Operator(o) => {
+            mk(&format!("operator{}", o.op), GKind::Operator, sig(&o.sig.params), o.sig.returns.as_ref(), vec![], None)
+        }
         ItemKind::Type(t) => mk(&t.name.name, GKind::Type, vec![], None, vec![], None),
         ItemKind::Enum(e) => mk(&e.name.name, GKind::Enum, vec![], None, e.members.iter().map(|m| m.name.name.clone()).collect(), None),
         ItemKind::Const(v) => mk(&v.name.name, GKind::Const, vec![], None, vec![], v.ty.as_ref()),
@@ -149,13 +151,7 @@ impl StdGraph {
         if !modules.contains_key("geometry.fs") && !modules.contains_key("common.fs") {
             return None; // not a std-library directory
         }
-        Some(StdGraph {
-            dir: dir.to_path_buf(),
-            version: version.or(fsvn),
-            modules,
-            fields,
-            cache: Mutex::new(HashMap::new()),
-        })
+        Some(StdGraph { dir: dir.to_path_buf(), version: version.or(fsvn), modules, fields, cache: Mutex::new(HashMap::new()) })
     }
 
     fn mod_info(file: &str, m: &Module) -> ModInfo {
@@ -296,7 +292,9 @@ mod facts {
         let mut out = HashSet::new();
         let field_of = |e: &Expr| -> Option<String> {
             match &e.kind {
-                ExprKind::Member { object, name, .. } if matches!(&object.kind, ExprKind::Ident(o) if params.contains(o)) => Some(name.name.clone()),
+                ExprKind::Member { object, name, .. } if matches!(&object.kind, ExprKind::Ident(o) if params.contains(o)) => {
+                    Some(name.name.clone())
+                }
                 _ => None,
             }
         };
@@ -311,7 +309,13 @@ mod facts {
         out
     }
 
-    pub fn collect(file: &str, m: &Module, fields: &mut HashMap<String, FieldFacts>, callers: &mut Vec<(String, HashSet<String>)>, fsvn: &mut Option<u64>) {
+    pub fn collect(
+        file: &str,
+        m: &Module,
+        fields: &mut HashMap<String, FieldFacts>,
+        callers: &mut Vec<(String, HashSet<String>)>,
+        fsvn: &mut Option<u64>,
+    ) {
         for item in &m.items {
             match &item.kind {
                 ItemKind::Function(f) => {
@@ -333,7 +337,8 @@ mod facts {
                     if params.is_empty() {
                         continue;
                     }
-                    let ff = fields.entry(f.name.name.clone()).or_insert_with(|| FieldFacts { module: file.to_string(), ..Default::default() });
+                    let ff =
+                        fields.entry(f.name.name.clone()).or_insert_with(|| FieldFacts { module: file.to_string(), ..Default::default() });
                     let mut r = Reads { params: &params, out: HashSet::new() };
                     r.visit_block(&f.sig.body);
                     if let Some(p) = &f.sig.precondition {

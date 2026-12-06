@@ -32,9 +32,7 @@ impl ImportMap {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let raw: HashMap<String, String> = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
         let base = path.parent().unwrap_or(Path::new("."));
-        Ok(ImportMap {
-            entries: raw.into_iter().map(|(k, v)| (k, base.join(v))).collect(),
-        })
+        Ok(ImportMap { entries: raw.into_iter().map(|(k, v)| (k, base.join(v))).collect() })
     }
 
     pub fn from_entries(entries: HashMap<String, PathBuf>) -> ImportMap {

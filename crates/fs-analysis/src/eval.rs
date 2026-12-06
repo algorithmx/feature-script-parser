@@ -35,10 +35,7 @@ impl Evaluator {
     pub fn local(module: &Module) -> Option<Evaluator> {
         let mut m = module.clone();
         m.items.retain(|i| !matches!(i.kind, ItemKind::Import(_)));
-        let loader = MemoryLoader {
-            modules: HashMap::new(),
-            fallback: None,
-        };
+        let loader = MemoryLoader { modules: HashMap::new(), fallback: None };
         let mut interp = Interp::new(Box::new(StubKernel::new()), Box::new(loader));
         let env = interp.load_parsed(SCOPE_PATH, Rc::new(m)).ok()?;
         Some(Evaluator { interp, module: env })
@@ -54,18 +51,10 @@ impl Evaluator {
         });
         let has_std = m.items.iter().any(|i| matches!(i.kind, ItemKind::Import(_)));
         if !has_std {
-            let import = fs_syntax::parse_module(
-                "import(path : \"onshape/std/geometry.fs\", version : \"\");",
-            )
-            .ok()?;
+            let import = fs_syntax::parse_module("import(path : \"onshape/std/geometry.fs\", version : \"\");").ok()?;
             m.items.insert(0, import.items[0].clone());
         }
-        let loader = MemoryLoader {
-            modules: HashMap::new(),
-            fallback: Some(Box::new(DirLoader {
-                root: std_dir.to_path_buf(),
-            })),
-        };
+        let loader = MemoryLoader { modules: HashMap::new(), fallback: Some(Box::new(DirLoader { root: std_dir.to_path_buf() })) };
         let mut interp = Interp::new(Box::new(StubKernel::new()), Box::new(loader));
         let env = interp.load_parsed(SCOPE_PATH, Rc::new(m)).ok()?;
         Some(Evaluator { interp, module: env })
@@ -73,9 +62,7 @@ impl Evaluator {
 
     pub fn eval_src(&mut self, src: &str) -> Result<Value, String> {
         let module = self.module.clone();
-        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            self.interp.eval_in(&module, src)
-        }));
+        let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.interp.eval_in(&module, src)));
         match r {
             Ok(Ok(v)) => Ok(v),
             Ok(Err(e)) => Err(e.to_string()),
@@ -124,7 +111,9 @@ fn as_sites(module: &Module) -> Vec<(&Expr, &TypeRef, &Expr)> {
             }
             match &e.kind {
                 ExprKind::Paren(i) | ExprKind::New(i) | ExprKind::Deref(i) | ExprKind::SafeDeref(i) => self.walk(i),
-                ExprKind::Unary { expr, .. } | ExprKind::Try { expr, .. } | ExprKind::Is { expr, .. } | ExprKind::As { expr, .. } => self.walk(expr),
+                ExprKind::Unary { expr, .. } | ExprKind::Try { expr, .. } | ExprKind::Is { expr, .. } | ExprKind::As { expr, .. } => {
+                    self.walk(expr)
+                }
                 ExprKind::Binary { lhs, rhs, .. } => {
                     self.walk(lhs);
                     self.walk(rhs);

@@ -111,12 +111,7 @@ pub fn walk_stmt<V: Visitor + ?Sized>(v: &mut V, s: &Stmt) {
                 v.visit_stmt(e);
             }
         }
-        StmtKind::For {
-            init,
-            cond,
-            step,
-            body,
-        } => {
+        StmtKind::For { init, cond, step, body } => {
             match init {
                 Some(ForInit::Var(d)) => v.visit_var_decl(d),
                 Some(ForInit::Expr(e)) => v.visit_expr(e),
@@ -175,12 +170,7 @@ pub fn walk_expr<V: Visitor + ?Sized>(v: &mut V, e: &Expr) {
                 v.visit_expr(&en.value);
             }
         }
-        ExprKind::Paren(inner)
-        | ExprKind::New(inner)
-        | ExprKind::Deref(inner)
-        | ExprKind::SafeDeref(inner) => {
-            v.visit_expr(inner)
-        }
+        ExprKind::Paren(inner) | ExprKind::New(inner) | ExprKind::Deref(inner) | ExprKind::SafeDeref(inner) => v.visit_expr(inner),
         ExprKind::Unary { expr, .. } | ExprKind::Try { expr, .. } => v.visit_expr(expr),
         ExprKind::Binary { lhs, rhs, .. } => {
             v.visit_expr(lhs);

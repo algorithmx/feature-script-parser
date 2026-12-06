@@ -223,19 +223,7 @@ impl Keyword {
     /// up as parameter or variable names in real code).
     pub fn is_soft(self) -> bool {
         use Keyword::*;
-        matches!(
-            self,
-            Silent
-                | Type
-                | Typecheck
-                | Operator
-                | Precondition
-                | Returns
-                | Annotation
-                | FeatureScript
-                | New
-                | Switch
-        )
+        matches!(self, Silent | Type | Typecheck | Operator | Precondition | Returns | Annotation | FeatureScript | New | Switch)
     }
 }
 

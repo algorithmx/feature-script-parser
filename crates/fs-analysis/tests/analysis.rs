@@ -1,8 +1,8 @@
 //! Unit-level checks of the analysis passes on small snippets. The broader,
 //! doc-cited regression suite lives in `tests/fixtures` (run by fs-lint).
 
-use fs_analysis::{analyze, Options};
 use fs_analysis::stdlib::StdIndex;
+use fs_analysis::{analyze, Options};
 
 fn rules(src: &str) -> Vec<String> {
     rules_with(src, &Options::default())

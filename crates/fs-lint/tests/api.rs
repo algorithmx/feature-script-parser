@@ -45,8 +45,19 @@ fn json_report_shape_is_stable() {
     assert_eq!(v["files"], 1);
     let d = &v["diagnostics"][0];
     for k in [
-        "file", "rule", "severity", "message", "line", "column", "end_line", "end_column", "byte_start", "byte_end",
-        "category", "basis", "doc",
+        "file",
+        "rule",
+        "severity",
+        "message",
+        "line",
+        "column",
+        "end_line",
+        "end_column",
+        "byte_start",
+        "byte_end",
+        "category",
+        "basis",
+        "doc",
     ] {
         assert!(d.get(k).is_some(), "missing field {k}");
     }

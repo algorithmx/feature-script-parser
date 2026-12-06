@@ -19,11 +19,11 @@
 //! ([`crate::eval::Evaluator::local`]), so `-1e5`, `2 * 3` or a reference to
 //! another constant of the module are handled.
 
-use std::collections::HashSet;
 use crate::eval::Evaluator;
 use crate::model::ModuleModel;
 use crate::Finding;
 use fs_syntax::ast::*;
+use std::collections::HashSet;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Dim {
@@ -58,10 +58,34 @@ pub struct BoundKind {
 
 /// https://cad.onshape.com/FsDoc/library.html#module-valueBounds.fs
 pub const BOUND_KINDS: &[BoundKind] = &[
-    BoundKind { ty: "LengthBoundSpec", predicate: "isLength", dims: &[Dim::Length], integer: false, doc: "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec" },
-    BoundKind { ty: "AngleBoundSpec", predicate: "isAngle", dims: &[Dim::Angle], integer: false, doc: "https://cad.onshape.com/FsDoc/library.html#AngleBoundSpec" },
-    BoundKind { ty: "IntegerBoundSpec", predicate: "isInteger", dims: &[Dim::Unitless], integer: true, doc: "https://cad.onshape.com/FsDoc/library.html#IntegerBoundSpec" },
-    BoundKind { ty: "RealBoundSpec", predicate: "isReal", dims: &[Dim::Unitless], integer: false, doc: "https://cad.onshape.com/FsDoc/library.html#RealBoundSpec" },
+    BoundKind {
+        ty: "LengthBoundSpec",
+        predicate: "isLength",
+        dims: &[Dim::Length],
+        integer: false,
+        doc: "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec",
+    },
+    BoundKind {
+        ty: "AngleBoundSpec",
+        predicate: "isAngle",
+        dims: &[Dim::Angle],
+        integer: false,
+        doc: "https://cad.onshape.com/FsDoc/library.html#AngleBoundSpec",
+    },
+    BoundKind {
+        ty: "IntegerBoundSpec",
+        predicate: "isInteger",
+        dims: &[Dim::Unitless],
+        integer: true,
+        doc: "https://cad.onshape.com/FsDoc/library.html#IntegerBoundSpec",
+    },
+    BoundKind {
+        ty: "RealBoundSpec",
+        predicate: "isReal",
+        dims: &[Dim::Unitless],
+        integer: false,
+        doc: "https://cad.onshape.com/FsDoc/library.html#RealBoundSpec",
+    },
 ];
 
 /// Unit constants of https://cad.onshape.com/FsDoc/library.html#module-units.fs
@@ -291,7 +315,11 @@ fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out
         return;
     };
     if entries.is_empty() {
-        out.push(Finding::new("bound-spec-shape", e.span, format!("empty `{}`: the first entry must be `(unit) : [min, default, max]` ({})", kind.ty, kind.doc)));
+        out.push(Finding::new(
+            "bound-spec-shape",
+            e.span,
+            format!("empty `{}`: the first entry must be `(unit) : [min, default, max]` ({})", kind.ty, kind.doc),
+        ));
         return;
     }
     let expected = kind.dims.iter().map(|d| d.name()).collect::<Vec<_>>().join("/");
@@ -300,10 +328,13 @@ fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out
     // unit entries are checked as usual. Its severity is the registry's
     // (`bound-spec-legacy-minmax`, PENDING Onshape checks 09/09b): flip it there.
     let is_legacy_key = |k: &Expr| matches!(&k.kind, ExprKind::Str(s) if s == "min" || s == "max");
-    let legacy: Vec<&str> = entries.iter().filter_map(|en| match &en.key.kind {
-        ExprKind::Str(s) if s == "min" || s == "max" => Some(s.as_str()),
-        _ => None,
-    }).collect();
+    let legacy: Vec<&str> = entries
+        .iter()
+        .filter_map(|en| match &en.key.kind {
+            ExprKind::Str(s) if s == "min" || s == "max" => Some(s.as_str()),
+            _ => None,
+        })
+        .collect();
     let entries: Vec<_> = entries.iter().filter(|en| !is_legacy_key(&en.key)).collect();
     if !legacy.is_empty() {
         out.push(Finding::new(
@@ -331,7 +362,10 @@ fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out
                             // a wrong dimension (degree in a LengthBoundSpec) only at runtime,
                             // "Precondition failed (isLength(...))" (onshape-cases 35).
                             let msg = if u == "unitless" {
-                                format!("Nonconforming precondition: unknown units in spec: `({u})` in a `{}` (needs {expected} units) ({})", kind.ty, kind.doc)
+                                format!(
+                                    "Nonconforming precondition: unknown units in spec: `({u})` in a `{}` (needs {expected} units) ({})",
+                                    kind.ty, kind.doc
+                                )
                             } else {
                                 format!("`({u})` has dimension {} but `{}` needs {expected} units [beyond Onshape static: Onshape 3132 reports this only at runtime, \"Precondition failed (...)\"] ({})", d.name(), kind.ty, kind.doc)
                             };
@@ -344,7 +378,10 @@ fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out
                 "bound-spec-shape",
                 en.key.span,
                 // Onshape 3132 wording (onshape-cases 36 [C]).
-                format!("Only a unit or (unitless) allowed as a bounds map key (`{u}` is the string \"{u}\"; write `({u})`) ({})", kind.doc),
+                format!(
+                    "Only a unit or (unitless) allowed as a bounds map key (`{u}` is the string \"{u}\"; write `({u})`) ({})",
+                    kind.doc
+                ),
             )),
             _ => {}
         }
@@ -358,8 +395,16 @@ fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out
                         if !(lo <= def && def <= hi) {
                             // Onshape 3132 (onshape-cases 36 [A]): "Max should not be less than the
                             // default"; the min-side wording is not verified.
-                            let what = if def > hi { "Max should not be less than the default" } else { "Min should not be greater than the default" };
-                            out.push(Finding::new("bound-spec-range", en.value.span, format!("{what} (bounds must satisfy min <= default <= max, got [{lo}, {def}, {hi}]) ({})", kind.doc)));
+                            let what = if def > hi {
+                                "Max should not be less than the default"
+                            } else {
+                                "Min should not be greater than the default"
+                            };
+                            out.push(Finding::new(
+                                "bound-spec-range",
+                                en.value.span,
+                                format!("{what} (bounds must satisfy min <= default <= max, got [{lo}, {def}, {hi}]) ({})", kind.doc),
+                            ));
                         }
                     }
                     if kind.integer {
@@ -373,18 +418,34 @@ fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out
                     }
                 }
                 // Onshape 3132: "Expected a range" (onshape-cases 36).
-                ExprKind::Array(items) => out.push(Finding::new("bound-spec-shape", en.value.span, format!("Expected a range (first entry must be [min, default, max], got {} element(s)) ({})", items.len(), kind.doc))),
-                ExprKind::Number(_) | ExprKind::Str(_) | ExprKind::Map(_) | ExprKind::Bool(_) => out.push(Finding::new("bound-spec-shape", en.value.span, format!("first entry must be [min, default, max] ({})", kind.doc))),
+                ExprKind::Array(items) => out.push(Finding::new(
+                    "bound-spec-shape",
+                    en.value.span,
+                    format!("Expected a range (first entry must be [min, default, max], got {} element(s)) ({})", items.len(), kind.doc),
+                )),
+                ExprKind::Number(_) | ExprKind::Str(_) | ExprKind::Map(_) | ExprKind::Bool(_) => out.push(Finding::new(
+                    "bound-spec-shape",
+                    en.value.span,
+                    format!("first entry must be [min, default, max] ({})", kind.doc),
+                )),
                 _ => {}
             }
         } else {
             match &strip_paren(&en.value).kind {
-                ExprKind::Array(_) | ExprKind::Str(_) | ExprKind::Map(_) | ExprKind::Bool(_) => out.push(Finding::new("bound-spec-shape", en.value.span, format!("entries after the first give only a default number for that unit ({})", kind.doc))),
+                ExprKind::Array(_) | ExprKind::Str(_) | ExprKind::Map(_) | ExprKind::Bool(_) => out.push(Finding::new(
+                    "bound-spec-shape",
+                    en.value.span,
+                    format!("entries after the first give only a default number for that unit ({})", kind.doc),
+                )),
                 _ => {
                     if kind.integer {
                         if let Some(v) = num(&en.value) {
                             if v.fract() != 0.0 {
-                                out.push(Finding::new("bound-spec-integer", en.value.span, format!("`{}` values must be integers, got {v} ({})", kind.ty, kind.doc)));
+                                out.push(Finding::new(
+                                    "bound-spec-integer",
+                                    en.value.span,
+                                    format!("`{}` values must be integers, got {v} ({})", kind.ty, kind.doc),
+                                ));
                             }
                         }
                     }

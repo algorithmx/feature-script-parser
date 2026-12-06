@@ -53,10 +53,7 @@ fn header_ok(src: &str, path: &Path) {
 }
 
 fn cfg(std: Option<&Path>) -> Config {
-    Config {
-        std_dir: std.map(Path::to_path_buf),
-        ..Config::default()
-    }
+    Config { std_dir: std.map(Path::to_path_buf), ..Config::default() }
 }
 
 fn check_pass(kind: &str, std: Option<&Path>) {
@@ -87,8 +84,7 @@ fn check_fail(kind: &str, std: Option<&Path>) {
         }
         assert!(!want.is_empty(), "{}: fail fixture without expectations", p.display());
         let (d, _) = lint_source(&p.display().to_string(), &src, &cfg(std));
-        let mut got: Vec<(String, u32)> =
-            d.iter().filter(|d| !ignore.contains(&d.rule)).map(|d| (d.rule.clone(), d.line)).collect();
+        let mut got: Vec<(String, u32)> = d.iter().filter(|d| !ignore.contains(&d.rule)).map(|d| (d.rule.clone(), d.line)).collect();
         want.sort();
         got.sort();
         if want != got {

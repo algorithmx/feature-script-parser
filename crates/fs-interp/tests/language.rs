@@ -14,18 +14,13 @@ fn interp(modules: &[(&str, &str)]) -> Interp {
 /// Load `main` and evaluate `expr` in it.
 fn eval(main: &str, expr: &str) -> Value {
     let mut i = interp(&[("test/main.fs", main)]);
-    let m = i
-        .load_module("test/main.fs")
-        .unwrap_or_else(|e| panic!("load: {e}"));
-    i.eval_in(&m, expr)
-        .unwrap_or_else(|e| panic!("eval `{expr}`: {e}"))
+    let m = i.load_module("test/main.fs").unwrap_or_else(|e| panic!("load: {e}"));
+    i.eval_in(&m, expr).unwrap_or_else(|e| panic!("eval `{expr}`: {e}"))
 }
 
 fn eval_err(main: &str, expr: &str) -> String {
     let mut i = interp(&[("test/main.fs", main)]);
-    let m = i
-        .load_module("test/main.fs")
-        .unwrap_or_else(|e| panic!("load: {e}"));
+    let m = i.load_module("test/main.fs").unwrap_or_else(|e| panic!("load: {e}"));
     match i.eval_in(&m, expr) {
         Ok(v) => panic!("expected error, got {v}"),
         Err(e) => e.to_string(),
@@ -33,8 +28,7 @@ fn eval_err(main: &str, expr: &str) -> String {
 }
 
 fn num(v: &Value) -> f64 {
-    v.as_number()
-        .unwrap_or_else(|| panic!("not a number: {v:?}"))
+    v.as_number().unwrap_or_else(|| panic!("not a number: {v:?}"))
 }
 
 #[test]
@@ -43,14 +37,8 @@ fn arithmetic_and_precedence() {
     assert_eq!(num(&eval("", "2 ^ 3 ^ 2")), 512.0);
     assert_eq!(num(&eval("", "7 % 3")), 1.0);
     assert_eq!(num(&eval("", "-(2 + 3)")), -5.0);
-    assert_eq!(
-        eval("", "\"a\" ~ 1 ~ true ~ undefined").as_str(),
-        Some("a1trueundefined")
-    );
-    assert_eq!(
-        eval("", "1 < 2 && !(3 == 4) || false").as_bool(),
-        Some(true)
-    );
+    assert_eq!(eval("", "\"a\" ~ 1 ~ true ~ undefined").as_str(), Some("a1trueundefined"));
+    assert_eq!(eval("", "1 < 2 && !(3 == 4) || false").as_bool(), Some(true));
     assert_eq!(num(&eval("", "undefined ?? 5")), 5.0);
     assert_eq!(num(&eval("", "inf > 1e308 ? 1 : 0")), 1.0);
 }
@@ -125,25 +113,12 @@ fn custom_types_tags_and_operators() {
     assert_eq!(num(&eval(src, "(money(5) + 2 * money(10)).cents")), 25.0);
     assert_eq!(eval(src, "money(1) is Money").as_bool(), Some(true));
     assert_eq!(eval(src, "money(1) is map").as_bool(), Some(true));
-    assert_eq!(
-        eval(src, "(money(1) as map) is Money").as_bool(),
-        Some(false)
-    );
-    assert_eq!(
-        eval(
-            src,
-            "money(1) < money(2) && money(2) >= money(2) && money(3) > money(1)"
-        )
-        .as_bool(),
-        Some(true)
-    );
+    assert_eq!(eval(src, "(money(1) as map) is Money").as_bool(), Some(false));
+    assert_eq!(eval(src, "money(1) < money(2) && money(2) >= money(2) && money(3) > money(1)").as_bool(), Some(true));
     assert_eq!(num(&eval(src, "(-money(4)).cents")), -4.0);
     assert!(eval_err(src, "{ \"cents\" : \"x\" } as Money").contains("typecheck"));
     // Structural equality ignores tags.
-    assert_eq!(
-        eval(src, "money(1) == { \"cents\" : 1 }").as_bool(),
-        Some(true)
-    );
+    assert_eq!(eval(src, "money(1) == { \"cents\" : 1 }").as_bool(), Some(true));
 }
 
 #[test]
@@ -156,10 +131,7 @@ fn enums() {
     assert_eq!(eval(src, "Color.RED is Color").as_bool(), Some(true));
     assert_eq!(eval(src, "Color.RED == Color.BLUE").as_bool(), Some(false));
     assert_eq!(eval(src, "\"\" ~ Color.BLUE").as_str(), Some("BLUE"));
-    assert_eq!(
-        eval(src, "{ Color.RED : 1 }[Color.RED]").as_number(),
-        Some(1.0)
-    );
+    assert_eq!(eval(src, "{ Color.RED : 1 }[Color.RED]").as_number(), Some(1.0));
 }
 
 #[test]
@@ -203,17 +175,9 @@ fn loops_and_control_flow() {
         function append(a is array, x) { return @resize(a, @size(a) + 1, x); }
         function countdown(n) { var c = 0; while (n > 0) { n -= 1; c += 1; } return c; }
     "#;
-    assert_eq!(
-        num(&eval(src, "sumTo(10)")),
-        1.0 + 2.0 + 3.0 + 5.0 + 6.0 + 7.0
-    );
+    assert_eq!(num(&eval(src, "sumTo(10)")), 1.0 + 2.0 + 3.0 + 5.0 + 6.0 + 7.0);
     let v = eval(src, "keys({ \"a\" : 1, \"b\" : 2 })");
-    let items: Vec<&str> = v
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_str().unwrap())
-        .collect();
+    let items: Vec<&str> = v.as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
     assert_eq!(items, ["a=1", "b=2"]);
     let v = eval(src, "entries({ \"a\" : 1 })");
     assert_eq!(v.as_array().unwrap()[0].as_str(), Some("a:1"));
@@ -257,13 +221,7 @@ fn maps_member_access_and_bare_keys() {
     assert_eq!(a[5].as_bool(), Some(true));
     assert!(eval_err("", "undefined.x").contains("undefined"));
     // Assigning undefined removes the key.
-    assert_eq!(
-        num(&eval(
-            "function g() { var m = { \"a\" : 1, \"b\" : 2 }; m.a = undefined; return @size(m); }",
-            "g()"
-        )),
-        1.0
-    );
+    assert_eq!(num(&eval("function g() { var m = { \"a\" : 1, \"b\" : 2 }; m.a = undefined; return @size(m); }", "g()")), 1.0);
 }
 
 #[test]
@@ -290,11 +248,7 @@ fn imports_exports_and_reexports() {
     assert_eq!(i.eval_in(&m, "fromB()").unwrap().as_str(), Some("ab"));
     assert_eq!(i.eval_in(&m, "fromA()").unwrap().as_str(), Some("a"));
     assert_eq!(num(&i.eval_in(&m, "A_CONST").unwrap()), 1.0);
-    assert!(i
-        .eval_in(&m, "hidden()")
-        .unwrap_err()
-        .to_string()
-        .contains("undefined identifier"));
+    assert!(i.eval_in(&m, "hidden()").unwrap_err().to_string().contains("undefined identifier"));
 }
 
 #[test]
@@ -318,30 +272,18 @@ fn builtins_route_to_kernel_and_report_unimplemented() {
 fn intrinsics() {
     assert_eq!(num(&eval("", "@size([1,2,3]) + @size({\"a\":1})")), 4.0);
     assert_eq!(eval("", "@keys({\"a\":1,\"b\":2})[1]").as_str(), Some("b"));
-    assert_eq!(
-        eval("", "@match(\"ab12\", \"([a-z]+)([0-9]+)\").captures[2]").as_str(),
-        Some("12")
-    );
-    assert_eq!(
-        eval("", "@replace(\"a.b.c\", \"\\\\.\", \"_\")").as_str(),
-        Some("a_b_c")
-    );
+    assert_eq!(eval("", "@match(\"ab12\", \"([a-z]+)([0-9]+)\").captures[2]").as_str(), Some("12"));
+    assert_eq!(eval("", "@replace(\"a.b.c\", \"\\\\.\", \"_\")").as_str(), Some("a_b_c"));
     assert_eq!(eval("", "@substring(\"hello\", 1, 3)").as_str(), Some("el"));
     assert_eq!(num(&eval("", "@floor(2.7) + @ceil(2.1) + @sqrt(16)")), 9.0);
-    assert_eq!(
-        num(&eval("", "@parseJson(\"{\\\"x\\\": [1, 2]}\").x[1]")),
-        2.0
-    );
+    assert_eq!(num(&eval("", "@parseJson(\"{\\\"x\\\": [1, 2]}\").x[1]")), 2.0);
     assert_eq!(num(&eval("", "@matrixDeterminant([[1, 2], [3, 4]])")), -2.0);
     assert_eq!(num(&eval("", "@indexOf([5, 6, 7], 7)")), 2.0);
 }
 
 #[test]
 fn print_goes_to_kernel() {
-    let mut i = interp(&[(
-        "test/main.fs",
-        "function p() { @print(\"hi\"); @print(1 + 1); }",
-    )]);
+    let mut i = interp(&[("test/main.fs", "function p() { @print(\"hi\"); @print(1 + 1); }")]);
     let m = i.load_module("test/main.fs").unwrap();
     i.eval_in(&m, "p()").unwrap();
     let stub = i.kernel.as_any().downcast_ref::<StubKernel>().unwrap();
@@ -350,19 +292,10 @@ fn print_goes_to_kernel() {
 
 #[test]
 fn intersect_maps_takes_an_array_of_maps() {
-    assert_eq!(
-        num(&eval("", "@size(@intersectMaps([{a:0, b:1}, {a:0, b:2}]))")),
-        2.0
-    );
-    assert_eq!(
-        num(&eval("", "@intersectMaps([{a:0, b:1}, {a:0, b:2}]).b")),
-        2.0
-    );
+    assert_eq!(num(&eval("", "@size(@intersectMaps([{a:0, b:1}, {a:0, b:2}]))")), 2.0);
+    assert_eq!(num(&eval("", "@intersectMaps([{a:0, b:1}, {a:0, b:2}]).b")), 2.0);
     assert_eq!(num(&eval("", "@size(@intersectMaps([{a:0}, {b:1}]))")), 0.0);
-    assert_eq!(
-        num(&eval("", "@size(@intersectMaps({a:0, c:1}, {a:5}))")),
-        1.0
-    );
+    assert_eq!(num(&eval("", "@size(@intersectMaps({a:0, c:1}, {a:5}))")), 1.0);
 }
 
 #[test]
@@ -412,8 +345,5 @@ fn onshape_3132_precedence_probes() {
     assert_eq!(num(&eval("", "3 % -2")), -1.0);
     // P15.04: Onshape throws "Invalid number (NaN)".
     assert!(eval_err("", "-4 ^ 0.5").contains("NaN"));
-    assert_eq!(
-        num(&eval("function size(a) { return 3; }", "-[1, 2, 3]->size()")),
-        -3.0
-    );
+    assert_eq!(num(&eval("function size(a) { return 3; }", "-[1, 2, 3]->size()")), -3.0);
 }

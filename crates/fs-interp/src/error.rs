@@ -58,12 +58,7 @@ impl Error {
     }
 
     pub fn new(kind: ErrorKind) -> Error {
-        Error {
-            kind,
-            span: None,
-            module: None,
-            trace: Vec::new(),
-        }
+        Error { kind, span: None, module: None, trace: Vec::new() }
     }
     pub fn runtime(msg: impl Into<String>) -> Error {
         Error::new(ErrorKind::Runtime(msg.into()))

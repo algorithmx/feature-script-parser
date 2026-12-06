@@ -335,16 +335,12 @@ pub fn lint_source(file: &str, src: &str, cfg: &Config) -> (Vec<Diagnostic>, boo
 /// * `unused-private-symbol` is dropped (a lost statement may have used it);
 /// * `unknown-identifier` / `unknown-type` are dropped for names the source
 ///   text declares somewhere (a lost item may have declared them).
+///
 /// Everything else (feature/UI, bound specs, calls, definition maps, ...) is kept.
 pub fn recovered_filter(src: &str, parsed: &fs_syntax::ParseOutput, findings: Vec<fs_analysis::Finding>) -> Vec<fs_analysis::Finding> {
     let errors: Vec<u32> = parsed.diagnostics.iter().filter(|d| d.is_hard_error()).map(|d| d.span.start).collect();
-    let bad_items: Vec<Span> = parsed
-        .module
-        .items
-        .iter()
-        .map(|i| i.span)
-        .filter(|sp| errors.iter().any(|e| *e >= sp.start && *e <= sp.end))
-        .collect();
+    let bad_items: Vec<Span> =
+        parsed.module.items.iter().map(|i| i.span).filter(|sp| errors.iter().any(|e| *e >= sp.start && *e <= sp.end)).collect();
     let declared = declared_names(src);
     findings
         .into_iter()
@@ -422,14 +418,7 @@ pub fn lint_files(files: &[PathBuf], cfg: &Config) -> std::io::Result<Report> {
             Severity::Info => summary.info += 1,
         }
     }
-    Ok(Report {
-        schema: SCHEMA.into(),
-        files: files.len(),
-        std_dirs,
-        std_versions,
-        diagnostics,
-        summary,
-    })
+    Ok(Report { schema: SCHEMA.into(), files: files.len(), std_dirs, std_versions, diagnostics, summary })
 }
 
 /// `file:line:col: severity[rule]: message`, source line, caret, doc link.
@@ -469,7 +458,10 @@ pub fn render_text(report: &Report, sources: &dyn Fn(&str) -> Option<String>) ->
         report.summary.warning,
         report.summary.info,
         if report.summary.recovered_files > 0 {
-            format!(" ({} file(s) had syntax errors; their semantic findings come from the recovered tree, filtered near the errors)", report.summary.recovered_files)
+            format!(
+                " ({} file(s) had syntax errors; their semantic findings come from the recovered tree, filtered near the errors)",
+                report.summary.recovered_files
+            )
         } else {
             String::new()
         }

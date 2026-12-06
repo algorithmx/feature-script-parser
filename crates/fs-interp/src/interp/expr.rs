@@ -4,9 +4,7 @@ use super::{return_block, Interp};
 use crate::env::Env;
 use crate::error::{Error, EvalResult};
 use crate::value::{FnKind, Map, Value};
-use fs_syntax::ast::{
-    AssignOp, BinaryOp, Expr, ExprKind, FunctionSig, LambdaBody, MapEntry, UnaryOp,
-};
+use fs_syntax::ast::{AssignOp, BinaryOp, Expr, ExprKind, FunctionSig, LambdaBody, MapEntry, UnaryOp};
 use std::rc::Rc;
 
 impl Interp {
@@ -83,11 +81,7 @@ impl Interp {
                 }
                 self.member(&obj, &name.name)
             }
-            Index {
-                object,
-                index,
-                safe,
-            } => {
+            Index { object, index, safe } => {
                 let obj = self.eval(object, env)?;
                 if *safe && obj.is_undefined() {
                     return Ok(Value::Undefined);
@@ -100,10 +94,7 @@ impl Interp {
                 match b.untagged() {
                     Value::Undefined => Ok(Value::Undefined),
                     Value::Box(cell) => Ok(cell.borrow().clone()),
-                    other => Err(Error::type_error(format!(
-                        "`?[]` applied to a {}, not a box",
-                        other.type_name()
-                    ))),
+                    other => Err(Error::type_error(format!("`?[]` applied to a {}, not a box", other.type_name()))),
                 }
             }
             Qualified { namespace, name } => Err(Error::runtime(format!(
@@ -114,10 +105,7 @@ impl Interp {
                 let b = self.eval(inner, env)?;
                 match b.untagged() {
                     Value::Box(cell) => Ok(cell.borrow().clone()),
-                    other => Err(Error::type_error(format!(
-                        "`[]` applied to a {}, not a box",
-                        other.type_name()
-                    ))),
+                    other => Err(Error::type_error(format!("`[]` applied to a {}, not a box", other.type_name()))),
                 }
             }
             Call { callee, args } => {
@@ -131,11 +119,7 @@ impl Interp {
                 let d = e.desugar_pipe();
                 self.eval_inner(&d, env)
             }
-            Lambda {
-                params,
-                returns,
-                body,
-            } => {
+            Lambda { params, returns, body } => {
                 let block = match &**body {
                     LambdaBody::Expr(x) => return_block(x),
                     LambdaBody::Block(b) => b.clone(),
@@ -149,9 +133,7 @@ impl Interp {
                 });
                 Ok(self.make_closure("<lambda>", sig, env, FnKind::Lambda))
             }
-            Function(sig) => {
-                Ok(self.make_closure("<function>", Rc::new(sig.clone()), env, FnKind::Function))
-            }
+            Function(sig) => Ok(self.make_closure("<function>", Rc::new(sig.clone()), env, FnKind::Function)),
             Try { expr, .. } => match self.eval(expr, env) {
                 Ok(v) => Ok(v),
                 Err(e) if e.is_catchable() => Ok(Value::Undefined),
@@ -210,9 +192,7 @@ impl Interp {
 
     pub(crate) fn eval_bool(&mut self, e: &Expr, env: &Rc<Env>) -> EvalResult<bool> {
         let v = self.eval(e, env)?;
-        v.as_bool().ok_or_else(|| {
-            Error::type_error(format!("expected a boolean, got {}", v.type_name())).at(e.span)
-        })
+        v.as_bool().ok_or_else(|| Error::type_error(format!("expected a boolean, got {}", v.type_name())).at(e.span))
     }
 
     /// Map literal. A bare identifier key is a string key, as in JavaScript:
@@ -230,13 +210,7 @@ impl Interp {
         Ok(m)
     }
 
-    fn eval_call(
-        &mut self,
-        callee: &Expr,
-        args: Vec<Value>,
-        env: &Rc<Env>,
-        call: &Expr,
-    ) -> EvalResult<Value> {
+    fn eval_call(&mut self, callee: &Expr, args: Vec<Value>, env: &Rc<Env>, call: &Expr) -> EvalResult<Value> {
         if let ExprKind::Ident(name) = &callee.kind {
             if name.starts_with('@') {
                 return self.call_builtin(name, args, call.span);
@@ -259,42 +233,22 @@ impl Interp {
 
     fn member(&mut self, obj: &Value, name: &str) -> EvalResult<Value> {
         match obj.untagged() {
-            Value::Map(m) => Ok(m
-                .get(&Value::from(name))
-                .cloned()
-                .unwrap_or(Value::Undefined)),
+            Value::Map(m) => Ok(m.get(&Value::from(name)).cloned().unwrap_or(Value::Undefined)),
             Value::EnumType(def) => match def.members.iter().position(|m| m == name) {
-                Some(index) => Ok(Value::Enum(crate::value::EnumValue {
-                    def: def.clone(),
-                    index,
-                })),
-                None => Err(Error::name(format!(
-                    "enum `{}` has no member `{name}`",
-                    def.name
-                ))),
+                Some(index) => Ok(Value::Enum(crate::value::EnumValue { def: def.clone(), index })),
+                None => Err(Error::name(format!("enum `{}` has no member `{name}`", def.name))),
             },
-            Value::Undefined => Err(Error::type_error(format!(
-                "cannot read `.{name}` of undefined"
-            ))),
-            other => Err(Error::type_error(format!(
-                "cannot read `.{name}` of a {}",
-                other.type_name()
-            ))),
+            Value::Undefined => Err(Error::type_error(format!("cannot read `.{name}` of undefined"))),
+            other => Err(Error::type_error(format!("cannot read `.{name}` of a {}", other.type_name()))),
         }
     }
 
     fn index(&mut self, obj: &Value, idx: &Value) -> EvalResult<Value> {
         match obj.untagged() {
             Value::Array(a) => {
-                let i = idx
-                    .as_number()
-                    .ok_or_else(|| Error::type_error("array index must be a number"))?;
+                let i = idx.as_number().ok_or_else(|| Error::type_error("array index must be a number"))?;
                 if i.fract() != 0.0 || i < 0.0 || i as usize >= a.len() {
-                    return Err(Error::runtime(format!(
-                        "array index {} out of bounds (length {})",
-                        i,
-                        a.len()
-                    )));
+                    return Err(Error::runtime(format!("array index {} out of bounds (length {})", i, a.len())));
                 }
                 Ok(a[i as usize].clone())
             }
@@ -305,20 +259,12 @@ impl Interp {
                     .members
                     .iter()
                     .position(|m| m == name)
-                    .map(|index| {
-                        Value::Enum(crate::value::EnumValue {
-                            def: def.clone(),
-                            index,
-                        })
-                    })
+                    .map(|index| Value::Enum(crate::value::EnumValue { def: def.clone(), index }))
                     .unwrap_or(Value::Undefined)),
                 None => Ok(Value::Undefined),
             },
             Value::Undefined => Err(Error::type_error("cannot index undefined")),
-            other => Err(Error::type_error(format!(
-                "cannot index a {}",
-                other.type_name()
-            ))),
+            other => Err(Error::type_error(format!("cannot index a {}", other.type_name()))),
         }
     }
 
@@ -326,12 +272,7 @@ impl Interp {
     // Assignment (value semantics: rebuild the path back to the variable)
     // ------------------------------------------------------------------
 
-    pub(crate) fn assign_to(
-        &mut self,
-        target: &Expr,
-        value: Value,
-        env: &Rc<Env>,
-    ) -> EvalResult<()> {
+    pub(crate) fn assign_to(&mut self, target: &Expr, value: Value, env: &Rc<Env>) -> EvalResult<()> {
         match &target.kind {
             ExprKind::Ident(name) => env.assign(name, value).map_err(|e| e.at(target.span)),
             ExprKind::Paren(inner) => self.assign_to(inner, value, env),
@@ -342,17 +283,12 @@ impl Interp {
                         *cell.borrow_mut() = value;
                         Ok(())
                     }
-                    other => Err(Error::type_error(format!(
-                        "`[]` applied to a {}, not a box",
-                        other.type_name()
-                    ))
-                    .at(target.span)),
+                    other => Err(Error::type_error(format!("`[]` applied to a {}, not a box", other.type_name())).at(target.span)),
                 }
             }
             ExprKind::Member { object, name, .. } => {
                 let base = self.eval(object, env)?;
-                let updated = set_key(base, Value::from(name.name.as_str()), value)
-                    .map_err(|e| e.at(target.span))?;
+                let updated = set_key(base, Value::from(name.name.as_str()), value).map_err(|e| e.at(target.span))?;
                 self.assign_to(object, updated, env)
             }
             ExprKind::Index { object, index, .. } => {
@@ -371,25 +307,17 @@ impl Interp {
 
     fn unary(&mut self, op: UnaryOp, v: Value, env: &Rc<Env>) -> EvalResult<Value> {
         match op {
-            UnaryOp::Not => v
-                .as_bool()
-                .map(|b| Value::Bool(!b))
-                .ok_or_else(|| Error::type_error(format!("`!` applied to a {}", v.type_name()))),
+            UnaryOp::Not => {
+                v.as_bool().map(|b| Value::Bool(!b)).ok_or_else(|| Error::type_error(format!("`!` applied to a {}", v.type_name())))
+            }
             UnaryOp::Neg => {
                 if let Some(n) = v.as_number() {
                     return Ok(Value::Number(-n));
                 }
                 let overloads = self.overloads(env, "operator-");
-                let unary: Vec<_> = overloads
-                    .iter()
-                    .filter(|o| o.sig.params.len() == 1)
-                    .cloned()
-                    .collect();
+                let unary: Vec<_> = overloads.iter().filter(|o| o.sig.params.len() == 1).cloned().collect();
                 if unary.is_empty() {
-                    return Err(Error::type_error(format!(
-                        "unary `-` applied to a {}",
-                        v.type_name()
-                    )));
+                    return Err(Error::type_error(format!("unary `-` applied to a {}", v.type_name())));
                 }
                 self.call_overloads("operator-", &unary, vec![v], None)
             }
@@ -425,24 +353,12 @@ impl Interp {
         self.binary_values(op, l, r, env)
     }
 
-    pub(crate) fn binary_values(
-        &mut self,
-        op: BinaryOp,
-        l: Value,
-        r: Value,
-        env: &Rc<Env>,
-    ) -> EvalResult<Value> {
+    pub(crate) fn binary_values(&mut self, op: BinaryOp, l: Value, r: Value, env: &Rc<Env>) -> EvalResult<Value> {
         use BinaryOp::*;
         match op {
             Eq => return Ok(Value::Bool(l == r)),
             Ne => return Ok(Value::Bool(l != r)),
-            Concat => {
-                return Ok(Value::from(format!(
-                    "{}{}",
-                    l.to_fs_string(),
-                    r.to_fs_string()
-                )))
-            }
+            Concat => return Ok(Value::from(format!("{}{}", l.to_fs_string(), r.to_fs_string()))),
             And | Or | Coalesce => {
                 // Only reachable through compound assignment (`||=` etc.).
                 let a = l.as_bool();
@@ -507,11 +423,7 @@ impl Interp {
             _ => unreachable!(),
         };
         let overloads = self.overloads(env, name);
-        let binary: Vec<_> = overloads
-            .iter()
-            .filter(|o| o.sig.params.len() == 2)
-            .cloned()
-            .collect();
+        let binary: Vec<_> = overloads.iter().filter(|o| o.sig.params.len() == 2).cloned().collect();
         if binary.is_empty() {
             return Err(Error::type_error(format!(
                 "`{}` is not defined for {} and {}",
@@ -521,23 +433,14 @@ impl Interp {
             )));
         }
         let types = (args[0].type_name(), args[1].type_name());
-        let result = self
-            .call_overloads(name, &binary, args, None)
-            .map_err(|e| match e.kind {
-                crate::error::ErrorKind::Type(_) if e.trace.is_empty() => {
-                    Error::type_error(format!(
-                        "`{}` is not defined for {} and {}",
-                        op.symbol(),
-                        types.0,
-                        types.1
-                    ))
-                }
-                _ => e,
-            })?;
+        let result = self.call_overloads(name, &binary, args, None).map_err(|e| match e.kind {
+            crate::error::ErrorKind::Type(_) if e.trace.is_empty() => {
+                Error::type_error(format!("`{}` is not defined for {} and {}", op.symbol(), types.0, types.1))
+            }
+            _ => e,
+        })?;
         if negate {
-            let b = result
-                .as_bool()
-                .ok_or_else(|| Error::type_error("operator< must return a boolean"))?;
+            let b = result.as_bool().ok_or_else(|| Error::type_error("operator< must return a boolean"))?;
             Ok(Value::Bool(!b))
         } else {
             Ok(result)
@@ -560,23 +463,14 @@ fn set_key(container: Value, key: Value, value: Value) -> EvalResult<Value> {
             Ok(tags.retag(Value::Map(m)))
         }
         Value::Array(mut a) => {
-            let i = key
-                .as_number()
-                .ok_or_else(|| Error::type_error("array index must be a number"))?;
+            let i = key.as_number().ok_or_else(|| Error::type_error("array index must be a number"))?;
             if i.fract() != 0.0 || i < 0.0 || i as usize >= a.len() {
-                return Err(Error::runtime(format!(
-                    "array index {} out of bounds (length {})",
-                    i,
-                    a.len()
-                )));
+                return Err(Error::runtime(format!("array index {} out of bounds (length {})", i, a.len())));
             }
             Rc::make_mut(&mut a)[i as usize] = value;
             Ok(tags.retag(Value::Array(a)))
         }
         Value::Undefined => Err(Error::type_error("cannot set a member of undefined")),
-        other => Err(Error::type_error(format!(
-            "cannot set a member of a {}",
-            other.type_name()
-        ))),
+        other => Err(Error::type_error(format!("cannot set a member of a {}", other.type_name()))),
     }
 }

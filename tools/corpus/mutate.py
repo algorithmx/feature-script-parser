@@ -383,7 +383,7 @@ def main():
     clean = [(p, d) for p, d in infos if d is not None and not any(x['severity'] == 'error' for x in d)]
     print('base files lint-clean of errors:', len(clean), 'of', len(files), file=sys.stderr)
     arities, enums = build_std_knowledge()
-    idx = json.load(open(os.path.join(os.path.dirname(A.bin), '../../crates/fs-analysis/data/std_index.json')))
+    idx = json.load(open(paths.STD_INDEX))
     stdnames = {e['name'] for m in idx['modules'].values() for e in m if e['kind'] in ('function', 'predicate')}
     # a name is "std" for misspelling only if it is documented AND defined in the std copy
     stdnames &= set(arities)

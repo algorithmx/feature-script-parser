@@ -1,0 +1,168 @@
+case,marker,line,predicted,observed_compile_errors,observed_severity,observed_messages,observed_console,verdict,linter_now
+01-switch-expression,A,13,switch-expression(I),none,none,no marker,PROBE 01.green => 2; 01.nomatch => undefined,CONTRADICTS,none
+01-switch-expression,B,28,switch-expression(I),none,none,no marker,PROBE 01.stmt => took GREEN; ran,CONTRADICTS,none
+01-switch-expression,C,23,switch-expression(I),none,none,no marker,,CONTRADICTS,none
+02-placeholder-import-version,A,9,no diagnostic,"error: L9 ""Invalid version in import: onshape/std/geometry.fs@✨""",error,"L9 ""Invalid version in import: onshape/std/geometry.fs@✨""",,CONTRADICTS,invalid-import-version(E)
+03-placeholder-header,A,1,version-placeholder(W),"error: L1:15 ""Character '✨' (\u2728) is not a valid token (only US-ASCII allowed outside comments and strings)""; L1:16 ""missing NUMBER at ';'""; L2:1 ""Cannot import a module with FeatureScript version: 3132 from module with older version 0""",error,"L1:15 ""Character '✨' (\u2728) is not a valid token (only US-ASCII allowed outside comments and strings)""; L1:16 ""missing NUMBER at ';'""; L2:1 ""Cannot import a module with FeatureScript version: 3132 from module with older version 0""",,MIXED,version-placeholder(E)
+04-predicate-var-assign-for,A,11,predicate-declaration(W),"error: L11:5 ""Variable declarations are not allowed within predicates or preconditions.""",error,"L11:5 ""Variable declarations are not allowed within predicates or preconditions.""",Part Studio failed to regenerate,MIXED,predicate-declaration(E)
+04-predicate-var-assign-for,B,17,predicate-side-effect(W),"error: L17:5 ""Assignment statements are not allowed within predicates or preconditions.""",error,"L17:5 ""Assignment statements are not allowed within predicates or preconditions.""",,MIXED,predicate-side-effect(E)
+04-predicate-var-assign-for,C,23,"predicate-declaration(W), predicate-side-effect(W)",none,none,no marker on the C-style for,,CONTRADICTS,none
+04-predicate-var-assign-for,D,31,no diagnostic,none,none,no marker (documented-allowed for-in),,CONFIRMS,none
+05-annotation-local-variable,A,13,annotation-local-variable(I),none,none,no marker; both labels work,,CONTRADICTS,none
+05-annotation-local-variable,B,22,no diagnostic,none,none,no marker,,CONFIRMS,none
+06-precondition-condition-forms,A,21,no diagnostic,none,none,no marker,,CONFIRMS,none
+06-precondition-condition-forms,B,27,precondition-condition-form(I),"warning: L27:13 ""No matching predicate declaration for flagIsOn""; L15:14 ""Nonconforming feature function 'c06': precondition analysis failed""",warning,"L27:13 ""No matching predicate declaration for flagIsOn""; L15:14 ""Nonconforming feature function 'c06': precondition analysis failed""",,MIXED,precondition-no-matching-predicate(E)
+06-precondition-condition-forms,C,33,precondition-condition-form(I),none,none,no marker on `!= undefined`,,CONTRADICTS,none
+07-uihint-forms,A,13,no diagnostic,none,none,no marker (string UIHint),,CONFIRMS,none
+07-uihint-forms,B,16,no diagnostic,none,none,no marker (array of strings),,CONFIRMS,none
+07-uihint-forms,C,19,no diagnostic,none,none,no marker,,CONFIRMS,none
+07-uihint-forms,D,22,uihint-form(W),"warning: L23:9 ""definition.flip4: Can not convert OPPOSITE_DIRECTON to UIHint""; L10:14 ""precondition analysis failed""",warning,"L23:9 ""definition.flip4: Can not convert OPPOSITE_DIRECTON to UIHint""; L10:14 ""precondition analysis failed""",feature hidden,CONFIRMS,uihint-form(E)
+08-feature-type-name,untagged,,L15 unknown-feature-annotation-key(I),none,none,no marker for the unknown feature annotation key (L15),,CONTRADICTS,L15 none
+08-feature-type-name,A,9,"feature-missing-type-name(I), feature-not-exported(W)","warning: L9:7 ""Unused declaration: c08None"" (no Feature Type Name / export marker)",warning,"L9:7 ""Unused declaration: c08None"" (no Feature Type Name / export marker)",,MIXED,unused-declaration(W)
+08-feature-type-name,B,16,feature-missing-type-name(W),none,none,no marker for a missing Feature Type Name,,CONTRADICTS,feature-missing-type-name(I)
+08-feature-type-name,C,30,no diagnostic,none,none,no marker,,CONFIRMS,none
+08-feature-type-name,D,23,feature-not-exported(W),"warning: L23:7 ""Unused declaration: c08NotExp""; ""Nonconforming feature function 'c08NotExp': Missing export""",warning,"L23:7 ""Unused declaration: c08NotExp""; ""Nonconforming feature function 'c08NotExp': Missing export""",,CONFIRMS,feature-not-exported(E); unused-declaration(W)
+09-local-shadows-outer,A,13,no diagnostic,none,none,no marker,PROBE 09.viaShadow => 7,CONFIRMS,none
+09-local-shadows-outer,B,21,no diagnostic,none,none,no marker,PROBE 09.nestedShadow => 2,CONFIRMS,none
+09-local-shadows-outer,C,28,use-before-declaration(W),"warning: L28:13 ""Variable w not found.""",warning,"L28:13 ""Variable w not found.""","PROBE 09.selfRef => THROWS (""Variable w not found."")",CONFIRMS,use-before-declaration(W)
+10-optional-definition-fields,untagged,,L30 missing-definition-field(I); L31 missing-definition-field(I); L31 missing-definition-field(I); L32 missing-definition-field(I); L33 missing-definition-field(I); L33 missing-definition-field(I),none,none,no static markers on the six missing-definition-field lines,"getAttributes.noName => []; getAttributes.noEntities => THROWS; setAttribute.noName => THROWS (CANNOT_RESOLVE_ENTITIES); setAttribute.noNameNoAttr => THROWS; precondition text ""definition.name is string || definition.attribute != undefined""",MIXED,L30 none; L31 missing-definition-field(I); L32 none; L33 missing-definition-field(I)/missing-definition-field(I)
+11-undocumented-annotation-keys,A,13,unknown-parameter-annotation-key(I),none,none,"no marker for ""Column Name""",,CONTRADICTS,none
+11-undocumented-annotation-keys,B,16,unknown-parameter-annotation-key(I),none,none,"no marker for ""AdditionalBoxSelectFilter""",,CONTRADICTS,none
+11-undocumented-annotation-keys,C,19,unknown-parameter-annotation-key(I),"warning: L19:61 ""definition.items: Array parameter with MaxNumberOfPicks must have a driven query""; L20:9 ""definition.items: Array parameter requires annotation field \""Item name\""""; L21:26 ""definition.items: Array parameter not defined before loop""; L10:14 ""precondition analysis failed""",warning,"L19:61 ""definition.items: Array parameter with MaxNumberOfPicks must have a driven query""; L20:9 ""definition.items: Array parameter requires annotation field \""Item name\""""; L21:26 ""definition.items: Array parameter not defined before loop""; L10:14 ""precondition analysis failed""",Part B blocked (ZZ11 not offered),CONTRADICTS,array-parameter-annotation(E)
+11-undocumented-annotation-keys,D,9,"unknown-feature-annotation-key(I), unknown-feature-annotation-key(I)",none,none,"no marker for ""Deprecated""",,CONTRADICTS,none
+11-undocumented-annotation-keys,E,27,unknown-parameter-annotation-key(I),none,none,"no marker for ""Bogus Key""",,CONTRADICTS,none
+11-undocumented-annotation-keys,F,9,"unknown-feature-annotation-key(I), unknown-feature-annotation-key(I)",none,none,"no marker for ""Bogus Feature Key""",,CONTRADICTS,none
+12-typecheck-monitor,A,40,no diagnostic,none,none,no marker,PROBE 12.tagged reached; 12.is => true (even for {n:3} as C12Even); Monitor showed nothing,INCONCLUSIVE,none
+12-typecheck-monitor,B,43,no diagnostic,none,none,no marker,PROBE 12.good.is => true,INCONCLUSIVE,none
+13-precedence-arith-concat,probes,,probe values (MANIFEST detail),none,none,no markers,"P13.00 2, .01 14, .02 18, .03 16, .04 512, .05 3, .06 2, .07 6, .08 2, .09 a3, .10 3a, .11 x6, .12 afalse, .13-.15 true, .16 2 meter",MIXED,
+14-precedence-logic-is-as,untagged,,L42 non-boolean-condition(W),"warning: L41:50 and L42:54 ""Non-boolean operand"" (linter predicted only L42)",warning,"L41:50 and L42:54 ""Non-boolean operand"" (linter predicted only L42)",,MIXED,L42 non-boolean-condition(W)
+14-precedence-logic-is-as,probes,,probe values (MANIFEST detail),none,none,,"P14.01 true, .02 true, .03 false, .04-.08 true, .09-.11 1, .12 THROWS (""Operand for logical operator was not a boolean.""), .13 1, .14 THROWS (""First operand of logical or conditional operator must be boolean, value is number""), .15 1",MIXED,
+15-precedence-unary-minus-pow,probes,,probe values (MANIFEST detail),none,none,,"P15.01 4, .02 -4, .03 4, .04 THROWS (""Invalid number (NaN)""), .05 0.5, .06 4, .07 1, .08 -3",MIXED,
+16-escapes-documented,probes,,probe values (MANIFEST detail),none,none,all accepted,"\t \n \b\f\r \u0041 \"" \' behave as documented",CONFIRMS,
+17-escape-backslash,A,31,no diagnostic,none,none,no marker,PROBE 17.len => 3; 17.value => a\b,CONFIRMS,none
+18-escapes-undocumented,A,31,undocumented-escape(W),"error: L31:50 `String '""a\qb""' (\u0022) is not a valid token`",error,"L31:50 `String '""a\qb""' (\u0022) is not a valid token`",Part B blocked,CONTRADICTS,undocumented-escape(E)
+18-escapes-undocumented,B,32,undocumented-escape(W),"error: L32:53 `String '""a\0b""' (\u0022) is not a valid token`",error,"L32:53 `String '""a\0b""' (\u0022) is not a valid token`",,CONTRADICTS,undocumented-escape(E)
+18-escapes-undocumented,C,33,undocumented-escape(W),"error: L33:54 `String '""a\/b""' (\u0022) is not a valid token`",error,"L33:54 `String '""a\/b""' (\u0022) is not a valid token`",,CONTRADICTS,undocumented-escape(E)
+18-escapes-undocumented,D,34,undocumented-escape(W),none,none,no marker (cross-quote escape),,CONTRADICTS,none
+18-escapes-undocumented,E,35,"undocumented-escape(W), undocumented-escape(W)",none,none,no marker (cross-quote escapes),,CONTRADICTS,none
+19-bare-throw-caught,A,17,no diagnostic,"error: L17:13 ""Expected expression after throw""",error,"L17:13 ""Expected expression after throw""",,CONTRADICTS,throw-without-value(E)
+19-bare-throw-caught,B,36,no diagnostic,"error: L36:26 ""Expected expression after throw""",error,"L36:26 ""Expected expression after throw""",,CONTRADICTS,throw-without-value(E)
+20-bare-throw-uncaught,A,14,no diagnostic,"error: L14:9 ""Expected expression after throw""",error,"L14:9 ""Expected expression after throw""",,CONTRADICTS,throw-without-value(E)
+20-bare-throw-uncaught,B,23,no diagnostic,none,none,"`throw ""custom message"";` accepted",,CONFIRMS,none
+21-lexical-errors,A,9,"reserved-word(E), reserved-word(E)","error: ""mismatched input 'X' expecting ID"" (reserved word as identifier)",error,"""mismatched input 'X' expecting ID"" (reserved word as identifier)",,CONFIRMS,reserved-word(E); reserved-word(E)
+21-lexical-errors,B,10,"reserved-word(E), reserved-word(E)","error: ""mismatched input 'X' expecting ID""",error,"""mismatched input 'X' expecting ID""",,CONFIRMS,reserved-word(E); reserved-word(E)
+21-lexical-errors,C,11,"reserved-word(E), reserved-word(E)","error: ""mismatched input 'X' expecting ID""",error,"""mismatched input 'X' expecting ID""",,CONFIRMS,reserved-word(E); reserved-word(E)
+21-lexical-errors,D,12,"reserved-word(E), reserved-word(E)","error: ""mismatched input 'X' expecting ID""",error,"""mismatched input 'X' expecting ID""",,CONFIRMS,reserved-word(E); reserved-word(E)
+21-lexical-errors,E,13,"reserved-word(E), reserved-word(E)","error: ""mismatched input 'X' expecting ID""",error,"""mismatched input 'X' expecting ID""",,CONFIRMS,reserved-word(E); reserved-word(E)
+21-lexical-errors,F,14,reserved-word(W),error: red for m.case (reserved word as member),error,red for m.case (reserved word as member),,MIXED,reserved-word(E)
+21-lexical-errors,G,15,syntax-error(E),error: red: inf as identifier,error,red: inf as identifier,,CONFIRMS,syntax-error(E)
+21-lexical-errors,H,16,"syntax-error(E), syntax-error(E)",error: red: typeconvert as identifier,error,red: typeconvert as identifier,,CONFIRMS,syntax-error(E); syntax-error(E)
+21-lexical-errors,I,17,no diagnostic,"error: red: `silent` treated as keyword (""mismatched input 'silent' expecting ID"")",error,"red: `silent` treated as keyword (""mismatched input 'silent' expecting ID"")",,CONTRADICTS,reserved-word(E); reserved-word(E)
+21-lexical-errors,J,20,non-ascii-outside-literal(E),"error: ""Character 'é' (\u00e9) is not a valid token (only US-ASCII allowed outside comments and strings)""",error,"""Character 'é' (\u00e9) is not a valid token (only US-ASCII allowed outside comments and strings)""",,CONFIRMS,non-ascii-outside-literal(E)
+21-lexical-errors,K,19,no diagnostic,none,none,,,CONFIRMS,none
+21-lexical-errors,L,18,no diagnostic,none,none,,,CONFIRMS,none
+21-lexical-errors,M,21,"increment-operator(E), syntax-error(E)",none,none,`y++` has no marker,,CONTRADICTS,increment-operator(I)
+21-lexical-errors,N,22,increment-operator(E),"error: L22:28 ""extraneous input '2' expecting SEMI"" (`2--2`; no increment marker)",error,"L22:28 ""extraneous input '2' expecting SEMI"" (`2--2`; no increment marker)",,MIXED,syntax-error(E)
+21-lexical-errors,O,23,no diagnostic,none,none,,,CONFIRMS,none
+22-misc-syntax-errors,A,9,typed-var-without-initializer(E),none,none,accepted silently (typed var without initializer),,CONTRADICTS,unused-private-symbol(I); typed-var-without-initializer(I)
+22-misc-syntax-errors,B,10,const-without-initializer(E),none,none,accepted silently (const without initializer),,CONTRADICTS,unused-private-symbol(I); const-without-initializer(I)
+22-misc-syntax-errors,C,11,parenthesized-assignment-target(E),"error: L11:35 ""no viable alternative at input '(m).x ='""",error,"L11:35 ""no viable alternative at input '(m).x ='""",,CONFIRMS,unused-private-symbol(I); parenthesized-assignment-target(E)
+22-misc-syntax-errors,D,12,no diagnostic,none,none,,,CONFIRMS,unused-private-symbol(I)
+22-misc-syntax-errors,E,13,"unknown-identifier(E), new-non-box(W)","error: L13:29 ""mismatched input 'map' expecting 'box'""",error,"L13:29 ""mismatched input 'map' expecting 'box'""",,MIXED,unused-private-symbol(I); new-non-box(E)
+22-misc-syntax-errors,F,14,no diagnostic,none,none,,,CONFIRMS,unused-private-symbol(I)
+22-misc-syntax-errors,G,15,pipe-callee-not-identifier(E),"error: L15:26 ""mismatched input '->' expecting SEMI""",error,"L15:26 ""mismatched input '->' expecting SEMI""",,CONFIRMS,unused-private-symbol(I); pipe-callee-not-identifier(E)
+22-misc-syntax-errors,H,16,no diagnostic,none,none,,,CONFIRMS,unused-private-symbol(I)
+22-misc-syntax-errors,I,17,enum-trailing-comma(E),none,none,accepted silently (enum trailing comma),,CONTRADICTS,unused-private-symbol(I)
+22-misc-syntax-errors,J,18,enum-trailing-semicolon(E),none,none,accepted silently (`;` after enum),,CONTRADICTS,unused-private-symbol(I)
+22-misc-syntax-errors,K,19,no diagnostic,none,none,,,CONFIRMS,unused-private-symbol(I)
+23-safe-index-spacing,A,25,no diagnostic,none,none,`c ? [0] : 1` OK,PROBE 23.spaced,CONFIRMS,none
+23-safe-index-spacing,B,26,syntax-error(E),"error: L26:41 ""mismatched input ':' expecting {...}"" (token list includes '++','--','switch','?.','?[','::','in','try')",error,"L26:41 ""mismatched input ':' expecting {...}"" (token list includes '++','--','switch','?.','?[','::','in','try')",,CONFIRMS,syntax-error(E)
+24-no-header,A,7,missing-version-header(I),"error: L7:1 ""Missing FeatureScript version""",error,"L7:1 ""Missing FeatureScript version""",,CONTRADICTS,missing-version-header(E)
+25-top-level-forms,A,9,import-form(E),"error: L9:40 ""mismatched input ')' expecting {'import', ID}""",error,"L9:40 ""mismatched input ')' expecting {'import', ID}""",,CONFIRMS,import-form(E)
+25-top-level-forms,B,10,unknown-std-module(W),"warning: L10:1 ""Module not found for import: (path : \""onshape/std/nosuchmodule.fs\"", version : \""3132.0\"")""",warning,"L10:1 ""Module not found for import: (path : \""onshape/std/nosuchmodule.fs\"", version : \""3132.0\"")""",,CONFIRMS,unknown-std-module(W)
+25-top-level-forms,C,11,no diagnostic,"error: L11:1 ""Invalid version in import: onshape/std/units.fs@""",error,"L11:1 ""Invalid version in import: onshape/std/units.fs@""",,CONTRADICTS,invalid-import-version(E)
+25-top-level-forms,D,12,top-level-var(E),"error: L12:1 ""extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}""",error,"L12:1 ""extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}""",,CONFIRMS,top-level-var(E); unused-private-symbol(I)
+25-top-level-forms,E,13,top-level-box(E),none,none,no marker (top-level box constant),,CONTRADICTS,unused-private-symbol(I); top-level-box(I)
+25-top-level-forms,F,14,no diagnostic,none,none,,,CONFIRMS,unused-private-symbol(I)
+26-namespaced-import,A,9,no diagnostic,none,none,no marker,NS::inch and NS::qNothing work,CONFIRMS,none
+26-namespaced-import,B,10,no diagnostic,none,none,no marker (export import),,CONFIRMS,none
+27-duplicate-declarations,A,10,duplicate-top-level(W),none,none,no marker (duplicate top-level const),,CONTRADICTS,duplicate-top-level(I)
+27-duplicate-declarations,B,11,duplicate-enum-member(W),"error: L11:19 ""Duplicate enumeration A""",error,"L11:19 ""Duplicate enumeration A""",,MIXED,unused-private-symbol(I); duplicate-enum-member(E)
+27-duplicate-declarations,C,13,ambiguous-overload(W),none,none,no marker (identical-signature functions),,CONTRADICTS,ambiguous-overload(I)
+27-duplicate-declarations,D,15,no diagnostic,none,none,,,CONFIRMS,none
+28-scope-redeclare-usebefore,A,9,redeclared-variable(W),"warning: L9:28 ""Variable a already declared in this scope.""",warning,"L9:28 ""Variable a already declared in this scope.""",PROBE 28.redeclare THROWS,CONFIRMS,redeclared-variable(W)
+28-scope-redeclare-usebefore,B,10,use-before-declaration(W),"warning: L10:25 ""Variable b not found.""",warning,"L10:25 ""Variable b not found.""",PROBE 28.useBefore THROWS,CONFIRMS,use-before-declaration(W)
+28-scope-redeclare-usebefore,C,11,assign-to-constant(E),"warning: L11:30 ""Cannot assign to constant c.""",warning,"L11:30 ""Cannot assign to constant c.""",PROBE 28.assignConst THROWS,MIXED,assign-to-constant(W)
+28-scope-redeclare-usebefore,D,12,unused-variable(W),"info: L12:1 ""Variable unused set but not used""",info,"L12:1 ""Variable unused set but not used""",PROBE 28.unused 0,MIXED,unused-variable(I)
+28-scope-redeclare-usebefore,E,13,unknown-identifier(E),"warning: L13:24 ""Variable undefinedThing36 not found.""",warning,"L13:24 ""Variable undefinedThing36 not found.""",PROBE 28.unknownIdent THROWS,MIXED,unknown-identifier(W)
+28-scope-redeclare-usebefore,F,14,unreachable-code(W),none,none,no marker (unreachable code),PROBE 28.unreachable 1,CONTRADICTS,unreachable-code(I)
+29-operator-predicate-type-rules,A,12,operator-needs-custom-type(E),none,none,no marker,,CONTRADICTS,operator-needs-custom-type(W)
+29-operator-predicate-type-rules,B,17,operator-lt-returns-boolean(E),none,none,no marker,,CONTRADICTS,operator-lt-returns-boolean(W)
+29-operator-predicate-type-rules,C,22,operator-arity(E),none,none,no marker,,CONTRADICTS,operator-arity(W)
+29-operator-predicate-type-rules,D,27,operator-not-overloadable(E),"error: L27:16 ""mismatched input '==' expecting {'+', '-', '*', '/', '%', '^', '<'}""",error,"L27:16 ""mismatched input '==' expecting {'+', '-', '*', '/', '%', '^', '<'}""",,CONFIRMS,operator-not-overloadable(E)
+29-operator-predicate-type-rules,E,32,no diagnostic,none,none,,,CONFIRMS,none
+29-operator-predicate-type-rules,F,37,no diagnostic,none,none,,,CONFIRMS,none
+29-operator-predicate-type-rules,G,42,predicate-function-name-clash(E),none,none,no marker,,CONTRADICTS,predicate-function-name-clash(W)
+29-operator-predicate-type-rules,H,45,typecheck-not-predicate(E),none,none,no marker,,CONTRADICTS,typecheck-not-predicate(W)
+29-operator-predicate-type-rules,I,46,type-without-typecheck(W),"error: L46:23 ""mismatched input ';' expecting {'[', 'typecheck'}""",error,"L46:23 ""mismatched input ';' expecting {'[', 'typecheck'}""",,MIXED,type-without-typecheck(E)
+30-statement-rules,A,9,no diagnostic,none,none,no marker,,CONFIRMS,none
+30-statement-rules,B,10,expression-statement-no-effect(W),none,none,no marker,,CONTRADICTS,expression-statement-no-effect(I)
+30-statement-rules,C,11,for-increment-form(E),"error: L11:41 ""no viable alternative at input 'i)'""",error,"L11:41 ""no viable alternative at input 'i)'""",,CONFIRMS,for-increment-form(E)
+30-statement-rules,D,12,"unused-variable(W), map-key-shadows-variable(W)",none,none,no marker,,CONTRADICTS,map-key-shadows-variable(I)
+30-statement-rules,E,13,duplicate-map-key(W),none,none,no marker,,CONTRADICTS,duplicate-map-key(W)
+30-statement-rules,F,14,"unused-variable(W), assignment-in-expression(W)","error: L14:38 ""mismatched input '=' ..."" + L14:69 extraneous 'return'",error,"L14:38 ""mismatched input '=' ..."" + L14:69 extraneous 'return'",,MIXED,unused-variable(I); assignment-in-expression(E)
+31-call-arity-and-types,A,34,call-arity(E),"warning: L34:65 ""Function twoArgs with 1 argument(s) not found""",warning,"L34:65 ""Function twoArgs with 1 argument(s) not found""",,MIXED,call-arity(W)
+31-call-arity-and-types,B,35,call-arity(E),none,none,no static marker (opExtrude with 2 args),"runtime ""Cannot call a function that takes 3 arguments with 2""",MIXED,call-arity(W)
+31-call-arity-and-types,C,36,call-arity(E),"warning: L36:74 ""Function qEverything with 4 argument(s) not found""",warning,"L36:74 ""Function qEverything with 4 argument(s) not found""",,MIXED,call-arity(W)
+31-call-arity-and-types,D,37,call-argument-type(E),none,none,no static marker,"runtime ""Call typed(string) does not match typed(number)""",MIXED,call-argument-type(W)
+32-return-types,A,9,return-type-mismatch(W),none,none,no static marker,"runtime ""Return value should be number, was string""",MIXED,return-type-mismatch(W)
+32-return-types,B,10,return-type-mismatch(W),none,none,no static marker,"runtime ""Function with a return type returned undefined.""",MIXED,return-type-mismatch(W)
+32-return-types,C,11,return-type-mismatch(W),none,none,no static marker,"runtime ""Return value should be string, was number""",MIXED,return-type-mismatch(W)
+32-return-types,D,12,return-type-mismatch(W),none,none,no static marker,"runtime ""Return value should be Vector, was map""",MIXED,return-type-mismatch(W)
+32-return-types,E,13,no diagnostic,none,none,,,CONFIRMS,none
+32-return-types,F,14,no diagnostic,none,none,,,CONFIRMS,none
+33-enum-members,A,34,unknown-enum-member(E),"warning: L34:51 ""Invalid enum access""",warning,"L34:51 ""Invalid enum access""",PROBE 33.user.BLUE THROWS,MIXED,unknown-enum-member(W)
+33-enum-members,B,35,unknown-enum-member(E),"warning: L35:60 ""Invalid enum access""",warning,"L35:60 ""Invalid enum access""",PROBE 33.EntityType.SURFACE THROWS,MIXED,unknown-enum-member(W)
+33-enum-members,C,36,invalid-enum-cast(E),"warning: L36:51 `Type error: value ""PURPLE"" cannot be enum C33Color`",warning,"L36:51 `Type error: value ""PURPLE"" cannot be enum C33Color`","""PURPLE"" as THROWS; ""RED"" as => RED",MIXED,invalid-enum-cast(W)
+34-bound-unitless-length,A,13,"typecheck-failed(W), bound-spec-unit(E)","warning: L13:38 ""Nonconforming precondition: unknown units in spec:""",warning,"L13:38 ""Nonconforming precondition: unknown units in spec:""",ZZ34a not offered (hidden),MIXED,bound-spec-unit(E)
+34-bound-unitless-length,B,24,no diagnostic,none,none,no marker (meter control),,CONFIRMS,none
+35-bound-wrong-dimension,A,13,"typecheck-failed(W), bound-spec-unit(E)",none,none,no static marker,"runtime ""Precondition failed (isLength(definition.value, {(degree) : [0, 5, 90]} as LengthBoundSpec))""",MIXED,bound-spec-unit(E)
+35-bound-wrong-dimension,B,24,"typecheck-failed(W), bound-spec-unit(E)",none,none,no static marker,"runtime ""Precondition failed"" (isAngle with meter)",MIXED,bound-spec-unit(E)
+35-bound-wrong-dimension,C,35,"typecheck-failed(W), bound-spec-unit(E)",none,none,no static marker,"runtime ""Precondition failed"" (isInteger with 2.5 default)",MIXED,bound-spec-unit(E)
+35-bound-wrong-dimension,D,46,no diagnostic,none,none,no marker (degree in AngleBoundSpec control),,CONFIRMS,none
+36-bound-range-shape-integer,A,13,"typecheck-failed(W), bound-spec-range(E)","warning: ""definition.value: Max should not be less than the default"" + ""precondition analysis failed""",warning,"""definition.value: Max should not be less than the default"" + ""precondition analysis failed""",,MIXED,bound-spec-range(E)
+36-bound-range-shape-integer,B,41,"typecheck-failed(W), bound-spec-range(E)",none,none,const bound spec with a bad range accepted as a value,,CONTRADICTS,bound-spec-range(W)
+36-bound-range-shape-integer,C,24,"typecheck-failed(W), bound-spec-shape(E)","warning: ""definition.value: Expected a range"" / ""definition.value: Only a unit or (unitless) allowed as a bounds map key""",warning,"""definition.value: Expected a range"" / ""definition.value: Only a unit or (unitless) allowed as a bounds map key""",,MIXED,bound-spec-shape(E)
+36-bound-range-shape-integer,D,42,"typecheck-failed(W), bound-spec-shape(E)",none,none,const bound spec with a short range accepted as a value,,CONTRADICTS,bound-spec-shape(W)
+36-bound-range-shape-integer,E,35,bound-spec-integer(E),none,none,no static marker,runtime precondition failed (integer default 2.5),MIXED,bound-spec-integer(E)
+36-bound-range-shape-integer,F,43,no diagnostic,none,none,,,CONFIRMS,none
+37-bound-wrong-spec-for-predicate,A,13,call-argument-type(E),none,none,no static marker,"runtime ""Call isLength(ValueWithUnits (map), AngleBoundSpec (map)) does not match isLength(<any>, LengthBoundSpec)""",MIXED,bound-spec-kind(E)
+37-bound-wrong-spec-for-predicate,B,24,call-argument-type(E),none,none,no static marker,"runtime ""Call isInteger(... LengthBoundSpec (map)) does not match isInteger(<any>, IntegerBoundSpec)""",MIXED,bound-spec-kind(E)
+37-bound-wrong-spec-for-predicate,C,35,quantity-missing-bounds(E),"warning: L35:9 ""Expected two arguments to function, the parameter id and the bounds"" + ""precondition analysis failed""",warning,"L35:9 ""Expected two arguments to function, the parameter id and the bounds"" + ""precondition analysis failed""",feature hidden,MIXED,quantity-missing-bounds(E)
+38-feature-annotation-typos,untagged,,L24 unknown-feature-annotation-key(I),none,none,no marker for the unknown feature annotation key (L24),,CONTRADICTS,L24 none
+38-feature-annotation-typos,A,9,"unknown-feature-annotation-key(I), feature-callback-not-found(W)",none,none,no marker for the unknown key,feature hidden,MIXED,feature-callback-not-found(E)
+38-feature-annotation-typos,B,9,"unknown-feature-annotation-key(I), feature-callback-not-found(W)","warning: ""Nonconforming feature function 'ZZ38 typos': Editing logic function missingFn not found as a symbol""",warning,"""Nonconforming feature function 'ZZ38 typos': Editing logic function missingFn not found as a symbol""",feature hidden,MIXED,feature-callback-not-found(E)
+38-feature-annotation-typos,C,13,max-picks-not-integer-literal(E),none,none,"no marker (MaxNumberOfPicks ""2"")",,CONTRADICTS,max-picks-not-integer-literal(W)
+38-feature-annotation-typos,D,15,query-filter-form(W),"warning: ""definition.edges: Invalid filter expression string""; ""definition.edges: Invalid filter""",warning,"""definition.edges: Invalid filter expression string""; ""definition.edges: Invalid filter""",,CONFIRMS,query-filter-form(E); query-filter-form(E)
+38-feature-annotation-typos,E,17,unknown-parameter-annotation-key(I),none,none,no marker for the unknown parameter annotation key,,CONTRADICTS,none
+38-feature-annotation-typos,F,25,feature-missing-type-name(W),none,none,no marker for a missing Feature Type Name,,CONTRADICTS,feature-missing-type-name(I)
+39-feature-parameter-forms,A,15,parameter-default-type(W),"warning: ""definition.flag: Boolean parameter has non-boolean default"" + ""precondition analysis failed""",warning,"""definition.flag: Boolean parameter has non-boolean default"" + ""precondition analysis failed""",feature hidden,CONFIRMS,parameter-default-type(E)
+39-feature-parameter-forms,B,18,enum-parameter-not-exported(E),"warning: ""definition.choice: Enum used as parameter type must be exported"" (also at the enum declaration L9:1)",warning,"""definition.choice: Enum used as parameter type must be exported"" (also at the enum declaration L9:1)",feature hidden,MIXED,enum-parameter-not-exported(E)
+39-feature-parameter-forms,C,20,duplicate-parameter(E),none,none,no marker (duplicate parameter),,CONTRADICTS,duplicate-parameter(W)
+39-feature-parameter-forms,D,21,condition-references-unspecified-parameter(W),"warning: ""Condition must refer to existing parameter.""",warning,"""Condition must refer to existing parameter.""",,CONFIRMS,condition-references-unspecified-parameter(E)
+39-feature-parameter-forms,E,23,parameter-default-type(W),none,none,no marker (string default),,CONTRADICTS,parameter-default-type(W)
+39-feature-parameter-forms,F,31,undeclared-definition-parameter(W),none,none,no marker,,CONTRADICTS,undeclared-definition-parameter(W)
+39-feature-parameter-forms,G,33,undeclared-definition-parameter(I),none,none,no marker,,CONFIRMS,undeclared-definition-parameter(I)
+40-feature-shape,A,10,feature-not-exported(W),"warning: L10:7 ""Unused declaration: c40a""; ""Nonconforming feature function 'c40a': Missing export""",warning,"L10:7 ""Unused declaration: c40a""; ""Nonconforming feature function 'c40a': Missing export""",ZZ40a not offered,CONFIRMS,feature-not-exported(E); unused-declaration(W)
+40-feature-shape,B,15,feature-signature(W),"warning: L15:35 ""Nonconforming feature function 'c40b': must have three arguments: context, id, definition""",warning,"L15:35 ""Nonconforming feature function 'c40b': must have three arguments: context, id, definition""",ZZ40b not offered,CONFIRMS,feature-signature(E)
+40-feature-shape,C,20,feature-missing-precondition(W),"warning: L20:35 ""Nonconforming feature function 'c40c': Missing precondition""",warning,"L20:35 ""Nonconforming feature function 'c40c': Missing precondition""",ZZ40c not offered,CONFIRMS,feature-missing-precondition(E)
+41-ui-annotation-values,A,12,annotation-value-type(W),none,none,"no marker for a non-string ""Name""",,CONTRADICTS,annotation-value-type(I)
+41-ui-annotation-values,B,14,"lookup-table-form(W), lookup-table-form(W)","warning: L14:57 ""definition.t: Lookup table expression is not an identifier"" (one marker; linter predicted two); L9:14 ""precondition analysis failed""",warning,"L14:57 ""definition.t: Lookup table expression is not an identifier"" (one marker; linter predicted two); L9:14 ""precondition analysis failed""",,MIXED,lookup-table-not-identifier(E)
+41-ui-annotation-values,C,16,precondition-unrecognized-statement(I),"warning: L16:9 ""definition.t: No matching predicate declaration for println""",warning,"L16:9 ""definition.t: No matching predicate declaration for println""",,MIXED,precondition-no-matching-predicate(E)
+42-names-and-types,A,11,unknown-type(E),none,none,masked by the parse error at L14,Part B blocked,UNVERIFIED,unknown-type(E)
+42-names-and-types,B,12,unknown-namespace(E),none,none,masked by the parse error at L14,,UNVERIFIED,unknown-namespace(E)
+42-names-and-types,C,13,unknown-std-symbol(E),none,none,masked by the parse error at L14,,UNVERIFIED,unknown-std-symbol(E)
+42-names-and-types,D,14,builtin-identifier(W),"error: L14:38 ""mismatched input ';' expecting '('"" (`@internalThing;`)",error,"L14:38 ""mismatched input ';' expecting '('"" (`@internalThing;`)",,CONTRADICTS,builtin-identifier(W); builtin-without-call(E)
+43-pass-slot-tutorial,file,,no diagnostics (pass fixture),none,none,no markers; feature offered; dialog Slot path / Part to cut / Width 25 mm,runtime @evOwnerSketchPlane CANNOT_RESOLVE_PLANE with no geometry (expected),CONFIRMS,none
+44-pass-ui-parameters,file,,no diagnostics (pass fixture),none,none,no markers,,CONFIRMS,none
+45-pass-language-examples,file,,no diagnostics (pass fixture),"warning: L47:9 ""Variable element not found or is not a variable."" (`for (element in y)` in predicate canBeUsed)",warning,"L47:9 ""Variable element not found or is not a variable."" (`for (element in y)` in predicate canBeUsed)",,CONTRADICTS,for-in-undeclared-variable(W)

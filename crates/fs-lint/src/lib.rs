@@ -49,6 +49,78 @@ pub struct Config {
     pub rules: BTreeMap<String, Level>,
     #[serde(default)]
     pub std_dir: Option<PathBuf>,
+    /// Disable std-library auto-detection (`--no-std`).
+    #[serde(default)]
+    pub no_std: bool,
+    /// Set per file by [`lint_files`]: the file is a module of the std-library copy.
+    #[serde(skip)]
+    pub std_module: bool,
+}
+
+/// Rules not applied to modules of the Standard Library itself: the library is
+/// the runtime's own code (`@` builtins are reserved for it, tokens.html), the
+/// mirror's `✨` version placeholder is an artifact of the copy, and the
+/// documentation-coverage rules flag the library's own undocumented internals
+/// (fields, annotation keys), which is expected rather than an error.
+pub const STD_MODULE_EXEMPT: &[&str] = &[
+    "builtin-identifier",
+    "version-placeholder",
+    "unknown-definition-field",
+    "unknown-parameter-annotation-key",
+    "unknown-feature-annotation-key",
+];
+
+/// Directory names searched for a local std-library copy, in each ancestor of
+/// the linted file and of the current directory.
+pub const STD_DIR_NAMES: &[&str] = &["onshape-std-library-mirror", "feature_script_std", "onshape-std-library"];
+
+fn is_std_dir(d: &Path) -> bool {
+    d.join("geometry.fs").is_file() && d.join("common.fs").is_file()
+}
+
+/// Find the std-library copy to use for `file`: explicit config, then
+/// `$FS_STD_DIR` / `$FS_STD_CORPUS`, then the file's own directory when the file
+/// is part of a std copy, then a sibling directory named in [`STD_DIR_NAMES`]
+/// next to any ancestor of the file or of the current directory.
+pub fn detect_std_dir(file: Option<&Path>, cfg: &Config) -> Option<PathBuf> {
+    if cfg.no_std {
+        return None;
+    }
+    if let Some(d) = &cfg.std_dir {
+        return Some(d.clone());
+    }
+    for var in ["FS_STD_DIR", "FS_STD_CORPUS"] {
+        if let Some(v) = std::env::var_os(var) {
+            let d = PathBuf::from(v);
+            if is_std_dir(&d) {
+                return Some(d);
+            }
+        }
+    }
+    let mut starts = Vec::new();
+    if let Some(f) = file {
+        let abs = std::fs::canonicalize(f).unwrap_or_else(|_| f.to_path_buf());
+        if let Some(dir) = abs.parent() {
+            if is_std_dir(dir) {
+                return Some(dir.to_path_buf());
+            }
+            starts.push(dir.to_path_buf());
+        }
+    }
+    if let Ok(cwd) = std::env::current_dir() {
+        starts.push(cwd);
+    }
+    for start in starts {
+        for anc in start.ancestors() {
+            for name in STD_DIR_NAMES {
+                let d = anc.join(name);
+                if is_std_dir(&d) {
+                    return Some(d);
+                }
+            }
+        }
+    }
+    None
 }
 
 impl Config {
@@ -72,6 +144,9 @@ impl Config {
     }
 
     fn effective(&self, id: &str, default: Severity) -> Option<Severity> {
+        if self.std_module && STD_MODULE_EXEMPT.contains(&id) && !self.rules.contains_key(id) {
+            return None;
+        }
         match self.rules.get(id) {
             None => Some(default),
             Some(Level::Allow) => None,
@@ -106,6 +181,9 @@ pub struct Diagnostic {
 pub struct Report {
     pub schema: String,
     pub files: usize,
+    /// Std-library copies used for import resolution and `--std` checks.
+    #[serde(default)]
+    pub std_dirs: Vec<String>,
     pub diagnostics: Vec<Diagnostic>,
     pub summary: Summary,
 }
@@ -115,8 +193,13 @@ pub struct Summary {
     pub error: usize,
     pub warning: usize,
     pub info: usize,
-    /// Files whose analysis was limited to syntax because of hard syntax errors.
+    /// Deprecated (always 0 since semantic analysis runs on recovered trees);
+    /// kept for schema stability.
     pub syntax_only_files: usize,
+    /// Files with hard syntax errors whose semantic findings come from the
+    /// recovered partial tree (filtered: see `recovered_filter`).
+    #[serde(default)]
+    pub recovered_files: usize,
 }
 
 fn make(file: &str, index: &LineIndex, src_len: usize, id: &str, sev: Severity, span: Span, message: String) -> Diagnostic {
@@ -142,9 +225,9 @@ fn make(file: &str, index: &LineIndex, src_len: usize, id: &str, sev: Severity, 
     }
 }
 
-/// Lint one source text. Returns the diagnostics and whether analysis was
-/// limited to syntax (hard syntax errors make the partial tree unreliable
-/// for scope analysis).
+/// Lint one source text. Returns the diagnostics and whether the file had
+/// hard syntax errors (in which case semantic findings come from the
+/// recovered partial tree and are filtered, see [`recovered_filter`]).
 pub fn lint_source(file: &str, src: &str, cfg: &Config) -> (Vec<Diagnostic>, bool) {
     let index = LineIndex::new(src);
     let parsed = fs_syntax::parse_module_recovering(src);
@@ -154,29 +237,97 @@ pub fn lint_source(file: &str, src: &str, cfg: &Config) -> (Vec<Diagnostic>, boo
             out.push(make(file, &index, src.len(), d.code, sev, d.span, d.message.clone()));
         }
     }
-    let syntax_only = parsed.has_hard_errors();
-    if !syntax_only {
-        let opts = Options {
-            std_dir: cfg.std_dir.clone(),
-        };
-        for f in fs_analysis::analyze(&parsed.module, &opts) {
-            if let Some(sev) = cfg.effective(f.rule, f.severity) {
-                out.push(make(file, &index, src.len(), f.rule, sev, f.span, f.message));
-            }
+    let recovered = parsed.has_hard_errors();
+    let opts = Options {
+        std_dir: cfg.std_dir.clone(),
+        ..Options::default()
+    };
+    let mut findings = fs_analysis::analyze(&parsed.module, &opts);
+    if recovered {
+        findings = recovered_filter(src, &parsed, findings);
+    }
+    for f in findings {
+        if let Some(sev) = cfg.effective(f.rule, f.severity) {
+            out.push(make(file, &index, src.len(), f.rule, sev, f.span, f.message));
         }
     }
     out.sort_by(|a, b| (a.byte_start, a.byte_end, &a.rule).cmp(&(b.byte_start, b.byte_end, &b.rule)));
-    (out, syntax_only)
+    (out, recovered)
+}
+
+/// Semantic findings on a file with syntax errors. The recovered tree lacks
+/// the statements/items that failed to parse, so:
+/// * scope and flow findings inside a top-level item that contains a syntax
+///   error are dropped (a declaration there may have been lost);
+/// * `unused-private-symbol` is dropped (a lost statement may have used it);
+/// * `unknown-identifier` / `unknown-type` are dropped for names the source
+///   text declares somewhere (a lost item may have declared them).
+/// Everything else (feature/UI, bound specs, calls, definition maps, ...) is kept.
+pub fn recovered_filter(src: &str, parsed: &fs_syntax::ParseOutput, findings: Vec<fs_analysis::Finding>) -> Vec<fs_analysis::Finding> {
+    let errors: Vec<u32> = parsed.diagnostics.iter().filter(|d| d.is_hard_error()).map(|d| d.span.start).collect();
+    let bad_items: Vec<Span> = parsed
+        .module
+        .items
+        .iter()
+        .map(|i| i.span)
+        .filter(|sp| errors.iter().any(|e| *e >= sp.start && *e <= sp.end))
+        .collect();
+    let declared = declared_names(src);
+    findings
+        .into_iter()
+        .filter(|f| {
+            let cat = rule(f.rule).map_or("", |r| r.category);
+            if f.rule == "unused-private-symbol" {
+                return false;
+            }
+            if matches!(f.rule, "unknown-identifier" | "unknown-type") {
+                let name = f.message.split('`').nth(1).unwrap_or("");
+                if declared.contains(name) {
+                    return false;
+                }
+            }
+            let in_bad = bad_items.iter().any(|sp| f.span.start >= sp.start && f.span.end <= sp.end);
+            !(in_bad && matches!(cat, "scope" | "flow"))
+        })
+        .collect()
+}
+
+/// Names following a declaring keyword anywhere in the text (token-level scan).
+fn declared_names(src: &str) -> std::collections::HashSet<String> {
+    let mut out = std::collections::HashSet::new();
+    let (tokens, _) = fs_syntax::lexer::Lexer::new(src).tokenize_with_diagnostics();
+    let mut prev_decl = false;
+    for t in tokens {
+        let Some(text) = src.get(t.span.start as usize..t.span.end as usize) else { continue };
+        if prev_decl && text.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_') {
+            out.insert(text.to_string());
+        }
+        prev_decl = matches!(text, "function" | "predicate" | "const" | "var" | "enum" | "type");
+    }
+    out
 }
 
 pub fn lint_files(files: &[PathBuf], cfg: &Config) -> std::io::Result<Report> {
     let mut diagnostics = Vec::new();
     let mut summary = Summary::default();
+    let mut std_dirs: Vec<String> = Vec::new();
     for f in files {
         let src = std::fs::read_to_string(f)?;
-        let (d, syntax_only) = lint_source(&f.display().to_string(), &src, cfg);
-        if syntax_only {
-            summary.syntax_only_files += 1;
+        let mut file_cfg = cfg.clone();
+        file_cfg.std_dir = detect_std_dir(Some(f), cfg);
+        file_cfg.std_module = match (&file_cfg.std_dir, std::fs::canonicalize(f).ok().as_deref().and_then(Path::parent)) {
+            (Some(d), Some(parent)) => std::fs::canonicalize(d).is_ok_and(|d| d == parent),
+            _ => false,
+        };
+        if let Some(d) = &file_cfg.std_dir {
+            let d = d.display().to_string();
+            if !std_dirs.contains(&d) {
+                std_dirs.push(d);
+            }
+        }
+        let (d, recovered) = lint_source(&f.display().to_string(), &src, &file_cfg);
+        if recovered {
+            summary.recovered_files += 1;
         }
         diagnostics.extend(d);
     }
@@ -190,6 +341,7 @@ pub fn lint_files(files: &[PathBuf], cfg: &Config) -> std::io::Result<Report> {
     Ok(Report {
         schema: SCHEMA.into(),
         files: files.len(),
+        std_dirs,
         diagnostics,
         summary,
     })
@@ -211,14 +363,19 @@ pub fn render_text(report: &Report, sources: &dyn Fn(&str) -> Option<String>) ->
             s.push_str(&format!("  = {} ({})\n", d.doc, d.basis));
         }
     }
+    if report.std_dirs.is_empty() {
+        s.push_str("std library: none found (imports resolved from the documentation index; interpreter typechecks off)\n");
+    } else {
+        s.push_str(&format!("std library: {}\n", report.std_dirs.join(", ")));
+    }
     s.push_str(&format!(
         "{} file(s): {} error(s), {} warning(s), {} info{}\n",
         report.files,
         report.summary.error,
         report.summary.warning,
         report.summary.info,
-        if report.summary.syntax_only_files > 0 {
-            format!(" ({} file(s) had syntax errors; semantic analysis skipped for them)", report.summary.syntax_only_files)
+        if report.summary.recovered_files > 0 {
+            format!(" ({} file(s) had syntax errors; their semantic findings come from the recovered tree, filtered near the errors)", report.summary.recovered_files)
         } else {
             String::new()
         }

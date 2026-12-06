@@ -1,8 +1,10 @@
 //! Module-level symbol model: top-level declarations and imports, plus the
 //! structural rules that only need that model.
 
+use crate::stdgraph::{std_file, Exports, StdGraph, SymInfo};
 use crate::stdlib::{is_standard_type, StdIndex, StdSymbol};
 use crate::Finding;
+use std::sync::Arc;
 use fs_syntax::ast::*;
 use fs_syntax::Span;
 use std::collections::HashMap;
@@ -46,6 +48,14 @@ pub struct ModuleModel<'a> {
     /// unknown, so unknown-identifier checks are suppressed.
     pub opaque_imports: bool,
     pub namespaces: HashMap<String, NsKind>,
+    /// With a std-library copy: exactly the std names this module imports
+    /// (exports of each imported module, following `export import`).
+    pub std_scope: Option<Exports>,
+    /// Some std import could not be resolved in the copy (or there is no copy):
+    /// fall back to "every documented symbol is visible".
+    pub std_fallback: bool,
+    /// Resolved scopes of namespaced std imports.
+    pub ns_scopes: HashMap<String, Arc<Exports>>,
 }
 
 fn sig_types(params: &[Param]) -> Vec<Option<String>> {
@@ -58,19 +68,43 @@ pub fn is_std_path(p: &str) -> bool {
 
 impl<'a> ModuleModel<'a> {
     pub fn build(module: &'a Module) -> ModuleModel<'a> {
+        Self::build_with(module, None)
+    }
+
+    pub fn build_with(module: &'a Module, graph: Option<&StdGraph>) -> ModuleModel<'a> {
         let mut m = ModuleModel::default();
         for item in &module.items {
             let (name, g) = match &item.kind {
                 ItemKind::Import(imp) => {
                     let std = imp.path().is_some_and(is_std_path);
+                    let resolved = graph.zip(imp.path().and_then(std_file)).and_then(|(g, f)| g.exports(f));
                     match &imp.namespace {
                         Some(ns) => {
                             m.namespaces.insert(
                                 ns.name.clone(),
                                 if std { NsKind::Std } else { NsKind::Opaque },
                             );
+                            if let Some(e) = resolved {
+                                m.ns_scopes.insert(ns.name.clone(), e);
+                            }
                         }
-                        None if std => m.std_visible = true,
+                        None if std => {
+                            m.std_visible = true;
+                            match resolved {
+                                Some(e) => {
+                                    let scope = m.std_scope.get_or_insert_with(HashMap::new);
+                                    for (k, v) in e.iter() {
+                                        let slot = scope.entry(k.clone()).or_default();
+                                        for s in v {
+                                            if !slot.iter().any(|x| Arc::ptr_eq(x, s)) {
+                                                slot.push(s.clone());
+                                            }
+                                        }
+                                    }
+                                }
+                                None => m.std_fallback = true,
+                            }
+                        }
                         None => m.opaque_imports = true,
                     }
                     continue;
@@ -109,15 +143,67 @@ impl<'a> ModuleModel<'a> {
         self.global(name).map(|g| g.kind)
     }
 
-    /// Members of an enum named `name` (local first, then documented std).
+    // ---- Standard Library visibility -------------------------------------
+    //
+    // Visibility comes from the import graph of a local std copy when one is
+    // available (`std_scope`), else from the documentation index (every
+    // documented symbol visible once any std module is imported). Facts about a
+    // symbol (signature, enum members, doc type) come from the documentation
+    // whenever it documents the symbol.
+
+    fn scope_syms(&self, name: &str) -> &[Arc<SymInfo>] {
+        self.std_scope.as_ref().and_then(|s| s.get(name)).map(|v| v.as_slice()).unwrap_or(&[])
+    }
+
+    /// Is `name` a std symbol visible in this module?
+    pub fn std_has(&self, name: &str) -> bool {
+        !self.scope_syms(name).is_empty() || (self.std_fallback && StdIndex::get().contains(name))
+    }
+
+    /// Documented std symbols named `name` that this module can see.
+    pub fn std_documented(&self, name: &str) -> Vec<&'static StdSymbol> {
+        let all = StdIndex::get().lookup(name);
+        if self.std_fallback {
+            return all.iter().collect();
+        }
+        Self::filter_documented(all, self.scope_syms(name))
+    }
+
+    fn filter_documented(all: &'static [StdSymbol], syms: &[Arc<SymInfo>]) -> Vec<&'static StdSymbol> {
+        if syms.is_empty() {
+            return vec![];
+        }
+        let by_module: Vec<_> = all.iter().filter(|d| syms.iter().any(|s| s.module == d.module)).collect();
+        if by_module.is_empty() {
+            all.iter().collect()
+        } else {
+            by_module
+        }
+    }
+
+    /// Members of an enum named `name` (local first, then std: documented
+    /// members if the docs list them, else those of the visible declaration).
     pub fn enum_members(&self, name: &str) -> Option<Vec<String>> {
         if let Some(g) = self.globals.get(name) {
             return g.iter().find(|g| g.kind == GKind::Enum).map(|g| g.members.clone());
         }
-        if self.std_visible {
-            return StdIndex::get().enum_members(name).map(|m| m.to_vec());
+        Self::std_enum_members(self.std_documented(name), self.scope_syms(name))
+    }
+
+    fn std_enum_members(doc: Vec<&StdSymbol>, syms: &[Arc<SymInfo>]) -> Option<Vec<String>> {
+        if let Some(m) = doc.iter().find(|s| s.kind == "enum").and_then(|s| s.members.clone()) {
+            // The docs may omit undocumented/hidden members that exist in source.
+            let mut m = m;
+            for s in syms.iter().filter(|s| s.kind == GKind::Enum) {
+                for x in &s.members {
+                    if !m.contains(x) {
+                        m.push(x.clone());
+                    }
+                }
+            }
+            return Some(m);
         }
-        None
+        syms.iter().find(|s| s.kind == GKind::Enum).map(|s| s.members.clone())
     }
 
     pub fn is_enum(&self, name: &str) -> bool {
@@ -128,7 +214,8 @@ impl<'a> ModuleModel<'a> {
         if let Some(g) = self.globals.get(name) {
             return g.iter().any(|g| matches!(g.kind, GKind::Type | GKind::Enum));
         }
-        self.std_visible && StdIndex::get().is_type(name)
+        self.scope_syms(name).iter().any(|s| matches!(s.kind, GKind::Type | GKind::Enum))
+            || self.std_documented(name).iter().any(|s| s.kind == "type" || s.kind == "enum")
     }
 
     /// Is `name` usable after `is` / `as` / `returns`?
@@ -138,7 +225,7 @@ impl<'a> ModuleModel<'a> {
         }
         if let Some((ns, inner)) = name.split_once("::") {
             return match self.namespaces.get(ns) {
-                Some(NsKind::Std) if StdIndex::get().is_type(inner) => TypeStatus::Known,
+                Some(NsKind::Std) if self.ns_has(ns, inner) => TypeStatus::Known,
                 Some(NsKind::Std) => TypeStatus::Unknown,
                 Some(NsKind::Opaque) => TypeStatus::Opaque,
                 None => TypeStatus::UnknownNamespace,
@@ -148,6 +235,28 @@ impl<'a> ModuleModel<'a> {
             TypeStatus::Opaque
         } else {
             TypeStatus::Unknown
+        }
+    }
+
+    /// `NS::name` for a namespaced std import.
+    pub fn ns_has(&self, ns: &str, name: &str) -> bool {
+        match self.ns_scopes.get(ns) {
+            Some(scope) => scope.contains_key(name),
+            None => StdIndex::get().contains(name),
+        }
+    }
+
+    pub fn ns_overloads(&self, ns: &str, name: &str) -> (Vec<&'static StdSymbol>, Vec<Arc<SymInfo>>) {
+        match self.ns_scopes.get(ns) {
+            Some(scope) => {
+                let syms = scope.get(name).cloned().unwrap_or_default();
+                let doc = Self::filter_documented(StdIndex::get().lookup(name), &syms)
+                    .into_iter()
+                    .filter(|s| s.is_callable())
+                    .collect();
+                (doc, syms.into_iter().filter(|s| matches!(s.kind, GKind::Function | GKind::Predicate)).collect())
+            }
+            None => (StdIndex::get().callables(name), vec![]),
         }
     }
 
@@ -163,16 +272,52 @@ impl<'a> ModuleModel<'a> {
             .unwrap_or_default()
     }
 
+    /// Documented signatures of visible std callables.
     pub fn std_overloads(&self, name: &str) -> Vec<&'static StdSymbol> {
-        if self.std_visible {
-            StdIndex::get().callables(name)
-        } else {
-            Vec::new()
+        self.std_documented(name).into_iter().filter(|s| s.is_callable()).collect()
+    }
+
+    /// Signatures of visible std callables as declared in the std copy (used
+    /// only so that existing-but-undocumented overloads are not flagged).
+    pub fn std_source_overloads(&self, name: &str) -> Vec<Arc<SymInfo>> {
+        self.scope_syms(name)
+            .iter()
+            .filter(|s| matches!(s.kind, GKind::Function | GKind::Predicate))
+            .cloned()
+            .collect()
+    }
+
+    /// Type of a visible std constant: documented ("A `T` ...") or declared.
+    pub fn std_const_type(&self, name: &str) -> Option<String> {
+        if let Some(t) = self.std_documented(name).iter().find(|s| s.kind == "const").and_then(|s| s.doc_type.clone()) {
+            return Some(t);
         }
+        self.scope_syms(name).iter().find(|s| s.kind == GKind::Const).and_then(|s| s.decl_ty.clone())
+    }
+
+    /// Is a std predicate named `name` visible (documented or declared)?
+    pub fn std_kinds(&self, name: &str) -> Vec<String> {
+        let mut k: Vec<String> = self.std_documented(name).iter().map(|s| s.kind.clone()).collect();
+        for s in self.scope_syms(name) {
+            k.push(match s.kind {
+                GKind::Function => "function",
+                GKind::Predicate => "predicate",
+                GKind::Operator => "operator",
+                GKind::Const | GKind::Var => "const",
+                GKind::Enum => "enum",
+                GKind::Type => "type",
+            }.to_string());
+        }
+        k
     }
 
     pub fn name_visible_globally(&self, name: &str) -> bool {
-        self.globals.contains_key(name) || (self.std_visible && StdIndex::get().contains(name))
+        self.globals.contains_key(name) || self.std_has(name)
+    }
+
+    /// Is the std module `file` known (documented, or present in the std copy)?
+    pub fn std_module_known(file: &str, graph: Option<&StdGraph>) -> bool {
+        StdIndex::get().module_documented(file) || graph.is_some_and(|g| g.has_module(file))
     }
 }
 
@@ -205,8 +350,7 @@ fn contains_new(e: &Expr) -> Option<Span> {
 }
 
 /// Structural rules on top-level declarations.
-pub fn check_structure(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
-    let std = StdIndex::get();
+pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdGraph>, out: &mut Vec<Finding>) {
     for item in &module.items {
         match &item.kind {
             ItemKind::Var(v) => out.push(Finding::new(
@@ -230,8 +374,8 @@ pub fn check_structure(module: &Module, model: &ModuleModel, out: &mut Vec<Findi
                 }
                 if let Some(p) = imp.path() {
                     if let Some(file) = p.strip_prefix("onshape/std/") {
-                        if !std.module_documented(file) {
-                            out.push(Finding::new("unknown-std-module", imp.span, format!("`{p}` is not a module in the Standard Library documentation")));
+                        if !ModuleModel::std_module_known(file, graph) {
+                            out.push(Finding::new("unknown-std-module", imp.span, format!("`{p}` is not a module in the Standard Library documentation{}", if graph.is_some() { " or the std-library copy" } else { "" })));
                         }
                     }
                 }
@@ -245,8 +389,8 @@ pub fn check_structure(module: &Module, model: &ModuleModel, out: &mut Vec<Findi
                             out.push(Finding::new("typecheck-not-predicate", tc.span, format!("typecheck `{}` must be a predicate", tc.name)));
                         }
                     } else if model.std_visible {
-                        let syms = std.lookup(&tc.name);
-                        if !syms.is_empty() && !syms.iter().any(|s| s.kind == "predicate") {
+                        let syms = model.std_kinds(&tc.name);
+                        if !syms.is_empty() && !syms.iter().any(|s| s == "predicate") {
                             out.push(Finding::new("typecheck-not-predicate", tc.span, format!("typecheck `{}` must be a predicate", tc.name)));
                         } else if syms.is_empty() && !model.opaque_imports {
                             out.push(Finding::new("unknown-identifier", tc.span, format!("unknown typecheck predicate `{}`", tc.name)));

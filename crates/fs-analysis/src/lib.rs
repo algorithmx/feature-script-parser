@@ -24,6 +24,7 @@ pub mod feature;
 pub mod model;
 pub mod rules;
 pub mod scope;
+pub mod stdgraph;
 pub mod stdlib;
 
 use fs_syntax::ast::Module;
@@ -60,9 +61,10 @@ pub struct Options {
 
 /// Run every analysis pass over a parsed module.
 pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
-    let model = model::ModuleModel::build(module);
+    let graph = opts.std_dir.as_deref().and_then(stdgraph::StdGraph::load);
+    let model = model::ModuleModel::build_with(module, graph.as_deref());
     let mut out = Vec::new();
-    model::check_structure(module, &model, &mut out);
+    model::check_structure(module, &model, graph.as_deref(), &mut out);
     scope::check(module, &model, &mut out);
     feature::check(module, &model, &mut out);
     bounds::check(module, &model, &mut out);

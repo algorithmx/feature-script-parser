@@ -9,3 +9,5 @@ const GOOD_BOUNDS = { (degree) : [0, 5, 90] } as AngleBoundSpec;
 // Expected diagnostics (rule @ line), derived from the cited documentation:
 // expect: bound-spec-unit @ 6
 // ignore: unused-private-symbol
+// With the std copy, the interpreter-run typecheck agrees:
+// expect-std: typecheck-failed @ 6

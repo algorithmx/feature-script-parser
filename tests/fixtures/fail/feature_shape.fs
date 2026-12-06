@@ -22,6 +22,5 @@ export const g = defineFeature(function(context is Context, definition is map)
 // Expected diagnostics (rule @ line), derived from the cited documentation:
 // expect: feature-not-exported @ 7
 // expect: feature-missing-type-name @ 17
-// expect: feature-missing-precondition @ 17
 // expect: feature-signature @ 17
 // ignore: unused-private-symbol

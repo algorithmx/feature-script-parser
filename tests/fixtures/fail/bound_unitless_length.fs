@@ -16,3 +16,5 @@ export const f = defineFeature(function(context is Context, id is Id, definition
 
 // Expected diagnostics (rule @ line), derived from the cited documentation:
 // expect: bound-spec-unit @ 11
+// With the std copy, the interpreter-run typecheck agrees:
+// expect-std: typecheck-failed @ 11

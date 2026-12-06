@@ -16,4 +16,5 @@ export function g(context is Context, id is Id, q is Query)
 
 // Expected diagnostics (rule @ line), derived from the cited documentation:
 // expect: unknown-definition-field @ 12
+// expect: missing-conditional-definition-field @ 8
 // expect: missing-definition-field @ 14

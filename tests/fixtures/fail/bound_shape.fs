@@ -10,3 +10,6 @@ const SHORT_TRIPLE = { (meter) : [0, 1] } as LengthBoundSpec;
 // expect: bound-spec-shape @ 6
 // expect: bound-spec-shape @ 7
 // ignore: unused-private-symbol
+// With the std copy, the interpreter-run typecheck agrees:
+// expect-std: typecheck-failed @ 6
+// expect-std: typecheck-failed @ 7

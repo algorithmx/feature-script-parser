@@ -9,7 +9,7 @@ export const f = defineFeature(function(context is Context, id is Id, definition
     {
         annotation { "Name" : 3 }
         definition.a is boolean;
-        annotation { "Name" : "Flip", "UIHint" : "OPPOSITE_DIRECTION" }
+        annotation { "Name" : "Flip", "UIHint" : "OPPOSITE_DIRECTON" }
         definition.flip is boolean;
         annotation { "Name" : "Table", "Lookup Table" : { "name" : "x" } }
         definition.t is LookupTablePath;

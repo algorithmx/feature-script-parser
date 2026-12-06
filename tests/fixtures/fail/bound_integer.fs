@@ -11,3 +11,5 @@ const REAL_OK = { (unitless) : [0, 2.5, 10] } as RealBoundSpec;
 // expect: bound-spec-integer @ 6
 // expect: bound-spec-unit @ 7
 // ignore: unused-private-symbol
+// With the std copy, the interpreter-run typecheck agrees:
+// expect-std: typecheck-failed @ 7

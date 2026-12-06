@@ -2,6 +2,8 @@
 //!
 //! ```text
 //! fscript check <path>...          parse files / directories, report failures
+//! fscript lint <path>... [--format text|json] [--config f.json] [--allow r] [--warn r] [--deny r] [--std dir]
+//! fscript rules [--markdown]       list lint rules with their official doc sources
 //! fscript dump <file> [--json]     print the AST
 //! fscript tokens <file>            print the token stream
 //! fscript stats <path>...          summarize declarations across files
@@ -33,6 +35,8 @@ fn main() -> ExitCode {
     let rest = &args[1..];
     let result = match cmd.as_str() {
         "check" => check(rest),
+        "lint" => lint(rest),
+        "rules" => rules(rest),
         "dump" => dump(rest),
         "tokens" => tokens(rest),
         "stats" => stats(rest),
@@ -59,6 +63,10 @@ fn main() -> ExitCode {
 
 const USAGE: &str = "usage:
   fscript check <path>...          parse files/directories, report failures (exit 1 if any)
+  fscript lint <path>... [--format text|json] [--config <file.json>]
+               [--allow <rule>] [--info <rule>] [--warn <rule>] [--deny <rule>] [--std <dir>]
+                                   lint files (exit 1 if any error-severity diagnostic)
+  fscript rules [--markdown]       list rule ids, default severity, basis and official doc source
   fscript dump <file> [--json]     print the AST (Rust Debug, or JSON with --json)
   fscript tokens <file>            print the token stream
   fscript stats <path>...          count declarations across files
@@ -134,6 +142,81 @@ fn check(paths: &[String]) -> std::io::Result<bool> {
         elapsed.as_secs_f64() * 1000.0
     );
     Ok(failed == 0)
+}
+
+fn lint(args: &[String]) -> std::io::Result<bool> {
+    use fs_lint::{Config, Level};
+    let mut cfg = Config::default();
+    let mut json = false;
+    let mut paths = Vec::new();
+    let mut overrides: Vec<(String, Level)> = Vec::new();
+    let mut i = 0;
+    let bad = |m: String| -> std::io::Result<bool> {
+        eprintln!("lint: {m}");
+        Ok(false)
+    };
+    while i < args.len() {
+        let a = args[i].as_str();
+        let mut value = || {
+            i += 1;
+            args.get(i).cloned()
+        };
+        match a {
+            "--format" => match value().as_deref() {
+                Some("json") => json = true,
+                Some("text") => json = false,
+                other => return bad(format!("--format expects text|json, got {other:?}")),
+            },
+            "--config" => {
+                let Some(p) = value() else { return bad("--config needs a file".into()) };
+                match Config::load(Path::new(&p)) {
+                    Ok(c) => cfg = c,
+                    Err(e) => return bad(e),
+                }
+            }
+            "--std" => cfg.std_dir = value().map(PathBuf::from),
+            "--allow" | "--info" | "--warn" | "--deny" => {
+                let level = match a {
+                    "--allow" => Level::Allow,
+                    "--info" => Level::Info,
+                    "--warn" => Level::Warning,
+                    _ => Level::Error,
+                };
+                let Some(r) = value() else { return bad(format!("{a} needs a rule id")) };
+                overrides.push((r, level));
+            }
+            _ if a.starts_with("--") => return bad(format!("unknown option {a}")),
+            _ => paths.push(a.to_string()),
+        }
+        i += 1;
+    }
+    for (r, l) in overrides {
+        if let Err(e) = cfg.set(&r, l) {
+            return bad(e);
+        }
+    }
+    if paths.is_empty() {
+        return bad("no paths given".into());
+    }
+    let files = collect_files(&paths)?;
+    let report = fs_lint::lint_files(&files, &cfg)?;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&report).expect("serialize"));
+    } else {
+        print!("{}", fs_lint::render_text(&report, &|f| std::fs::read_to_string(f).ok()));
+    }
+    Ok(report.summary.error == 0)
+}
+
+fn rules(args: &[String]) -> std::io::Result<bool> {
+    if args.iter().any(|a| a == "--markdown") {
+        print!("{}", fs_analysis::rules::markdown_table());
+    } else {
+        for r in fs_analysis::rules::RULES {
+            println!("{:<44} {:<8} {:<10} {:<12} {}", r.id, r.severity.as_str(), r.category, r.basis.as_str(), r.doc);
+        }
+    }
+    Ok(true)
 }
 
 fn dump(args: &[String]) -> std::io::Result<bool> {

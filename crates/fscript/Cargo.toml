@@ -13,4 +13,6 @@ path = "src/main.rs"
 [dependencies]
 fs-syntax = { path = "../fs-syntax" }
 fs-interp = { path = "../fs-interp" }
+fs-lint = { path = "../fs-lint" }
+fs-analysis = { path = "../fs-analysis" }
 serde_json = { workspace = true }

@@ -11,8 +11,14 @@ semantic analyzer, and the `fscript lint` command.
 FeatureScript documentation only (https://cad.onshape.com/FsDoc/). Every rule cites the
 page it is based on: see [docs/RULES.md](docs/RULES.md),
 [docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md) and
-[docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md). Rules the docs do not settle are marked
-*unverified*, and nothing has been confirmed against Onshape itself yet.
+[docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md). Compiler behaviour (what is accepted, the
+severity, the message text) is calibrated against **Onshape FeatureScript 3132**: 45 probe
+Feature Studios run in Onshape (`../onshape-cases/`, per-line results in
+`../onshape-cases/results.csv`). Red Onshape markers are errors, yellow ones warnings,
+Onshape info is info; precondition and dialog problems that make Onshape hide the feature
+are errors (Onshape shows a warning, but the feature cannot be used). Messages mirror
+Onshape's wording. Where the docs and Onshape disagree, both are cited
+(docs/GRAMMAR_AUDIT.md D13–D19). Rules neither settles are marked *unverified*.
  The goal is to take off-the-shelf FeatureScript
 (the standard library, custom features) and run it against a non-Onshape geometry kernel;
 this repository is the language side of that, with a clean seam where a kernel plugs in.
@@ -83,11 +89,20 @@ fscript rules [--markdown]
     * values tagged `as T` (closed constant expressions) are run through T's typecheck
       predicate in the interpreter (`typecheck-failed`).
   * **Without a copy:** every documented symbol is visible once any std module is
-    imported, and interpreter typechecks are off.
+    imported, and interpreter typechecks are off. Names that are not in the documentation
+    index (many real std exports are not documented) are reported as `unknown-identifier` /
+    `unknown-type` **info** only, with a hint to lint with `--std`.
   * Signatures, enum members and definition fields cited in diagnostics always come from
     the documentation index.
-* **Linting the std copy itself.** `builtin-identifier`, `version-placeholder` and the
-  documentation-coverage rules are not applied to its modules (see `STD_MODULE_EXEMPT`).
+* **Linting the std copy itself.** `builtin-identifier`, `version-placeholder`,
+  `invalid-import-version`, `unused-declaration`, `predicate-declaration` /
+  `predicate-side-effect` and the documentation-coverage rules are not applied to its
+  modules (see `STD_MODULE_EXEMPT`). Result on the approved copy: 0 errors, 8 warnings,
+  124 infos.
+* **Allow-by-default rules.** Constructs the docs forbid but Onshape 3132 accepts silently
+  (`switch-expression`, `annotation-local-variable`, `unknown-feature-annotation-key`,
+  `unknown-parameter-annotation-key`, `enum-trailing-comma`, `enum-trailing-semicolon`) are
+  off unless enabled, e.g. `--info switch-expression` or in the config file.
 * **Files with syntax errors** still get semantic analysis of the recovered tree. Scope
   and flow findings inside the broken top-level items are dropped, as are
   unknown-identifier reports for names the text declares somewhere.
@@ -129,16 +144,12 @@ Everything the standard library uses:
 
 ### Operator precedence
 
-Onshape does not publish a precedence table, so the whole table is **unverified — needs
-Onshape confirmation** (see docs/GRAMMAR_AUDIT.md). The parser's table (in `parser.rs`) follows the
-usual C-family ordering, with two choices inferred from code the standard library compiles:
-
-* `is` / `as` bind tighter than arithmetic — `parameter as Vector * meter` in `splineUtils.fs`
-  only makes sense as `(parameter as Vector) * meter`.
-* `~` (concatenation) sits just below `+`/`-`.
-
-Because std-library code parenthesizes almost everything ambiguous, the exact placement rarely
-matters for parsing; it will matter for evaluation, so both are called out in the docs and tests.
+Onshape does not publish a precedence table. The parser's table (in `parser.rs`) was
+calibrated against probe expressions evaluated in Onshape 3132 (docs/GRAMMAR_AUDIT.md),
+loosest first (below the ternary `?:`): `??`, `||`, `&&`, `~`, `==` `!=`, `<` `<=` `>` `>=`, `is` `as`, `+` `-`,
+`*` `/` `%`, `^` (right-associative), then unary `-` `!`. So `==` binds tighter than `~`,
+`is` is looser than `*` and `+`, `??` is looser than `||`, and `-2 ^ 2` is 4. `%` takes the
+sign of its second operand.
 
 ## Hooking up a kernel
 
@@ -163,15 +174,17 @@ FS_STD_CORPUS=/path/to/std cargo test --test corpus
 
 * The fixture harness (`crates/fs-lint/tests/fixtures.rs`) requires every `pass/` file to
   lint clean and every `fail/` file to produce exactly its `// expect: rule @ line` set.
-* Each fixture carries `// fixture: doc-derived` and a `// source:` citation. None is
-  Onshape-confirmed yet.
+* Each fixture carries `// fixture: doc-derived` or `// fixture: Onshape-confirmed (FS 3132),
+  onshape-cases NN` and a `// source:` citation; partly calibrated doc-derived fixtures have
+  a `// onshape:` line. `tools/update_fixture_expectations.py` regenerates the expectation
+  lines from the current linter output for review.
 * Fixtures in `tests/fixtures/{pass,fail}` run twice: without a std copy and with it.
   `// expect-std:` lines add the diagnostics expected only with the copy, such as the
   interpreter typecheck agreeing with a static bound-spec error.
 * `tests/fixtures/std/` holds fixtures that need the copy: import-scoped visibility and
   typechecks.
 * `crates/fs-lint/tests/std_library.rs` lints the whole copy and pins the remaining
-  diagnostics (3 errors, all hand-verified library issues).
+  diagnostics (0 errors; 8 warnings, among them 3 hand-verified library call issues).
 * These tests, the corpus round-trip and the std-library interpreter tests look for the
   copy in `$FS_STD_DIR` / `$FS_STD_CORPUS` / `../onshape-std-library-mirror`. They skip
   with a note only if it is absent.

@@ -11,8 +11,5 @@ const REAL_OK = { (unitless) : [0, 2.5, 10] } as RealBoundSpec;
 // Expected diagnostics (rule @ line), derived from the cited documentation and calibrated against Onshape FS 3132 where noted:
 // expect: bound-spec-integer @ 7
 // expect: bound-spec-unit @ 8
-// expect: unused-declaration @ 7
-// expect: unused-declaration @ 8
-// expect: unused-declaration @ 9
 // ignore: unused-private-symbol
 // With the std copy, the interpreter-run typecheck agrees:

@@ -70,10 +70,10 @@ pub const STD_MODULE_EXEMPT: &[&str] = &[
     // instantiator.fs / sectionpart.fs declare variables in function
     // preconditions; Onshape 3132 rejects that in user code (onshape-cases 04),
     // so the std copy is either compiled differently or predates the check
-    // (GRAMMAR_AUDIT.md D13).
+    // (GRAMMAR_AUDIT.md D19).
     "predicate-declaration",
     "predicate-side-effect",
-    // Non-exported helper constants of the library modules.
+    // Non-exported defineFeature constants of the library modules (transformCopy.fs).
     "unused-declaration",
     "unknown-definition-field",
     "unknown-parameter-annotation-key",

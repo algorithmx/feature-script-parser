@@ -10,7 +10,5 @@ const INVERTED = { (millimeter) : [10, 5, 0] } as LengthBoundSpec;
 // Expected diagnostics (rule @ line), derived from the cited documentation and calibrated against Onshape FS 3132 where noted:
 // expect: bound-spec-range @ 7
 // expect: bound-spec-range @ 8
-// expect: unused-declaration @ 7
-// expect: unused-declaration @ 8
 // ignore: unused-private-symbol
 // With the std copy, the interpreter-run typecheck agrees:

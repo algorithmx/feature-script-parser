@@ -7,72 +7,101 @@ Pages read (fetched December 2026): `intro`, `syntax`, `variables`, `modeling`, 
 `tables`, `tokens`, `top-level`, `type-tags`, `tutorials/create-a-slot-feature`. The pages
 have no anchors, so this audit cites the page plus the section title.
 
+**Onshape calibration (2026-12-06, Asia/Shanghai).** 45 probe Feature Studios were run in
+Onshape FeatureScript 3132 (`../onshape-cases/`: `MANIFEST.md`, `ready/NN-*.fs`,
+`results/batch*.md`, and one row per tagged line in `results.csv`). Onshape's behaviour is
+the ground truth for what the compiler accepts; the documentation stays the grammar
+reference. Where the two differ, both are cited and the item is listed as a discrepancy
+(D13–D19 below). References such as "case 21 [M]" name a case and the tagged line in it.
+
 Each item is marked:
 * **fixed**: the parser now follows the docs.
 * **diagnostic**: the parser accepts the construct so it can recover and keep a tree, but
   it emits a coded diagnostic.
 * **matches**: the parser already followed the docs.
-* **unverified — needs Onshape confirmation**: the docs are silent.
+* **Onshape-confirmed**: Onshape 3132 behaves as the docs say (case cited).
+* **Onshape contradicts the docs**: the linter follows Onshape and cites both.
+* **unverified**: neither the docs nor the Onshape probes settle it.
 
 ## Lexical structure (tokens.html)
 
 | Topic | Docs | Parser before | Now |
 |---|---|---|---|
 | Keyword list | annotation enum export function import operator precondition predicate returns type typecheck typeconvert as is new break const continue for in return var while false inf true undefined catch throw try | `inf` and `typeconvert` were plain identifiers | **fixed**: both are keywords. `inf` evaluates to infinity. |
-| Reserved for future use | assert case default do switch | accepted as identifiers | **diagnostic** `reserved-word`: an error as an identifier, a warning as a `.member` name |
-| `if` / `else` / `silent` / `FeatureScript` | not in the keyword list | treated as keywords (`silent` only after `try`) | **matches** the documented grammar. Not listing them as keywords is a gap in the docs, not a parser change. |
-| `++` / `--` | "not supported" | lexed as two `+` / `-` tokens, giving a confusing error | **diagnostic** `increment-operator` (error) |
-| Non-ASCII characters | only in comments and string constants | the first one aborted lexing | **fixed**: error `non-ascii-outside-literal`, and lexing recovers |
-| String escapes | `\b \t \n \f \r`, `\u` plus 4 hex digits, the enclosing quote | `\b` and `\f` not handled | **fixed**: `\b` and `\f` added. Other escapes (`\0`, `\/`, the other quote kind, unknown escapes) give the warning `undocumented-escape`. **`\\` is accepted: unverified — needs Onshape confirmation** (the docs do not list it). |
-| `@` identifiers | reserved for the runtime | accepted | **matches**. The lint `builtin-identifier` (warning) flags them. |
+| Reserved for future use | assert case default do switch | accepted as identifiers | **diagnostic** `reserved-word` (error, Onshape wording "mismatched input 'case' expecting ID"), also as a `.member` name. **Onshape-confirmed** (case 21 [A]–[F]; the `.member` form is red too, so it is no longer a warning). |
+| `if` / `else` / `silent` / `FeatureScript` | not in the keyword list | treated as keywords (`silent` only after `try`) | Onshape 3132 rejects `silent` as a variable name ("mismatched input 'silent' expecting ID", case 21), so the linter reports `reserved-word` for it outside member position. **Onshape contradicts the docs** (D18). |
+| `++` / `--` | "not supported" | lexed as two `+` / `-` tokens, giving a confusing error | Onshape 3132 accepts `y++;` with no marker (case 21 [M]) and lists `'++'`/`'--'` among its expected tokens (case 23). The lexer now has `++`/`--` tokens; postfix use on an assignable operand is desugared to `x += 1` and reported as `increment-operator` **info**. **Onshape contradicts the docs** (D14); runtime semantics unverified. |
+| Non-ASCII characters | only in comments and string constants | the first one aborted lexing | **fixed**: error `non-ascii-outside-literal` with Onshape's text "Character 'é' (\u00e9) is not a valid token (only US-ASCII allowed outside comments and strings)"; lexing recovers. **Onshape-confirmed** (case 21 [J]). |
+| String escapes | `\b \t \n \f \r`, `\u` plus 4 hex digits, the enclosing quote | `\b` and `\f` not handled | **fixed**: `\b` and `\f` added; all documented escapes behave as documented (**Onshape-confirmed**, case 16). `\\` is accepted (case 17: length 3, value `a\b`). `\'` and `\"` are accepted in either quote kind (case 16). Any other escape (`\q`, `\0`, `\/`) is a red lexer error in Onshape, `String '"a\qb"' (\u0022) is not a valid token` (case 18 [A]–[C]), so `undocumented-escape` is now an **error** with that wording (D17). |
+| `@` identifiers | reserved for the runtime | accepted | **matches**. The lint `builtin-identifier` (warning) flags them. `@name` not followed by `(` is a red parse error in Onshape ("mismatched input ';' expecting '('", case 42 [D]): new `builtin-without-call` (error). |
 | `::` | punctuator | not lexed | **fixed**: `ColonColon` token, used for namespaced imports |
-| `?[` | safe index (`x?[i]`, `b?[]`) | not supported | **fixed** |
-| `✨` version placeholder | not documented | accepted (seen in third-party copies) | **diagnostic** `version-placeholder` (warning, unverified) |
+| `?[` | safe index (`x?[i]`, `b?[]`) | not supported | **fixed**. `c?[0]:1` without spaces lexes as a safe index in Onshape too (red "mismatched input ':'"), `c ? [0] : 1` is fine: **Onshape-confirmed** (case 23). |
+| `✨` version placeholder | not documented | accepted (seen in third-party copies) | Onshape 3132 rejects it: header -> red "Character '✨' (\u2728) is not a valid token ..." + "missing NUMBER at ';'" (case 03); import version -> red "Invalid version in import: onshape/std/geometry.fs@✨" (case 02). `version-placeholder` is now an **error** with Onshape's wording; new rule `invalid-import-version` (error) also covers an empty version (case 25 [C]). Element imports carry microversion ids, so only alphanumeric is required there (unverified). Exempt in std modules (D2). |
 
 ## Declarations and top level (top-level.html, variables.html, type-tags.html, imports.html)
 
 | Topic | Docs | Before | Now |
 |---|---|---|---|
 | Namespaced import `NS::import(path:..., version:...)`, `NS::name`, `NS::Type` | imports.html | parse error | **fixed**: `Import.namespace`, `ExprKind::Qualified`, qualified type refs. The interpreter reports namespaced imports as unsupported at runtime. |
-| Top-level constructs | imports, functions, predicates, operators, constants, enums, types | top-level `var` accepted | lint `top-level-var` (error). The parser still accepts it so it can recover. |
-| Top-level const may not contain a box | top-level.html (Constant declarations) | — | lint `top-level-box` (error) |
-| `var x is T;` without initializer | variables.html (type constraints): must be initialized | accepted | **diagnostic** `typed-var-without-initializer` (error) |
-| `const x;` | constants must be initialized | accepted | **diagnostic** `const-without-initializer` (error) |
-| Enum trailing comma, `;` after an enum | not allowed (type-tags.html, Enumerations) | accepted silently | **diagnostic** `enum-trailing-comma` and `enum-trailing-semicolon` (error) |
-| Overloadable operators | only `+ - * / % ^ <`; two arguments (one for unary `-`); at least one custom-type or enum constraint; `<` returns boolean | any operator accepted | **diagnostic** `operator-not-overloadable`; lints `operator-arity`, `operator-needs-custom-type` and `operator-lt-returns-boolean` |
-| Predicates | no assignments; no `var` except for-in loop variables; may not share a name with a function | not checked | lints `predicate-declaration`, `predicate-side-effect` and `predicate-function-name-clash`. Predicate preconditions were not visited by `Visitor` (a bug, **fixed**). |
-| `typecheck` names a predicate | top-level.html (Type declarations) | — | lint `typecheck-not-predicate` |
-| `new box(v)` | the only documented `new` form | any `new X(...)` | **diagnostic** `new-non-box` (warning) |
+| Top-level constructs | imports, functions, predicates, operators, constants, enums, types | top-level `var` accepted | lint `top-level-var` (error) with Onshape's "extraneous input 'var' expecting {...}". **Onshape-confirmed** (case 25 [D]). The parser still accepts it so it can recover. |
+| Top-level const may not contain a box | top-level.html (Constant declarations) | — | lint `top-level-box`, now **info**: Onshape 3132 shows no marker (case 25 [E]). **Onshape contradicts the docs** at least statically (D16). |
+| `var x is T;` without initializer | variables.html (type constraints): must be initialized | accepted | **diagnostic** `typed-var-without-initializer`, now **info**: Onshape 3132 accepts it silently (case 22 [A]); D16 |
+| `const x;` | constants must be initialized | accepted | **diagnostic** `const-without-initializer`, now **info**: Onshape 3132 accepts it silently (case 22 [B]); D16 |
+| Enum trailing comma, `;` after an enum | not allowed (type-tags.html, Enumerations) | accepted silently | **diagnostic** `enum-trailing-comma` and `enum-trailing-semicolon`, now **allow-by-default** (info if enabled): Onshape 3132 accepts both silently (case 22 [I] [J]); D16. Duplicate enum members are a red error in Onshape ("Duplicate enumeration A", case 27 [B]): `duplicate-enum-member` is now an error. |
+| Overloadable operators | only `+ - * / % ^ <`; two arguments (one for unary `-`); at least one custom-type or enum constraint; `<` returns boolean | any operator accepted | **diagnostic** `operator-not-overloadable` (error; Onshape: "mismatched input '==' expecting {'+', '-', '*', '/', '%', '^', '<'}", **Onshape-confirmed**, case 29 [D]). `operator-arity`, `operator-needs-custom-type` and `operator-lt-returns-boolean` are warnings: Onshape shows no static marker (case 29 [A]–[C]). Fixture `pass/operators.fs` covers overloads of `- / % ^`. |
+| Predicates | no assignments; no `var` except for-in loop variables; may not share a name with a function | not checked | lints `predicate-declaration` and `predicate-side-effect` are **errors** with Onshape's red wording ("Variable declarations are not allowed within predicates or preconditions.", "Assignment statements are not allowed ...", **Onshape-confirmed**, case 04 [A] [B]). A C-style `for` header in a predicate is accepted by Onshape (case 04 [C]) and is no longer reported. `predicate-function-name-clash` is a warning (no Onshape marker, case 29 [G]). Predicate preconditions were not visited by `Visitor` (a bug, **fixed**). |
+| `typecheck` names a predicate | top-level.html (Type declarations) | — | lint `typecheck-not-predicate` (warning; no Onshape marker, case 29 [H]). `type X;` without `typecheck` is a red parse error in Onshape ("mismatched input ';' expecting {'[', 'typecheck'}", case 29 [I]): `type-without-typecheck` is now an error. |
+| `new box(v)` | the only documented `new` form | any `new X(...)` | **diagnostic** `new-non-box`, now an **error**: Onshape: red "mismatched input 'map' expecting 'box'" (case 22 [E]). |
+| Imports | `import(path : ..., version : ...)` | — | missing version: red "mismatched input ')' expecting {'import', ID}" (case 25 [A], `import-form` error); unknown std module: yellow "Module not found for import: (path : ..., version : ...)" (25 [B], warning). Namespaced std import and `export import` work (**Onshape-confirmed**, case 26). |
+| Duplicate top-level constants, identical-signature functions | top-level.html (Overload resolution) | — | no Onshape marker (case 27 [A] [C]); `duplicate-top-level` and `ambiguous-overload` are now **info**. |
 
 ## Statements and expressions (syntax.html, variables.html, type-tags.html, exceptions.html)
 
 | Topic | Docs | Before | Now |
 |---|---|---|---|
-| `throw;` | valid (rethrow form) | parse error | **fixed** (`StmtKind::Throw(None)`). Its runtime value is **unverified — needs Onshape confirmation** (the interpreter throws `undefined`). |
+| `throw;` | valid (rethrow form, exceptions.html) | parse error | Parsed (`StmtKind::Throw(None)`) so recovery keeps a tree, but reported by the new rule `throw-without-value` (**error**, "Expected expression after throw"): Onshape 3132 rejects it, caught or uncaught (cases 19, 20). **Onshape contradicts the docs** (D13). |
 | Safe navigation `?.`, `?[i]`, `?[]` | type-tags.html / variables.html | only `?.` | **fixed** |
-| `(x).y = z` | "Redundant parentheses are not allowed on the left hand side" | accepted | **diagnostic** `parenthesized-assignment-target` (error) |
-| for-increment | must be a call or an assignment | anything accepted | lint `for-increment-form` (error) |
-| `x->f(...)` | f must be an identifier | anything accepted | lint `pipe-callee-not-identifier` (error) |
-| No implicit boolean conversion | syntax.html | — | lint `non-boolean-condition` for literals and statically typed values |
-| Unquoted map key equal to a visible variable | the docs say this draws a complaint | — | lint `map-key-shadows-variable` (warning) |
-| `switch (x) { k : v }` expression | `switch` is reserved for future use; no expression form is documented | accepted | **diagnostic** `switch-expression` (warning). **Discrepancy:** the earlier README states the Standard Library uses this form. The docs list `switch` as reserved, so it is flagged but not rejected. Unverified. |
-| Missing `FeatureScript <n>;` header | every example starts with it | parse error | **diagnostic** `missing-version-header` (info, unverified) |
+| `(x).y = z` | "Redundant parentheses are not allowed on the left hand side" | accepted | **diagnostic** `parenthesized-assignment-target` (error, "no viable alternative at input '(m).x ='"). **Onshape-confirmed** (case 22 [C]). |
+| for-increment | must be a call or an assignment | anything accepted | lint `for-increment-form` (error, "no viable alternative at input 'i)'"). **Onshape-confirmed** (case 30 [C]). |
+| `for (x in arr)` without `var` | top-level.html (Predicates) shows `for (element in y)`; syntax.html shows `for (var x in ...)` | accepted | Onshape 3132 flags the loop variable as unknown, yellow "Variable element not found or is not a variable." (case 45). New rule `for-in-undeclared-variable` (warning) when the name is not an existing local variable. **Onshape contradicts the top-level.html example** (D15); `pass/language.fs` now uses `var`. |
+| `x->f(...)` | f must be an identifier | anything accepted | lint `pipe-callee-not-identifier` (error, "mismatched input '->' expecting SEMI"). **Onshape-confirmed** (case 22 [G]). |
+| Assignment used as a condition | syntax.html: assignment is a statement | — | `assignment-in-expression` is now an **error** (Onshape: red "mismatched input '='", case 30 [F]). |
+| No implicit boolean conversion | syntax.html | — | lint `non-boolean-condition` (warning, Onshape: yellow "Non-boolean operand", case 14) for literals and statically typed values. At runtime Onshape throws "Operand for logical operator was not a boolean." |
+| Unquoted map key equal to a visible variable | the docs say this draws a complaint | — | lint `map-key-shadows-variable`, now **info**: Onshape shows no marker (case 30 [D]). |
+| `switch (x) { k : v }` expression | `switch` is reserved for future use; no expression form is documented | accepted | Onshape 3132 accepts the expression and statement forms with no marker (case 01: `switch` with no match gives `undefined`). `switch-expression` is now **allow-by-default** (D1 resolved). |
+| Missing `FeatureScript <n>;` header | every example starts with it | parse error | **diagnostic** `missing-version-header`, now an **error** "Missing FeatureScript version" (**Onshape-confirmed**, case 24). |
+| Unreachable code, expression statements without effect | — | — | no Onshape marker (cases 28 [F], 30 [B]); `unreachable-code` and `expression-statement-no-effect` are info. |
+| Scope | variables.html | — | Onshape wording mirrored: "Variable a already declared in this scope." (yellow), "Variable b not found." for use before declaration (yellow), "Cannot assign to constant c." (yellow, so `assign-to-constant` is a warning), "Variable unused set but not used" (Onshape **info**, so `unused-variable` is info), "Variable X not found." (yellow, `unknown-identifier` is a warning). All throw at runtime (case 28, 09). |
+| Calls | top-level.html (Functions, Overload resolution) | — | wrong argument count: yellow "Function twoArgs with 1 argument(s) not found" (case 31 [A] [C]; `call-arity` warning). Argument type and return type mismatches have no static marker and fail at runtime ("Call typed(string) does not match typed(number)", "Return value should be number, was string"; cases 31 [D], 32): `call-argument-type` and `return-type-mismatch` are warnings. |
+| Enums | type-tags.html (Enumerations) | — | yellow "Invalid enum access" and `Type error: value "PURPLE" cannot be enum C33Color` (case 33); `unknown-enum-member` and `invalid-enum-cast` are warnings with that wording. |
 
-## Operator precedence: unverified
+## Operator precedence: Onshape-confirmed (FS 3132)
 
-The docs publish no precedence table. The parser's table (`parser.rs` module docs) is C-like,
-with `is`/`as` binding tighter than arithmetic and `~` just below `+`/`-`. The original
-author inferred those two placements from Standard Library source, which is **not** an
-allowed reference under the docs-only rule. They are therefore **unverified — needs Onshape
-confirmation**. The doc examples that do constrain precedence are consistent with the
-table:
-* type-tags.html: `E.A is E == true`, `2 * meter ~ ""`.
+The docs publish no precedence table. The earlier C-like table (with `is`/`as` tighter than
+arithmetic and `~` below `+`/`-`) was inferred from library source and was wrong in three
+places. Probe expressions evaluated in Onshape 3132 (cases 13–15, `P13.*`–`P15.*`) fix the
+table, loosest first (`parser.rs` module docs):
 
-Still unverified:
-* unary minus vs `^` (`-2 ^ 2`);
-* `??` sharing a level with `||`;
-* right-associativity of `^`;
-* `c?[a]:b` written without spaces lexes as a safe index.
+| level | operators | evidence |
+|---|---|---|
+| 1 | `??` (only the ternary `?:` is looser) | P14.11: `1 ?? 2 \|\| true` is 1, i.e. `1 ?? (2 \|\| true)` (the other grouping would throw on the non-boolean `1`) -> `??` is **looser than `\|\|`** (was: same level) |
+| 2 | `\|\|` | P14.* |
+| 3 | `&&` | P14.* |
+| 4 | `~` | P13.12: `"a" ~ "b" == "ab"` gives `"afalse"` -> **`==` binds tighter than `~`** (was: `~` just below `+`) |
+| 5 | `==` `!=` | P13.13–.15 |
+| 6 | `<` `<=` `>` `>=` | P13.* |
+| 7 | `is` `as` | P14.05 `2 * 3 is number` and P14.06 `1 + 2 is number` are true -> **`is` is looser than `*` and `+`** (was: tighter than arithmetic) |
+| 8 | `+` `-` | P13.* |
+| 9 | `*` `/` `%` | P13.* |
+| 10 | `^` (right-associative) | P13.04 = 512 (`2 ^ 3 ^ 2`) |
+| unary | `-` `!` | P15.01–.03, .08: **unary minus binds tighter than `^`** (`-2 ^ 2` = 4) |
+
+Also confirmed: `%` takes the sign of the second operand (P15.07 `-3 % 2` = 1; syntax.html says so,
+the interpreter now computes `a - b*floor(a/b)`); a NaN result throws "Invalid number (NaN)"
+at runtime (P15.04 `-4 ^ 0.5`). The printer's parenthesisation follows the same table and round-trips
+(`printer_round_trips_onshape_precedence`); the doc examples in type-tags.html
+(`E.A is E == true`, `2 * meter ~ ""`) still parse as documented. Tests:
+`precedence_matches_onshape_3132` (fs-syntax), `onshape_3132_precedence_probes` (fs-interp).
 
 ## Error recovery (new)
 
@@ -80,8 +109,9 @@ Still unverified:
 resynchronises at the next statement (`;` or `}`) or the next top-level item (`export`,
 `function`, `const`, …). The lexer recovers from bad characters. `fscript check` and
 `fscript lint` print `file:line:col`, the source line and a caret for every error. When a
-file has hard syntax errors, the linter reports syntax diagnostics only for that file: the
-partial tree would give spurious scope findings.
+file has hard syntax errors, semantic rules still run on the recovered tree, but findings
+near an error (and names the broken text would have declared) are filtered out, as Onshape
+also keeps reporting through a file after a parse error (case 21).
 
 ## The Standard Library copy (milestone 2)
 
@@ -113,26 +143,36 @@ and the matching rule's severity was lowered rather than the grammar relaxed.
     copy);
   * `switch-expression` at 29 sites.
 * `fscript lint` over the whole library (std copy auto-detected), from 3,163 errors, 1,206
-  warnings and 141 infos at the start of the milestone to:
+  warnings and 141 infos at the start of milestone 2 to **0 errors, 8 warnings, 124 infos**
+  after the Onshape 3132 calibration:
 
 | severity | rule | count | status |
 |---|---|---|---|
-| error | `call-argument-type` | 3 | Library issues on rarely taken paths (each verified by hand): `transpose(matrix)` with a `MatrixWithUnits` (matrixWithUnits.fs:164, only `transpose(Matrix)` exists); `regenError(ErrorStringEnum, "edges")` (sheetMetalFlange.fs:3536, no `(ErrorStringEnum, string)` overload); `connectedComponents(..., EntityType.VERTEX)` where `AdjacencyType` is required (topologyUtils.fs:190, a deprecated function) |
-| warning | `unused-variable` | 32 | True positives (convention lint) |
-| warning | `unreachable-code` | 4 | True positives (code after a `throw`, or after an if/else that returns on every path) |
-| warning | `predicate-declaration` / `predicate-side-effect` | 4 / 2 | Doc vs library, see D3 |
-| warning | `return-type-mismatch` | 2 | `return undefined;` in a `returns EdgeCurvatureResult` function (bridgingCurve.fs:1424); `return;` in a `returns map` function (ruledSurface.fs:994). By top-level.html (Functions) these raise an error if reached. |
+| warning | `call-argument-type` | 3 | Library issues on rarely taken paths (each verified by hand): `transpose(matrix)` with a `MatrixWithUnits` (matrixWithUnits.fs:164, only `transpose(Matrix)` exists); `regenError(ErrorStringEnum, "edges")` (sheetMetalFlange.fs:3536, no `(ErrorStringEnum, string)` overload); `connectedComponents(..., EntityType.VERTEX)` where `AdjacencyType` is required (topologyUtils.fs:190, a deprecated function). Warnings because Onshape reports argument type mismatches only at runtime (case 31 [D]). |
+| warning | `return-type-mismatch` | 2 | `return undefined;` in a `returns EdgeCurvatureResult` function (bridgingCurve.fs:1424); `return;` in a `returns map` function (ruledSurface.fs:994). Onshape: runtime "Function with a return type returned undefined." (case 32). |
 | warning | `undeclared-definition-parameter` | 1 | `definition.heldBack_PRE_V1998` read behind a version check (helix.fs:375) |
 | warning | `definition-field-type` | 1 | Doc vs library, see D10 |
 | warning | `missing-conditional-definition-field` | 1 | Doc vs library, see D10 |
-| warning | `feature-not-exported` | 1 | `const fTransform = defineFeature(...)` (transformCopy.fs:157); the rule is unverified |
-| info | `missing-definition-field` | 97 | Doc vs library, see D9 |
-| info | `unused-private-symbol` | 50 | True positives (mostly generated hole tables) |
-| info | `annotation-local-variable` | 30 | Doc vs library, see D4 |
-| info | `switch-expression` | 29 | Doc vs library, see D1 |
-| info | `feature-missing-type-name` | 14 | FeatureScript-only feature functions (fCuboid, fCylinder, …), see D7 |
-| info | `precondition-condition-form` | 9 | Doc vs library, see D5 |
+| info | `unused-variable` | 32 | True positives; Onshape shows the same info, "Variable X set but not used" (case 28 [D]) |
+| info | `unused-private-symbol` | 50 | True positives (mostly generated hole tables); a convention lint, Onshape shows no marker for unused private constants (cases 25 [F], 36 [F]) |
+| info | `missing-definition-field` | 29 | Doc vs library, see D9 (was 97; `setAttribute` `name`/`attribute` and `getAttributes` `name` are optional per case 10) |
 | info | `undeclared-definition-parameter` | 6 | `defineFeature` defaults for FeatureScript-only parameters (allowed by library.html#defineFeature-function-map) |
+| info | `unreachable-code` | 4 | True positives (code after a `throw`, or after an if/else that returns on every path); Onshape shows no marker (case 28 [F]) |
+| info | `precondition-condition-form` | 3 | Doc vs library, see D5 |
+
+  No longer reported: `annotation-local-variable` (30) and `switch-expression` (29) are
+  allow-by-default (D4, D1); `feature-missing-type-name` (14) is not reported without an
+  annotation (D7); `predicate-declaration`/`predicate-side-effect` are exempt in std modules
+  (D19); `feature-not-exported` fires only with a Feature Type Name (case 40);
+  `unused-declaration` (Onshape's yellow "Unused declaration" for unused non-exported feature constants, cases 08, 40) and
+  `invalid-import-version` (the mirror's `✨` versions) are in the std-module profile.
+* `--no-std` (doc index only) on a user file importing `onshape/std/common.fs`: names that
+  are exported by the real std but missing from library.html (`ErrorStringEnum`,
+  `FeatureScriptVersionNumber`, `TOLERANCE`, …) gave 3,112 `unknown-identifier`/`unknown-type`
+  errors in the corpus run (`../corpus/REPORT.md` 3.3). In doc-index-only mode they are now
+  **info** with the note "not in the Standard Library documentation index; lint with the
+  std-library source (--std) to resolve it". With the std copy the names resolve through its
+  export graph (corpus/runtime use only).
 
 ### False positives fixed (linter bugs)
 
@@ -171,35 +211,58 @@ and the matching rule's severity was lowered rather than the grammar relaxed.
   * `builtin-identifier` (`@` names are reserved for the runtime, tokens.html);
   * `version-placeholder` (a mirror artifact);
   * the documentation-coverage rules `unknown-definition-field`,
-    `unknown-parameter-annotation-key` and `unknown-feature-annotation-key`.
+    `unknown-parameter-annotation-key` and `unknown-feature-annotation-key`;
+  * after the Onshape calibration: `invalid-import-version` (the mirror's `✨` versions),
+    `unused-declaration` (non-exported feature constants), and `predicate-declaration` /
+    `predicate-side-effect` (D19).
 
-  All five still apply to user code.
+  All of them still apply to user code.
 
-### Doc-vs-library disagreements: needs Onshape confirmation
+### Doc-vs-library disagreements, resolved with Onshape 3132 evidence
 
 | # | Documentation | Library | Linter decision |
 |---|---|---|---|
-| D1 | tokens.html lists `switch` as reserved for future use; no switch form is documented | `switch (x) { K : v, ... }` expression at 29 sites | grammar unchanged (parsed as before); `switch-expression` lowered to info, basis unverified |
-| D2 | the header is `FeatureScript <version>;` | the mirror writes `FeatureScript ✨;` and `version : "✨"` | `version-placeholder` (warning) for user code; exempt in std modules |
-| D3 | top-level.html (Predicates): "No assignments … No variable declarations are allowed, except for the loop variable as in for (var ... in ...)" | C-style `for (var i = 0; …; i += 1)` in predicates (curveGeometry.fs:299, valueBounds.fs:690); `const`/`var` in a predicate or precondition (instantiator.fs:116, sectionpart.fs:384) | rules kept but lowered from error to warning |
-| D4 | annotations.html: annotation values do not have access to function local variables | annotations using predicate parameters (tolerance.fs, 30 references to `parentParameterName`/`field`) | new rule `annotation-local-variable` (info) instead of `unknown-identifier` |
-| D5 | uispec.html (Conditional visibility): conditions may compare prior boolean/enum parameters to fixed values with ==/!= and use && \|\| ! | conditions calling functions (`methodIsControlPoints(definition)`) and presence tests (`definition.x != undefined`) | `precondition-condition-form` lowered to info. `!= undefined` presence tests are not reported as referencing unspecified parameters. |
-| D6 | uispec.html (UIHints) documents `UIHint.X` values or arrays of them | string hints, `["DISPLAY_SHORT", "FIRST_IN_ROW"]` (extrude.fs, extend.fs, …) | accepted when the string names a `UIHint` member, otherwise `uihint-form` |
-| D7 | annotations.html: the Feature Type Name "is required on all features"; uispec.html: needed "to be processed as a feature" | 14 `defineFeature` constants without any annotation (primitives.fs, feature.fs, sectionpart.fs) | info when there is no annotation at all; warning when an annotation lacks the key |
-| D8 | the docs do not say where a local's scope begins | `const line = line(...)` uses the outer `line` | `use-before-declaration` (unverified) only when no outer binding exists |
-| D9 | library.html marks optional fields "Optional" and conditional ones "Required if …"; unmarked fields read as required | the library omits unmarked fields: `setAttribute` `name` (54 calls), `getAttributes` `name` (14), `updateSheetMetalGeometry` `associatedChanges`/`deletedAttributes` (20), `derive` `configuration`, `opFillSurface` `edgesG1/edgesG2/guideVertices`, `opDraft` `inferReferenceOptions`, `opModifyCompositePart` `toRemove`, `opMateConnector` `owner`, `setDimensionedEntities` `queries` | `missing-definition-field` marked unverified and lowered to info |
-| D10 | `holeDefinition` `faceNames` documented as `string`; `opMoveCurveBoundary` `trimTo` "Required if `moveBoundaryType` is `TRIM`" | hole.fs:1335 passes an array; offsetCurveOnFace.fs:185 passes `trimToPoints` (undocumented) instead of `trimTo` | reported as found (1 warning each) |
-| D11 | uispec.html lists the parameter annotation keys per kind and the feature annotation keys | `"Column Name"`, `"AdditionalBoxSelectFilter"`, `"MaxNumberOfPicks"` on arrays, feature key `"Deprecated"`; undocumented definition fields (e.g. `opBoolean` `allowSheets`, `eraseImprintedEdges`) | still reported for user code (info / warning); exempt inside std modules (std-module profile) |
-| D12 | top-level.html (Type declarations): "The typecheck predicate currently only serves as documentation for the type" | — | `typecheck-failed` lowered from error to warning |
+| D1 | tokens.html lists `switch` as reserved for future use; no switch form is documented | `switch (x) { K : v, ... }` expression at 29 sites | **Resolved by Onshape:** accepted silently (case 01). `switch-expression` is allow-by-default. |
+| D2 | the header is `FeatureScript <version>;` | the mirror writes `FeatureScript ✨;` and `version : "✨"` | **Resolved:** Onshape rejects `✨` (cases 02, 03), so it is a mirror artifact. `version-placeholder` and `invalid-import-version` are errors for user code and exempt in std modules. |
+| D3 | top-level.html (Predicates): "No assignments … No variable declarations are allowed, except for the loop variable as in for (var ... in ...)" | C-style `for (var i = 0; …; i += 1)` in predicates (curveGeometry.fs:299, valueBounds.fs:690) | **Resolved:** Onshape accepts a C-style `for` header in a predicate (case 04 [C]) and rejects other `var`/assignments with red errors (04 [A] [B]). The header is exempt; the rules are errors again. Std `var` in function preconditions: D19. |
+| D4 | annotations.html: annotation values do not have access to function local variables | annotations using predicate parameters (tolerance.fs, 30 references to `parentParameterName`/`field`) | **Resolved by Onshape:** accepted, and both labels work (case 05). `annotation-local-variable` is allow-by-default. |
+| D5 | uispec.html (Conditional visibility): conditions may compare prior boolean/enum parameters to fixed values with ==/!= and use && \|\| ! | conditions calling functions (`methodIsControlPoints(definition)`) and presence tests (`definition.x != undefined`) | **Partly resolved:** `!= undefined` has no Onshape marker (case 06 [C]) and is not reported; a call to a non-predicate gives yellow "No matching predicate declaration for flagIsOn" (06 [B]), now `precondition-no-matching-predicate` (error, hides the feature). Calls to predicates are accepted. Other forms stay `precondition-condition-form` info (unverified). |
+| D6 | uispec.html (UIHints) documents `UIHint.X` values or arrays of them | string hints, `["DISPLAY_SHORT", "FIRST_IN_ROW"]` (extrude.fs, extend.fs, …) | **Resolved by Onshape:** string and array-of-strings hints are accepted; a misspelt member gives "definition.flip4: Can not convert OPPOSITE_DIRECTON to UIHint" (case 07), mirrored by `uihint-form` (error, hides the feature). |
+| D7 | annotations.html: the Feature Type Name "is required on all features"; uispec.html: needed "to be processed as a feature" | 14 `defineFeature` constants without any annotation (primitives.fs, feature.fs, sectionpart.fs) | **Resolved by Onshape:** no marker for a missing Feature Type Name (cases 08, 38 [F]). Nothing is reported without an annotation; an annotation without the key is info. |
+| D8 | the docs do not say where a local's scope begins | `const line = line(...)` uses the outer `line` | **Resolved by Onshape:** a shadowing initializer sees the outer binding (case 09 viaShadow = 7); self-reference with no outer binding is "Variable w not found." (09 [C]). Matches the linter. |
+| D9 | library.html marks optional fields "Optional" and conditional ones "Required if …"; unmarked fields read as required | the library omits unmarked fields: `setAttribute` `name` (54 calls), `getAttributes` `name` (14), `updateSheetMetalGeometry` `associatedChanges`/`deletedAttributes` (20), `derive` `configuration`, `opFillSurface` `edgesG1/edgesG2/guideVertices`, `opDraft` `inferReferenceOptions`, `opModifyCompositePart` `toRemove`, `opMateConnector` `owner`, `setDimensionedEntities` `queries` | **Partly resolved:** Onshape has no static markers (case 10). `getAttributes` without `name` works; `setAttribute`'s runtime precondition is `definition.name is string \|\| definition.attribute != undefined`, so either satisfies the other. Those are no longer reported; the rest stay `missing-definition-field` info (unverified). |
+| D10 | `holeDefinition` `faceNames` documented as `string`; `opMoveCurveBoundary` `trimTo` "Required if `moveBoundaryType` is `TRIM`" | hole.fs:1335 passes an array; offsetCurveOnFace.fs:185 passes `trimToPoints` (undocumented) instead of `trimTo` | reported as found (1 warning each); not probed in Onshape (unverified) |
+| D11 | uispec.html lists the parameter annotation keys per kind and the feature annotation keys | `"Column Name"`, `"AdditionalBoxSelectFilter"`, `"MaxNumberOfPicks"` on arrays, feature key `"Deprecated"`; undocumented definition fields (e.g. `opBoolean` `allowSheets`, `eraseImprintedEdges`) | **Resolved by Onshape:** no unknown annotation key is flagged (case 11 [A]–[F], 38). `unknown-*-annotation-key` are allow-by-default. Array parameters get Onshape's own checks instead: "Array parameter requires annotation field \"Item name\"", "Array parameter with MaxNumberOfPicks must have a driven query", "Array parameter not defined before loop" (case 11; `array-parameter-annotation`, `array-parameter-loop`). Undocumented definition fields stay `unknown-definition-field` (unverified; exempt in std modules). |
+| D12 | top-level.html (Type declarations): "The typecheck predicate currently only serves as documentation for the type" | — | **Consistent with Onshape:** `{n : 3} as C12Even` is not rejected (case 12, otherwise inconclusive). `typecheck-failed` stays a warning. |
 
-### Operator precedence
+### Doc-vs-Onshape discrepancies (FS 3132)
 
-The library's code did not change the precedence table (it still parses identically and
-round-trips). The table remains **unverified — needs Onshape confirmation**, as above.
+| # | Documentation | Onshape 3132 | Linter decision |
+|---|---|---|---|
+| D13 | exceptions.html shows a bare `throw;` (rethrow) | red "Expected expression after throw", caught or uncaught (cases 19, 20) | `throw-without-value` (error) citing both; the parser still builds `Throw(None)` for recovery |
+| D14 | tokens.html: `++` and `--` "are not supported" | `y++;` accepted silently (case 21 [M]); `'++'`/`'--'` are grammar tokens (case 23) | tokens added; postfix `x++`/`x--` desugared to `x += 1`/`x -= 1`, `increment-operator` info. Runtime semantics unverified. |
+| D15 | top-level.html (Predicates) example: `for (element in y)` without `var` | yellow "Variable element not found or is not a variable." (case 45) | `for-in-undeclared-variable` (warning); fixture `pass/language.fs` uses `var`, the original form is in `fail/onshape_3132_contradictions.fs` |
+| D16 | type-tags.html: no enum trailing comma or `;`; variables.html: typed `var` and `const` must be initialized; top-level.html: no box in a top-level constant | all accepted with no marker (cases 22 [A] [B] [I] [J], 25 [E]) | enum forms allow-by-default; the others info |
+| D17 | tokens.html lists the escapes; it does not say what other escapes do | any other escape is a red lexer error, `String '"a\qb"' (\u0022) is not a valid token` (case 18) | `undocumented-escape` error with that wording |
+| D18 | tokens.html keyword list omits `silent` | `silent` as a name: red "mismatched input 'silent' expecting ID" (case 21) | reported as `reserved-word` outside member position |
+| D19 | top-level.html (Predicates) applies to preconditions too | the std copy declares `var` in function preconditions (instantiator.fs:116, sectionpart.fs:384); in user code Onshape rejects it (case 04) | exempt in std modules only (std-module profile) |
 
-## Not covered
+Checks that go further than Onshape's static analysis (not discrepancies; the docs define
+the rule and Onshape enforces it at runtime): wrong-dimension bound specs and non-integer
+`IntegerBoundSpec` defaults (case 35, runtime "Precondition failed (...)"), bound-spec kind
+mismatches (case 37, runtime "Call isLength(..., AngleBoundSpec (map)) does not match ...").
+They stay errors at parameter sites, marked "beyond Onshape static"; bound-spec constants
+used only as values are warnings (Onshape accepts them, case 36 [B] [D]).
 
-* No construct has been confirmed against the Onshape compiler. The whole audit is
-  doc-derived.
+## Not covered / unresolved
+
+* Case 12 (typecheck run in Monitor mode) was inconclusive; case 42 [A]–[C]
+  (`unknown-type`, `unknown-namespace`, `unknown-std-symbol`) were masked by a parse error and
+  remain unverified; case 31 [B] (`opExtrude` with 2 arguments) has no static Onshape marker
+  (runtime "Cannot call a function that takes 3 arguments with 2"), so the linter's
+  `call-arity` warning there is beyond Onshape static.
+* Not probed: element (Part Studio) imports, D10, lookup-table node shape
+  (`lookup-table-form`), `precondition-unrecognized-statement`, `++` runtime semantics,
+  right-associativity of `^` beyond P13.04.
 * The corpus and std-library tests need the std copy. With it present (as here) they all
   run. Without it, they skip with a note.

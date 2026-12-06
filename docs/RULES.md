@@ -46,7 +46,7 @@ Severity mapping:
 The approved Standard Library copy (`../onshape-std-library-mirror`, commit `a2a7b13`, v2960)
 is used only for symbol visibility through imports, for interpreter-run typechecks
 (`typecheck-failed`) and as a regression corpus, never as a grammar reference.
-docs/GRAMMAR_AUDIT.md lists the doc-vs-library and doc-vs-Onshape discrepancies (D1–D20)
+docs/GRAMMAR_AUDIT.md lists the doc-vs-library and doc-vs-Onshape discrepancies (D1–D19)
 and how the Onshape evidence resolved them.
 
 Severities are defaults. Change them with `--allow/--info/--warn/--deny <rule>` or a
@@ -94,8 +94,8 @@ Severities are defaults. Change them with `--allow/--info/--warn/--deny <rule>` 
 | `assign-to-constant` | warning | scope | doc-derived | https://cad.onshape.com/FsDoc/variables.html (Variables and constants) | yellow "Cannot assign to constant c." (case 28 [C]) | "cannot assign to constant". |
 | `annotation-local-variable` | allow (info if enabled) | scope | doc-derived | https://cad.onshape.com/FsDoc/annotations.html | silent, works (case 05) | annotations.html says annotation values do not have access to function locals; Onshape 3132 accepts it and the label works. |
 | `unused-variable` | info | scope | convention | https://cad.onshape.com/FsDoc/variables.html | info "Variable unused set but not used" (case 28 [D]); none for a name used as an unquoted map key (case 30 [D]) | Local variable/constant never read (prefix with `_` to silence); an unquoted map key of the same name counts as a use, as in Onshape. |
-| `unused-declaration` | warning | scope | convention | https://cad.onshape.com/FsDoc/top-level.html | yellow "Unused declaration: c08None" (cases 08, 40) | Non-exported top-level constant never used in the module (Onshape: "Unused declaration"). |
-| `unused-private-symbol` | info | scope | convention | https://cad.onshape.com/FsDoc/top-level.html | not observed for functions (cases 21, 22, 29) | Non-exported top-level function/predicate/enum/type never used in the module (constants: `unused-declaration`). |
+| `unused-declaration` | warning | scope | convention | https://cad.onshape.com/FsDoc/top-level.html | yellow "Unused declaration: c08None" on non-exported feature constants (cases 08, 40); unused plain constants silent (cases 21 [K], 25 [F], 27, 36 [F]) | Non-exported `defineFeature` constant never used in the module (Onshape: "Unused declaration"); other unused private symbols are `unused-private-symbol`. |
+| `unused-private-symbol` | info | scope | convention | https://cad.onshape.com/FsDoc/top-level.html | silent for unused private functions and plain constants (cases 21, 22, 25, 27, 29, 36) | Non-exported top-level function/predicate/constant/enum/type never used in the module (`defineFeature` constants: `unused-declaration`). |
 | `for-in-undeclared-variable` | warning | scope | unverified | https://cad.onshape.com/FsDoc/syntax.html (for loops); https://cad.onshape.com/FsDoc/top-level.html (Predicates example) | yellow "Variable element not found or is not a variable." (case 45) | `for (x in ...)` without `var` needs an existing variable `x`; the predicate example in top-level.html omits `var`, and Onshape 3132 flags it. |
 | `builtin-identifier` | warning | scope | doc-derived | https://cad.onshape.com/FsDoc/tokens.html | not verified for calls | "Identifiers prefixed with @ are reserved for functions provided by the runtime." |
 | `unreachable-code` | info | flow | convention | https://cad.onshape.com/FsDoc/syntax.html (Statement types) | silent; runs (case 28 [F]) | Statement after return/throw/break/continue never executes. |

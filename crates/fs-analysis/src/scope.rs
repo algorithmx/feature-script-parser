@@ -101,8 +101,14 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
             ItemKind::Type(t) => t.name.span,
             _ => item.span,
         };
-        if matches!(item.kind, ItemKind::Const(_)) {
-            // Onshape 3132: yellow "Unused declaration: c08None" (onshape-cases 08, 40).
+        let is_feature_const = match &item.kind {
+            ItemKind::Const(v) => v.init.as_ref().is_some_and(is_define_feature_call),
+            _ => false,
+        };
+        if is_feature_const {
+            // Onshape 3132: yellow "Unused declaration: c08None" on non-exported
+            // `defineFeature` constants (onshape-cases 08, 40). Unused plain constants
+            // get no Onshape marker (cases 21 [K], 25 [E] [F], 27, 36 [B] [D] [F]).
             r.out.push(Finding::new("unused-declaration", span, format!("Unused declaration: {name}")));
         } else {
             r.out.push(Finding::new(
@@ -111,6 +117,14 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
                 format!("`{name}` is not exported and not used in this module"),
             ));
         }
+    }
+}
+
+fn is_define_feature_call(e: &Expr) -> bool {
+    match &e.kind {
+        ExprKind::Paren(i) => is_define_feature_call(i),
+        ExprKind::Call { callee, .. } => matches!(&callee.kind, ExprKind::Ident(n) if n == "defineFeature"),
+        _ => false,
     }
 }
 

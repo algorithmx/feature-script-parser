@@ -31,7 +31,7 @@ fn namespaced_import_and_reference() {
 
 #[test]
 fn safe_navigation_index_and_box() {
-    // https://cad.onshape.com/FsDoc/type-tags.html#containers
+    // https://cad.onshape.com/FsDoc/type-tags.html (section "Containers")
     let src = format!("{H}function f(x, b) {{ var c = x?[0]; var d = b?[]; return c; }}");
     let m = parse_module(&src).unwrap();
     let printed = print_module(&m);
@@ -51,7 +51,7 @@ fn bare_throw_and_inf() {
 
 #[test]
 fn enum_trailing_comma_and_semicolon() {
-    // https://cad.onshape.com/FsDoc/type-tags.html#enumerations
+    // https://cad.onshape.com/FsDoc/type-tags.html (section "Enumerations")
     let c = codes_of(&format!("{H}enum E {{ A, B, }};"));
     assert!(c.contains(&codes::ENUM_TRAILING_COMMA));
     assert!(c.contains(&codes::ENUM_TRAILING_SEMICOLON));
@@ -69,7 +69,7 @@ fn operator_overload_set() {
 
 #[test]
 fn declarations_need_initializers() {
-    // https://cad.onshape.com/FsDoc/variables.html#type-constraints , syntax.html
+    // https://cad.onshape.com/FsDoc/variables.html (section "Type constraints") , syntax.html
     let c = codes_of(&format!("{H}function f() {{ var n is number; const k; var ok; }}"));
     assert_eq!(c, vec![codes::TYPED_VAR_WITHOUT_INIT, codes::CONST_WITHOUT_INIT]);
 }

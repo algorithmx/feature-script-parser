@@ -117,20 +117,20 @@ pub mod codes {
     /// `switch (x) { ... }` expression: `switch` is "reserved for future use".
     /// https://cad.onshape.com/FsDoc/tokens.html
     pub const SWITCH_EXPRESSION: &str = "switch-expression";
-    /// Trailing comma in an enum. https://cad.onshape.com/FsDoc/type-tags.html#enumerations
+    /// Trailing comma in an enum. https://cad.onshape.com/FsDoc/type-tags.html (section "Enumerations")
     pub const ENUM_TRAILING_COMMA: &str = "enum-trailing-comma";
-    /// `;` after an enum. https://cad.onshape.com/FsDoc/type-tags.html#enumerations
+    /// `;` after an enum. https://cad.onshape.com/FsDoc/type-tags.html (section "Enumerations")
     pub const ENUM_TRAILING_SEMICOLON: &str = "enum-trailing-semicolon";
     /// Overload of an operator outside `+ - * / % ^ <`.
     /// https://cad.onshape.com/FsDoc/top-level.html (Operator Overloads)
     pub const OPERATOR_NOT_OVERLOADABLE: &str = "operator-not-overloadable";
-    /// `var x is T;` without initializer. https://cad.onshape.com/FsDoc/variables.html#type-constraints
+    /// `var x is T;` without initializer. https://cad.onshape.com/FsDoc/variables.html (section "Type constraints")
     pub const TYPED_VAR_WITHOUT_INIT: &str = "typed-var-without-initializer";
     /// `const x;` without initializer. https://cad.onshape.com/FsDoc/syntax.html (Statement types)
     pub const CONST_WITHOUT_INIT: &str = "const-without-initializer";
     /// `(x).y = z`. https://cad.onshape.com/FsDoc/type-tags.html ("Redundant parentheses are not allowed on the left hand side")
     pub const PAREN_ASSIGN_TARGET: &str = "parenthesized-assignment-target";
-    /// `new X(...)` with X other than `box`. https://cad.onshape.com/FsDoc/variables.html#box
+    /// `new X(...)` with X other than `box`. https://cad.onshape.com/FsDoc/variables.html (section "Box")
     pub const NEW_NON_BOX: &str = "new-non-box";
     /// Missing `FeatureScript <version>;` header (docs show it on every Feature Studio).
     pub const MISSING_HEADER: &str = "missing-version-header";

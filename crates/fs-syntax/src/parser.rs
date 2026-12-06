@@ -788,7 +788,7 @@ impl Parser {
                     format!("constant `{}` must have an initializer", name.name),
                 );
             } else if let Some(t) = &ty {
-                // https://cad.onshape.com/FsDoc/variables.html#type-constraints
+                // https://cad.onshape.com/FsDoc/variables.html (section "Type constraints")
                 self.diag(
                     codes::TYPED_VAR_WITHOUT_INIT,
                     Severity::Error,
@@ -1246,7 +1246,7 @@ impl Parser {
                 }
                 TokenKind::LBracket | TokenKind::QuestionBracket => {
                     // `?[` (no space) is safe navigation:
-                    // https://cad.onshape.com/FsDoc/type-tags.html#containers
+                    // https://cad.onshape.com/FsDoc/type-tags.html (section "Containers")
                     let safe = self.at(&TokenKind::QuestionBracket);
                     self.advance();
                     if self.eat(&TokenKind::RBracket) {

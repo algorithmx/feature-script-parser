@@ -49,7 +49,7 @@ pub enum TokenKind {
     FatArrow,
     /// `::` (namespace qualifier, https://cad.onshape.com/FsDoc/imports.html)
     ColonColon,
-    /// `?[` (safe index / safe box access, https://cad.onshape.com/FsDoc/type-tags.html#containers)
+    /// `?[` (safe index / safe box access, https://cad.onshape.com/FsDoc/type-tags.html (section "Containers"))
     QuestionBracket,
 
     // ---- operators ----

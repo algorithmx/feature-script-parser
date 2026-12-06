@@ -99,7 +99,7 @@ node! {
     /// `import(path : "onshape/std/geometry.fs", version : "1234.0");`
     pub struct Import {
         /// `NS::import(...)` — symbols are then reachable only as `NS::name`.
-        /// https://cad.onshape.com/FsDoc/imports.html , https://cad.onshape.com/FsDoc/top-level.html#imports
+        /// https://cad.onshape.com/FsDoc/imports.html , https://cad.onshape.com/FsDoc/top-level.html (section "Imports")
         #[cfg_attr(feature = "serde", serde(default))]
         pub namespace: Option<Ident>,
         pub args: Vec<NamedArg>,
@@ -373,7 +373,7 @@ node! {
             safe: bool,
         },
         /// `object[index]`, or `object?[index]` when `safe`
-        /// (https://cad.onshape.com/FsDoc/type-tags.html#containers).
+        /// (https://cad.onshape.com/FsDoc/type-tags.html (section "Containers")).
         Index {
             object: Box<Expr>,
             index: Box<Expr>,
@@ -399,7 +399,7 @@ node! {
         },
         /// `boxed[]` — the contents of a `box`.
         Deref(Box<Expr>),
-        /// `boxed?[]` — safe box access (https://cad.onshape.com/FsDoc/variables.html#box).
+        /// `boxed?[]` — safe box access (https://cad.onshape.com/FsDoc/variables.html (section "Box")).
         SafeDeref(Box<Expr>),
         /// `NS::name` — a symbol of a namespaced import
         /// (https://cad.onshape.com/FsDoc/imports.html).

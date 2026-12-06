@@ -459,19 +459,27 @@ impl Interp {
 
         // Numbers and strings have builtin behaviour.
         if let (Some(a), Some(b)) = (l.as_number(), r.as_number()) {
-            return Ok(match op {
+            let v = match op {
                 Add => Value::Number(a + b),
                 Sub => Value::Number(a - b),
                 Mul => Value::Number(a * b),
                 Div => Value::Number(a / b),
-                Mod => Value::Number(a % b),
+                // syntax.html (Operators): "The sign of the result of % is the sign of the second operand.";
+                // Onshape 3132 evaluates `-3 % 2` to 1 (onshape-cases P15.07).
+                Mod => Value::Number(a - b * (a / b).floor()),
                 Pow => Value::Number(a.powf(b)),
                 Lt => Value::Bool(a < b),
                 Le => Value::Bool(a <= b),
                 Gt => Value::Bool(a > b),
                 Ge => Value::Bool(a >= b),
                 _ => unreachable!(),
-            });
+            };
+            // Onshape 3132 throws "Invalid number (NaN)" for `-4 ^ 0.5`
+            // (onshape-cases P15.04) instead of producing NaN.
+            if matches!(v, Value::Number(n) if n.is_nan()) && !a.is_nan() && !b.is_nan() {
+                return Err(Error::runtime("Invalid number (NaN)"));
+            }
+            return Ok(v);
         }
         if let (Some(a), Some(b)) = (l.as_str(), r.as_str()) {
             match op {

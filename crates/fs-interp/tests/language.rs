@@ -378,3 +378,42 @@ fn try_does_not_hide_unimplemented_builtins() {
     assert!(i.eval_in(&m, "b()").is_err());
     assert!(i.eval_in(&m, "c()").unwrap().is_undefined());
 }
+
+/// Probe values observed in Onshape Feature Studio, FeatureScript 3132
+/// (onshape-cases 13-15, results batch2). Each expression must evaluate to
+/// what Onshape printed.
+#[test]
+fn onshape_3132_precedence_probes() {
+    // P13.12: `==` binds tighter than `~`.
+    assert_eq!(eval("", r#""a" ~ "b" == "ab""#).as_str(), Some("afalse"));
+    assert_eq!(eval("", r#""a" ~ 1 + 2"#).as_str(), Some("a3"));
+    assert_eq!(eval("", r#"1 + 2 ~ "a""#).as_str(), Some("3a"));
+    assert_eq!(eval("", r#""x" ~ 2 * 3"#).as_str(), Some("x6"));
+    // P14.05/06: `is` is looser than `*` and `+`.
+    assert_eq!(eval("", "2 * 3 is number").as_bool(), Some(true));
+    assert_eq!(eval("", "1 + 2 is number").as_bool(), Some(true));
+    assert_eq!(eval("", "5 is number == true").as_bool(), Some(true));
+    assert_eq!(eval("", "-2 is number").as_bool(), Some(true));
+    assert_eq!(eval("", "!true is boolean").as_bool(), Some(true));
+    // P14.09-11: `??` is looser than `+`, `==` and `||`.
+    assert_eq!(num(&eval("", "1 ?? 2 + 3")), 1.0);
+    assert_eq!(num(&eval("", "1 ?? 2 == 1")), 1.0);
+    assert_eq!(num(&eval("", "1 ?? 2 || true")), 1.0);
+    // P14.12 throws: `(false || undefined) ?? true`.
+    eval_err("", "false || undefined ?? true");
+    assert_eq!(num(&eval("", "true ? 1 : true ? 2 : 3")), 1.0);
+    // P15: unary minus binds tighter than `^`.
+    assert_eq!(num(&eval("", "-2 ^ 2")), 4.0);
+    assert_eq!(num(&eval("", "-(2 ^ 2)")), -4.0);
+    assert_eq!(num(&eval("", "2 ^ -1")), 0.5);
+    assert_eq!(num(&eval("", "2 - -2")), 4.0);
+    // P15.07: sign of `%` follows the second operand (syntax.html).
+    assert_eq!(num(&eval("", "-3 % 2")), 1.0);
+    assert_eq!(num(&eval("", "3 % -2")), -1.0);
+    // P15.04: Onshape throws "Invalid number (NaN)".
+    assert!(eval_err("", "-4 ^ 0.5").contains("NaN"));
+    assert_eq!(
+        num(&eval("function size(a) { return 3; }", "-[1, 2, 3]->size()")),
+        -3.0
+    );
+}

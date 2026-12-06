@@ -3,26 +3,27 @@
 //!
 //! Operator precedence, loosest to tightest:
 //!
-//! | level | operators                              | assoc |
-//! |-------|----------------------------------------|-------|
-//! | 1     | `=` `+=` `-=` `*=` `/=` `%=` `~=` `^=` | right |
-//! | 2     | `?:`                                   | right |
-//! | 3     | `||` `??`                              | left  |
-//! | 4     | `&&`                                   | left  |
-//! | 5     | `==` `!=`                              | left  |
-//! | 6     | `<` `<=` `>` `>=`                      | left  |
-//! | 7     | `~`                                    | left  |
-//! | 8     | `+` `-`                                | left  |
-//! | 9     | `*` `/` `%`                            | left  |
-//! | 10    | `^`                                    | right |
-//! | 11    | `is` `as`                              | left  |
-//! | 12    | unary `-` `!`                          |       |
-//! | 13    | `.` `?.` `[]` `()` `->`                | left  |
+//! | level | operators                              | assoc | evidence |
+//! |-------|----------------------------------------|-------|----------|
+//! | 1     | `=` `+=` `-=` `*=` `/=` `%=` `~=` `^=` `\|\|=` `&&=` `??=` | right | |
+//! | 2     | `?:`                                   | right | Onshape 3132 (P14.13-15) |
+//! | 3     | `??`                                   | left  | Onshape 3132: looser than `\|\|` (P14.11) |
+//! | 4     | `\|\|`                                   | left  | Onshape 3132 (P14.01-02) |
+//! | 5     | `&&`                                   | left  | Onshape 3132 (P14.01-03) |
+//! | 6     | `~`                                    | left  | Onshape 3132: looser than `==` (P13.12), tighter than `&&` unverified |
+//! | 7     | `==` `!=`                              | left  | Onshape 3132 (P13.12, P13.14) |
+//! | 8     | `<` `<=` `>` `>=`                      | left  | Onshape 3132 (P13.13-15) |
+//! | 9     | `is` `as`                              | left  | Onshape 3132: `is` looser than `*`/`+` (P14.05-06), tighter than `==` (P14.04); `as` placed with `is` (unverified); `is` vs `<` unverified |
+//! | 10    | `+` `-`                                | left  | Onshape 3132 (P13) |
+//! | 11    | `*` `/` `%`                            | left  | Onshape 3132 (P13) |
+//! | 12    | `^`                                    | right | Onshape 3132 (P13.04) |
+//! | 13    | unary `-` `!`                          |       | Onshape 3132: tighter than `^` (P15.01), `-x is T` = `(-x) is T` (P14.07-08) |
+//! | 14    | `.` `?.` `[]` `?[]` `()` `->`          | left  | Onshape 3132 (P15.08) |
 //!
-//! Onshape publishes no precedence table, so the placement of `is`/`as` and
-//! `~` is inferred from code that the standard library compiles:
-//! `parameter as Vector * meter` (splineUtils.fs) only makes sense as
-//! `(parameter as Vector) * meter`, so `is`/`as` bind tighter than arithmetic.
+//! The official documentation publishes no precedence table; the levels above
+//! were measured in Onshape Feature Studio (FeatureScript 3132), cases 13-15
+//! in `onshape-cases/`. Internally the binary levels are numbered 1 (`??`)
+//! to 10 (`^`).
 
 use crate::ast::*;
 use crate::error::{codes, ParseError, ParseResult, Severity, SyntaxDiagnostic};
@@ -1131,24 +1132,27 @@ impl Parser {
         use BinaryOp as B;
         use TokenKind as T;
         Some(match self.peek() {
-            T::PipePipe => (1, Bin(B::Or)),
+            // Levels confirmed against Onshape FeatureScript 3132 (onshape-cases
+            // 13-15): `??` is looser than `||`; `==` binds tighter than `~`; `is`
+            // is looser than `*` and `+` but tighter than `==`.
             T::QuestionQuestion => (1, Bin(B::Coalesce)),
-            T::AmpAmp => (2, Bin(B::And)),
-            T::EqEq => (3, Bin(B::Eq)),
-            T::BangEq => (3, Bin(B::Ne)),
-            T::Lt => (4, Bin(B::Lt)),
-            T::LtEq => (4, Bin(B::Le)),
-            T::Gt => (4, Bin(B::Gt)),
-            T::GtEq => (4, Bin(B::Ge)),
-            T::Tilde => (5, Bin(B::Concat)),
-            T::Plus => (6, Bin(B::Add)),
-            T::Minus => (6, Bin(B::Sub)),
-            T::Star => (7, Bin(B::Mul)),
-            T::Slash => (7, Bin(B::Div)),
-            T::Percent => (7, Bin(B::Mod)),
-            T::Caret => (8, Bin(B::Pow)),
-            T::Kw(Keyword::Is) => (9, BinOrType::Is),
-            T::Kw(Keyword::As) => (9, BinOrType::As),
+            T::PipePipe => (2, Bin(B::Or)),
+            T::AmpAmp => (3, Bin(B::And)),
+            T::Tilde => (4, Bin(B::Concat)),
+            T::EqEq => (5, Bin(B::Eq)),
+            T::BangEq => (5, Bin(B::Ne)),
+            T::Lt => (6, Bin(B::Lt)),
+            T::LtEq => (6, Bin(B::Le)),
+            T::Gt => (6, Bin(B::Gt)),
+            T::GtEq => (6, Bin(B::Ge)),
+            T::Kw(Keyword::Is) => (7, BinOrType::Is),
+            T::Kw(Keyword::As) => (7, BinOrType::As),
+            T::Plus => (8, Bin(B::Add)),
+            T::Minus => (8, Bin(B::Sub)),
+            T::Star => (9, Bin(B::Mul)),
+            T::Slash => (9, Bin(B::Div)),
+            T::Percent => (9, Bin(B::Mod)),
+            T::Caret => (10, Bin(B::Pow)),
             _ => return None,
         })
     }
@@ -1659,6 +1663,86 @@ mod tests {
 
     fn module(src: &str) -> Module {
         parse_module(src).unwrap_or_else(|e| panic!("{e}"))
+    }
+
+    /// Re-print `src` with explicit grouping: every binary/is/as node is
+    /// wrapped in parentheses, so the tree shape is visible as a string.
+    fn grouped(e: &Expr) -> String {
+        match &e.kind {
+            ExprKind::Binary { op, lhs, rhs } => {
+                format!("({} {} {})", grouped(lhs), op.symbol(), grouped(rhs))
+            }
+            ExprKind::Is { expr, .. } => format!("({} is T)", grouped(expr)),
+            ExprKind::As { expr, .. } => format!("({} as T)", grouped(expr)),
+            ExprKind::Unary { op, expr } => format!(
+                "{}{}",
+                if *op == UnaryOp::Neg { "-" } else { "!" },
+                grouped(expr)
+            ),
+            ExprKind::Number(n) => format!("{n}"),
+            ExprKind::Str(s) => format!("{s:?}"),
+            ExprKind::Bool(b) => format!("{b}"),
+            ExprKind::Undefined => "undefined".into(),
+            ExprKind::Ident(n) => n.clone(),
+            ExprKind::Paren(inner) => grouped(inner),
+            _ => "?".into(),
+        }
+    }
+
+    /// Precedence measured in Onshape FeatureScript 3132 (onshape-cases 13-15).
+    #[test]
+    fn precedence_matches_onshape_3132() {
+        let cases = [
+            // `==` binds tighter than `~` (P13.12 printed "afalse").
+            (r#""a" ~ "b" == "ab""#, r#"("a" ~ ("b" == "ab"))"#),
+            ("a ~ b != c", "(a ~ (b != c))"),
+            // `+` and `*` bind tighter than `~` (P13.09-11).
+            (r#""a" ~ 1 + 2"#, r#"("a" ~ (1 + 2))"#),
+            // `is` is looser than `*` and `+` (P14.05-06 printed true) ...
+            ("2 * 3 is number", "((2 * 3) is T)"),
+            ("1 + 2 is number", "((1 + 2) is T)"),
+            ("x * y as Vector", "((x * y) as T)"),
+            // ... but tighter than `==` (P14.04).
+            ("5 is number == true", "((5 is T) == true)"),
+            // unary binds tighter than `is` (P14.07-08).
+            ("-2 is number", "(-2 is T)"),
+            ("!true is boolean", "(!true is T)"),
+            // `??` is looser than `||` (P14.11 printed 1) and `+`/`==` (P14.09-10).
+            ("1 ?? 2 || true", "(1 ?? (2 || true))"),
+            ("false || undefined ?? true", "((false || undefined) ?? true)"),
+            ("1 ?? 2 + 3", "(1 ?? (2 + 3))"),
+            ("1 ?? 2 == 1", "(1 ?? (2 == 1))"),
+            // unary minus binds tighter than `^` (P15.01 printed 4).
+            ("-2 ^ 2", "(-2 ^ 2)"),
+            ("2 ^ -1", "(2 ^ -1)"),
+            ("-3 % 2", "(-3 % 2)"),
+            // `&&` tighter than `||` (P14.01-02); relational tighter than `==` (P13.14).
+            ("false && false || true", "((false && false) || true)"),
+            ("1 < 2 == true", "((1 < 2) == true)"),
+            ("true == 1 < 2", "(true == (1 < 2))"),
+            ("1 + 2 < 4", "((1 + 2) < 4)"),
+        ];
+        for (src, want) in cases {
+            assert_eq!(grouped(&expr(src)), want, "{src}");
+        }
+    }
+
+    /// The printer must re-parenthesize according to the same table.
+    #[test]
+    fn printer_round_trips_onshape_precedence() {
+        for src in [
+            r#"("a" ~ "b") == "ab""#,
+            "(1 ?? 2) || true",
+            "2 * (3 is number)",
+            "(-2) ^ 2",
+            "-(2 ^ 2)",
+            "(a ~ b) == c",
+            "(x == y) ~ z",
+        ] {
+            let e = expr(src);
+            let printed = crate::print::print_expr(&e);
+            assert_eq!(grouped(&expr(&printed)), grouped(&e), "{src} -> {printed}");
+        }
     }
 
     #[test]

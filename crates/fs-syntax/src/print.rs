@@ -40,18 +40,19 @@ fn prec(e: &Expr) -> u8 {
         Ternary { .. } => 2,
         Lambda { .. } => 2,
         Binary { op, .. } => match op {
-            BinaryOp::Or | BinaryOp::Coalesce => 3,
-            BinaryOp::And => 4,
-            BinaryOp::Eq | BinaryOp::Ne => 5,
-            BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge => 6,
-            BinaryOp::Concat => 7,
-            BinaryOp::Add | BinaryOp::Sub => 8,
-            BinaryOp::Mul | BinaryOp::Div | BinaryOp::Mod => 9,
-            BinaryOp::Pow => 10,
+            BinaryOp::Coalesce => 3,
+            BinaryOp::Or => 4,
+            BinaryOp::And => 5,
+            BinaryOp::Concat => 6,
+            BinaryOp::Eq | BinaryOp::Ne => 7,
+            BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge => 8,
+            BinaryOp::Add | BinaryOp::Sub => 10,
+            BinaryOp::Mul | BinaryOp::Div | BinaryOp::Mod => 11,
+            BinaryOp::Pow => 12,
         },
-        Is { .. } | As { .. } => 11,
-        Unary { .. } => 12,
-        _ => 13,
+        Is { .. } | As { .. } => 9,
+        Unary { .. } => 13,
+        _ => 14,
     }
 }
 
@@ -435,7 +436,7 @@ impl Printer {
                     UnaryOp::Neg => '-',
                     UnaryOp::Not => '!',
                 });
-                self.sub(expr, 12);
+                self.sub(expr, 13);
             }
             Binary { op, lhs, rhs } => {
                 let p = prec(e);
@@ -450,7 +451,7 @@ impl Printer {
                 self.sub(rhs, rmin);
             }
             Assign { op, target, value } => {
-                self.sub(target, 13);
+                self.sub(target, 14);
                 write!(self.out, " {} ", op.symbol()).unwrap();
                 self.sub(value, 1);
             }
@@ -462,41 +463,41 @@ impl Printer {
                 self.sub(else_, 1);
             }
             Is { expr, ty } => {
-                self.sub(expr, 11);
+                self.sub(expr, 9);
                 write!(self.out, " is {}", ty.name).unwrap();
             }
             As { expr, ty } => {
-                self.sub(expr, 11);
+                self.sub(expr, 9);
                 write!(self.out, " as {}", ty.name).unwrap();
             }
             Member { object, name, safe } => {
-                self.sub(object, 13);
+                self.sub(object, 14);
                 self.out.push_str(if *safe { "?." } else { "." });
                 self.out.push_str(&name.name);
             }
             Index { object, index, safe } => {
-                self.sub(object, 13);
+                self.sub(object, 14);
                 self.out.push_str(if *safe { "?[" } else { "[" });
                 self.expr(index);
                 self.out.push(']');
             }
             Deref(inner) => {
-                self.sub(inner, 13);
+                self.sub(inner, 14);
                 self.out.push_str("[]");
             }
             SafeDeref(inner) => {
-                self.sub(inner, 13);
+                self.sub(inner, 14);
                 self.out.push_str("?[]");
             }
             Qualified { namespace, name } => {
                 write!(self.out, "{}::{}", namespace.name, name.name).unwrap();
             }
             Call { callee, args } => {
-                self.sub(callee, 13);
+                self.sub(callee, 14);
                 self.args(args);
             }
             Pipe { receiver, call } => {
-                self.sub(receiver, 13);
+                self.sub(receiver, 14);
                 self.out.push_str(" -> ");
                 self.expr(call);
             }

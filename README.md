@@ -109,12 +109,15 @@ fscript rules [--markdown]
     only the docs could be checked. A documented-required field that is missing is info,
     or a warning when the std precondition checks it unconditionally.
   * Citations (doc links) always come from the documentation index.
-* **Version awareness.** When a file's `FeatureScript N;` header is older than the std
-  copy's version, std-API existence findings (`unknown-identifier`, `unknown-type`,
-  `unknown-enum-member`, `call-arity` against std, `unknown-std-module`,
-  `unknown-std-symbol`) are at most warnings and end with "(file targets FeatureScript N;
-  std is M: the API may have differed at version N)". Without a std copy there is no
-  version to compare with.
+* **Version awareness.** When a file's `FeatureScript N;` header is older than the
+  reference version (the std copy's, else 3132), std-API existence findings
+  (`unknown-identifier`, `unknown-type`, `unknown-enum-member`, `unknown-std-module`,
+  `unknown-std-symbol`) are info and end with "(file targets FeatureScript N; std is M:
+  the name may have existed at version N ...)": Onshape check 11b showed that std names
+  removed by 3132 are valid at header 1420. Near misses ("did you mean") and `call-arity`
+  (Onshape still warns at 1420 and the call throws) keep their severity. The legacy
+  `"min"`/`"max"` bound spec is info for older files (accepted at header 347, check 09b).
+  The policy is declared per rule in the registry (`when_older`).
 * **Imports of other Feature Studios** (`import(path : "<did>/<vid>/<eid>", ...)` or a
   same-document `"<eid>"`) are resolved locally from `--import-map <map.json>`
   (`{ "<import path>" or "<element id>": "file.fs" }`, paths relative to the map, also
@@ -132,7 +135,7 @@ fscript rules [--markdown]
   124 infos; on a 3132 std snapshot (local only, not in this repo): 0 errors, 8 warnings, 129 infos.
 * **Allow-by-default rules.** Constructs the docs forbid but Onshape 3132 accepts silently
   (`switch-expression`, `annotation-local-variable`, `unknown-feature-annotation-key`,
-  `unknown-parameter-annotation-key`, `enum-trailing-comma`, `enum-trailing-semicolon`) are
+  `unknown-parameter-annotation-key`, `enum-trailing-comma`, `enum-trailing-semicolon`, `builtin-identifier`) are
   off unless enabled, e.g. `--info switch-expression` or in the config file.
 * **Files with syntax errors** still get semantic analysis of the recovered tree. Scope
   and flow findings inside the broken top-level items are dropped, as are

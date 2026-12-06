@@ -24,7 +24,6 @@ export predicate p(v)
 }
 
 // Expected diagnostics (rule @ line), derived from the cited documentation and calibrated against Onshape FS 3132 where noted:
-// expect: builtin-identifier @ 16
 // expect: builtin-without-call @ 16
 // expect: pipe-callee-not-identifier @ 17
 // expect: predicate-side-effect @ 23

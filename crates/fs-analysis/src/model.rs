@@ -484,7 +484,7 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
                     if let Some(file) = p.strip_prefix("onshape/std/") {
                         if !ModuleModel::std_module_known(file, graph) {
                             // Onshape 3132 wording (onshape-cases 25 [B]).
-                            out.push(Finding::new("unknown-std-module", imp.span, format!("Module not found for import: (path : \"{p}\", version : \"{}\")", version.unwrap_or(""))).std_api());
+                            out.push(Finding::new("unknown-std-module", imp.span, format!("Module not found for import: (path : \"{p}\", version : \"{}\")", version.unwrap_or(""))).version_sensitive());
                         }
                     }
                 }

@@ -43,10 +43,11 @@ pub struct Finding {
     /// Per-finding basis override: `Some("std-source")` when the finding rests on
     /// facts read from the std-library source rather than the documentation.
     pub basis: Option<&'static str>,
-    /// The finding is about the existence/shape of Standard Library API (a std
-    /// name, enum member, type or signature), which may differ between the
-    /// file's FeatureScript version and the loaded std copy.
-    pub std_api: bool,
+    /// The finding may not hold for a file written against an older
+    /// FeatureScript version (a std name, enum member, type or module that may
+    /// have existed then, or a form Onshape accepted then); see the registry's
+    /// `when_older` and [`apply_version_policy`].
+    pub version_sensitive: bool,
     /// The name the finding is about (unknown identifiers and types), for
     /// consumers that relate findings to declarations (recovered-tree filtering).
     pub subject: Option<String>,
@@ -55,7 +56,7 @@ pub struct Finding {
 impl Finding {
     pub fn new(rule: &'static str, span: Span, message: impl Into<String>) -> Finding {
         let severity = rules::rule(rule).map_or(Severity::Warning, |r| r.severity);
-        Finding { rule, severity, span, message: message.into(), basis: None, std_api: false, subject: None }
+        Finding { rule, severity, span, message: message.into(), basis: None, version_sensitive: false, subject: None }
     }
 
     /// Override the rule's default severity for this finding.
@@ -71,8 +72,8 @@ impl Finding {
     }
 
     /// Mark as a Standard Library API finding when `std` holds.
-    pub fn std_api_if(mut self, std: bool) -> Finding {
-        self.std_api |= std;
+    pub fn version_sensitive_if(mut self, std: bool) -> Finding {
+        self.version_sensitive |= std;
         self
     }
 
@@ -81,8 +82,8 @@ impl Finding {
         self
     }
 
-    pub fn std_api(mut self) -> Finding {
-        self.std_api = true;
+    pub fn version_sensitive(mut self) -> Finding {
+        self.version_sensitive = true;
         self
     }
 }
@@ -99,12 +100,6 @@ pub struct Options {
     /// Override of the std copy's FeatureScript version (else detected).
     pub std_version: Option<u64>,
 }
-
-/// Rules whose findings are about the existence or shape of Standard Library
-/// API. For a file whose `FeatureScript N;` header is older than the loaded std
-/// copy they are at most warnings, with a note: the API may have existed then.
-pub const STD_API_RULES: &[&str] =
-    &["unknown-identifier", "unknown-enum-member", "unknown-type", "call-arity", "unknown-std-module", "unknown-std-symbol"];
 
 /// Run every analysis pass over a parsed module.
 /// Drop findings that a more specific finding within their span already
@@ -134,6 +129,7 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
         eval::check_typechecks(module, &model, dir, &mut out);
     }
     drop_explained(&mut out);
+    apply_version_policy(module, opts.std_version.or(graph.as_ref().and_then(|g| g.version)), &mut out);
     feature::summarize_precondition_failures(module, &mut out);
     for u in &model.unresolved_imports {
         let form = if u.external { "a tab of another document" } else { "another tab of this document" };
@@ -146,22 +142,40 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
             ),
         ));
     }
-    let file_version = match module.header.as_ref().map(|h| &h.version) {
-        Some(fs_syntax::ast::Version::Number(n)) => Some(*n),
-        _ => None,
-    };
-    let std_version = opts.std_version.or(graph.as_ref().and_then(|g| g.version));
-    if let (Some(fv), Some(sv)) = (file_version, std_version) {
-        if fv < sv {
-            for f in out.iter_mut().filter(|f| f.std_api) {
-                if f.severity == Severity::Error {
-                    f.severity = Severity::Warning;
-                }
-                f.message.push_str(&format!(" (file targets FeatureScript {fv}; std is {sv}: the API may have differed at version {fv})"));
-            }
-        }
-    }
     out.sort_by_key(|f| (f.span.start, f.span.end, f.rule));
     out.dedup();
     out
+}
+
+/// Version awareness. A file whose `FeatureScript N;` header is older than the
+/// reference version (the loaded std copy's, else [`rules::REFERENCE_VERSION`])
+/// gets each version-sensitive finding at the severity its rule declares in
+/// `when_older`, with a note. Runs before the precondition summary, so a
+/// finding lowered here no longer counts as hiding the feature.
+fn apply_version_policy(module: &Module, std_version: Option<u64>, out: &mut [Finding]) {
+    let Some(fs_syntax::ast::Version::Number(fv)) = module.header.as_ref().map(|h| &h.version) else { return };
+    let fv = *fv;
+    let (reference, what) = match std_version {
+        Some(sv) => (sv, "std is"),
+        None => (rules::REFERENCE_VERSION, "the reference version is"),
+    };
+    if fv >= reference {
+        return;
+    }
+    for f in out.iter_mut().filter(|f| f.version_sensitive) {
+        let Some((severity, note)) = rules::rule(f.rule).and_then(|r| r.when_older) else { continue };
+        if severity_rank(severity) < severity_rank(f.severity) {
+            f.severity = severity;
+        }
+        let note = note.replace("{N}", &fv.to_string());
+        f.message.push_str(&format!(" (file targets FeatureScript {fv}; {what} {reference}: {note})"));
+    }
+}
+
+fn severity_rank(s: Severity) -> u8 {
+    match s {
+        Severity::Error => 2,
+        Severity::Warning => 1,
+        _ => 0,
+    }
 }

@@ -1,8 +1,9 @@
 // fixture: doc-derived
 // source: https://cad.onshape.com/FsDoc/library.html#IntegerBoundSpec ; #LengthBoundSpec (only `(unit) : [min, default, max]` entries are documented). Written for this repo.
-// The legacy `"min"` / `"max"` form gets one bound-spec-legacy-minmax finding per spec (severity
-// PENDING Onshape checks 09/09b: error at parameter sites, warning for value-only constants);
-// the remaining unit entries are still checked.
+// The legacy `"min"` / `"max"` form gets one bound-spec-legacy-minmax finding per spec (error at
+// parameter sites, warning for value-only constants, when the file is at the std version: PENDING
+// Onshape check 09; info for older headers: accepted at 347, check 09b); the remaining unit
+// entries are still checked.
 FeatureScript 2960;
 import(path : "onshape/std/common.fs", version : "2960.0");
 
@@ -21,8 +22,8 @@ export const legacyBounds = defineFeature(function(context is Context, id is Id,
         println(LEGACY_COUNT);
     });
 
-// expect: bound-spec-legacy-minmax @ 9
-// expect: bound-spec-legacy-minmax @ 16
-// expect: bound-spec-legacy-minmax @ 18
-// expect: bound-spec-range @ 18
-// expect: precondition-analysis-failed @ 12
+// expect: bound-spec-legacy-minmax @ 10
+// expect: bound-spec-legacy-minmax @ 17
+// expect: bound-spec-legacy-minmax @ 19
+// expect: bound-spec-range @ 19
+// expect: precondition-analysis-failed @ 13

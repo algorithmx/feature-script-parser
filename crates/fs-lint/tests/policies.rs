@@ -19,8 +19,11 @@ fn tmp(name: &str) -> PathBuf {
 const UNKNOWN_TYPE: &str =
     "import(path : \"onshape/std/common.fs\", version : \"2960.0\");\nexport function f(x is NoSuchTypeAnywhere)\n{\n    return x;\n}\n";
 
+/// Version policy (Onshape checks 11 / 11b): existence findings for std API
+/// are info for a file whose header is older than the std copy; call-arity is
+/// not version-sensitive (Onshape still warns at header 1420, and the call throws).
 #[test]
-fn std_api_findings_are_warnings_for_older_files() {
+fn existence_findings_are_info_for_older_files_but_arity_is_not() {
     let Some(std) = mirror() else { return eprintln!("std copy not found; skipped") };
     let cfg = Config { std_dir: Some(std), ..Config::default() };
     let (cur, _) = lint_source("a.fs", &format!("FeatureScript 2960;\n{UNKNOWN_TYPE}"), &cfg);
@@ -29,12 +32,18 @@ fn std_api_findings_are_warnings_for_older_files() {
     assert!(!t.message.contains("file targets"));
     let (old, _) = lint_source("a.fs", &format!("FeatureScript 1000;\n{UNKNOWN_TYPE}"), &cfg);
     let t = old.iter().find(|d| d.rule == "unknown-type").expect("unknown-type");
-    assert_eq!(t.severity, Severity::Warning);
+    assert_eq!(t.severity, Severity::Info);
     assert!(
-        t.message.ends_with("(file targets FeatureScript 1000; std is 2960: the API may have differed at version 1000)"),
+        t.message.ends_with("(file targets FeatureScript 1000; std is 2960: the type may have existed at version 1000)"),
         "{}",
         t.message
     );
+    let arity = "FeatureScript 1000;\nimport(path : \"onshape/std/geometry.fs\", version : \"1000.0\");\nexport function f(context is Context)\n{\n    return clusterVertexQueries(context, qNothing(), 1);\n}\n";
+    let (d, _) = lint_source("a.fs", arity, &cfg);
+    let a = d.iter().find(|d| d.rule == "call-arity").expect("call-arity");
+    assert_eq!(a.severity, Severity::Warning);
+    assert!(a.message.starts_with("Function clusterVertexQueries with 3 argument(s) not found"), "{}", a.message);
+    assert!(!a.message.contains("file targets"));
 }
 
 #[test]

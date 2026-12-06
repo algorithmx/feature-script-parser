@@ -33,7 +33,7 @@ Each item is marked:
 | `++` / `--` | "not supported" | lexed as two `+` / `-` tokens, giving a confusing error | Onshape 3132 accepts `y++;` with no marker (case 21 [M]) and lists `'++'`/`'--'` among its expected tokens (case 23). The lexer now has `++`/`--` tokens; postfix use on an assignable operand is desugared to `x += 1` and reported as `increment-operator` **info**. **Onshape contradicts the docs** (D14); runtime semantics unverified. |
 | Non-ASCII characters | only in comments and string constants | the first one aborted lexing | **fixed**: error `non-ascii-outside-literal` with Onshape's text "Character 'é' (\u00e9) is not a valid token (only US-ASCII allowed outside comments and strings)"; lexing recovers. **Onshape-confirmed** (case 21 [J]). |
 | String escapes | `\b \t \n \f \r`, `\u` plus 4 hex digits, the enclosing quote | `\b` and `\f` not handled | **fixed**: `\b` and `\f` added; all documented escapes behave as documented (**Onshape-confirmed**, case 16). `\\` is accepted (case 17: length 3, value `a\b`). `\'` and `\"` are accepted in either quote kind (case 16). Any other escape (`\q`, `\0`, `\/`) is a red lexer error in Onshape, `String '"a\qb"' (\u0022) is not a valid token` (case 18 [A]–[C]), so `undocumented-escape` is now an **error** with that wording (D17). |
-| `@` identifiers | reserved for the runtime | accepted | **matches**. The lint `builtin-identifier` (warning) flags them. `@name` not followed by `(` is a red parse error in Onshape ("mismatched input ';' expecting '('", case 42 [D]): new `builtin-without-call` (error). |
+| `@` identifiers | reserved for the runtime | accepted | **matches**. The lint `builtin-identifier` is **allow-by-default**: `@size`, `@resize`, `@floor` in user code run with no marker (check 13). `@name` not followed by `(` is a red parse error in Onshape ("mismatched input ';' expecting '('", case 42 [D]): new `builtin-without-call` (error). |
 | `::` | punctuator | not lexed | **fixed**: `ColonColon` token, used for namespaced imports |
 | `?[` | safe index (`x?[i]`, `b?[]`) | not supported | **fixed**. `c?[0]:1` without spaces lexes as a safe index in Onshape too (red "mismatched input ':'"), `c ? [0] : 1` is fine: **Onshape-confirmed** (case 23). |
 | `✨` version placeholder | not documented | accepted (seen in third-party copies) | Onshape 3132 rejects it: header -> red "Character '✨' (\u2728) is not a valid token ..." + "missing NUMBER at ';'" (case 03); import version -> red "Invalid version in import: onshape/std/geometry.fs@✨" (case 02). `version-placeholder` is now an **error** with Onshape's wording; new rule `invalid-import-version` (error) also covers an empty version (case 25 [C]). Element imports carry microversion ids, so only alphanumeric is required there (unverified). Exempt in std modules (D2). |
@@ -67,7 +67,7 @@ Each item is marked:
 | `x->f(...)` | f must be an identifier | anything accepted | lint `pipe-callee-not-identifier` (error, "mismatched input '->' expecting SEMI"). **Onshape-confirmed** (case 22 [G]). |
 | Assignment used as a condition | syntax.html: assignment is a statement | — | `assignment-in-expression` is now an **error** (Onshape: red "mismatched input '='", case 30 [F]). |
 | No implicit boolean conversion | syntax.html | — | lint `non-boolean-condition` (warning, Onshape: yellow "Non-boolean operand", case 14) for literals and statically typed values. At runtime Onshape throws "Operand for logical operator was not a boolean." |
-| Unquoted map key equal to a visible variable | the docs say this draws a complaint | — | lint `map-key-shadows-variable`, now **info**: Onshape shows no marker (case 30 [D]). |
+| Unquoted map key equal to a visible variable | the docs say this draws a complaint | red "Cannot use flip as map key because there is a variable or constant with that name.  Use (flip) or 'flip' to disambiguate." (check 11: the std function `flip`) | lint `map-key-shadows-variable`, **error** with Onshape's wording, for locals and module or std constants, variables, functions and predicates (enum and type names unverified). Case 30 [D] showed no marker, but that file had red parse errors (lines 11, 14) that masked the semantic checks (**D23**). |
 | `switch (x) { k : v }` expression | `switch` is reserved for future use; no expression form is documented | accepted | Onshape 3132 accepts the expression and statement forms with no marker (case 01: `switch` with no match gives `undefined`). `switch-expression` is now **allow-by-default** (D1 resolved). |
 | Missing `FeatureScript <n>;` header | every example starts with it | parse error | **diagnostic** `missing-version-header`, now an **error** "Missing FeatureScript version" (**Onshape-confirmed**, case 24). |
 | Unreachable code, expression statements without effect | — | — | no Onshape marker (cases 28 [F], 30 [B]); `unreachable-code` and `expression-statement-no-effect` are info. |
@@ -245,6 +245,8 @@ and the matching rule's severity was lowered rather than the grammar relaxed.
 | D16 | type-tags.html: no enum trailing comma or `;`; variables.html: typed `var` and `const` must be initialized; top-level.html: no box in a top-level constant | all accepted with no marker (cases 22 [A] [B] [I] [J], 25 [E]) | enum forms allow-by-default; the others info |
 | D17 | tokens.html lists the escapes; it does not say what other escapes do | any other escape is a red lexer error, `String '"a\qb"' (\u0022) is not a valid token` (case 18) | `undocumented-escape` error with that wording |
 | D18 | tokens.html keyword list omits `silent` | `silent` as a name: red "mismatched input 'silent' expecting ID" (case 21) | reported as `reserved-word` outside member position |
+| D22 | type-tags.html (Enumerations): "trailing comma and semicolon are not allowed" | a trailing comma is accepted with no marker and the members work (`Plain10.TWO => TWO`, also in an annotated and a control enum; check 10; also case 22 [I]) | `enum-trailing-comma` allow-by-default, Onshape-confirmed; doc-vs-implementation discrepancy |
+| D23 | type-tags.html / variables.html (Maps): an unquoted key that names a variable needs `(x)` or `"x"` | red "Cannot use flip as map key because there is a variable or constant with that name.  Use (flip) or 'flip' to disambiguate." for the std function `flip` (check 11); case 30 [D] (a local) was masked by parse errors | `map-key-shadows-variable` error, Onshape wording; std functions count as constants |
 | D19 | top-level.html (Predicates) applies to preconditions too | the std copy declares `var` in function preconditions (instantiator.fs:116, sectionpart.fs:384); in user code Onshape rejects it (case 04) | exempt in std modules only (std-module profile) |
 
 Checks that go further than Onshape's static analysis (not discrepancies; the docs define
@@ -270,17 +272,37 @@ Grounding stays the documentation; nothing below changes the grammar.
   documented-required field is now info unless the std precondition checks it
   unconditionally (then a warning, std-source) (**D21**, unverified in Onshape).
 * **Version awareness.** A std copy has a version (highest numeric header, else the highest
-  `FeatureScriptVersionNumber` member: mirror 2960, snapshot 3132). For files with an
-  older header, std-API existence findings are at most warnings, with a note. Basis: the
-  corpus (27/61 old models had std-API errors, 0/15 models at >= 2000), not Onshape;
-  confirmation is pending in checks 09b/11b.
+  `FeatureScriptVersionNumber` member: mirror 2960, snapshot 3132); without one the
+  reference is 3132. For files with an older header, std-API existence findings are info,
+  with a note (Onshape check 11b: `BoundingType.SYMMETRIC` and `SecondDirectionBoundingType`,
+  removed by 3132, are valid at header 1420), while `call-arity` keeps its warning (11b: the
+  4-argument `setProperty` still warns at 1420 and throws). The original v4 basis was the
+  corpus (27/61 old models had std-API errors, 0/15 models at >= 2000).
 * **Pipe form in preconditions.** syntax.html: "x->f(y, z) is equivalent to f(x, y, z)",
   so `definition.x->isLength(B);` is treated as the parameter spec `isLength(definition.x, B);`
-  (also in visibility conditions). Unverified in Onshape (check 12 covers condition forms).
+  (also in visibility conditions). Confirmed by Onshape check 12, which also accepts a
+  predicate call and a computed key (`definition["mo" ~ "de"] == E.B`) as conditions.
 * **Pending Onshape checks** (severity kept, one-line flips marked `.pending(...)` in the registry):
-  legacy `"min"` / `"max"` bound specs (09, 09b; `bound-spec-legacy-minmax`, error at
-  parameter sites, which also hides the feature), enum trailing comma (10; allow by
-  default), `var` / assignment in feature and function preconditions (02, 03; errors).
+  legacy `"min"` / `"max"` bound specs at the current version (09; `bound-spec-legacy-minmax`,
+  error at parameter sites, which also hides the feature), `var` / assignment in feature and
+  function preconditions (02, 03; errors). Results for checks 01–09 are being recovered.
+
+## v4.1: Onshape checks 09b and 10–15 (FS 3132)
+
+| Check | Onshape 3132 | Linter now |
+|---|---|---|
+| 09b legacy `"min"`/`"max"` at header 347 | silent; feature offered | `bound-spec-legacy-minmax` info for older headers (`when_older`) |
+| 10 enum trailing comma | silent; values work | `enum-trailing-comma` allow-by-default, Onshape-confirmed (D22) |
+| 11 removed std API at 3132 | yellow "Invalid enum access: BoundingType.SYMMETRIC", "Variable SecondDirectionBoundingType not found.", "Function setProperty with 4 argument(s) not found"; red flip map key | warnings with that wording (the enum finding now spans `BoundingType.SYMMETRIC`, as Onshape's 29:36); `map-key-shadows-variable` error |
+| 11b same at header 1420 | names valid; arity mismatches still warn and throw | existence findings info; `call-arity` warning, not version-sensitive |
+| 12 condition forms | pipe form, predicate call, computed key all work | nothing fires (computed keys accepted) |
+| 13 `@size`, `@resize`, `@floor` in user code | no marker; runs | `builtin-identifier` allow-by-default |
+| 14 skConstraint `localFirst` / `localSecond` | no marker | not flagged (std-source fields, D20) |
+| 15 `var v is vector` | yellow "Expected type declaration vector."; runs | new `expected-type-declaration` warning with that text (was an `unknown-type` error) |
+| 15 `plane(plane(cs))` | no marker; runtime "Call plane(Plane (map)) does not match plane(CoordSystem)" | `call-argument-type` stays a warning |
+
+Not modelled yet: check 11 also showed yellow "definition.endBound: Enum used as parameter
+type must be exported" at 28:32 (unverified what triggers it for the std `BoundingType`).
 
 ## Not covered / unresolved
 

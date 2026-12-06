@@ -166,10 +166,10 @@ pub fn literal_key(e: &Expr) -> Option<String> {
 }
 
 impl Resolver<'_, '_> {
-    /// Report a finding about Standard Library API existence or shape when
-    /// `std` holds (see [`crate::STD_API_RULES`]: version-aware severity).
+    /// Report a finding that is version-sensitive when `std` holds (it is about
+    /// the existence of Standard Library API; see `apply_version_policy`).
     fn report_api(&mut self, rule: &'static str, span: Span, msg: String, std: bool) {
-        self.out.push(Finding::new(rule, span, msg).std_api_if(std));
+        self.out.push(Finding::new(rule, span, msg).version_sensitive_if(std));
     }
 
     fn report(&mut self, rule: &'static str, span: Span, msg: String) {
@@ -256,12 +256,12 @@ impl Resolver<'_, '_> {
         if self.model.opaque_imports {
             // Unresolved imports may export this name. Still report a name that is
             // a near miss of a known local or std symbol (likely a typo).
+            // A near miss is a likely typo in any version: not version-sensitive.
             if let Some(c) = self.near_miss(name) {
-                let std = self.model.is_std_symbol(&c);
                 let msg = format!(
                     "Variable {name} not found. Did you mean `{c}`? (this file has unresolved imports, which might export `{name}`)"
                 );
-                self.unknown_name("unknown-identifier", span, name, msg, std, None);
+                self.unknown_name("unknown-identifier", span, name, msg, false, None);
             }
             return;
         }
@@ -282,8 +282,7 @@ impl Resolver<'_, '_> {
         };
         if self.model.std_index_only() {
             if let Some(c) = self.near_miss(name) {
-                let std = self.model.is_std_symbol(&c);
-                self.unknown_name("unknown-identifier", span, name, format!("Variable {name} not found. Did you mean `{c}`?"), std, None);
+                self.unknown_name("unknown-identifier", span, name, format!("Variable {name} not found. Did you mean `{c}`?"), false, None);
                 return;
             }
             // Doc-index-only mode: the std library exports undocumented symbols
@@ -294,18 +293,17 @@ impl Resolver<'_, '_> {
             return;
         }
         // Onshape 3132: yellow "Variable undefinedThing36 not found." (onshape-cases 28 [E]).
-        let hint = match (hint.is_empty(), self.near_miss(name)) {
-            (true, Some(c)) => format!(" Did you mean `{c}`?"),
-            _ => hint.to_string(),
+        let (hint, std) = match (hint.is_empty(), self.near_miss(name)) {
+            (true, Some(c)) => (format!(" Did you mean `{c}`?"), false),
+            _ => (hint.to_string(), self.model.std_visible),
         };
-        let std = self.model.std_visible;
         self.unknown_name("unknown-identifier", span, name, format!("Variable {name} not found.{hint}"), std, None);
     }
 
     /// Report an unknown name (`unknown-identifier` / `unknown-type`), recording
     /// the name and whether it would be Standard Library API.
     fn unknown_name(&mut self, rule: &'static str, span: Span, name: &str, msg: String, std: bool, severity: Option<fs_syntax::Severity>) {
-        let f = Finding::new(rule, span, msg).about(name).std_api_if(std);
+        let f = Finding::new(rule, span, msg).about(name).version_sensitive_if(std);
         self.out.push(match severity {
             Some(s) => f.with_severity(s),
             None => f,
@@ -336,6 +334,11 @@ impl Resolver<'_, '_> {
             TypeStatus::UnknownNamespace if self.model.any_unresolved() => {}
             TypeStatus::UnknownNamespace => {
                 self.report("unknown-namespace", t.span, format!("`{}`: no namespaced import with that name", t.name))
+            }
+            // Onshape 3132: yellow "Expected type declaration vector." for the std
+            // function `vector` used as a type; the code runs (check 15 [A]).
+            TypeStatus::Unknown if self.names_value(&t.name) => {
+                self.report("expected-type-declaration", t.span, format!("Expected type declaration {}.", t.name))
             }
             TypeStatus::Unknown if self.model.std_index_only() => {
                 let msg = format!("unknown type `{}` ({NOT_IN_DOC_INDEX}; lint with --std to resolve it)", t.name);
@@ -737,6 +740,18 @@ impl Resolver<'_, '_> {
         }
     }
 
+    /// Does `name` denote a value here: a visible local, or a module or std
+    /// constant, variable, function or predicate (functions are constants in
+    /// FeatureScript; Onshape rejects the std function `flip` as a bare map
+    /// key, check 11)? Enum and type names are left out [unverified].
+    fn names_value(&self, name: &str) -> bool {
+        self.local_visible(name)
+            || match self.model.global_kind(name) {
+                Some(k) => matches!(k, GKind::Const | GKind::Var | GKind::Function | GKind::Predicate),
+                None => self.model.std_kinds(name).iter().any(|k| matches!(k.as_str(), "const" | "function" | "predicate")),
+            }
+    }
+
     fn map_entries(&mut self, entries: &[MapEntry], check_shadow: bool) {
         let mut seen: HashMap<String, Span> = HashMap::new();
         for en in entries {
@@ -749,12 +764,12 @@ impl Resolver<'_, '_> {
                             l.used = true;
                         }
                     }
-                    if check_shadow && (self.local_visible(name) || matches!(self.model.global_kind(name), Some(GKind::Const | GKind::Var)))
-                    {
+                    if check_shadow && self.names_value(name) {
+                        // Onshape 3132: red, the std function `flip` as a key (check 11).
                         self.report(
                             "map-key-shadows-variable",
                             en.key.span,
-                            format!("unquoted key `{name}` has the same name as a visible variable; write \"{name}\" for the string or ({name}) for the value"),
+                            format!("Cannot use {name} as map key because there is a variable or constant with that name.  Use ({name}) or '{name}' to disambiguate."),
                         );
                     }
                 }
@@ -876,13 +891,9 @@ impl Resolver<'_, '_> {
                         if let Some(members) = self.model.enum_members(obj) {
                             if !members.iter().any(|m| m == &name.name) {
                                 let std = self.model.is_std_symbol(obj);
-                                self.report_api(
-                                    "unknown-enum-member",
-                                    name.span,
-                                    // Onshape 3132: yellow "Invalid enum access" (onshape-cases 33 [A] [B]).
-                                    format!("Invalid enum access (`{}` is not a member of enum `{obj}`)", name.name),
-                                    std,
-                                );
+                                // Onshape 3132: yellow "Invalid enum access: BoundingType.SYMMETRIC"
+                                // at the start of the member expression (check 11 [A]; cases 33 [A] [B]).
+                                self.report_api("unknown-enum-member", e.span, format!("Invalid enum access: {obj}.{}", name.name), std);
                             }
                         }
                     }
@@ -995,7 +1006,6 @@ impl Resolver<'_, '_> {
             return;
         }
         let src_module = source.first().map(|s| s.module.clone()).unwrap_or_default();
-        let std_api = local.is_empty() && !self.model.from_local_import(name);
         let mut sigs: Vec<(Vec<Option<String>>, Option<&StdSymbol>)> = local.into_iter().map(|p| (p, None)).collect();
         for s in &std {
             if let Some(p) = &s.params {
@@ -1031,7 +1041,9 @@ impl Resolver<'_, '_> {
                     arities.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(" or ")
                 ),
             );
-            self.out.push(if source_only { f.std_source() } else { f }.std_api_if(std_api));
+            // Not version-sensitive: Onshape still reports a removed std overload
+            // at the file's old header, and the call throws (check 11b).
+            self.out.push(if source_only { f.std_source() } else { f });
             return;
         }
         // Argument type constraints.

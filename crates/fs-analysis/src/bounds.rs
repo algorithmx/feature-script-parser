@@ -212,7 +212,8 @@ fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out
     // Legacy form `{ "min" : a, "max" : b, (unit) : [min, default, max] }` (old
     // models, corpus REPORT §9.4.2): one finding for the spec, and the remaining
     // unit entries are checked as usual. Its severity is the registry's
-    // (`bound-spec-legacy-minmax`, PENDING Onshape checks 09/09b): flip it there.
+    // (`bound-spec-legacy-minmax`: info for older headers, Onshape check 09b;
+    // the current version is PENDING check 09). Version-sensitive.
     let is_legacy_key = |k: &Expr| matches!(&k.kind, ExprKind::Str(s) if s == "min" || s == "max");
     let legacy: Vec<&str> = entries
         .iter()
@@ -223,15 +224,18 @@ fn validate_spec(kind: &BoundKind, e: &Expr, mut ev: Option<&mut Evaluator>, out
         .collect();
     let entries: Vec<_> = entries.iter().filter(|en| !is_legacy_key(&en.key)).collect();
     if !legacy.is_empty() {
-        out.push(Finding::new(
-            "bound-spec-legacy-minmax",
-            e.span,
-            format!(
-                "legacy bound spec form with {} key(s): the documented form is only `(unit) : [min, default, max]` entries [unverified: whether Onshape still accepts it is pending (checks 09/09b)] ({})",
-                legacy.iter().map(|k| format!("\"{k}\"")).collect::<Vec<_>>().join(" and "),
-                kind.doc
-            ),
-        ));
+        out.push(
+            Finding::new(
+                "bound-spec-legacy-minmax",
+                e.span,
+                format!(
+                    "legacy bound spec form with {} key(s): the documented form is only `(unit) : [min, default, max]` entries [unverified at the current version: pending Onshape check 09] ({})",
+                    legacy.iter().map(|k| format!("\"{k}\"")).collect::<Vec<_>>().join(" and "),
+                    kind.doc
+                ),
+            )
+            .version_sensitive(),
+        );
         if entries.is_empty() {
             return;
         }

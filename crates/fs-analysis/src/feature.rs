@@ -606,6 +606,14 @@ impl FeatureCx<'_, '_> {
     }
 
     fn cond_ref(&mut self, e: &Expr, roots: &[String], form_ok: &mut bool) -> bool {
+        // `definition["mo" ~ "de"]`: a parameter reference by a computed key.
+        // Onshape 3132 accepts it as a visibility condition (check 12); the
+        // parameter it names is not known statically, so it is not checked.
+        if let ExprKind::Index { object, .. } = &e.kind {
+            if matches!(&object.kind, ExprKind::Ident(r) if roots.contains(r)) {
+                return true;
+            }
+        }
         if let Some((root, name, span)) = param_ref(e, roots) {
             let is_top = root == roots[0];
             if is_top {

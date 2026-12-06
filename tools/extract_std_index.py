@@ -12,6 +12,35 @@ Usage:
 """
 import html, json, re, sys, datetime
 
+
+def parse_condition(raw):
+    """'Required if `endBound` is `BLIND` or `UP_TO_VERTEX`.' ->
+    {"text": ..., "all": [{"field": "endBound", "negated": False, "values": ["BLIND", "UP_TO_VERTEX"]}]}
+    ("all" is omitted when the sentence is not of the simple
+    `field` is [not] `V1`, `V2` or `V3` [and ...] form)."""
+    first = re.split(r'</p>', raw, maxsplit=1)[0]
+    marked = re.sub(r'<code>(.*?)</code>', lambda m: '`' + re.sub(r'<[^>]+>', '', m.group(1)) + '`', first, flags=re.S)
+    t = html.unescape(re.sub(r'<[^>]+>', '', marked)).strip()
+    t = re.sub(r'\s+', ' ', t)
+    out = {"text": t}
+    m = re.match(r'(?i)required if (.*?)\.?\s*$', t)
+    if not m:
+        return out
+    clauses = []
+    for part in re.split(r'\s+and\s+', m.group(1)):
+        cm = re.match(r'^`(\w+)` is (not )?(.*)$', part.strip())
+        if not cm:
+            return out
+        rest = cm.group(3).strip()
+        vals = re.findall(r'`([^`]+)`|\b(true|false)\b', rest)
+        vals = [a or b for a, b in vals]
+        leftover = re.sub(r'`[^`]+`|\btrue\b|\bfalse\b|,|\bor\b|\s', '', rest)
+        if not vals or leftover:
+            return out
+        clauses.append({"field": cm.group(1), "negated": bool(cm.group(2)), "values": vals})
+    out["all"] = clauses
+    return out
+
 def text(x):
     return html.unescape(re.sub(r'<[^>]+>', '', x)).replace('\xa0', ' ').strip()
 
@@ -88,22 +117,29 @@ for f in files:
                 continue
             dtext = dcol.group(1) if dcol else ''
             req = "required"
+            cond = None
             first_i = re.match(r'\s*<p><i>(.*?)</i></p>', dtext, re.S)
-            if first_i:
-                t = text(first_i.group(1))
-                if t.lower().startswith('optional'):
-                    req = "optional"
-                elif t.lower().startswith('required if'):
-                    req = "conditional"
-                elif t.lower().startswith('deprecated'):
-                    req = "deprecated"
-                else:
-                    req = "annotated"
-            fields.setdefault(current, []).append({
+            # The requirement note is usually an italic first paragraph; a few rows
+            # write "Optional." as plain text at the start of the description.
+            note = text(first_i.group(1)) if first_i else text(dtext).strip()
+            low = note.lower()
+            if low.startswith('optional'):
+                req = "optional"
+            elif low.startswith('required if'):
+                req = "conditional"
+                cond = parse_condition(first_i.group(1) if first_i else dtext)
+            elif low.startswith('deprecated'):
+                req = "deprecated"
+            elif first_i:
+                req = "annotated"
+            field = {
                 "name": nm2,
                 "type": text(tcol.group(1)) if tcol else None,
                 "requirement": req,
-            })
+            }
+            if cond is not None:
+                field["condition"] = cond
+            fields.setdefault(current, []).append(field)
         if fields and kind != "enum":
             entry["fields"] = fields
         syms.append(entry)

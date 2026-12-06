@@ -293,7 +293,19 @@
 {
 "name": "trimTo",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `moveBoundaryType` is `TRIM`.",
+"all": [
+{
+"field": "moveBoundaryType",
+"negated": false,
+"values": [
+"TRIM"
+]
+}
+]
+}
 },
 {
 "name": "endCondition",
@@ -303,12 +315,36 @@
 {
 "name": "extensionDistance",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `endCondition` is `BLIND`",
+"all": [
+{
+"field": "endCondition",
+"negated": false,
+"values": [
+"BLIND"
+]
+}
+]
+}
 },
 {
 "name": "extendTo",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `endCondition` is `BLIND`",
+"all": [
+{
+"field": "endCondition",
+"negated": false,
+"values": [
+"BLIND"
+]
+}
+]
+}
 },
 {
 "name": "extensionShape",
@@ -318,7 +354,19 @@
 {
 "name": "helpPoint",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `endCondition` is `BLIND`",
+"all": [
+{
+"field": "endCondition",
+"negated": false,
+"values": [
+"BLIND"
+]
+}
+]
+}
 },
 {
 "name": "flipHeuristics",
@@ -357,22 +405,77 @@
 {
 "name": "topEdges",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `selectionType` is `EDGES`",
+"all": [
+{
+"field": "selectionType",
+"negated": false,
+"values": [
+"EDGES"
+]
+}
+]
+}
 },
 {
 "name": "bottomEdges",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `selectionType` is `EDGES` and `bothSides` is `true`",
+"all": [
+{
+"field": "selectionType",
+"negated": false,
+"values": [
+"EDGES"
+]
+},
+{
+"field": "bothSides",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "faces",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `selectionType` is `FACES`",
+"all": [
+{
+"field": "selectionType",
+"negated": false,
+"values": [
+"FACES"
+]
+}
+]
+}
 },
 {
 "name": "bodies",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `selectionType` is `PARTS`",
+"all": [
+{
+"field": "selectionType",
+"negated": false,
+"values": [
+"PARTS"
+]
+}
+]
+}
 },
 {
 "name": "excludeFaces",
@@ -402,7 +505,19 @@
 {
 "name": "partingObject",
 "type": "",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `draftOnSelf` is `false`",
+"all": [
+{
+"field": "draftOnSelf",
+"negated": false,
+"values": [
+"false"
+]
+}
+]
+}
 },
 {
 "name": "matchFacesAtParting",
@@ -427,7 +542,20 @@
 {
 "name": "concaveRepairRadius",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `concaveRepair` is `RADIUS` or `MIX`.",
+"all": [
+{
+"field": "concaveRepair",
+"negated": false,
+"values": [
+"RADIUS",
+"MIX"
+]
+}
+]
+}
 },
 {
 "name": "keepMaterial",
@@ -471,7 +599,10 @@
 {
 "name": "targets",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `OperationType` is `SUBTRACTION` or `SUBTRACT_COMPLEMENT`, or if `targetsAndToolsNeedGrouping` is true."
+}
 },
 {
 "name": "operationType",
@@ -730,27 +861,89 @@
 {
 "name": "width",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `chamferType` is `EQUAL_OFFSETS` or `OFFSET_ANGLE`.",
+"all": [
+{
+"field": "chamferType",
+"negated": false,
+"values": [
+"EQUAL_OFFSETS",
+"OFFSET_ANGLE"
+]
+}
+]
+}
 },
 {
 "name": "width1",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `chamferType` is `TWO_OFFSETS`.",
+"all": [
+{
+"field": "chamferType",
+"negated": false,
+"values": [
+"TWO_OFFSETS"
+]
+}
+]
+}
 },
 {
 "name": "width2",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `chamferType` is `TWO_OFFSETS`.",
+"all": [
+{
+"field": "chamferType",
+"negated": false,
+"values": [
+"TWO_OFFSETS"
+]
+}
+]
+}
 },
 {
 "name": "angle",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `chamferType` is `OFFSET_ANGLE`.",
+"all": [
+{
+"field": "chamferType",
+"negated": false,
+"values": [
+"OFFSET_ANGLE"
+]
+}
+]
+}
 },
 {
 "name": "oppositeDirection",
 "type": "boolean",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `chamferType` is `OFFSET_ANGLE` or `TWO_OFFSETS`.",
+"all": [
+{
+"field": "chamferType",
+"negated": false,
+"values": [
+"OFFSET_ANGLE",
+"TWO_OFFSETS"
+]
+}
+]
+}
 },
 {
 "name": "tangentPropagation",
@@ -829,12 +1022,38 @@
 {
 "name": "nCurves",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `creationType` is `DIR1_AUTO_SPACED_ISO` or `DIR2_AUTO_SPACED_ISO`",
+"all": [
+{
+"field": "creationType",
+"negated": false,
+"values": [
+"DIR1_AUTO_SPACED_ISO",
+"DIR2_AUTO_SPACED_ISO"
+]
+}
+]
+}
 },
 {
 "name": "parameters",
 "type": "array",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `creationType` is `DIR1_ISO` or `DIR2_ISO`",
+"all": [
+{
+"field": "creationType",
+"negated": false,
+"values": [
+"DIR1_ISO",
+"DIR2_ISO"
+]
+}
+]
+}
 }
 ]
 }
@@ -1076,17 +1295,53 @@
 {
 "name": "draftFaces",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `draftType` is `REFERENCE_SURFACE`",
+"all": [
+{
+"field": "draftType",
+"negated": false,
+"values": [
+"REFERENCE_SURFACE"
+]
+}
+]
+}
 },
 {
 "name": "referenceSurface",
 "type": "",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `draftType` is `REFERENCE_SURFACE`",
+"all": [
+{
+"field": "draftType",
+"negated": false,
+"values": [
+"REFERENCE_SURFACE"
+]
+}
+]
+}
 },
 {
 "name": "referenceEntityDraftOptions",
 "type": "array",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `draftType` is `REFERENCE_ENTITY`",
+"all": [
+{
+"field": "draftType",
+"negated": false,
+"values": [
+"REFERENCE_ENTITY"
+]
+}
+]
+}
 },
 {
 "name": "pullVec",
@@ -1126,12 +1381,43 @@
 {
 "name": "partingLineSides",
 "type": "PartingLineSides",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `inferReferences` is `true`",
+"all": [
+{
+"field": "inferReferences",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "secondAngle",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `PartingLineSides` is `TWO_SIDED` and `inferReferences` is `true`",
+"all": [
+{
+"field": "PartingLineSides",
+"negated": false,
+"values": [
+"TWO_SIDED"
+]
+},
+{
+"field": "inferReferences",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "alongPull",
@@ -1151,7 +1437,26 @@
 {
 "name": "partingEdges",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `draftFeatureType` is `PARTING_LINE` and `inferReferences` is `true`",
+"all": [
+{
+"field": "draftFeatureType",
+"negated": false,
+"values": [
+"PARTING_LINE"
+]
+},
+{
+"field": "inferReferences",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "hintFaces",
@@ -1229,12 +1534,37 @@
 {
 "name": "endDepth",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `endBound` is `BLIND`.",
+"all": [
+{
+"field": "endBound",
+"negated": false,
+"values": [
+"BLIND"
+]
+}
+]
+}
 },
 {
 "name": "endBoundEntity",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `endBound` is `UP_TO_SURFACE` or `UP_TO_BODY`.",
+"all": [
+{
+"field": "endBound",
+"negated": false,
+"values": [
+"UP_TO_SURFACE",
+"UP_TO_BODY"
+]
+}
+]
+}
 },
 {
 "name": "endTranslationalOffset",
@@ -1249,17 +1579,45 @@
 {
 "name": "isStartBoundOpposite",
 "type": "",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if is `UP_TO_SURFACE`, `UP_TO_BODY`, or `UP_TO_NEXT`."
+}
 },
 {
 "name": "startDepth",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `startBound` is `BLIND`.",
+"all": [
+{
+"field": "startBound",
+"negated": false,
+"values": [
+"BLIND"
+]
+}
+]
+}
 },
 {
 "name": "startBoundEntity",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `startBound` is `UP_TO_SURFACE` or `UP_TO_BODY`.",
+"all": [
+{
+"field": "startBound",
+"negated": false,
+"values": [
+"UP_TO_SURFACE",
+"UP_TO_BODY"
+]
+}
+]
+}
 },
 {
 "name": "startTranslationalOffset",
@@ -1333,7 +1691,19 @@
 {
 "name": "spine",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `crossSection` is `DISC`.",
+"all": [
+{
+"field": "crossSection",
+"negated": false,
+"values": [
+"DISC"
+]
+}
+]
+}
 },
 {
 "name": "blendControlType",
@@ -1348,12 +1718,36 @@
 {
 "name": "radius",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `blendControlType` is `RADIUS`.",
+"all": [
+{
+"field": "blendControlType",
+"negated": false,
+"values": [
+"RADIUS"
+]
+}
+]
+}
 },
 {
 "name": "width",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `blendControlType` is `WIDTH`.",
+"all": [
+{
+"field": "blendControlType",
+"negated": false,
+"values": [
+"WIDTH"
+]
+}
+]
+}
 },
 {
 "name": "asymmetric",
@@ -1363,22 +1757,84 @@
 {
 "name": "secondRadius",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `blendControlType` is `RADIUS` and `asymmetric` is `true`.",
+"all": [
+{
+"field": "blendControlType",
+"negated": false,
+"values": [
+"RADIUS"
+]
+},
+{
+"field": "asymmetric",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "widthRatio",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `blendControlType` is `WIDTH` and `asymmetric` is `true`.",
+"all": [
+{
+"field": "blendControlType",
+"negated": false,
+"values": [
+"WIDTH"
+]
+},
+{
+"field": "asymmetric",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "rho",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `crossSectionShape` is `CONIC`",
+"all": [
+{
+"field": "crossSectionShape",
+"negated": false,
+"values": [
+"CONIC"
+]
+}
+]
+}
 },
 {
 "name": "magnitude",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `crossSectionShape` is `CURVATURE`",
+"all": [
+{
+"field": "crossSectionShape",
+"negated": false,
+"values": [
+"CURVATURE"
+]
+}
+]
+}
 },
 {
 "name": "tangentHoldLines",
@@ -1542,12 +1998,36 @@
 {
 "name": "rho",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `crossSection` is `CONIC`.",
+"all": [
+{
+"field": "crossSection",
+"negated": false,
+"values": [
+"CONIC"
+]
+}
+]
+}
 },
 {
 "name": "magnitude",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `crossSection` is `CURVATURE`.",
+"all": [
+{
+"field": "crossSection",
+"negated": false,
+"values": [
+"CURVATURE"
+]
+}
+]
+}
 },
 {
 "name": "partialFilletBounds",
@@ -1572,7 +2052,19 @@
 {
 "name": "smoothTransition",
 "type": "boolean",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `isVariable` is `true`",
+"all": [
+{
+"field": "isVariable",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "allowEdgeOverflow",
@@ -1897,7 +2389,10 @@
 {
 "name": "targets",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `holeDefinition` contains any `profiles` that do not reference `HolePositionReference.AXIS_POINT`, or if `subtractFromTargets` is `true`"
+}
 },
 {
 "name": "subtractFromTargets",
@@ -2212,12 +2707,36 @@
 {
 "name": "radius",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `modifyFilletType` is `CHANGE_RADIUS`.",
+"all": [
+{
+"field": "modifyFilletType",
+"negated": false,
+"values": [
+"CHANGE_RADIUS"
+]
+}
+]
+}
 },
 {
 "name": "reFillet",
 "type": "boolean",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `modifyFilletType` is `CHANGE_RADIUS`.",
+"all": [
+{
+"field": "modifyFilletType",
+"negated": false,
+"values": [
+"CHANGE_RADIUS"
+]
+}
+]
+}
 }
 ]
 }
@@ -2799,7 +3318,19 @@
 {
 "name": "ruledDirection",
 "type": "Vector",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `ruledSurfaceType` is `ALIGNED_WITH_VECTOR`",
+"all": [
+{
+"field": "ruledSurfaceType",
+"negated": false,
+"values": [
+"ALIGNED_WITH_VECTOR"
+]
+}
+]
+}
 },
 {
 "name": "angle",
@@ -2809,7 +3340,19 @@
 {
 "name": "referenceFaces",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `ruledSurfaceType` is `ANGLE_FROM_FACE`",
+"all": [
+{
+"field": "ruledSurfaceType",
+"negated": false,
+"values": [
+"ANGLE_FROM_FACE"
+]
+}
+]
+}
 },
 {
 "name": "vertexOverrides",
@@ -2829,7 +3372,10 @@
 {
 "name": "width",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `ruledDirection` != undefined or `angleFromFaces` != undefined"
+}
 },
 {
 "name": "angleFromFaces",
@@ -2996,7 +3542,10 @@
 {
 "name": "direction",
 "type": "Vector",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `edgeTools` are present and `projectionType` is `ProjectionType.DIRECTION`."
+}
 },
 {
 "name": "faceTools",
@@ -9245,7 +9794,19 @@
 {
 "name": "weights",
 "type": "array",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `isRational` is `true`",
+"all": [
+{
+"field": "isRational",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "knots",
@@ -10529,7 +11090,10 @@
 {
 "name": "startDerivative",
 "type": "Vector",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `start2ndDerivative` is provided"
+}
 },
 {
 "name": "start2ndDerivative",
@@ -10539,7 +11103,10 @@
 {
 "name": "endDerivative",
 "type": "Vector",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `end2ndDerivative` is provided"
+}
 },
 {
 "name": "end2ndDerivative",
@@ -11539,7 +12106,19 @@
 {
 "name": "weights",
 "type": "Matrix",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `rational` is `true`",
+"all": [
+{
+"field": "rational",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "uKnots",
@@ -17119,7 +17698,19 @@
 {
 "name": "facePairs",
 "type": "array",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `queries` is `undefined`",
+"all": [
+{
+"field": "queries",
+"negated": false,
+"values": [
+"undefined"
+]
+}
+]
+}
 },
 {
 "name": "dimensionType",
@@ -17154,7 +17745,19 @@
 {
 "name": "nominal",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `tolerances` is not `undefined`",
+"all": [
+{
+"field": "tolerances",
+"negated": true,
+"values": [
+"undefined"
+]
+}
+]
+}
 }
 ]
 }
@@ -17748,7 +18351,19 @@
 {
 "name": "position",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `profileType` is `POSITIONED`",
+"all": [
+{
+"field": "profileType",
+"negated": false,
+"values": [
+"POSITIONED"
+]
+}
+]
+}
 },
 {
 "name": "radius",
@@ -18640,12 +19255,12 @@
 {
 "name": "omittedPoint",
 "type": "Vector",
-"requirement": "required"
+"requirement": "optional"
 },
 {
 "name": "highlightCloseNeighbors",
 "type": "boolean",
-"requirement": "required"
+"requirement": "optional"
 }
 ]
 }
@@ -19184,12 +19799,36 @@
 {
 "name": "entities",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `patternType` is not `FEATURE`",
+"all": [
+{
+"field": "patternType",
+"negated": true,
+"values": [
+"FEATURE"
+]
+}
+]
+}
 },
 {
 "name": "instanceFunction",
 "type": "FeatureList",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `patternType` is `FEATURE`",
+"all": [
+{
+"field": "patternType",
+"negated": false,
+"values": [
+"FEATURE"
+]
+}
+]
+}
 },
 {
 "name": "transforms",
@@ -19236,7 +19875,19 @@
 {
 "name": "customPropertyId",
 "type": "string",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `propertyType` is `CUSTOM`",
+"all": [
+{
+"field": "propertyType",
+"negated": false,
+"values": [
+"CUSTOM"
+]
+}
+]
+}
 },
 {
 "name": "value",
@@ -19276,7 +19927,19 @@
 {
 "name": "customPropertyId",
 "type": "string",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `propertyType` is `CUSTOM`",
+"all": [
+{
+"field": "propertyType",
+"negated": false,
+"values": [
+"CUSTOM"
+]
+}
+]
+}
 }
 ]
 }
@@ -21064,7 +21727,19 @@
 {
 "name": "precision",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `usePrecisionOverride` is `true`",
+"all": [
+{
+"field": "usePrecisionOverride",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "toleranceType",
@@ -21074,17 +21749,59 @@
 {
 "name": "toleranceFitInfo",
 "type": "ToleranceFitInfo",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `toleranceType` is `FIT`, `FIT_WITH_TOLERANCE` or `FIT_TOLERANCE_ONLY`",
+"all": [
+{
+"field": "toleranceType",
+"negated": false,
+"values": [
+"FIT",
+"FIT_WITH_TOLERANCE",
+"FIT_TOLERANCE_ONLY"
+]
+}
+]
+}
 },
 {
 "name": "upper",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `toleranceType` is `SYMMETRICAL`, `DEVIATION` or `LIMITS`",
+"all": [
+{
+"field": "toleranceType",
+"negated": false,
+"values": [
+"SYMMETRICAL",
+"DEVIATION",
+"LIMITS"
+]
+}
+]
+}
 },
 {
 "name": "lower",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `toleranceType` is `SYMMETRICAL`, `DEVIATION` or `LIMITS`",
+"all": [
+{
+"field": "toleranceType",
+"negated": false,
+"values": [
+"SYMMETRICAL",
+"DEVIATION",
+"LIMITS"
+]
+}
+]
+}
 }
 ]
 }
@@ -22533,7 +23250,10 @@
 {
 "name": "tangent",
 "type": "Vector",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `degree` >= 1"
+}
 },
 {
 "name": "speedScale",
@@ -22543,12 +23263,18 @@
 {
 "name": "curvatureDirection",
 "type": "Vector",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `degree` == 2"
+}
 },
 {
 "name": "curvature",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `degree` == 2"
+}
 },
 {
 "name": "curvatureOffsetScale",
@@ -22679,17 +23405,53 @@
 {
 "name": "entities",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `patternType` is `PART`",
+"all": [
+{
+"field": "patternType",
+"negated": false,
+"values": [
+"PART"
+]
+}
+]
+}
 },
 {
 "name": "faces",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `patternType` is `FACE`",
+"all": [
+{
+"field": "patternType",
+"negated": false,
+"values": [
+"FACE"
+]
+}
+]
+}
 },
 {
 "name": "instanceFunction",
 "type": "FeatureList",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `patternType` is `FEATURE`",
+"all": [
+{
+"field": "patternType",
+"negated": false,
+"values": [
+"FEATURE"
+]
+}
+]
+}
 },
 {
 "name": "axis",
@@ -22734,7 +23496,19 @@
 {
 "name": "booleanScope",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `defaultScope` is `false`",
+"all": [
+{
+"field": "defaultScope",
+"negated": false,
+"values": [
+"false"
+]
+}
+]
+}
 },
 {
 "name": "skipInstances",
@@ -22744,7 +23518,19 @@
 {
 "name": "skippedInstances",
 "type": "array",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `skipInstances` is `true`",
+"all": [
+{
+"field": "skipInstances",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 }
 ]
 }
@@ -22844,12 +23630,36 @@
 {
 "name": "vertices",
 "type": "array",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `csType` is `ConstrainedSurfaceType.POINTS`",
+"all": [
+{
+"field": "csType",
+"negated": false,
+"values": [
+"ConstrainedSurfaceType.POINTS"
+]
+}
+]
+}
 },
 {
 "name": "meshes",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `csType` is `ConstrainedSurfaceType.MESH`",
+"all": [
+{
+"field": "csType",
+"negated": false,
+"values": [
+"ConstrainedSurfaceType.MESH"
+]
+}
+]
+}
 },
 {
 "name": "tolerance",
@@ -22943,17 +23753,53 @@
 {
 "name": "entities",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `patternType` is `PART`",
+"all": [
+{
+"field": "patternType",
+"negated": false,
+"values": [
+"PART"
+]
+}
+]
+}
 },
 {
 "name": "faces",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `patternType` is `FACE`",
+"all": [
+{
+"field": "patternType",
+"negated": false,
+"values": [
+"FACE"
+]
+}
+]
+}
 },
 {
 "name": "instanceFunction",
 "type": "FeatureList",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `patternType` is `FEATURE`",
+"all": [
+{
+"field": "patternType",
+"negated": false,
+"values": [
+"FEATURE"
+]
+}
+]
+}
 },
 {
 "name": "edges",
@@ -22968,7 +23814,19 @@
 {
 "name": "distance",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `spacingType` is `DISTANCE`",
+"all": [
+{
+"field": "spacingType",
+"negated": false,
+"values": [
+"DISTANCE"
+]
+}
+]
+}
 },
 {
 "name": "instanceCount",
@@ -22993,7 +23851,19 @@
 {
 "name": "booleanScope",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `defaultScope` is `false`",
+"all": [
+{
+"field": "defaultScope",
+"negated": false,
+"values": [
+"false"
+]
+}
+]
+}
 },
 {
 "name": "skipInstances",
@@ -23003,7 +23873,19 @@
 {
 "name": "skippedInstances",
 "type": "array",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `skipInstances` is `true`",
+"all": [
+{
+"field": "skipInstances",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 }
 ]
 }
@@ -23212,22 +24094,70 @@
 {
 "name": "neutralPlane",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `draftFeatureType` is `NEUTRAL_PLANE`",
+"all": [
+{
+"field": "draftFeatureType",
+"negated": false,
+"values": [
+"NEUTRAL_PLANE"
+]
+}
+]
+}
 },
 {
 "name": "draftFaces",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `draftFeatureType` is `NEUTRAL_PLANE`",
+"all": [
+{
+"field": "draftFeatureType",
+"negated": false,
+"values": [
+"NEUTRAL_PLANE"
+]
+}
+]
+}
 },
 {
 "name": "pullDirectionEntity",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `draftFeatureType` is `PARTING_LINE`",
+"all": [
+{
+"field": "draftFeatureType",
+"negated": false,
+"values": [
+"PARTING_LINE"
+]
+}
+]
+}
 },
 {
 "name": "partingEdges",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `draftFeatureType` is `PARTING_LINE`",
+"all": [
+{
+"field": "draftFeatureType",
+"negated": false,
+"values": [
+"PARTING_LINE"
+]
+}
+]
+}
 },
 {
 "name": "hintFaces",
@@ -23237,12 +24167,36 @@
 {
 "name": "partingLineSides",
 "type": "PartingLineSides",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `draftFeatureType` is `PARTING_LINE`",
+"all": [
+{
+"field": "draftFeatureType",
+"negated": false,
+"values": [
+"PARTING_LINE"
+]
+}
+]
+}
 },
 {
 "name": "alongPull",
 "type": "boolean",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `PartingLineSides` is `ONE_SIDED`",
+"all": [
+{
+"field": "PartingLineSides",
+"negated": false,
+"values": [
+"ONE_SIDED"
+]
+}
+]
+}
 },
 {
 "name": "angle",
@@ -23257,7 +24211,19 @@
 {
 "name": "secondAngle",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `PartingLineSides` is `TWO_SIDED`",
+"all": [
+{
+"field": "PartingLineSides",
+"negated": false,
+"values": [
+"TWO_SIDED"
+]
+}
+]
+}
 },
 {
 "name": "secondPullDirection",
@@ -23541,12 +24507,36 @@
 {
 "name": "entities",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `bodyType` is `SOLID`",
+"all": [
+{
+"field": "bodyType",
+"negated": false,
+"values": [
+"SOLID"
+]
+}
+]
+}
 },
 {
 "name": "surfaceEntities",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `bodyType` is `SURFACE`",
+"all": [
+{
+"field": "bodyType",
+"negated": false,
+"values": [
+"SURFACE"
+]
+}
+]
+}
 },
 {
 "name": "endBound",
@@ -23561,22 +24551,70 @@
 {
 "name": "depth",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `endBound` is `BLIND`",
+"all": [
+{
+"field": "endBound",
+"negated": false,
+"values": [
+"BLIND"
+]
+}
+]
+}
 },
 {
 "name": "endBoundEntityFace",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `endBound` is `UP_TO_SURFACE`",
+"all": [
+{
+"field": "endBound",
+"negated": false,
+"values": [
+"UP_TO_SURFACE"
+]
+}
+]
+}
 },
 {
 "name": "endBoundEntityBody",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `endBound` is `UP_TO_BODY`",
+"all": [
+{
+"field": "endBound",
+"negated": false,
+"values": [
+"UP_TO_BODY"
+]
+}
+]
+}
 },
 {
 "name": "endBoundEntityVertex",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `endBound` is `UP_TO_VERTEX`",
+"all": [
+{
+"field": "endBound",
+"negated": false,
+"values": [
+"UP_TO_VERTEX"
+]
+}
+]
+}
 },
 {
 "name": "hasOffset",
@@ -23586,7 +24624,19 @@
 {
 "name": "offsetDistance",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `offset` is `true`",
+"all": [
+{
+"field": "offset",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "offsetOppositeDirection",
@@ -23601,7 +24651,19 @@
 {
 "name": "draftAngle",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `hasDraft` is `true`",
+"all": [
+{
+"field": "hasDraft",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "draftPullDirection",
@@ -23626,22 +24688,70 @@
 {
 "name": "secondDirectionDepth",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `secondDirectionBound` is `BLIND`",
+"all": [
+{
+"field": "secondDirectionBound",
+"negated": false,
+"values": [
+"BLIND"
+]
+}
+]
+}
 },
 {
 "name": "secondDirectionBoundEntityFace",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `secondDirectionBound` is `UP_TO_SURFACE`",
+"all": [
+{
+"field": "secondDirectionBound",
+"negated": false,
+"values": [
+"UP_TO_SURFACE"
+]
+}
+]
+}
 },
 {
 "name": "secondDirectionBoundEntityBody",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `secondDirectionBound` is `UP_TO_BODY`",
+"all": [
+{
+"field": "secondDirectionBound",
+"negated": false,
+"values": [
+"UP_TO_BODY"
+]
+}
+]
+}
 },
 {
 "name": "secondDirectionBoundEntityVertex",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `secondDirectionBound` is `UP_TO_VERTEX`",
+"all": [
+{
+"field": "secondDirectionBound",
+"negated": false,
+"values": [
+"UP_TO_VERTEX"
+]
+}
+]
+}
 },
 {
 "name": "hasSecondDirectionOffset",
@@ -23651,7 +24761,19 @@
 {
 "name": "secondDirectionOffsetDistance",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `offset` is `true`",
+"all": [
+{
+"field": "offset",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "secondDirectionOffsetOppositeDirection",
@@ -23681,22 +24803,70 @@
 {
 "name": "booleanScope",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `defaultScope` is `false`",
+"all": [
+{
+"field": "defaultScope",
+"negated": false,
+"values": [
+"false"
+]
+}
+]
+}
 },
 {
 "name": "wallShape",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `bodyType` is `THIN`",
+"all": [
+{
+"field": "bodyType",
+"negated": false,
+"values": [
+"THIN"
+]
+}
+]
+}
 },
 {
 "name": "thickness1",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `bodyType` is `THIN`",
+"all": [
+{
+"field": "bodyType",
+"negated": false,
+"values": [
+"THIN"
+]
+}
+]
+}
 },
 {
 "name": "thickness2",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `bodyType` is `THIN`",
+"all": [
+{
+"field": "bodyType",
+"negated": false,
+"values": [
+"THIN"
+]
+}
+]
+}
 },
 {
 "name": "flipWall",
@@ -24302,17 +25472,53 @@
 {
 "name": "entities",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `patternType` is `PART`",
+"all": [
+{
+"field": "patternType",
+"negated": false,
+"values": [
+"PART"
+]
+}
+]
+}
 },
 {
 "name": "faces",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `patternType` is `FACE`",
+"all": [
+{
+"field": "patternType",
+"negated": false,
+"values": [
+"FACE"
+]
+}
+]
+}
 },
 {
 "name": "instanceFunction",
 "type": "FeatureList",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `patternType` is `FEATURE`",
+"all": [
+{
+"field": "patternType",
+"negated": false,
+"values": [
+"FEATURE"
+]
+}
+]
+}
 },
 {
 "name": "directionOne",
@@ -24347,17 +25553,53 @@
 {
 "name": "directionTwo",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `hasSecondDir` is `true`",
+"all": [
+{
+"field": "hasSecondDir",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "distanceTwo",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `hasSecondDir` is `true`",
+"all": [
+{
+"field": "hasSecondDir",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "instanceCountTwo",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `hasSecondDir` is `true`",
+"all": [
+{
+"field": "hasSecondDir",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "oppositeDirectionTwo",
@@ -24382,7 +25624,19 @@
 {
 "name": "booleanScope",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `defaultScope` is `false`",
+"all": [
+{
+"field": "defaultScope",
+"negated": false,
+"values": [
+"false"
+]
+}
+]
+}
 },
 {
 "name": "skipInstances",
@@ -24392,7 +25646,19 @@
 {
 "name": "skippedInstances",
 "type": "array",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `skipInstances` is `true`",
+"all": [
+{
+"field": "skipInstances",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 }
 ]
 }
@@ -24504,7 +25770,19 @@
 {
 "name": "originAdditionalQuery",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `originType` is `OriginCreationType.BETWEEN_ENTITIES`",
+"all": [
+{
+"field": "originType",
+"negated": false,
+"values": [
+"OriginCreationType.BETWEEN_ENTITIES"
+]
+}
+]
+}
 },
 {
 "name": "flipPrimary",
@@ -24524,12 +25802,36 @@
 {
 "name": "primaryAxisQuery",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `realign` is `true`",
+"all": [
+{
+"field": "realign",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "secondaryAxisQuery",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `realign` is `true`",
+"all": [
+{
+"field": "realign",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "transform",
@@ -24539,17 +25841,53 @@
 {
 "name": "translationX",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transform` is `true`",
+"all": [
+{
+"field": "transform",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "translationY",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transform` is `true`",
+"all": [
+{
+"field": "transform",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "translationZ",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transform` is `true`",
+"all": [
+{
+"field": "transform",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "rotationType",
@@ -24569,7 +25907,19 @@
 {
 "name": "ownerPart",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `requireOwnerPart` is not `false`",
+"all": [
+{
+"field": "requireOwnerPart",
+"negated": true,
+"values": [
+"false"
+]
+}
+]
+}
 },
 {
 "name": "attachmentOption",
@@ -24579,7 +25929,19 @@
 {
 "name": "attachTo",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `attachmentOption` is `AttachmentOption.TO_SELECTION`",
+"all": [
+{
+"field": "attachmentOption",
+"negated": false,
+"values": [
+"AttachmentOption.TO_SELECTION"
+]
+}
+]
+}
 },
 {
 "name": "specifyNormal",
@@ -24589,17 +25951,53 @@
 {
 "name": "nx",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `specifyNormal` is `true`",
+"all": [
+{
+"field": "specifyNormal",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "ny",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `specifyNormal` is `true`",
+"all": [
+{
+"field": "specifyNormal",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "nz",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `specifyNormal` is `true`",
+"all": [
+{
+"field": "specifyNormal",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 }
 ]
 }
@@ -25020,12 +26418,36 @@
 {
 "name": "entitiesToUnfold",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `unfoldType` is `UNFOLD_SELECTED`",
+"all": [
+{
+"field": "unfoldType",
+"negated": false,
+"values": [
+"UNFOLD_SELECTED"
+]
+}
+]
+}
 },
 {
 "name": "holdEntity",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `unfoldType` is not `UNFOLD_NONE`",
+"all": [
+{
+"field": "unfoldType",
+"negated": true,
+"values": [
+"UNFOLD_NONE"
+]
+}
+]
+}
 },
 {
 "name": "pcbPart",
@@ -25098,37 +26520,121 @@
 {
 "name": "sketchEdges1",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `curveProjectionType` is `TWO_SKETCHES`",
+"all": [
+{
+"field": "curveProjectionType",
+"negated": false,
+"values": [
+"TWO_SKETCHES"
+]
+}
+]
+}
 },
 {
 "name": "sketchEdges2",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `curveProjectionType` is `TWO_SKETCHES`",
+"all": [
+{
+"field": "curveProjectionType",
+"negated": false,
+"values": [
+"TWO_SKETCHES"
+]
+}
+]
+}
 },
 {
 "name": "dropTools",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `curveProjectionType` is `CURVE_TO_FACE`",
+"all": [
+{
+"field": "curveProjectionType",
+"negated": false,
+"values": [
+"CURVE_TO_FACE"
+]
+}
+]
+}
 },
 {
 "name": "projectionType",
 "type": "ProjectionType",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `curveProjectionType` is `CURVE_TO_FACE`",
+"all": [
+{
+"field": "curveProjectionType",
+"negated": false,
+"values": [
+"CURVE_TO_FACE"
+]
+}
+]
+}
 },
 {
 "name": "directionQuery",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `projectionType` is `DIRECTION`",
+"all": [
+{
+"field": "projectionType",
+"negated": false,
+"values": [
+"DIRECTION"
+]
+}
+]
+}
 },
 {
 "name": "oppositeDirection",
 "type": "boolean",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `projectionType` is `DIRECTION`",
+"all": [
+{
+"field": "projectionType",
+"negated": false,
+"values": [
+"DIRECTION"
+]
+}
+]
+}
 },
 {
 "name": "targets",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `curveProjectionType` is `CURVE_TO_FACE`",
+"all": [
+{
+"field": "curveProjectionType",
+"negated": false,
+"values": [
+"CURVE_TO_FACE"
+]
+}
+]
+}
 }
 ]
 }
@@ -25558,7 +27064,19 @@
 {
 "name": "draftAngle",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `hasDraft` is `true`",
+"all": [
+{
+"field": "hasDraft",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "draftPullDirection",
@@ -26549,27 +28067,88 @@
 {
 "name": "chamferType",
 "type": "ChamferType",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `crossSection` is `CHAMFER`",
+"all": [
+{
+"field": "crossSection",
+"negated": false,
+"values": [
+"CHAMFER"
+]
+}
+]
+}
 },
 {
 "name": "width",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `chamferType` is `EQUAL_OFFSETS` or `OFFSET_ANGLE`.",
+"all": [
+{
+"field": "chamferType",
+"negated": false,
+"values": [
+"EQUAL_OFFSETS",
+"OFFSET_ANGLE"
+]
+}
+]
+}
 },
 {
 "name": "width1",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `chamferType` is `TWO_OFFSETS`.",
+"all": [
+{
+"field": "chamferType",
+"negated": false,
+"values": [
+"TWO_OFFSETS"
+]
+}
+]
+}
 },
 {
 "name": "width2",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `chamferType` is `TWO_OFFSETS`.",
+"all": [
+{
+"field": "chamferType",
+"negated": false,
+"values": [
+"TWO_OFFSETS"
+]
+}
+]
+}
 },
 {
 "name": "angle",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `chamferType` is `OFFSET_ANGLE`.",
+"all": [
+{
+"field": "chamferType",
+"negated": false,
+"values": [
+"OFFSET_ANGLE"
+]
+}
+]
+}
 },
 {
 "name": "oppositeDirection",
@@ -26579,7 +28158,21 @@
 {
 "name": "radius",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `crossSection` is `CIRCULAR` or `CONIC` or `CURVATURE`.",
+"all": [
+{
+"field": "crossSection",
+"negated": false,
+"values": [
+"CIRCULAR",
+"CONIC",
+"CURVATURE"
+]
+}
+]
+}
 },
 {
 "name": "isAsymmetric",
@@ -26594,17 +28187,53 @@
 {
 "name": "otherRadius",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `isAsymmetric` is true.",
+"all": [
+{
+"field": "isAsymmetric",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "rho",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `crossSection` is `CONIC`.",
+"all": [
+{
+"field": "crossSection",
+"negated": false,
+"values": [
+"CONIC"
+]
+}
+]
+}
 },
 {
 "name": "magnitude",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `crossSection` is `CURVATURE`.",
+"all": [
+{
+"field": "crossSection",
+"negated": false,
+"values": [
+"CURVATURE"
+]
+}
+]
+}
 }
 ]
 }
@@ -27726,52 +29355,173 @@
 {
 "name": "dx",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.TRANSLATION_3D`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.TRANSLATION_3D"
+]
+}
+]
+}
 },
 {
 "name": "dy",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.TRANSLATION_3D`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.TRANSLATION_3D"
+]
+}
+]
+}
 },
 {
 "name": "dz",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.TRANSLATION_3D`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.TRANSLATION_3D"
+]
+}
+]
+}
 },
 {
 "name": "transformLine",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.TRANSLATION_ENTITY`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.TRANSLATION_ENTITY"
+]
+}
+]
+}
 },
 {
 "name": "oppositeDirectionEntity",
 "type": "boolean",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.TRANSLATION_ENTITY`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.TRANSLATION_ENTITY"
+]
+}
+]
+}
 },
 {
 "name": "transformAxis",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.ROTATION`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.ROTATION"
+]
+}
+]
+}
 },
 {
 "name": "angle",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.ROTATION`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.ROTATION"
+]
+}
+]
+}
 },
 {
 "name": "transformDirection",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.TRANSLATION_DISTANCE`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.TRANSLATION_DISTANCE"
+]
+}
+]
+}
 },
 {
 "name": "distance",
 "type": "ValueWithUnits",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.TRANSLATION_DISTANCE`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.TRANSLATION_DISTANCE"
+]
+}
+]
+}
 },
 {
 "name": "oppositeDirection",
 "type": "boolean",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.TRANSLATION_DISTANCE` or `TransformType.ROTATION`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.TRANSLATION_DISTANCE",
+"TransformType.ROTATION"
+]
+}
+]
+}
 },
 {
 "name": "uniform",
@@ -27781,52 +29531,200 @@
 {
 "name": "scale",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.SCALE_UNIFORMLY` and `uniform` is true",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.SCALE_UNIFORMLY"
+]
+},
+{
+"field": "uniform",
+"negated": false,
+"values": [
+"true"
+]
+}
+]
+}
 },
 {
 "name": "scalePoint",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.SCALE_UNIFORMLY`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.SCALE_UNIFORMLY"
+]
+}
+]
+}
 },
 {
 "name": "scaleX",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.SCALE_UNIFORMLY` and `uniform` is false",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.SCALE_UNIFORMLY"
+]
+},
+{
+"field": "uniform",
+"negated": false,
+"values": [
+"false"
+]
+}
+]
+}
 },
 {
 "name": "scaleY",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.SCALE_UNIFORMLY` and `uniform` is false",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.SCALE_UNIFORMLY"
+]
+},
+{
+"field": "uniform",
+"negated": false,
+"values": [
+"false"
+]
+}
+]
+}
 },
 {
 "name": "scaleZ",
 "type": "number",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.SCALE_UNIFORMLY` and `uniform` is false",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.SCALE_UNIFORMLY"
+]
+},
+{
+"field": "uniform",
+"negated": false,
+"values": [
+"false"
+]
+}
+]
+}
 },
 {
 "name": "baseConnector",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.TRANSFORM_MATE_CONNECTORS`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.TRANSFORM_MATE_CONNECTORS"
+]
+}
+]
+}
 },
 {
 "name": "destinationConnector",
 "type": "Query",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.TRANSFORM_MATE_CONNECTORS`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.TRANSFORM_MATE_CONNECTORS"
+]
+}
+]
+}
 },
 {
 "name": "oppositeDirectionMateAxis",
 "type": "boolean",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.TRANSFORM_MATE_CONNECTORS`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.TRANSFORM_MATE_CONNECTORS"
+]
+}
+]
+}
 },
 {
 "name": "secondaryAxisType",
 "type": "MateConnectorAxisType",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is `TransformType.TRANSFORM_MATE_CONNECTORS`",
+"all": [
+{
+"field": "transformType",
+"negated": false,
+"values": [
+"TransformType.TRANSFORM_MATE_CONNECTORS"
+]
+}
+]
+}
 },
 {
 "name": "makeCopy",
 "type": "boolean",
-"requirement": "conditional"
+"requirement": "conditional",
+"condition": {
+"text": "Required if `transformType` is not `TransformType.COPY`",
+"all": [
+{
+"field": "transformType",
+"negated": true,
+"values": [
+"TransformType.COPY"
+]
+}
+]
+}
 }
 ]
 }

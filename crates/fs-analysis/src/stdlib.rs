@@ -24,6 +24,26 @@ pub struct StdField {
     pub ty: Option<String>,
     /// `required`, `optional`, `conditional` ("Required if ..."), `deprecated`, `annotated`.
     pub requirement: String,
+    /// For `conditional` fields: the documented sentence and, when it has the
+    /// simple form "Required if `f` is [not] `V1`, `V2` or `V3` [and ...]", its clauses.
+    #[serde(default)]
+    pub condition: Option<StdCondition>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct StdCondition {
+    pub text: String,
+    /// Conjunction of clauses; absent when the sentence is not machine-readable.
+    #[serde(default)]
+    pub all: Option<Vec<StdClause>>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct StdClause {
+    pub field: String,
+    pub negated: bool,
+    /// Enum member names (`BLIND`, possibly `BoundingType.BLIND`) or `true` / `false`.
+    pub values: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

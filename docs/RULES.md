@@ -18,6 +18,11 @@ title in parentheses. Compiler behaviour is calibrated against Onshape FeatureSc
   follows the Onshape evidence; with no evidence it is **unverified**.
 * `convention`: a code-quality lint (for example unused variables). The docs do not
   forbid the construct; the citation names the doc section the lint relates to.
+* `std-source` (per finding, in the JSON `basis` field, never a rule default): the
+  finding rests on facts read from the loaded std library's source (its exported names,
+  function signatures, `@field` notes and precondition reads), for example a definition
+  field the docs do not list. The std copy is runtime/index data, not a grammar reference;
+  the cited doc page stays the rule's source.
 
 **Onshape 3132 evidence** column: what the Onshape editor showed for the probe lines
 (red marker = error, yellow = warning, Onshape info = info; "silent" = no marker; case and
@@ -46,8 +51,20 @@ Severity mapping:
 The approved Standard Library copy (`../onshape-std-library-mirror`, commit `a2a7b13`, v2960)
 is used only for symbol visibility through imports, for interpreter-run typechecks
 (`typecheck-failed`) and as a regression corpus, never as a grammar reference.
-docs/GRAMMAR_AUDIT.md lists the doc-vs-library and doc-vs-Onshape discrepancies (D1–D19)
+docs/GRAMMAR_AUDIT.md lists the doc-vs-library and doc-vs-Onshape discrepancies (D1–D21)
 and how the Onshape evidence resolved them.
+
+**PENDING** in the evidence column: the severity waits for an Onshape 3132 check in
+`../corpus/onshape-checks/` (02/03 precondition `var`/assignment, 09/09b legacy
+`"min"`/`"max"` bound specs, 10 enum trailing comma). The current severity is kept; flipping
+one is a one-line change in `RULES`/`ALLOW_BY_DEFAULT` plus its `ONSHAPE` and `PENDING`
+entries in `crates/fs-analysis/src/rules.rs`.
+
+**Version awareness**: when a file's `FeatureScript N;` header is older than the loaded
+std copy, std-API existence findings (`unknown-identifier`, `unknown-type`,
+`unknown-enum-member`, `call-arity` against std, `unknown-std-module`,
+`unknown-std-symbol`) are at most warnings and end with "(file targets FeatureScript N;
+std is M: ...)".
 
 Severities are defaults. Change them with `--allow/--info/--warn/--deny <rule>` or a
 `.fslint.json` config (`{"rules": {"<rule>": "allow|info|warning|error"}}`).
@@ -60,7 +77,7 @@ Severities are defaults. Change them with `--allow/--info/--warn/--deny <rule>` 
 | `undocumented-escape` | error | syntax | doc-derived | https://cad.onshape.com/FsDoc/tokens.html (Tokens and Keywords) | red `String '"a\qb"' (\u0022) is not a valid token` for \q \0 \/ (case 18 [A]-[C]); \' and \" accepted (18 [D] [E]) | String escape outside the documented set (\b \t \n \f \r \uXXXX, \\, either quote): Onshape rejects the whole string token. |
 | `reserved-word` | error | syntax | doc-derived | https://cad.onshape.com/FsDoc/tokens.html (Reserved for future use) | CONFIRMED red "mismatched input 'case' expecting ID" incl. `.case` and `silent` (case 21 [A]-[F], [I]) | `assert` `case` `default` `do` `switch` used as a name (warning when used as a `.key`). |
 | `switch-expression` | allow (info if enabled) | syntax | unverified | https://cad.onshape.com/FsDoc/tokens.html (Reserved for future use) | silent, works: 01.green => 2, no match => undefined, statement form runs (case 01) | `switch (x) { K : v, ... }` (expression and statement form): `switch` is listed as reserved for future use and the form is undocumented, but Onshape 3132 accepts and evaluates it. |
-| `enum-trailing-comma` | allow (info if enabled) | syntax | doc-derived | https://cad.onshape.com/FsDoc/type-tags.html (Enumerations) | silent (case 22 [I]) | type-tags.html: "trailing comma and semicolon are not allowed" in enum declarations; Onshape 3132 accepts a trailing comma silently. |
+| `enum-trailing-comma` | allow (info if enabled) | syntax | doc-derived | https://cad.onshape.com/FsDoc/type-tags.html (Enumerations) | silent (case 22 [I]); PENDING: check 10 (a trailing comma at 3132 in a feature-visible enum). Current: allow by default (case 22 [I] was silent) | type-tags.html: "trailing comma and semicolon are not allowed" in enum declarations; Onshape 3132 accepts a trailing comma silently. |
 | `enum-trailing-semicolon` | allow (info if enabled) | syntax | doc-derived | https://cad.onshape.com/FsDoc/type-tags.html (Enumerations) | silent (case 22 [J]) | type-tags.html: "trailing comma and semicolon are not allowed" in enum declarations; Onshape 3132 accepts `};` silently. |
 | `operator-not-overloadable` | error | syntax | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Operator Overloads) | CONFIRMED red "mismatched input '==' expecting {'+', '-', '*', '/', '%', '^', '<'}" (case 29 [D]) | Only + - * / % ^ < can be overloaded. |
 | `typed-var-without-initializer` | info | syntax | doc-derived | https://cad.onshape.com/FsDoc/variables.html (Type constraints) | silent (case 22 [A]) | variables.html: a variable with a type constraint must be initialized; Onshape 3132 accepts `var n is number;` silently. |
@@ -87,6 +104,7 @@ Severities are defaults. Change them with `--allow/--info/--warn/--deny <rule>` 
 | `type-without-typecheck` | error | structure | unverified | https://cad.onshape.com/FsDoc/top-level.html (Custom type declarations) | red "mismatched input ';' expecting {'[', 'typecheck'}" (case 29 [I]) | `type X;` without `typecheck` is a parse error in Onshape. |
 | `unknown-identifier` | warning | scope | doc-derived | https://cad.onshape.com/FsDoc/variables.html (Statement blocks); https://cad.onshape.com/FsDoc/imports.html | yellow "Variable undefinedThing36 not found."; throws at runtime (case 28 [E]); info in doc-index-only mode | Name not declared in scope, in this module, or in a documented std-library module that is imported. |
 | `unknown-type` | error | scope | doc-derived | https://cad.onshape.com/FsDoc/type-tags.html | not verified (case 42 [A] masked by a parse error) | Type after `is`/`as`/`returns` is not a standard type, a declared type/enum, or a documented std type. |
+| `unresolved-import` | info | scope | doc-derived | https://cad.onshape.com/FsDoc/imports.html | not tested | A non-std import (another document or tab) whose file is not available (map it with --import-map, or put `<element id>.fs` beside the file); its exported names are unknown, so unknown-name checks are relaxed in that file (only near-miss names are reported) and unknown-namespace is suppressed. |
 | `unknown-namespace` | error | scope | doc-derived | https://cad.onshape.com/FsDoc/imports.html | not verified (case 42 [B] masked by a parse error) | `NS::x` without a matching `NS::import(...)`. |
 | `unknown-std-symbol` | error | scope | doc-derived | https://cad.onshape.com/FsDoc/library.html | not verified (case 42 [C] masked by a parse error) | `NS::x` where NS imports the std library and x is not documented. |
 | `use-before-declaration` | warning | scope | unverified | https://cad.onshape.com/FsDoc/variables.html (Statement blocks) | CONFIRMED yellow "Variable b not found." (cases 09 [C], 28 [B]) | Local used before its `var`/`const` in the same scope. |
@@ -97,10 +115,10 @@ Severities are defaults. Change them with `--allow/--info/--warn/--deny <rule>` 
 | `unused-declaration` | warning | scope | convention | https://cad.onshape.com/FsDoc/top-level.html | yellow "Unused declaration: c08None" on non-exported feature constants (cases 08, 40); unused plain constants silent (cases 21 [K], 25 [F], 27, 36 [F]) | Non-exported `defineFeature` constant never used in the module (Onshape: "Unused declaration"); other unused private symbols are `unused-private-symbol`. |
 | `unused-private-symbol` | info | scope | convention | https://cad.onshape.com/FsDoc/top-level.html | silent for unused private functions and plain constants (cases 21, 22, 25, 27, 29, 36) | Non-exported top-level function/predicate/constant/enum/type never used in the module (`defineFeature` constants: `unused-declaration`). |
 | `for-in-undeclared-variable` | warning | scope | unverified | https://cad.onshape.com/FsDoc/syntax.html (for loops); https://cad.onshape.com/FsDoc/top-level.html (Predicates example) | yellow "Variable element not found or is not a variable." (case 45) | `for (x in ...)` without `var` needs an existing variable `x`; the predicate example in top-level.html omits `var`, and Onshape 3132 flags it. |
-| `builtin-identifier` | warning | scope | doc-derived | https://cad.onshape.com/FsDoc/tokens.html | not verified for calls | "Identifiers prefixed with @ are reserved for functions provided by the runtime." |
+| `builtin-identifier` | info | scope | doc-derived | https://cad.onshape.com/FsDoc/tokens.html | not verified for calls (check 13 pending); info because std-style code uses @size etc. legitimately | "Identifiers prefixed with @ are reserved for functions provided by the runtime." |
 | `unreachable-code` | info | flow | convention | https://cad.onshape.com/FsDoc/syntax.html (Statement types) | silent; runs (case 28 [F]) | Statement after return/throw/break/continue never executes. |
-| `predicate-declaration` | error | flow | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Predicates) | red "Variable declarations are not allowed within predicates or preconditions." (case 04 [A]); C-style for header silent (04 [C]) | No variable declarations in a predicate or precondition (a for-in loop variable and a C-style `for` header are accepted by Onshape). |
-| `predicate-side-effect` | error | flow | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Predicates) | red "Assignment statements are not allowed within predicates or preconditions." (case 04 [B]) | No assignments in a predicate or precondition (a C-style `for` header is accepted by Onshape). |
+| `predicate-declaration` | error | flow | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Predicates) | red "Variable declarations are not allowed within predicates or preconditions." (case 04 [A]); C-style for header silent (04 [C]); PENDING: checks 02/03: a `var` in a feature precondition / function precondition. Current: error (case 04 [A] was for a predicate) | No variable declarations in a predicate or precondition (a for-in loop variable and a C-style `for` header are accepted by Onshape). |
+| `predicate-side-effect` | error | flow | doc-derived | https://cad.onshape.com/FsDoc/top-level.html (Predicates) | red "Assignment statements are not allowed within predicates or preconditions." (case 04 [B]); PENDING: checks 02/03: an assignment in a feature precondition / C-style for header. Current: error (case 04 [B]) | No assignments in a predicate or precondition (a C-style `for` header is accepted by Onshape). |
 | `expression-statement-no-effect` | info | flow | doc-derived | https://cad.onshape.com/FsDoc/syntax.html (Statement types) | silent (case 30 [B]) | Expression statement that is not a call or assignment "probably won't have any effect". |
 | `non-boolean-condition` | warning | flow | doc-derived | https://cad.onshape.com/FsDoc/syntax.html; https://cad.onshape.com/FsDoc/type-tags.html (Booleans) | CONFIRMED yellow "Non-boolean operand" (case 14, L41 and L42) | Literal non-boolean where a boolean is required (no implicit conversion). |
 | `for-increment-form` | error | flow | doc-derived | https://cad.onshape.com/FsDoc/syntax.html (Statement types) | CONFIRMED red "no viable alternative at input 'i)'" (case 30 [C]) | For-loop increment must be a function call or an assignment. |
@@ -120,6 +138,7 @@ Severities are defaults. Change them with `--allow/--info/--warn/--deny <rule>` 
 | `definition-field-type` | warning | types | doc-derived | https://cad.onshape.com/FsDoc/library.html | not tested | Literal value of a definition-map field conflicts with the documented field type. |
 | `typecheck-failed` | warning | types | doc-derived | https://cad.onshape.com/FsDoc/library.html (typecheck predicates); https://cad.onshape.com/FsDoc/top-level.html (Type declarations) | inconclusive (case 12, Monitor showed nothing) | Interpreter evaluation against the std library: a value tagged `as T` fails T's documented typecheck. (The docs note typechecks are not currently executed by Onshape on tagging, so this is a warning.) |
 | `bound-spec-unit` | error | types | doc-derived | https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec (also AngleBoundSpec, IntegerBoundSpec, RealBoundSpec; units module) | (unitless): yellow "Nonconforming precondition: unknown units in spec:", feature hidden (case 34); wrong dimension: runtime only (case 35), beyond Onshape static; HIDES FEATURE: Onshape shows a yellow warning, but the feature is hidden (not offered in the Part Studio), so it is an error here | Bound-spec key unit has the wrong dimension for the spec type. |
+| `bound-spec-legacy-minmax` | error | types | unverified | https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec | not tested; PENDING: checks 09 (header 3132) and 09b (header 347): is the legacy "min"/"max" form accepted? Current: error at parameter sites | Bound spec in the old `{ "min" : a, "max" : b, unit : [min, default, max] }` form (one finding per spec instead of several bound-spec-shape findings). The docs show only `{ unit : [min, default, max] }`. Error at parameter sites, warning elsewhere, PENDING Onshape checks 09/09b. |
 | `bound-spec-shape` | error | types | doc-derived | https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec | yellow "Only a unit or (unitless) allowed as a bounds map key" / "Expected a range", feature hidden (case 36); constants accepted as values (36 [D]); HIDES FEATURE: Onshape shows a yellow warning, but the feature is hidden (not offered in the Part Studio), so it is an error here | First bound-spec entry must be [min, default, max]; others a default number; keys `(unit)`. |
 | `bound-spec-range` | error | types | doc-derived | https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec | yellow "Max should not be less than the default", feature hidden (case 36 [A]); constants accepted as values (36 [B]); HIDES FEATURE: Onshape shows a yellow warning, but the feature is hidden (not offered in the Part Studio), so it is an error here | Bound spec needs min <= default <= max. |
 | `bound-spec-integer` | error | types | doc-derived | https://cad.onshape.com/FsDoc/library.html#IntegerBoundSpec | runtime only: "Precondition failed (isInteger(...))" (cases 35, 36 [E]); beyond Onshape static | IntegerBoundSpec values must be integers. |

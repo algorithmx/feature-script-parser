@@ -72,33 +72,64 @@ reported, not just the first.
 
 ```
 fscript lint <file-or-dir>... [--format text|json] [--config .fslint.json]
-             [--allow R] [--info R] [--warn R] [--deny R] [--std <std-library-dir>]
+             [--allow R] [--info R] [--warn R] [--deny R] [--std <std-library-dir> | --no-std]
+             [--import-map <map.json>]
 fscript rules [--markdown]
 ```
 
 * Exit status is 1 if any diagnostic has `error` severity.
-* **Standard Library copy.** Pass `--std <dir>`, or let it be auto-detected (in order):
+* **Standard Library copy.** Pass `--std <dir>` (recommended: the copy matching the
+  FeatureScript version you target), or let it be auto-detected (in order):
   `$FS_STD_DIR` or `$FS_STD_CORPUS`; the linted file's own directory when it is part of a
-  std copy; a directory named `onshape-std-library-mirror`, `feature_script_std` or
-  `onshape-std-library` next to any ancestor of the file or of the current directory.
-  `--no-std` disables it. The text output names the copy used.
+  std copy; else, walking up from the file (then from the current directory), the first
+  ancestor that contains a std copy named `onshape-std-library-mirror`, `feature_script_std`,
+  `onshape-std-library` or `std-*` (for example `std-3132-snapshot`). When one ancestor
+  holds several, the highest FeatureScript version wins. `--no-std` disables it. The text
+  output names the copy and its version (`std library: DIR (FeatureScript N)`), the JSON
+  report has `std_dirs` and `std_versions`. A std copy is used only as runtime/index data
+  (exports, signatures, field facts), never as a grammar reference.
   * **With a copy:**
     * symbols are visible only if the imported modules export them (following
       `export import`);
     * `NS::name` is checked against that module's exports;
     * values tagged `as T` (closed constant expressions) are run through T's typecheck
-      predicate in the interpreter (`typecheck-failed`).
+      predicate in the interpreter (`typecheck-failed`);
+    * **std-source facts** supplement the documentation index: calls to undocumented std
+      functions are checked against their declared signatures, and definition-map fields
+      are known when the std source reads them (`@field` doc comments, `param.x` reads,
+      literal keys of std calls; e.g. `skConstraint`'s `localFirst` / `localSecond`).
+      Such findings carry `basis: "std-source"` and name the module.
   * **Without a copy:** every documented symbol is visible once any std module is
     imported, and interpreter typechecks are off. Names that are not in the documentation
     index (many real std exports are not documented) are reported as `unknown-identifier` /
-    `unknown-type` **info** only, with a hint to lint with `--std`.
-  * Signatures, enum members and definition fields cited in diagnostics always come from
-    the documentation index.
+    `unknown-type` **info** only (warning when a near miss of a documented name), with a
+    hint to lint with `--std`.
+  * Definition fields: an undocumented key is a warning when the std source does not use it
+    either (or when it is a near miss of a known field, with "did you mean"); info when
+    only the docs could be checked. A documented-required field that is missing is info,
+    or a warning when the std precondition checks it unconditionally.
+  * Citations (doc links) always come from the documentation index.
+* **Version awareness.** When a file's `FeatureScript N;` header is older than the std
+  copy's version, std-API existence findings (`unknown-identifier`, `unknown-type`,
+  `unknown-enum-member`, `call-arity` against std, `unknown-std-module`,
+  `unknown-std-symbol`) are at most warnings and end with "(file targets FeatureScript N;
+  std is M: the API may have differed at version N)". Without a std copy there is no
+  version to compare with.
+* **Imports of other Feature Studios** (`import(path : "<did>/<vid>/<eid>", ...)` or a
+  same-document `"<eid>"`) are resolved locally from `--import-map <map.json>`
+  (`{ "<import path>" or "<element id>": "file.fs" }`, paths relative to the map, also
+  `"import_map"` in the config file), else from `<element id>.fs` in the linted file's
+  directory. A resolved import's exports (and its `export import`s) are visible as if it
+  were std. For each import that cannot be resolved: one `unresolved-import` info; in that
+  file unknown names are reported only when they are a near miss (≤1 edit for names up to
+  6 characters, ≤2 otherwise; prefix/suffix and case/underscore variants excluded) of a
+  known local or std name, as a warning with "did you mean"; `unknown-namespace` is
+  suppressed. Namespaced imports stay opaque even when resolved.
 * **Linting the std copy itself.** `builtin-identifier`, `version-placeholder`,
   `invalid-import-version`, `unused-declaration`, `predicate-declaration` /
   `predicate-side-effect` and the documentation-coverage rules are not applied to its
-  modules (see `STD_MODULE_EXEMPT`). Result on the approved copy: 0 errors, 8 warnings,
-  124 infos.
+  modules (see `STD_MODULE_EXEMPT`). Result on the approved copy (v2960): 0 errors, 8 warnings,
+  124 infos; on a 3132 std snapshot (local only, not in this repo): 0 errors, 8 warnings, 129 infos.
 * **Allow-by-default rules.** Constructs the docs forbid but Onshape 3132 accepts silently
   (`switch-expression`, `annotation-local-variable`, `unknown-feature-annotation-key`,
   `unknown-parameter-annotation-key`, `enum-trailing-comma`, `enum-trailing-semicolon`) are
@@ -106,7 +137,11 @@ fscript rules [--markdown]
 * **Files with syntax errors** still get semantic analysis of the recovered tree. Scope
   and flow findings inside the broken top-level items are dropped, as are
   unknown-identifier reports for names the text declares somewhere.
-* Config file: `{"rules": {"unused-variable": "allow", "missing-version-header": "error"}, "std_dir": "..."}`.
+* **Pending Onshape checks.** The severities of `bound-spec-legacy-minmax` (checks 09/09b),
+  `enum-trailing-comma` (check 10) and `predicate-declaration` / `predicate-side-effect` in
+  feature preconditions (checks 02/03) are provisional; `rules::PENDING` lists them, and
+  each flips with a one-line change in the registry.
+* Config file: `{"rules": {"unused-variable": "allow", "missing-version-header": "error"}, "std_dir": "...", "import_map": "imports.json"}`.
 
 ## Library
 

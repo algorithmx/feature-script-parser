@@ -8,6 +8,7 @@ removed. Consumers should ignore unknown fields.
   "schema": "fs-lint/1",
   "files": 1,
   "std_dirs": ["/path/to/onshape-std-library-mirror"],
+  "std_versions": [2960],
   "diagnostics": [
     {
       "file": "feature.fs",
@@ -31,6 +32,7 @@ removed. Consumers should ignore unknown fields.
 | `schema` | string | always `"fs-lint/1"` for this version |
 | `files` | integer | number of `.fs` files linted |
 | `std_dirs` | array of strings | Standard Library copies used (explicit or auto-detected); empty when none was found (added in milestone 2) |
+| `std_versions` | array of integers or nulls | FeatureScript version of each `std_dirs` entry (highest numeric module header, else the highest `FeatureScriptVersionNumber` member); null when unknown (added in v4) |
 | `diagnostics[].file` | string | path as given on the command line (directories are expanded) |
 | `diagnostics[].rule` | string | rule id; see `docs/RULES.md` or `fscript rules` |
 | `diagnostics[].severity` | `"error"` \| `"warning"` \| `"info"` | effective severity after configuration |
@@ -39,7 +41,7 @@ removed. Consumers should ignore unknown fields.
 | `end_line`, `end_column` | integer, 1-based | end position (exclusive) |
 | `byte_start`, `byte_end` | integer | byte offsets into the file |
 | `category` | string | `syntax`, `structure`, `scope`, `flow`, `types` or `feature` |
-| `basis` | string | `doc-derived`, `unverified` or `convention` (see RULES.md) |
+| `basis` | string | `doc-derived`, `unverified` or `convention` (the rule's, see RULES.md), or `std-source` when this finding rests on facts read from the loaded std library's source (added in v4) |
 | `doc` | string | the official documentation the rule is based on |
 | `summary.error/warning/info` | integer | counts by effective severity |
 | `summary.syntax_only_files` | integer | deprecated, always 0: semantic analysis now runs on recovered trees |

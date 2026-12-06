@@ -254,6 +254,34 @@ mismatches (case 37, runtime "Call isLength(..., AngleBoundSpec (map)) does not 
 They stay errors at parameter sites, marked "beyond Onshape static"; bound-spec constants
 used only as values are warnings (Onshape accepts them, case 36 [B] [D]).
 
+## v4: std-source facts, version awareness, imports (corpus round)
+
+Grounding stays the documentation; nothing below changes the grammar.
+
+* **std-source basis.** With a std copy loaded, the linter reads facts from its source as
+  runtime/index data: exported names, declared signatures of undocumented functions,
+  `@field` doc comments, `param.x` reads in exported functions, top-level precondition
+  checks, and literal map keys of std-internal calls. Findings that rest on them carry
+  `basis: "std-source"` and name the module. The documentation index stays the citation.
+  Example: library.html's `skConstraint` table has no `localFirst` / `localSecond`; the std
+  source passes both, so they are accepted (doc-vs-library gap, **D20**).
+* **Documented "required" fields.** library.html marks many definition fields required
+  that the std precondition treats as optional (corpus: 27 model hits). A missing
+  documented-required field is now info unless the std precondition checks it
+  unconditionally (then a warning, std-source) (**D21**, unverified in Onshape).
+* **Version awareness.** A std copy has a version (highest numeric header, else the highest
+  `FeatureScriptVersionNumber` member: mirror 2960, snapshot 3132). For files with an
+  older header, std-API existence findings are at most warnings, with a note. Basis: the
+  corpus (27/61 old models had std-API errors, 0/15 models at >= 2000), not Onshape;
+  confirmation is pending in checks 09b/11b.
+* **Pipe form in preconditions.** syntax.html: "x->f(y, z) is equivalent to f(x, y, z)",
+  so `definition.x->isLength(B);` is treated as the parameter spec `isLength(definition.x, B);`
+  (also in visibility conditions). Unverified in Onshape (check 12 covers condition forms).
+* **Pending Onshape checks** (severity kept, one-line flips listed in `rules::PENDING`):
+  legacy `"min"` / `"max"` bound specs (09, 09b; `bound-spec-legacy-minmax`, error at
+  parameter sites, which also hides the feature), enum trailing comma (10; allow by
+  default), `var` / assignment in feature and function preconditions (02, 03; errors).
+
 ## Not covered / unresolved
 
 * Case 12 (typecheck run in Monitor mode) was inconclusive; case 42 [A]–[C]

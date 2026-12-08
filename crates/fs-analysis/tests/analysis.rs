@@ -29,6 +29,65 @@ fn non_std_import_suppresses_unknown_identifiers() {
     assert!(!rules(src).contains(&"unknown-identifier".to_string()));
 }
 
+/// The unresolved-import relaxation is about names an import could provide:
+/// functions (a callee), ALL_CAPS constants and camelCase values stay silent,
+/// while a lowercase non-callee read is a likely undeclared local, and an
+/// assignment to a bare name is reported outright (an import cannot provide a
+/// variable).
+#[test]
+fn unresolved_import_relaxation_and_its_limits() {
+    let unresolved = "import(path : \"abc123/def\", version : \"1\");\n";
+    // Callee: stays silent (an import may provide the function).
+    let callee = format!("{STD}{unresolved}export function f() {{ return mystery(); }}\n");
+    assert!(!rules(&callee).iter().any(|r| r == "likely-undeclared-variable" || r == "unknown-identifier"));
+    let read = |name: &str| format!("{STD}{unresolved}export function f() {{ const x = {name}; return x; }}\n");
+    // ALL_CAPS (constant convention) and capitalized (type-like): silent.
+    assert!(!rules(&read("MYSTERY_CAPS")).iter().any(|r| r == "likely-undeclared-variable"));
+    assert!(!rules(&read("Mystery")).iter().any(|r| r == "likely-undeclared-variable"));
+    // Lowercase non-callee read: likely undeclared local.
+    let r = rules(&read("mysteryValue"));
+    assert!(r.contains(&"likely-undeclared-variable".to_string()), "{r:?}");
+    // Assignment targets.
+    let base = |target: &str| format!("{STD}{unresolved}export function f() {{ {target}\n}}\n");
+    let r = rules(&base("undeclaredTarget = 1;"));
+    assert!(r.contains(&"unknown-identifier".to_string()), "{r:?}");
+    let r = rules(&base("undeclaredTarget += 1;"));
+    assert!(r.contains(&"unknown-identifier".to_string()), "{r:?}");
+    // A std function as target is not a variable (Onshape 3132, check 18 [C1]:
+    // "Variable isInteger not found."), a std constant is (check 18 [C2]).
+    let r = rules(&base("flip = 3;"));
+    assert!(r.contains(&"unknown-identifier".to_string()), "{r:?}");
+    assert!(!r.contains(&"assign-to-constant".to_string()), "{r:?}");
+    let r = rules(&base("LENGTH_BOUNDS = 3;"));
+    assert!(r.contains(&"assign-to-constant".to_string()), "{r:?}");
+    assert!(!r.contains(&"unknown-identifier".to_string()), "{r:?}");
+}
+
+/// A namespaced import used as an uploaded tab (`icon::BLOB_DATA`: an image, CSV, JSON or
+/// TEXT file) is an element that is no Feature Studio (Onshape is silent on the 42 such ids
+/// of the corpus; the v6 plan phase 4): it is not an unresolved module, so it is not reported
+/// and it does not relax the file -- an unknown name beside it is reported as usual.
+#[test]
+fn an_image_import_is_not_an_unresolved_module() {
+    let icon = "icon::import(path : \"4f8bba4c22f54e218425c23b\", version : \"635231531c26e7a5ea7028a6\");\n";
+    // `icon::BLOB_DATA`: an uploaded tab beside an unknown name.
+    let src = format!("{STD}{icon}export function f() {{ const x = icon::BLOB_DATA; println(mysteryValue); return x; }}\n");
+    let r = rules(&src);
+    assert!(!r.contains(&"unresolved-import".to_string()), "{r:?}");
+    assert!(r.contains(&"unknown-identifier".to_string()), "the unknown name is reported as usual: {r:?}");
+    assert!(!r.contains(&"likely-undeclared-variable".to_string()), "{r:?}");
+    // The namespace as a value is an uploaded tab too; another member is not: then it is an
+    // unresolved module, and `NS::member` an unknown namespace.
+    let src = format!("{STD}{icon}export function f() {{ const x = icon; return x; }}\n");
+    assert!(rules(&src).is_empty(), "{:?}", rules(&src));
+    let src = format!("{STD}{icon}export function f() {{ return icon::other; }}\n");
+    let r = rules(&src);
+    assert!(r.contains(&"unresolved-import".to_string()), "{r:?}");
+    // An un-namespaced non-std import is a module.
+    let src = format!("{STD}import(path : \"abc123/def\", version : \"1\");\nexport function f() {{ return mystery(); }}\n");
+    assert!(rules(&src).contains(&"unresolved-import".to_string()));
+}
+
 #[test]
 fn bound_spec_kinds_are_table_driven() {
     for (spec, unit, ok) in [
@@ -44,7 +103,8 @@ fn bound_spec_kinds_are_table_driven() {
     ] {
         let src = format!("{STD}export const B = {{ ({unit}) : [0, 1, 2] }} as {spec};\n");
         let r = rules(&src);
-        assert_eq!(!r.contains(&"bound-spec-unit".to_string()), ok, "{spec} with ({unit}): {r:?}");
+        let unit_rules = ["bound-spec-unit", "bound-spec-unit-dimension"].map(String::from);
+        assert_eq!(!r.iter().any(|x| unit_rules.contains(x)), ok, "{spec} with ({unit}): {r:?}");
     }
 }
 

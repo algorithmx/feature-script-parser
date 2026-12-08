@@ -3,8 +3,10 @@
 // Both documented forms are rejected or flagged by Onshape FeatureScript 3132:
 //   `throw;` -> red "Expected expression after throw" (cases 19, 20)
 //   `for (element in y)` without `var` -> yellow "Variable element not found or is not a variable." (case 45)
-// expect: for-in-undeclared-variable @ 27
-// expect: throw-without-value @ 18
+// expect: for-in-undeclared-variable @ 29
+// expect: throw-without-value @ 20
+// An unused exception variable is "set but not used", at `try` (check 28b).
+// expect: unused-variable @ 14
 FeatureScript 2960;
 
 export function rethrow(f)

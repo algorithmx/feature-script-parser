@@ -1,13 +1,18 @@
 #!/usr/bin/env python3
-"""triage by rule with version correlation. usage: triage2.py <corpus_dir> <multifile.json> <severity> [examples] [rule]"""
+"""triage by rule with version correlation. usage: triage2.py <corpus_dir> <multifile.json> <severity> [examples] [rule]
+SEL=models|std|all restricts the output. Recorded dumps name files under their original root;
+paths.local maps them onto this repository."""
 import json,sys,os,collections,re
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import paths
 root,mf,sevf=sys.argv[1],sys.argv[2],sys.argv[3]; ne=int(sys.argv[4]) if len(sys.argv)>4 else 3; only=sys.argv[5] if len(sys.argv)>5 else None
 man={m['path']:m for m in json.load(open(os.path.join(root,'manifest.json')))}
 SEL=os.environ.get('SEL','all')   # all | std | models
 def inset(x):
     isstd=os.path.relpath(x['file'],root).startswith('std__')
     return SEL=='all' or (SEL=='std')==isstd
-d=[x for x in json.load(open(mf))['diagnostics'] if x['severity']==sevf and inset(x)]
+d=[x for x in json.load(open(mf))['diagnostics'] if x['severity']==sevf]
+for x in d: x['file']=os.path.realpath(paths.local(x['file']))   # measure.py sets lint through the tmp-models links
+d=[x for x in d if inset(x)]
 by=collections.defaultdict(list)
 for x in d: by[x['rule']].append(x)
 def ver(x):

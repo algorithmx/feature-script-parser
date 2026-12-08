@@ -34,3 +34,9 @@ export const chk15 = defineFeature(function(context is Context, id is Id, defini
         probe("15.plane(plane(cs))", function() { return localPlane(WORLD_COORD_SYSTEM); });                // [B]
         probe("15.plane(cs) control", function() { return plane(WORLD_COORD_SYSTEM); });
     });
+
+// LINTER: the same, as warnings: `expected-type-declaration` "Expected type declaration vector." and
+//         `call-argument-type` "Call plane(Plane (map)) does not match plane(CoordSystem)" (the linter's wording:
+//         "Call plane(Plane) does not match plane(CoordSystem)"); [A] is yellow in Onshape and runs, [B] throws at
+//         run time.
+// DECISION: `call-argument-type` is a warning, not an error, for a form Onshape accepts statically.

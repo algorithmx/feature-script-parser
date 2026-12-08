@@ -723,11 +723,11 @@ impl Parser {
             }
             TokenKind::Kw(K::Var) => {
                 self.advance();
-                Ok(StmtKind::Var(self.var_decl_rest(start, false)?))
+                Ok(StmtKind::Var(Box::new(self.var_decl_rest(start, false)?)))
             }
             TokenKind::Kw(K::Const) => {
                 self.advance();
-                Ok(StmtKind::Const(self.var_decl_rest(start, true)?))
+                Ok(StmtKind::Const(Box::new(self.var_decl_rest(start, true)?)))
             }
             TokenKind::Kw(K::If) => {
                 self.advance();
@@ -736,7 +736,7 @@ impl Parser {
                 self.expect(&TokenKind::RParen)?;
                 let then = self.boxed_stmt()?;
                 let else_ = if self.eat_kw(K::Else) { Some(self.boxed_stmt()?) } else { None };
-                Ok(StmtKind::If { cond, then, else_ })
+                Ok(StmtKind::If { cond: Box::new(cond), then, else_ })
             }
             TokenKind::Kw(K::While) => {
                 self.advance();
@@ -744,7 +744,7 @@ impl Parser {
                 let cond = self.expr()?;
                 self.expect(&TokenKind::RParen)?;
                 let body = self.boxed_stmt()?;
-                Ok(StmtKind::While { cond, body })
+                Ok(StmtKind::While { cond: Box::new(cond), body })
             }
             TokenKind::Kw(K::For) => self.for_stmt(),
             TokenKind::Kw(K::Break) => {
@@ -799,7 +799,7 @@ impl Parser {
                 } else {
                     None
                 };
-                Ok(StmtKind::Try { silent, body, catch })
+                Ok(StmtKind::Try { silent, body, catch: catch.map(Box::new) })
             }
             _ => {
                 let e = self.expr()?;
@@ -845,7 +845,7 @@ impl Parser {
             let iter = self.expr()?;
             self.expect(&TokenKind::RParen)?;
             let body = self.boxed_stmt()?;
-            return Ok(StmtKind::ForIn { declared, key, value, iter, body });
+            return Ok(StmtKind::ForIn { declared, key, value, iter: Box::new(iter), body });
         }
 
         // C-style.
@@ -866,7 +866,7 @@ impl Parser {
         let step = if self.at(&TokenKind::RParen) { None } else { Some(self.expr()?) };
         self.expect(&TokenKind::RParen)?;
         let body = self.boxed_stmt()?;
-        Ok(StmtKind::For { init, cond, step, body })
+        Ok(StmtKind::For { init: init.map(Box::new), cond: cond.map(Box::new), step: step.map(Box::new), body })
     }
 
     // ------------------------------------------------------------------
@@ -1241,7 +1241,7 @@ impl Parser {
             TokenKind::Kw(K::Function) => {
                 self.advance();
                 let sig = self.function_sig()?;
-                Ok(self.mk(start, ExprKind::Function(sig)))
+                Ok(self.mk(start, ExprKind::Function(Box::new(sig))))
             }
             TokenKind::Kw(K::Try) => {
                 self.advance();
@@ -1575,7 +1575,7 @@ export predicate canBeFoo(value) { value is map; for (var k, v in value) v is nu
     fn for_forms() {
         let m = module("function f() { for (var i = 0; i < n; i += 1) {} for (var x in xs) g(x); for (var k, v in m) {} for (;;) break; }");
         let ItemKind::Function(f) = &m.items[0].kind else { panic!() };
-        assert!(matches!(&f.sig.body.stmts[0].kind, StmtKind::For { init: Some(ForInit::Var(_)), .. }));
+        assert!(matches!(&f.sig.body.stmts[0].kind, StmtKind::For { init: Some(_), .. }));
         assert!(matches!(&f.sig.body.stmts[1].kind, StmtKind::ForIn { key: None, declared: true, .. }));
         assert!(matches!(&f.sig.body.stmts[2].kind, StmtKind::ForIn { key: Some(_), .. }));
         assert!(matches!(&f.sig.body.stmts[3].kind, StmtKind::For { init: None, cond: None, step: None, .. }));

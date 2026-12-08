@@ -6,6 +6,12 @@ import(path : "onshape/std/geometry.fs", version : "3132.0");
 // WHY: they presumably ran at their own version; at 3132 they are almost certainly real errors. The linter cannot tell old from current because it has one std index.
 // LINTER (baseline): error unknown-enum-member [A], unknown-identifier [B], call-arity [C] [D].
 // OBSERVE at 3132: markers/text, and PROBE 11.* exceptions. THEN paste 11b (header FeatureScript 1420) and compare: marker-free there => version-aware downgrade is justified.
+// LINTER: the same: Onshape's yellow "Invalid enum access: BoundingType.SYMMETRIC", "Variable
+//         SecondDirectionBoundingType not found." and the two "Function X with N argument(s) not found" stay
+//         warnings; its errors and the yellow ones that hide the feature are errors ("definition.endBound: Enum used
+//         as parameter type must be exported", the map-key error, the summary).
+// DECISION: the names the std removed are reported at 3132 as at any version; `call-arity` keeps its warning (the
+//           calls throw at run time).
 function probe(label is string, f)
 {
     try

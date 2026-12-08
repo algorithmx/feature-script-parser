@@ -6,6 +6,8 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 //      (567 hits in std copies, 97 in 18 third-party models: @size x184 over both, @resize, @floor, @subArray, @indexOf ...). Those models ran at v1420.
 // LINTER (baseline): warning builtin-identifier on [A] [B] [C].
 // OBSERVE: editor markers (expect none) and PROBE 13.* values (3, a resized array, 2).
+// LINTER: clean: nothing for `@`-builtins in user code.
+// DECISION: `builtin-identifier` is Info and allow-by-default: the calls work and Onshape shows no marker.
 function probe(label is string, f)
 {
     try

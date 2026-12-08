@@ -189,6 +189,17 @@ impl ModuleEnv {
         }
     }
 
+    /// Drop every cached overload set. Cached overloads hold strong
+    /// `Rc`s back to this module (and to the scopes that defined them),
+    /// so a module that cached overloads of its own functions would keep
+    /// itself alive. Called from `Interp::release_modules`, possibly from
+    /// `Drop`, so a borrowed cache is left alone rather than panicking.
+    pub fn clear_overload_cache(&self) {
+        if let Ok(mut cache) = self.overload_cache.try_borrow_mut() {
+            cache.clear();
+        }
+    }
+
     pub fn assign_global(&self, name: &str, value: Value) -> EvalResult<bool> {
         let mut globals = self.globals.borrow_mut();
         match globals.get_mut(name) {

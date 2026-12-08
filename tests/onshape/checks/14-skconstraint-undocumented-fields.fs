@@ -6,6 +6,10 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 //      the std library itself and sheet-metal models pass localFirst/localSecond. Doc incompleteness vs real behaviour.
 // LINTER (baseline): warning unknown-definition-field on [A] and [B].
 // OBSERVE: editor markers (expect none) and that "ZZ chk14" regenerates with a solved sketch (a coincident constraint joining two lines).
+// LINTER: clean statically: no `unknown-definition-field` for the fields of `skConstraint` that the documentation
+//         does not list.
+// DECISION: the fields are accepted statically; the runtime half of this check stays open (its test file had a bug at
+//           line 15).
 annotation { "Feature Type Name" : "ZZ chk14" }
 export const chk14 = defineFeature(function(context is Context, id is Id, definition is map)
     precondition

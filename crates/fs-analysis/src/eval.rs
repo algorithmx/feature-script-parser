@@ -25,9 +25,33 @@ use std::rc::Rc;
 
 const SCOPE_PATH: &str = "lint://module.fs";
 
+/// Evaluation fuel for the interpreter-backed checks ([`Evaluator`]): the
+/// budget of function calls and loop iterations one evaluation may spend
+/// before it is refused. Generous enough that legitimate typecheck and
+/// bound-spec evaluations (small predicates and constants) never come close,
+/// small enough that a runaway loop in a linted file is refused in well
+/// under a second instead of hanging the linter or exhausting memory.
+///
+/// Sized against the interpreter's measured speed (~1 µs per loop iteration
+/// in a debug build): 1M iterations is a millisecond-scale refusal in a
+/// release build and about a second in debug tests, while ordinary
+/// typecheck and bound-spec evaluations spend at most a few thousand steps
+/// (a predicate call plus the constants it forces — no loops), three
+/// orders of magnitude below this.
+pub const EVAL_STEP_LIMIT: u64 = 1_000_000;
+
 pub struct Evaluator {
     interp: Interp,
     module: Rc<ModuleEnv>,
+}
+
+impl Drop for Evaluator {
+    /// The std library's module environments refer to each other (its
+    /// circular imports) and so outlived this evaluator: about 155 MB stayed
+    /// in the process per file with a typecheck site (measured 2026-12-07).
+    fn drop(&mut self) {
+        self.interp.release_modules();
+    }
 }
 
 impl Evaluator {
@@ -37,6 +61,7 @@ impl Evaluator {
         m.items.retain(|i| !matches!(i.kind, ItemKind::Import(_)));
         let loader = MemoryLoader { modules: HashMap::new(), fallback: None };
         let mut interp = Interp::new(Box::new(StubKernel::new()), Box::new(loader));
+        interp.set_fuel(Some(EVAL_STEP_LIMIT));
         let env = interp.load_parsed(SCOPE_PATH, Rc::new(m)).ok()?;
         Some(Evaluator { interp, module: env })
     }
@@ -56,12 +81,16 @@ impl Evaluator {
         }
         let loader = MemoryLoader { modules: HashMap::new(), fallback: Some(Box::new(DirLoader { root: std_dir.to_path_buf() })) };
         let mut interp = Interp::new(Box::new(StubKernel::new()), Box::new(loader));
+        interp.set_fuel(Some(EVAL_STEP_LIMIT));
         let env = interp.load_parsed(SCOPE_PATH, Rc::new(m)).ok()?;
         Some(Evaluator { interp, module: env })
     }
 
     pub fn eval_src(&mut self, src: &str) -> Result<Value, String> {
         let module = self.module.clone();
+        // A fresh budget per evaluation: one hostile site cannot starve the
+        // others of fuel, and each refusal costs at most one budget.
+        self.interp.set_fuel(Some(EVAL_STEP_LIMIT));
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.interp.eval_in(&module, src)));
         match r {
             Ok(Ok(v)) => Ok(v),
@@ -121,16 +150,16 @@ pub fn check_typechecks(module: &Module, model: &ModuleModel, std_dir: &Path, ou
         }
         let pred = std.typecheck_predicate(&ty.name).unwrap();
         let src = format!("{pred}({})", print_expr(inner));
-        match ev.eval_src(&src) {
-            Ok(Value::Bool(false)) => out.push(Finding::new(
+        // Any other outcome (true, or not evaluable statically): nothing to report.
+        if let Ok(Value::Bool(false)) = ev.eval_src(&src) {
+            out.push(Finding::new(
                 "typecheck-failed",
                 site.span,
                 format!(
                     "value does not satisfy `{pred}` (the documented typecheck of `{}`), evaluated by the interpreter against the std library",
                     ty.name
                 ),
-            )),
-            _ => {} // true, or not evaluable statically: nothing to report
+            ));
         }
     }
 }

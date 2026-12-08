@@ -6,7 +6,7 @@ use crate::stdlib::{is_standard_type, StdIndex, StdSymbol};
 use crate::Finding;
 use fs_syntax::ast::*;
 use fs_syntax::Span;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -37,6 +37,11 @@ pub struct Global<'a> {
 pub enum NsKind {
     Std,
     Opaque,
+    /// The namespace of an import of an element that is no Feature Studio (an uploaded
+    /// image, CSV, JSON or TEXT tab): it provides the constant `BLOB_DATA` only. Onshape is
+    /// silent on these (the corpus has 42 such element ids), so they are neither reported
+    /// nor do they relax the file's unknown-name checks.
+    Element,
 }
 
 #[derive(Debug, Default)]
@@ -61,8 +66,17 @@ pub struct ModuleModel<'a> {
     pub unresolved_imports: Vec<UnresolvedImport>,
     /// Non-std imports resolved through `--import-map` or the directory.
     pub resolved_imports: usize,
+    /// The file's `FeatureScript <n>;` header version, if it is a number.
+    pub file_version: Option<u64>,
     /// The loaded std copy (for std-source facts such as definition fields).
     pub graph: Option<Arc<StdGraph>>,
+    /// Names this module exports for use by importers: its own `export` items
+    /// plus, transitively, everything its `export import`s export (via
+    /// [`StdGraph::exports`] / [`crate::imports::Resolver::exports`]). `None`
+    /// when the closure is not known — no std copy is loaded, or an `export
+    /// import` could not be resolved (`enum-parameter-not-exported` stays
+    /// silent then).
+    pub export_closure: Option<HashSet<String>>,
 }
 
 #[derive(Clone, Debug)]
@@ -100,14 +114,54 @@ impl<'a> ModuleModel<'a> {
 
     pub fn build_full(module: &'a Module, graph: Option<&StdGraph>, resolver: Option<crate::imports::Resolver>) -> ModuleModel<'a> {
         let mut m = ModuleModel::default();
+        if let Some(fs_syntax::ast::Version::Number(v)) = module.header.as_ref().map(|h| &h.version) {
+            m.file_version = Some(*v);
+        }
+        // The module's export closure. Only meaningful with a std copy: without
+        // one an `export import` of a std module cannot be resolved, so the
+        // rule that consumes the closure stays silent (None).
+        let mut export_closure = graph.map(|_| HashSet::new());
+        let uses = crate::ast_util::ns_uses(module);
         for item in &module.items {
             let (name, g) = match &item.kind {
                 ItemKind::Import(imp) => {
+                    // A re-exported import widens the closure by everything the
+                    // imported module exports; one that cannot be resolved makes
+                    // the closure incomplete (None).
+                    if item.export && imp.namespace.is_none() && export_closure.is_some() {
+                        let re = match imp.path().filter(|p| !p.is_empty()).and_then(std_file) {
+                            Some(f) => graph.and_then(|g| g.exports(f)).map(|e| e.keys().cloned().collect::<Vec<_>>()),
+                            None => {
+                                imp.path().and_then(|p| resolver.and_then(|r| r.exports(p))).map(|e| e.keys().cloned().collect::<Vec<_>>())
+                            }
+                        };
+                        match re {
+                            Some(names) => export_closure.as_mut().unwrap().extend(names),
+                            None => export_closure = None,
+                        }
+                    }
                     let std = imp.path().is_some_and(is_std_path);
                     let resolved = graph.zip(imp.path().and_then(std_file)).and_then(|(g, f)| g.exports(f));
+                    let path = imp.path().unwrap_or("").to_string();
+                    // A namespaced non-std import that does not resolve to a Feature Studio and is
+                    // used as an uploaded tab is (its `BLOB_DATA`, or the namespace as a value) is
+                    // an element that is no Feature Studio: an image, CSV, JSON or TEXT tab
+                    // (imports.html, "Importing external data").
+                    let element = !std
+                        && imp.namespace.as_ref().is_some_and(|ns| uses.is_uploaded_tab(&ns.name))
+                        && (path.is_empty() || resolver.and_then(|r| r.locate(&path)).is_none());
                     match &imp.namespace {
                         Some(ns) => {
-                            m.namespaces.insert(ns.name.clone(), if std { NsKind::Std } else { NsKind::Opaque });
+                            m.namespaces.insert(
+                                ns.name.clone(),
+                                if std {
+                                    NsKind::Std
+                                } else if element {
+                                    NsKind::Element
+                                } else {
+                                    NsKind::Opaque
+                                },
+                            );
                             if let Some(e) = resolved {
                                 m.ns_scopes.insert(ns.name.clone(), e);
                             }
@@ -148,15 +202,14 @@ impl<'a> ModuleModel<'a> {
                             }
                         }
                     }
-                    if !std {
-                        let p = imp.path().unwrap_or("").to_string();
+                    if !std && !element {
                         // An empty path is the docs' placeholder (imports.html, "Importing a
                         // Part Studio"): Onshape fills it in; nothing to resolve or report.
-                        if !p.is_empty() && resolver.and_then(|r| r.locate(&p)).is_none() {
+                        if !path.is_empty() && resolver.and_then(|r| r.locate(&path)).is_none() {
                             m.unresolved_imports.push(UnresolvedImport {
                                 span: item.span,
-                                external: crate::imports::is_external(&p),
-                                path: p,
+                                external: crate::imports::is_external(&path),
+                                path,
                                 namespace: imp.namespace.as_ref().map(|n| n.name.clone()),
                             });
                         }
@@ -184,14 +237,63 @@ impl<'a> ModuleModel<'a> {
                 }
             };
             let (kind, span, params, members, decl_ty, init) = g;
+            if item.export {
+                if let Some(c) = export_closure.as_mut() {
+                    c.insert(name.clone());
+                }
+            }
             m.globals.entry(name).or_default().push(Global { kind, span, exported: item.export, params, members, decl_ty, init, item });
         }
+        m.export_closure = export_closure;
         m
+    }
+
+    /// `name` is the namespace of an import of an element that is no Feature Studio (an
+    /// uploaded tab), used as a value.
+    pub fn is_element_import(&self, name: &str) -> bool {
+        self.namespaces.get(name) == Some(&NsKind::Element)
     }
 
     /// Some import of another Feature Studio is unresolved.
     pub fn any_unresolved(&self) -> bool {
         !self.unresolved_imports.is_empty()
+    }
+
+    /// A name this module neither declares nor imports visibly may still come
+    /// from a source that is not available: an unresolved import, or the
+    /// Standard Library without its source (the documentation index lists only
+    /// documented symbols). A rule that needs to know what the name declares
+    /// stays silent then.
+    pub fn unseen_source(&self) -> bool {
+        self.opaque_imports || self.std_index_only()
+    }
+
+    /// A Standard Library name that is not declared here existed at the file's
+    /// version: a version search recorded that the library lost it later
+    /// (`SecondDirectionBoundingType`, `BoundingType.SYMMETRIC`: checks 20c,
+    /// 20d; as a parameter type, check 20g).
+    /// The std exported `name` at the file's version and the std copy in use does
+    /// not have it, so what the name is -- a predicate, a spec -- is not known
+    /// here: a copy older than the file (the public mirror stops at 2960; the std
+    /// gained `SMApplicationType` by 3132, check 20h) or a name the std lost since
+    /// (check 11b).
+    pub fn std_name_missed_by_copy(&self, name: &str) -> bool {
+        match self.file_version {
+            Some(fv) => !self.std_has(name) && crate::history::presence(name, fv) == crate::history::Presence::Existed,
+            None => false,
+        }
+    }
+
+    pub fn std_name_existed(&self, name: &str) -> bool {
+        match self.file_version {
+            // The std's history (data/std_name_history.json) comes first: it covers every
+            // name the std ever exported; a version search's cutoff stands for itself.
+            Some(fv) => {
+                crate::history::presence(name, fv) == crate::history::Presence::Existed
+                    || crate::facts::OnshapeFacts::get().removed_std_version(name).is_some_and(|since| fv < since)
+            }
+            None => false,
+        }
     }
 
     pub fn global(&self, name: &str) -> Option<&Global<'a>> {
@@ -301,6 +403,7 @@ impl<'a> ModuleModel<'a> {
                 Some(NsKind::Std) if self.ns_has(ns, inner) => TypeStatus::Known,
                 Some(NsKind::Std) => TypeStatus::Unknown,
                 Some(NsKind::Opaque) => TypeStatus::Opaque,
+                Some(NsKind::Element) => TypeStatus::UnknownNamespace,
                 None => TypeStatus::UnknownNamespace,
             };
         }

@@ -4,5 +4,10 @@
     { "function": "getAttributes", "field": "name", "satisfied_by": [], "evidence": "onshape-cases 10: getAttributes without `name` returned []" },
     { "function": "setAttribute", "field": "name", "satisfied_by": ["attribute"], "evidence": "onshape-cases 10: the precondition is `definition.name is string || definition.attribute != undefined`" },
     { "function": "setAttribute", "field": "attribute", "satisfied_by": ["name"], "evidence": "onshape-cases 10: the precondition is `definition.name is string || definition.attribute != undefined`" }
+  ],
+  "removed_std_names": [
+    { "symbol": "BoundingType.SYMMETRIC", "since": 1540, "evidence": "checks 20c/20d (tests/onshape/checks, harness 2026-12-07): red \"Invalid enum access: BoundingType.SYMMETRIC\" at header 1540, clean at 1521; valid at header 1420 (check 11b)" },
+    { "symbol": "SMExtrudeSecondDirectionBoundingType", "since": 1540, "evidence": "std mirror history (onshape-std-library-mirror, git): `export enum SMExtrudeSecondDirectionBoundingType` is exported by extrudeCommon.fs at Version 1403.0 (bac7dc5f) and removed at Version 1540.0 (19280433), where SecondDirectionBoundingType takes its place; a public model at header 1403 uses it (corpus sheetmetalstart-fs.fs, v6 triage 2026-12-07)" },
+    { "symbol": "SecondDirectionBoundingType", "since": 1540, "evidence": "checks 20c/20d (tests/onshape/checks, harness 2026-12-07): red \"Variable SecondDirectionBoundingType not found.\" at header 1540, clean at 1521; valid at header 1420 (check 11b)" }
   ]
 }

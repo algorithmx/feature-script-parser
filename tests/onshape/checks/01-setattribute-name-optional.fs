@@ -10,6 +10,9 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 // OBSERVE: editor markers (expect none); Part Studio feature "ZZ chk01" regenerates without error; console lines PROBE 01.*
 // PASS CRITERIA: PROBE 01.setPlain / 01.setTyped not THROWS and 01.getTyped finds 1 attribute => `name` optional -> drop the rule or make it conditional
 //                (e.g. only warn when `attribute` is a plain map). Record which of the four forms throw and the exact text.
+// LINTER: clean: no `missing-definition-field` for `name`.
+// DECISION: the `name` of `setAttribute` and `getAttributes` is optional, typed and plain alike
+//           (crates/fs-analysis/data/onshape_facts.json, `optional_fields`).
 
 function probe(label is string, f)
 {

@@ -15,9 +15,10 @@
 
 use crate::stdgraph::{std_file, sym_of, Exports, StdGraph};
 use fs_syntax::ast::*;
+use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::Arc;
 
 /// Module label prefix of symbols exported by a resolved non-std import.
 pub const IMPORT_LABEL: &str = "import:";
@@ -63,6 +64,12 @@ pub struct Resolver<'a> {
     /// Directory of the importing file.
     pub dir: Option<&'a Path>,
     pub graph: Option<&'a StdGraph>,
+    /// Per-run cache of [`Resolver::exports`] results. The `Resolver` (and
+    /// the cache behind it) is constructed per `analyze` call, so the cache
+    /// dies with the linted file: bounded, and a target edited between two
+    /// runs is re-read. A process-wide static here kept one export closure
+    /// per resolved import target forever and never noticed edits (M07).
+    pub cache: &'a RefCell<HashMap<PathBuf, Arc<Exports>>>,
 }
 
 impl Resolver<'_> {
@@ -81,13 +88,12 @@ impl Resolver<'_> {
     pub fn exports(&self, path: &str) -> Option<Arc<Exports>> {
         let file = self.locate(path)?;
         let key = file.canonicalize().unwrap_or(file.clone());
-        static CACHE: OnceLock<Mutex<HashMap<PathBuf, Arc<Exports>>>> = OnceLock::new();
-        if let Some(e) = CACHE.get_or_init(Default::default).lock().unwrap().get(&key) {
+        if let Some(e) = self.cache.borrow().get(&key) {
             return Some(e.clone());
         }
         let mut seen = HashSet::new();
         let e = Arc::new(self.collect(&key, &mut seen));
-        CACHE.get().unwrap().lock().unwrap().insert(key, e.clone());
+        self.cache.borrow_mut().insert(key, e.clone());
         Some(e)
     }
 
@@ -118,7 +124,7 @@ impl Resolver<'_> {
                         }
                     }
                 } else {
-                    let sub = Resolver { map: self.map, dir: file.parent(), graph: self.graph };
+                    let sub = Resolver { map: self.map, dir: file.parent(), graph: self.graph, cache: self.cache };
                     if let Some(target) = sub.locate(p) {
                         let target = target.canonicalize().unwrap_or(target);
                         for (k, v) in sub.collect(&target, seen) {
@@ -138,39 +144,57 @@ impl Resolver<'_> {
 }
 
 /// Levenshtein distance with adjacent transpositions (optimal string alignment).
+///
+/// Three rolling rows instead of the full `(n+1) x (m+1)` matrix (the
+/// transposition term reads row `i-2`): O(min(n, m)) memory, identical
+/// distance values (M08).
 pub fn edit_distance(a: &str, b: &str) -> usize {
-    let a: Vec<char> = a.chars().collect();
-    let b: Vec<char> = b.chars().collect();
+    let mut a: Vec<char> = a.chars().collect();
+    let mut b: Vec<char> = b.chars().collect();
+    if b.len() > a.len() {
+        std::mem::swap(&mut a, &mut b);
+    }
     let (n, m) = (a.len(), b.len());
-    let mut d = vec![vec![0usize; m + 1]; n + 1];
-    for (i, row) in d.iter_mut().enumerate() {
-        row[0] = i;
+    if m == 0 {
+        return n;
     }
-    for j in 0..=m {
-        d[0][j] = j;
-    }
+    let mut prev2 = vec![0usize; m + 1];
+    let mut prev: Vec<usize> = (0..=m).collect();
+    let mut cur = vec![0usize; m + 1];
     for i in 1..=n {
+        cur[0] = i;
         for j in 1..=m {
             let c = usize::from(a[i - 1] != b[j - 1]);
-            d[i][j] = (d[i - 1][j] + 1).min(d[i][j - 1] + 1).min(d[i - 1][j - 1] + c);
+            cur[j] = (prev[j] + 1).min(cur[j - 1] + 1).min(prev[j - 1] + c);
             if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-                d[i][j] = d[i][j].min(d[i - 2][j - 2] + 1);
+                cur[j] = cur[j].min(prev2[j - 2] + 1);
             }
         }
+        std::mem::swap(&mut prev2, &mut prev);
+        std::mem::swap(&mut prev, &mut cur);
     }
-    d[n][m]
+    prev[m]
 }
 
+/// No near-miss hint is computed at all for names longer than this: the
+/// distance matrix cost is quadratic in identifier length, and real
+/// identifiers are far below 256 characters (M08).
+const MAX_NEAR_MISS_LEN: usize = 256;
+
 /// The closest candidate within the near-miss threshold (≤ 2 edits, ≤ 1 for
-/// names of 4 characters or fewer), preferring the smallest distance, then the
+/// names of up to 6 characters), preferring the smallest distance, then the
 /// first in iteration order of a sorted candidate list.
 pub fn near_miss<'a, I: IntoIterator<Item = &'a str>>(name: &str, candidates: I) -> Option<&'a str> {
     // At most 2 edits; 1 for names of up to 6 characters (`opRoll` is not a
     // misspelling of `opHole`).
-    let limit = if name.chars().count() <= 6 { 1 } else { 2 };
+    let name_len = name.chars().count();
+    if name_len > MAX_NEAR_MISS_LEN {
+        return None;
+    }
+    let limit = if name_len <= 6 { 1 } else { 2 };
     let mut best: Option<(usize, &str)> = None;
     for c in candidates {
-        if c == name || c.len().abs_diff(name.len()) > limit || deliberate_variant(name, c) {
+        if c.chars().count() > MAX_NEAR_MISS_LEN || c == name || c.len().abs_diff(name.len()) > limit || deliberate_variant(name, c) {
             continue;
         }
         let d = edit_distance(name, c);

@@ -1,9 +1,20 @@
 target/
+# `target` may be a symlink to a shared build directory; `target/` alone does not match a link.
+/target
 Cargo.lock.bak
 .claude-done
 # Third-party corpus sources and the std snapshot: local testing only, never committed
 # (tools/corpus/README.md). Kept outside the repo by default; ignored here in case.
 /corpus/
+# The same kinds of local-only data when a machine keeps them inside the repository:
+# the std copy and the docs cache (PTC), the pulled corpus with its recorded runs, and the
+# bundle archive they arrived in. None of these is distributable.
+/onshape-std-library-mirror/
+/corpus-v4/
+/cloud/
+/docs-cache/
+/onshape-cases/
+/fs-linter-bundle/
 dcowden-featurescript-fs/
 std-*-snapshot/
 tmp-models/

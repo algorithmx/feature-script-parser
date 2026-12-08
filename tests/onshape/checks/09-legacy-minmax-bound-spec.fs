@@ -8,7 +8,14 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 // LINTER (baseline): error bound-spec-shape (x3: key "min", key "max", "entries after the first") + warning typecheck-failed on [A] and [B].
 // OBSERVE at 3132: editor markers; console PROBE 09.* (does the `as` cast throw? does isInteger accept?). THEN paste 09b (header FeatureScript 347)
 //          into a second Feature Studio and observe again.
-// DECISION: if 3132 rejects and 347 accepts -> make bound-spec-shape/typecheck-failed version-aware (info when header < cutoff, note legacy form).
+// DECISION CRITERIA: if 3132 rejects and 347 accepts -> make bound-spec-shape/typecheck-failed version-aware (info
+//                    when header < cutoff, note legacy form).
+// LINTER: the same, as errors (yellow in Onshape, but the feature is hidden): `bound-spec-legacy-minmax`
+//         "definition.count: min and max no longer allowed (see valueBounds.fs documentation)", "definition.count:
+//         Expected a range", and the summary; `bound-spec-legacy-minmax` (info, "value only") where a legacy spec is
+//         a value, as Onshape is silent there; no "entries after the first" marker (Onshape stops at the legacy key,
+//         check 16f).
+// DECISION: an error from 442 on, an info below (checks 20, 20b, 09b).
 function probe(label is string, f)
 {
     try

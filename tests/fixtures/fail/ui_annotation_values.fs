@@ -1,6 +1,6 @@
 // fixture: doc-derived
 // source: https://cad.onshape.com/FsDoc/uispec.html (Feature parameters, UIHints, Lookup tables, Conditional visibility)
-// onshape: calibrated against FS 3132, onshape-cases 41, 06, 07: "Lookup table expression is not an identifier", "No matching predicate declaration for println", precondition analysis failed; non-string "Name" (41 [A]) has no Onshape marker (info)
+// onshape: calibrated against FS 3132, onshape-cases 41, 06, 07 and check 23d: "Lookup table expression is not an identifier", "No matching predicate declaration for println", precondition analysis failed; "Can not convert OPPOSITE_DIRECTON to UIHint" stands on the specification line (23d [J] [K]); non-string "Name" (41 [A]) has no Onshape marker (info)
 // expectations: see the `// expect:` lines at the end of this file
 FeatureScript 2960;
 import(path : "onshape/std/common.fs", version : "2960.0");
@@ -33,4 +33,4 @@ function isSomething(x) { return x == true; }
 // expect: precondition-analysis-failed @ 8
 // expect: precondition-no-matching-predicate @ 17
 // expect: precondition-no-matching-predicate @ 22
-// expect: uihint-form @ 13
+// expect: uihint-form @ 14

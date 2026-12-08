@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""probe.py: the gate before any Onshape work (docs/retired/v6-plan.md §6: "Phase 0 checks it first").
+
+Reads tests/onshape/probe.json (written by tools/onshape/driver.mjs `probe()` from the signed-in
+browser session) and prints the session facts. Exit status 1 when the session is not usable:
+signed out, no Feature Studio editor, or the account's FeatureScript parser is not the reference
+version (D5: re-record the checks before anything else). `--markdown` adds the probe's findings
+to tests/onshape/PROBE.md; `--check` fails when that file is stale.
+"""
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import results as R
+
+FINDINGS = """## Findings (2026-12-07)
+
+* **No notices endpoint.** The editor talks to Onshape's modeling service over a WebSocket; the app's own code has no HTTP
+  call that compiles FeatureScript (searched the 17 MB main bundle: only checkpoints under `/api/featurestudios/…`). Notices
+  are therefore read from the notices panel's DOM, which is also what the v4 round read by eye.
+* **No write needed for a static check.** Setting the Ace editor's buffer (`setValue`) makes Onshape recompile the
+  *uncommitted* buffer and refresh the panel. The committed source is untouched: `sourceMicroversion` is the same before and
+  after a whole session of checks. The edit does create microversions in the owner's private editing session (the app's own
+  undo history); the harness restores the buffer to the committed text at the end.
+* **Completion signal.** About 0–1.5 s after the edit the editor sends the whole source as one binary frame; the main reply
+  follows 0.25–2.5 s later (195–871 KB when an imported std module at that version is loaded for the first time); the
+  transaction ends with a pair of frames of about 83 and 19 bytes. The harness waits for that pair.
+* **Studio write endpoint: not needed yet, not probed.** The app commits through its command bus over the same WebSocket.
+  Static checks need no commit; a commit is needed only to observe runtime behaviour (a feature inserted into Part Studio 1).
+* **Account parser: 3132** — `FeatureScript 99999;` is a red parse error `FeatureScript version number 99999 newer than
+  parser(3132)`. The reference version stands (D5): the 17 existing checks need no re-recording. All 17 were re-observed
+  with the harness on 2026-12-07 and match their v4 records notice for notice.
+* REST with the session's cookies works for reads (`/api/featurestudios/d/<did>/w/<wid>/e/<eid>` → `{contents, …}`); writes
+  would need the XSRF header/cookie pair of `/api/clientinfo/xsrf`. The page side refuses writes outside the verification
+  document.
+
+## Findings of the v6 round (2026-12-07)
+
+* **A third-party studio can be read without touching it** (`driver.mjs` `observeStudio`): the page is locked
+  (`page_harness.js` `H.lock`: `start` refuses to set the buffer), the notices panel is read, and the committed source is
+  fetched through the studio API; the editor's text and the fetched text must hash the same. 49 studios were read so
+  (differential 2a). Of the 63 element ids the import map could not resolve, 42 are uploaded tabs (BLOB elements,
+  `icon::BLOB_DATA`), 4 are Feature Studios of other documents (fetched), 1 is a Part Studio and 16 belong to documents the
+  session cannot read (403); the studios that import the BLOB elements show no notice.
+* **A committed studio shows semantic markers too.** The "Unused declaration" warnings absent from old corpus studios came
+  from their headers, not from being committed: a version search on the text of check 26 (`versionSearch`, one header at a
+  time) found no marker at 370, 1540, 1847, 1890, 1913 and 1930, and the markers at 1948, 2014, 2207 and 3132.
+* **No static arity marker for a std `const` function literal** (`export const opX = function(...)`, also a
+  `defineFeature` const): opExtrude with 1, 2 and 4 arguments, opBoolean and fCylinder show nothing, through an untyped or a
+  typed parameter, in a function body and in a feature body; `skPoint` (`export function`) and a function of the module are
+  marked (check 43).
+* **The session did not last the round.** The last live call succeeded at 2026-12-07T10:51Z; the next one, later that
+  evening, found the verification tab on the sign-in page. Whether the session has a lifetime of its own or the machine's
+  freezes broke it (three out-of-memory kills that evening, of a script of this repo: `tools/corpus/README.md`) was not
+  observed. Nothing was signed in again by the harness: the owner signed in (2026-12-07T14:28Z, `probe.json`), and the
+  remainder was run in a second session.
+
+## Findings of the second session (2026-12-07, after the sign-in)
+
+* **A scratch tab is created, committed and deleted through the UI, not REST.** The page refuses to create an element for
+  the session (`POST /api/elements/d/<did>/w/<wid>` → 404, `POST /api/documents/d/<did>/w/<wid>/elements` → 405); the
+  "Create Feature Studio" row of the `#add-element-button` menu works (it lies under the element toolbar, so the row is
+  clicked through the DOM). An edit is committed by the toolbar's "Commit" button; a tab is deleted from its context menu
+  (immediate, no dialog). Three studio writes, for checks 46–46e only.
+* **`sourceMicroversion` is the document's, not the text's.** It changed at each document change of the session (the
+  scratch tab's creation, commit and deletion) while the committed text of Feature Studio 1 stayed that of check 09
+  (2257 bytes): a probe taken after a session cannot tell, by that field alone, whether Feature Studio 1 was written to.
+* **The page reloads by itself** ("Poor connection", twice in the session): the harness installed in the page is lost
+  with it and has to be installed again (`driver.mjs` `install`) before any `rest`/`elements` call.
+* **A namespaced import of another tab of the document is silent and opaque.** `import import T46 from ...` gives no
+  notice, its exported names resolve, an unknown member is a red Onshape-only error ("Variable T46::scratchHidden not
+  found.", "Function T46::scratchFunction with 2 argument(s) not found"), and a version that does not exist is accepted
+  the same way (checks 46c, 46e). The linter reports nothing there: a namespaced import stays opaque for it even when its
+  file resolves.
+* **An enum of another tab as a parameter type.** A plain import gives the "must be exported" pair the linter reports
+  (check 46), a qualified type `is T46::ScratchEnum` the same marker, Onshape-only (check 46e), and `export import` puts
+  the enum in the closure of the file: no marker (check 46d).
+* **Run time was not observed.** Case 12 with Monitor on and the regeneration halves of checks 14 and 21b need a feature
+  inserted in Part Studio 1, which the harness does not do; they stay "not observed" (`tests/onshape/pending/README.md`).
+"""
+
+
+def render(p):
+    st = p.get('status', {})
+    lines = ['# Onshape session probe', '',
+             'Generated from `probe.json` by `tools/onshape/probe.py --markdown`; do not edit this file.', '',
+             '| fact | value |', '|---|---|',
+             '| date | %s |' % p.get('date'),
+             '| signed in as | %s |' % st.get('signedInAs'),
+             '| page | %s |' % st.get('title'),
+             '| Onshape build (`on-version`) | %s |' % p.get('onshapeVersion'),
+             '| Feature Studio serialization version | %s |' % (p.get('studio') or {}).get('serializationVersion'),
+             '| committed source microversion | %s |' % (p.get('studio') or {}).get('sourceMicroversion'),
+             '| account FeatureScript parser | %s |' % p.get('parserVersion'),
+             '| reference version | %s |' % p.get('referenceVersion'),
+             '| elements | %s |' % ', '.join(e['name'] for e in p.get('elements', [])),
+             '', FINDINGS]
+    return '\n'.join(lines).rstrip('\n') + '\n'
+
+
+if __name__ == '__main__':
+    if not os.path.exists(R.PROBE):
+        sys.exit('no probe: run `driver.mjs` probe() in a signed-in browser session and save tests/onshape/probe.json')
+    p = json.load(open(R.PROBE))
+    md = os.path.join(ROOT_MD := os.path.dirname(R.PROBE), 'PROBE.md')
+    if '--markdown' in sys.argv:
+        open(md, 'w').write(render(p)); print('wrote', md); sys.exit(0)
+    if '--check' in sys.argv:
+        cur = open(md).read() if os.path.exists(md) else ''
+        sys.exit(0 if cur == render(p) else 'PROBE.md is stale; run `python3 tools/onshape/probe.py --markdown`')
+    print(render(p))
+    bad = []
+    if not p.get('status', {}).get('signedInAs'):
+        bad.append('not signed in (or not on an Onshape page): stop and ask the owner; never handle credentials')
+    if not p.get('status', {}).get('editor'):
+        bad.append('no Feature Studio editor on the page')
+    if not p.get('versionMatches'):
+        bad.append('account parser %s is not the reference version %s: re-record the checks first (D5)' % (p.get('parserVersion'), p.get('referenceVersion')))
+    for b in bad:
+        print('STOP: ' + b, file=sys.stderr)
+    sys.exit(1 if bad else 0)

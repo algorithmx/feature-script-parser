@@ -1,26 +1,19 @@
-//! Runs real standard-library code through the interpreter. Needs the std
-//! corpus (see fs-syntax/tests/corpus.rs for how it is located).
+//! Runs real standard-library code through the interpreter. Needs the std copy
+//! (located by tests/support/std_dir.rs, as fs-syntax/tests/corpus.rs does).
+
+#[path = "../../../tests/support/std_dir.rs"]
+mod std_dir;
 
 use fs_interp::{ErrorKind, Interp, StubKernel};
-use std::path::PathBuf;
-
-fn corpus_dir() -> Option<PathBuf> {
-    if let Ok(p) = std::env::var("FS_STD_CORPUS") {
-        return Some(PathBuf::from(p));
-    }
-    let here = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    ["../../../feature_script_std", "../../../onshape-std-library-mirror"].iter().map(|c| here.join(c)).find(|c| c.is_dir())
-}
 
 fn std_interp() -> Option<Interp> {
-    let dir = corpus_dir()?;
-    Some(Interp::with_std_dir(dir))
+    Some(Interp::with_std_dir(std_dir::std_dir()?))
 }
 
 #[test]
 fn whole_library_loads_and_constants_evaluate() {
     let Some(mut interp) = std_interp() else {
-        eprintln!("corpus not found; set FS_STD_CORPUS");
+        eprintln!("std copy not found; skipped");
         return;
     };
     interp.load_module("onshape/std/geometry.fs").unwrap_or_else(|e| panic!("{e}"));

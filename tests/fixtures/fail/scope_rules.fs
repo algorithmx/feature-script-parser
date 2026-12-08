@@ -1,6 +1,6 @@
 // fixture: doc-derived
 // source: https://cad.onshape.com/FsDoc/variables.html (Statement blocks, Variable declarations)
-// onshape: calibrated against FS 3132, onshape-cases 28, 09: redeclare / use-before / assign-to-constant / unknown identifier / "set but not used" (info) confirmed; unreachable code has no Onshape marker (info)
+// onshape: calibrated against FS 3132, onshape-cases 28, 09: redeclare / use-before / assign-to-constant / unknown identifier / "set but not used" (info) confirmed; that info sits at the function's declaration, not at the variable, and a `const` gets none (check 28b); unreachable code has no Onshape marker (info)
 // expectations: see the `// expect:` lines at the end of this file
 FeatureScript 2960;
 import(path : "onshape/std/common.fs", version : "2960.0");
@@ -23,7 +23,6 @@ export function g(p)
 // expect: redeclared-variable @ 10
 // expect: unknown-identifier @ 16
 // expect: unreachable-code @ 18
-// expect: unused-variable @ 11
-// expect: unused-variable @ 14
-// expect: unused-variable @ 15
+// expect: unused-variable @ 7
+// expect: unused-variable @ 7
 // expect: use-before-declaration @ 13

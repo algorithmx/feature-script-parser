@@ -8,18 +8,34 @@ C = paths.CORPUS
 MIRROR = paths.STD
 SNAP = paths.SNAPSHOT
 out = os.path.join(paths.RUNS, tag); os.makedirs(out, exist_ok=True)
-# The models set: every pulled document except the std library copy (std__*),
-# as a directory of symlinks (created on first use).
-MODELS_SET = C + '/tmp-models'
-if not os.path.isdir(MODELS_SET):
-    os.makedirs(MODELS_SET)
-    for d in sorted(os.listdir(paths.MODELS)):
-        if os.path.isdir(os.path.join(paths.MODELS, d)) and not d.startswith('std__'):
-            os.symlink(os.path.join(paths.MODELS, d), os.path.join(MODELS_SET, d))
+MODELS_SET = os.path.join(C, 'tmp-models')
+
+def models_set():
+    """The models set: `corpus/tmp-models`, one symlink per model document (every pulled
+    document except the std library copy, std__*). Rebuilt whenever its entries are not
+    exactly those links, so a transferred or emptied directory cannot silently measure
+    nothing. Only links and files are ever removed."""
+    want = sorted(d for d in os.listdir(paths.MODELS) if not d.startswith('std__') and os.path.isdir(os.path.join(paths.MODELS, d)))
+    if not want:
+        sys.exit('no model documents under %s' % paths.MODELS)
+    ok = os.path.isdir(MODELS_SET) and sorted(os.listdir(MODELS_SET)) == want
+    if ok and all(os.path.islink(os.path.join(MODELS_SET, d)) and os.path.isdir(os.path.join(MODELS_SET, d)) for d in want):
+        return MODELS_SET
+    os.makedirs(MODELS_SET, exist_ok=True)
+    for d in os.listdir(MODELS_SET):
+        p = os.path.join(MODELS_SET, d)
+        if os.path.isdir(p) and not os.path.islink(p):
+            sys.exit('%s is a real directory, not a symlink: remove it by hand' % p)
+        os.unlink(p)
+    for d in want:
+        os.symlink(os.path.join(paths.MODELS, d), os.path.join(MODELS_SET, d))
+    return MODELS_SET
+
+MODELS_SET = models_set()
 SETS = {
-    'models_mirror': (C + '/tmp-models', ['--std', MIRROR]),
-    'models_snap': (C + '/tmp-models', ['--std', SNAP]),
-    'models_nostd': (C + '/tmp-models', ['--no-std']),
+    'models_mirror': (MODELS_SET, ['--std', MIRROR]),
+    'models_snap': (MODELS_SET, ['--std', SNAP]),
+    'models_nostd': (MODELS_SET, ['--no-std']),
     'snap_self': (SNAP, ['--std', SNAP]),
     'snap_mirror': (SNAP, ['--std', MIRROR]),
     'mirror_self': (MIRROR, ['--std', MIRROR]),

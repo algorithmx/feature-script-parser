@@ -261,6 +261,51 @@ fn circular_imports() {
 }
 
 #[test]
+fn release_modules_frees_an_import_cycle() {
+    let a = "import(path : \"test/b.fs\", version : \"0\"); export const CA = 1;";
+    let b = "import(path : \"test/a.fs\", version : \"0\"); export const CB = CA + 1;";
+    let mut i = interp(&[("test/a.fs", a), ("test/b.fs", b)]);
+    let m = i.load_module("test/a.fs").unwrap();
+    let weak = std::rc::Rc::downgrade(&m);
+    drop(m);
+    // Each environment holds the other, so the interpreter's own references are not the last ones.
+    i.release_modules();
+    assert!(i.modules().is_empty());
+    drop(i);
+    assert!(weak.upgrade().is_none(), "module environments kept alive by their import cycle");
+}
+
+/// A module that calls its own functions by name caches overloads pointing
+/// back at itself: `ModuleEnv -> overload_cache -> Overload -> ModuleEnv`.
+/// `release_modules` must clear that cache or the module stays alive.
+#[test]
+fn release_modules_clears_cached_self_overloads() {
+    let src = "export function f(n) { return n; } export function g(n) { return f(n) + 1; }";
+    let mut i = interp(&[("test/main.fs", src)]);
+    let m = i.load_module("test/main.fs").unwrap();
+    assert_eq!(num(&i.eval_in(&m, "g(1)").unwrap()), 2.0);
+    let weak = std::rc::Rc::downgrade(&m);
+    drop(m);
+    i.release_modules();
+    drop(i);
+    assert!(weak.upgrade().is_none(), "module environment kept alive by its cached overloads");
+}
+
+/// Every module with a declared function owns itself through
+/// `globals -> Function -> Overload.module`, so dropping an interpreter
+/// that nobody released must release its modules itself.
+#[test]
+fn dropping_interp_releases_its_modules() {
+    let src = "export function f(n) { return n; }";
+    let mut i = interp(&[("test/main.fs", src)]);
+    let m = i.load_module("test/main.fs").unwrap();
+    let weak = std::rc::Rc::downgrade(&m);
+    drop(m);
+    drop(i);
+    assert!(weak.upgrade().is_none(), "module environment kept alive after dropping the interpreter");
+}
+
+#[test]
 fn builtins_route_to_kernel_and_report_unimplemented() {
     let src = "function f() { return @opExtrude(1, 2, 3); }";
     let err = eval_err(src, "f()");

@@ -86,12 +86,28 @@ pub struct RecordedCall {
     pub args: Vec<Value>,
 }
 
+/// Cap on how many unhandled-builtin calls [`StubKernel`] records: the first
+/// `MAX_RECORDED_CALLS` are kept, later ones are still answered `NotHandled`
+/// but not recorded. The discovery use case (which builtins a feature needs)
+/// is served by the first calls; without a cap an embedder keeping one stub
+/// kernel across runs would grow the buffer without bound.
+pub const MAX_RECORDED_CALLS: usize = 1024;
+
+/// Byte cap on [`StubKernel`]'s accumulated `@print` output: appending stops
+/// at this size (a print is truncated to what still fits). Output within the
+/// cap is recorded exactly as before.
+pub const MAX_OUTPUT_BYTES: usize = 64 * 1024;
+
 /// A kernel with no geometry. It understands just enough for the pure parts
 /// of the standard library to load (`@newContext`, `@isContext`, version
 /// queries) and records every other builtin it is asked for, returning
 /// `NotHandled` so the interpreter raises `Unimplemented`.
 ///
 /// Useful for tests and for discovering which builtins a feature needs.
+///
+/// Both accumulators are capped (see [`MAX_RECORDED_CALLS`] and
+/// [`MAX_OUTPUT_BYTES`]) so a long-lived embedder cannot grow them without
+/// bound; everything within the caps is recorded exactly.
 #[derive(Default)]
 pub struct StubKernel {
     pub calls: RefCell<Vec<RecordedCall>>,
@@ -123,14 +139,24 @@ impl Kernel for StubKernel {
             "@isAtVersionOrLater" => BuiltinResult::Value(Value::Bool(true)),
             "@clampContextVersion" => BuiltinResult::Value(args.first().cloned().unwrap_or(Value::Undefined)),
             _ => {
-                self.calls.borrow_mut().push(RecordedCall { name: name.to_string(), args: args.to_vec() });
+                let mut calls = self.calls.borrow_mut();
+                if calls.len() < MAX_RECORDED_CALLS {
+                    calls.push(RecordedCall { name: name.to_string(), args: args.to_vec() });
+                }
                 BuiltinResult::NotHandled
             }
         }
     }
 
     fn print(&mut self, text: &str) {
-        self.output.borrow_mut().push_str(text);
+        let mut out = self.output.borrow_mut();
+        let remaining = MAX_OUTPUT_BYTES.saturating_sub(out.len());
+        // Truncate at a char boundary so multibyte text never panics.
+        let mut end = text.len().min(remaining);
+        while end > 0 && !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        out.push_str(&text[..end]);
     }
 
     fn as_any(&self) -> &dyn Any {

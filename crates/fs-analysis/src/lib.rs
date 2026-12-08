@@ -23,6 +23,7 @@ pub mod bounds;
 pub mod eval;
 pub mod facts;
 pub mod feature;
+pub mod history;
 pub mod imports;
 pub mod model;
 pub mod rules;
@@ -49,6 +50,11 @@ pub struct Finding {
     /// have existed then, or a form Onshape accepted then); see the registry's
     /// `when_older` and [`apply_version_policy`].
     pub version_sensitive: bool,
+    /// The file version from which this finding holds, where one was recorded
+    /// for its subject (a std name with a known removal version,
+    /// [`crate::facts::OnshapeFacts::removed_std_version`]); else the rule's
+    /// cutoff, else the reference version applies.
+    pub since: Option<u64>,
     /// The name the finding is about (unknown identifiers and types), for
     /// consumers that relate findings to declarations (recovered-tree filtering).
     pub subject: Option<String>,
@@ -57,7 +63,8 @@ pub struct Finding {
 impl Finding {
     pub fn new(rule: &'static str, span: Span, message: impl Into<String>) -> Finding {
         let severity = rules::rule(rule).map_or(Severity::Warning, |r| r.severity);
-        Finding { rule, severity, span, message: message.into(), basis: None, version_sensitive: false, subject: None }
+        let version_sensitive = rules::rule(rule).is_some_and(|r| r.since_version.is_some());
+        Finding { rule, severity, span, message: message.into(), basis: None, version_sensitive, subject: None, since: None }
     }
 
     /// Override the rule's default severity for this finding.
@@ -108,7 +115,14 @@ pub struct Options {
 /// that a `bound-spec-*` rule describes).
 fn drop_explained(out: &mut Vec<Finding>) {
     let explains = |f: &Finding, by: &Finding| {
-        rules::rule(f.rule).is_some_and(|r| r.explained_by.contains(&by.rule)) && by.span.start >= f.span.start && by.span.end <= f.span.end
+        if !rules::rule(f.rule).is_some_and(|r| r.explained_by.contains(&by.rule)) {
+            return false;
+        }
+        let within = |inner: &Finding, outer: &Finding| inner.span.start >= outer.span.start && inner.span.end <= outer.span.end;
+        // The bounds pass marks an argument it refuses at the constant's
+        // initializer (check 16e) and "Expected a range" at the call, which
+        // encloses the argument Onshape shows nothing more for.
+        within(by, f) || (by.message.ends_with("Expected a range") && within(f, by))
     };
     let keep: Vec<bool> = out.iter().map(|f| !out.iter().any(|by| explains(f, by))).collect();
     let mut keep = keep.into_iter();
@@ -117,8 +131,16 @@ fn drop_explained(out: &mut Vec<Finding>) {
 
 pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
     let graph = opts.std_dir.as_deref().and_then(stdgraph::StdGraph::load);
-    let resolver =
-        imports::Resolver { map: opts.import_map.as_deref(), dir: opts.file.as_deref().and_then(|f| f.parent()), graph: graph.as_deref() };
+    // The import export cache lives exactly as long as this `analyze` call
+    // (M07): bounded per linted file, and a target edited between runs is
+    // re-read instead of served from a process-wide static.
+    let import_cache = std::cell::RefCell::new(std::collections::HashMap::new());
+    let resolver = imports::Resolver {
+        map: opts.import_map.as_deref(),
+        dir: opts.file.as_deref().and_then(|f| f.parent()),
+        graph: graph.as_deref(),
+        cache: &import_cache,
+    };
     let mut model = model::ModuleModel::build_full(module, graph.as_deref(), Some(resolver));
     model.graph = graph.clone();
     let mut out = Vec::new();
@@ -130,7 +152,7 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
         eval::check_typechecks(module, &model, dir, &mut out);
     }
     drop_explained(&mut out);
-    apply_version_policy(module, opts.std_version.or(graph.as_ref().and_then(|g| g.version)), &mut out);
+    apply_version_policy(module, &model, opts.std_version.or(graph.as_ref().and_then(|g| g.version)), &mut out);
     feature::summarize_precondition_failures(module, &mut out);
     for u in &model.unresolved_imports {
         let form = if u.external { "a tab of another document" } else { "another tab of this document" };
@@ -148,28 +170,64 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
     out
 }
 
-/// Version awareness. A file whose `FeatureScript N;` header is older than the
-/// reference version (the loaded std copy's, else [`rules::REFERENCE_VERSION`])
-/// gets each version-sensitive finding at the severity its rule declares in
-/// `when_older`, with a note. Runs before the precondition summary, so a
+/// Version awareness. A file whose `FeatureScript N;` header is older than a
+/// rule's cutoff gets each version-sensitive finding of that rule at the
+/// severity declared in `when_older`, with a note. The cutoff is the rule's
+/// `since_version` where a version search recorded one (the v6 plan: 442 for
+/// the legacy bound-spec form, 275 for a Query parameter without filter), else
+/// the reference version (the loaded std copy's, else
+/// [`rules::REFERENCE_VERSION`]). Runs before the precondition summary, so a
 /// finding lowered here no longer counts as hiding the feature.
-fn apply_version_policy(module: &Module, std_version: Option<u64>, out: &mut [Finding]) {
+fn apply_version_policy(module: &Module, model: &model::ModuleModel, std_version: Option<u64>, out: &mut [Finding]) {
     let Some(fs_syntax::ast::Version::Number(fv)) = module.header.as_ref().map(|h| &h.version) else { return };
     let fv = *fv;
     let (reference, what) = match std_version {
         Some(sv) => (sv, "std is"),
         None => (rules::REFERENCE_VERSION, "the reference version is"),
     };
-    if fv >= reference {
-        return;
-    }
     for f in out.iter_mut().filter(|f| f.version_sensitive) {
-        let Some((severity, note)) = rules::rule(f.rule).and_then(|r| r.when_older) else { continue };
+        let Some(rule) = rules::rule(f.rule) else { continue };
+        let Some((severity, note)) = rule.when_older else { continue };
+        if fv >= f.since.or(rule.since_version).unwrap_or(reference) {
+            // A file newer than the std copy: a name the std exports at the file's
+            // version, which the copy lacks (the public mirror stops at 2960; the std
+            // gained `SMApplicationType` by 3132, check 20h), is an info that says so --
+            // a name the copy has is reported as usual (check 18 [C1] [C3]: assigning to
+            // a std function is "Variable isInteger not found.").
+            let Some(name) = &f.subject else { continue };
+            if !(reference < fv && rule.since_version.is_none() && model.std_name_missed_by_copy(name)) {
+                continue;
+            }
+            if severity_rank(severity) < severity_rank(f.severity) {
+                f.severity = severity;
+            }
+            f.message.push_str(&format!(
+                " (file targets FeatureScript {fv}; {what} {reference}: the Standard Library exports `{name}` at version {fv}, and the std copy in use is older)"
+            ));
+            continue;
+        }
+        // A finding about a name the std never exported at the file's version is not
+        // lowered: it was unknown then as it is now (checks 20c/20d: flagged at 1540). One
+        // about a name the std exported then says so (check 11b: valid at 1420).
+        let mut note = note.to_string();
+        if let Some(name) = &f.subject {
+            match crate::history::presence(name, fv) {
+                crate::history::Presence::Never => continue,
+                crate::history::Presence::Existed => {
+                    note = format!("the Standard Library exported `{name}` at version {{N}} and no more");
+                }
+                crate::history::Presence::Unknown => {}
+            }
+        }
         if severity_rank(severity) < severity_rank(f.severity) {
             f.severity = severity;
         }
         let note = note.replace("{N}", &fv.to_string());
-        f.message.push_str(&format!(" (file targets FeatureScript {fv}; {what} {reference}: {note})"));
+        if rule.since_version.is_some() {
+            f.message.push_str(&format!(" (file targets FeatureScript {fv}: {note})"));
+        } else {
+            f.message.push_str(&format!(" (file targets FeatureScript {fv}; {what} {reference}: {note})"));
+        }
     }
 }
 

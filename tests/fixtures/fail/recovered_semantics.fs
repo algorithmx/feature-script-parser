@@ -19,7 +19,7 @@ export function usesLater()
 function laterHelper( { return 1; }
 
 // Expected diagnostics (rule @ line), derived from the cited documentation and calibrated against Onshape FS 3132 where noted:
-// expect: bound-spec-unit @ 12
+// expect: bound-spec-unit-dimension @ 12
 // expect: syntax-error @ 8
 // expect: syntax-error @ 19
 // With the std copy, the interpreter-run typecheck agrees:

@@ -7,6 +7,10 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 //      for the C-style for; runtime behaviour was not recorded.
 // LINTER (baseline): warning predicate-declaration (A,B), warning predicate-side-effect (B).
 // OBSERVE: markers on [A]/[B]; console PROBE 03.*  (expect numbers 3 and true/false from the predicates if Onshape accepts them).
+// LINTER: clean: nothing for a `const` in a predicate body or a function precondition, nor for the header of a
+//         C-style `for` there.
+// DECISION: `predicate-declaration` and `predicate-side-effect` report a `var` declaration and an assignment only
+//           (case 04, check 04b).
 predicate knotsOk(value)                                // pattern of canBeKnotArray
 {
     value is array;

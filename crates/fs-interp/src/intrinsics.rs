@@ -7,6 +7,35 @@ use crate::error::{Error, EvalResult};
 use crate::value::{Map, Value};
 use std::rc::Rc;
 
+/// Generous cap on the number of elements (or characters) the size-taking
+/// builtins may create in one call (`@range`, `@resize`, `@repeatString`,
+/// `@concatenateArrays`, `@mergeMaps`, the `@matrix*` constructors). Far
+/// beyond anything normal code asks for; a count above it is a runtime error
+/// instead of an unbounded allocation.
+pub const MAX_ALLOC_ELEMENTS: usize = 1_000_000;
+
+/// Generous byte budget for a single allocation a builtin may make, for the
+/// cases where the element count understates the bytes: `@repeatString`
+/// produces `n × len(s)` bytes, so a count cap alone still allows
+/// `MAX_ALLOC_ELEMENTS × len(s)`.
+pub const MAX_ALLOC_BYTES: usize = 64 * 1024 * 1024;
+
+/// Refuse to create `n` elements in one call, with a clear message.
+fn cap_elements(name: &str, n: usize) -> EvalResult<()> {
+    if n > MAX_ALLOC_ELEMENTS {
+        return Err(Error::runtime(format!("{name}: refusing to create more than {MAX_ALLOC_ELEMENTS} elements (got {n})")));
+    }
+    Ok(())
+}
+
+/// Refuse a single allocation of `bytes` bytes, with a clear message.
+fn cap_bytes(name: &str, bytes: usize) -> EvalResult<()> {
+    if bytes > MAX_ALLOC_BYTES {
+        return Err(Error::runtime(format!("{name}: refusing to allocate more than {MAX_ALLOC_BYTES} bytes (asked for {bytes})")));
+    }
+    Ok(())
+}
+
 /// Returns `None` if `name` is not a pure intrinsic.
 pub fn call(name: &str, args: &[Value]) -> Option<EvalResult<Value>> {
     let r = match name {
@@ -36,8 +65,9 @@ pub fn call(name: &str, args: &[Value]) -> Option<EvalResult<Value>> {
         "@indexOfString" => index_of_string(args),
         "@repeatString" => (|| {
             let s = arg_str(args, 0)?;
-            let n = arg_num(args, 1)?;
-            Ok(Value::from(s.repeat(n.max(0.0) as usize)))
+            let n = arg_num(args, 1)?.max(0.0) as usize;
+            cap_bytes("@repeatString", s.len().saturating_mul(n))?;
+            Ok(Value::from(s.repeat(n)))
         })(),
         "@match" => regex_match(args),
         "@replace" => regex_replace(args),
@@ -144,6 +174,7 @@ fn resize(args: &[Value]) -> EvalResult<Value> {
     let src = arg(args, 0)?;
     let arr = arg_array(args, 0)?;
     let n = arg_index(args, 1)?;
+    cap_elements("@resize", n)?;
     let fill = args.get(2).cloned().unwrap_or(Value::Undefined);
     let mut out = (**arr).clone();
     out.resize(n, fill);
@@ -163,10 +194,17 @@ fn sub_array(args: &[Value]) -> EvalResult<Value> {
 
 fn concatenate_arrays(args: &[Value]) -> EvalResult<Value> {
     let list = arg_array(args, 0)?;
-    let mut out = Vec::new();
+    // Count first, so the cap is checked before anything is built and a
+    // repeated concatenation in a loop cannot double past the element cap.
+    let mut total = 0usize;
     for a in list.iter() {
         let inner = a.as_array().ok_or_else(|| Error::type_error("@concatenateArrays: all elements must be arrays"))?;
-        out.extend(inner.iter().cloned());
+        total = total.saturating_add(inner.len());
+    }
+    cap_elements("@concatenateArrays", total)?;
+    let mut out = Vec::with_capacity(total);
+    for a in list.iter() {
+        out.extend(a.as_array().unwrap().iter().cloned());
     }
     Ok(Value::array(out))
 }
@@ -188,6 +226,7 @@ fn range(args: &[Value]) -> EvalResult<Value> {
     let start = arg_num(args, 0)?;
     let end = arg_num(args, 1)?;
     let count = if args.len() > 2 { arg_index(args, 2)? } else { (end - start).abs() as usize + 1 };
+    cap_elements("@range", count)?;
     let out = if count <= 1 {
         vec![Value::Number(start)]
     } else {
@@ -248,6 +287,9 @@ fn merge_maps(args: &[Value]) -> EvalResult<Value> {
     let src = arg(args, 0)?;
     let a = arg_map(args, 0)?;
     let b = arg_map(args, 1)?;
+    // The result holds both maps' keys: cap the union before cloning, so a
+    // repeated merge in a loop cannot double past the element cap.
+    cap_elements("@mergeMaps", a.len().saturating_add(b.len()))?;
     let mut out = (**a).clone();
     for (k, v) in b.iter() {
         out.insert(k.clone(), v.clone());

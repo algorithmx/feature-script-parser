@@ -133,7 +133,7 @@ impl Interp {
                 });
                 Ok(self.make_closure("<lambda>", sig, env, FnKind::Lambda))
             }
-            Function(sig) => Ok(self.make_closure("<function>", Rc::new(sig.clone()), env, FnKind::Function)),
+            Function(sig) => Ok(self.make_closure("<function>", Rc::new((**sig).clone()), env, FnKind::Function)),
             Try { expr, .. } => match self.eval(expr, env) {
                 Ok(v) => Ok(v),
                 Err(e) if e.is_catchable() => Ok(Value::Undefined),

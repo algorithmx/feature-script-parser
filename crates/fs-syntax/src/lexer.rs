@@ -8,6 +8,21 @@ use crate::error::{codes, ParseError, ParseResult, Severity, SyntaxDiagnostic};
 use crate::span::Span;
 use crate::token::{Keyword, Token, TokenKind};
 
+/// Cap on the diagnostics one lex keeps, mirroring the parser's
+/// `MAX_DIAGNOSTICS` (parser.rs). Without it a pathological file (e.g. one
+/// string literal full of undocumented escapes) yields one diagnostic per
+/// problem, unboundedly.
+const MAX_DIAGNOSTICS: usize = 500;
+
+/// Bad-escape messages embed the offending string token, like Onshape 3132.
+/// Embedding a whole literal once per escape is quadratic in the literal's
+/// length, so above this (generous) threshold only an excerpt is embedded;
+/// ordinary literals keep Onshape's exact wording byte-for-byte.
+const LIT_EXCERPT_THRESHOLD: usize = 256;
+
+/// How much of a long literal a bad-escape message embeds.
+const LIT_EXCERPT_CHARS: usize = 64;
+
 pub struct Lexer<'a> {
     src: &'a str,
     bytes: &'a [u8],
@@ -56,12 +71,14 @@ impl<'a> Lexer<'a> {
                 }
                 Err(e) => {
                     let non_ascii = e.message.starts_with("Character '") && e.message.contains("only US-ASCII");
-                    self.diags.push(SyntaxDiagnostic::new(
-                        if non_ascii { codes::NON_ASCII } else { codes::SYNTAX_ERROR },
-                        Severity::Error,
-                        e.span,
-                        e.message,
-                    ));
+                    if self.diags.len() < MAX_DIAGNOSTICS {
+                        self.diags.push(SyntaxDiagnostic::new(
+                            if non_ascii { codes::NON_ASCII } else { codes::SYNTAX_ERROR },
+                            Severity::Error,
+                            e.span,
+                            e.message,
+                        ));
+                    }
                     // Guarantee progress, then skip the rest of a malformed word.
                     if self.pos <= start {
                         let ch = self.src[start..].chars().next().map_or(1, |c| c.len_utf8());
@@ -77,7 +94,9 @@ impl<'a> Lexer<'a> {
     }
 
     fn diag(&mut self, code: &'static str, severity: Severity, start: usize, end: usize, msg: impl Into<String>) {
-        self.diags.push(SyntaxDiagnostic::new(code, severity, Span::new(start as u32, end as u32), msg));
+        if self.diags.len() < MAX_DIAGNOSTICS {
+            self.diags.push(SyntaxDiagnostic::new(code, severity, Span::new(start as u32, end as u32), msg));
+        }
     }
 
     fn peek(&self) -> u8 {
@@ -336,9 +355,24 @@ impl<'a> Lexer<'a> {
         if self.bad_escapes.is_empty() {
             return;
         }
-        let lit = self.src[start..self.pos].to_string();
-        let first = lit.chars().next().unwrap_or('"') as u32;
+        let text = &self.src[start..self.pos];
+        // Embed the whole token like Onshape does, but only up to a generous
+        // threshold: above it the excerpt keeps the message size bounded no
+        // matter how many escapes or how long the literal (a literal of L
+        // bytes with K escapes used to cost K x L bytes of diagnostics).
+        let lit = if text.len() > LIT_EXCERPT_THRESHOLD {
+            match text.char_indices().nth(LIT_EXCERPT_CHARS) {
+                Some((i, _)) => format!("{}…", &text[..i]),
+                None => text.to_string(),
+            }
+        } else {
+            text.to_string()
+        };
+        let first = text.chars().next().unwrap_or('"') as u32;
         for (at, len) in std::mem::take(&mut self.bad_escapes) {
+            if self.diags.len() >= MAX_DIAGNOSTICS {
+                break;
+            }
             self.diag(
                 codes::UNDOCUMENTED_ESCAPE,
                 Severity::Error,

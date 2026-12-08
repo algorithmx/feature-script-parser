@@ -21,8 +21,14 @@ struct KernelCalls {
 
 impl Visitor<'_> for KernelCalls {
     fn visit_expr(&mut self, e: &Expr) {
-        // `a -> f(b)` is `f(a, b)`; look at the plain call form.
-        let e = e.desugar_pipe();
+        // `a -> f(b)` is `f(a, b)`; look at the plain call form. Only pipes
+        // are desugared: `desugar_pipe` deep-clones any other expression, and
+        // it would stay alive for the whole subtree walk — at depth d, d
+        // subtree clones at once (docs/MEMORY_AUDIT.md, M16).
+        let e = match e.kind {
+            ExprKind::Pipe { .. } => std::borrow::Cow::Owned(e.desugar_pipe()),
+            _ => std::borrow::Cow::Borrowed(e),
+        };
         if let ExprKind::Call { callee, .. } = &e.kind {
             if let ExprKind::Ident(name) = &callee.kind {
                 let is_kernel = name.starts_with('@')

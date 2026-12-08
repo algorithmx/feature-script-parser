@@ -6,7 +6,12 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 //      TOLERANCE (218x), makeQuery, toAttributeId ... after `import onshape/std/common.fs`. Also call-arity is not checked for undocumented std functions (getCurrentVersion(context, 1) is silent).
 // LINTER (baseline, --no-std): error unknown-identifier on [A1] [A2] [A3] [A4]; nothing on [B].
 // OBSERVE: markers in Onshape: expect NONE on [A1]-[A4] (they resolve via the real std); [B] shows an arity marker or only fails at runtime (PROBE 08.arity).
-// DECISION: if [A] is clean in Onshape, unknown-identifier in doc-only mode must be downgraded (info) or the index extended; for [B] consider std-source signatures when --std is given.
+// DECISION CRITERIA: if [A] is clean in Onshape, unknown-identifier in doc-only mode must be downgraded (info) or the
+//                    index extended; for [B] consider std-source signatures when --std is given.
+// LINTER: clean for [A], as Onshape; `call-arity` "Function getCurrentVersion with 2 argument(s) not found", a
+//         warning as Onshape's yellow.
+// DECISION: with the std copy the source's signature decides: an undocumented std symbol is not an unknown name, and
+//           a wrong arity is a warning (the call throws at run time).
 
 function probe(label is string, f)
 {

@@ -1,25 +1,18 @@
 //! Parses every `.fs` file in the Onshape standard library mirror and checks
 //! that printing and re-parsing yields the same tree (via printer idempotence).
 //!
-//! The corpus is looked up at `$FS_STD_CORPUS`, falling back to
-//! `../feature_script_std` next to this repository (which is where
-//! <https://github.com/yepher/feature_script_std> lands if you clone it
-//! beside `feature-script-parser`). Missing corpus = test skipped.
+//! The std copy is located by tests/support/std_dir.rs (`$FS_STD_CORPUS`, a copy inside
+//! the repository, or one beside it). Missing copy = test skipped.
+
+#[path = "../../../tests/support/std_dir.rs"]
+mod std_dir;
 
 use fs_syntax::{parse_module, print_module};
 use std::path::PathBuf;
 
-fn corpus_dir() -> Option<PathBuf> {
-    if let Ok(p) = std::env::var("FS_STD_CORPUS") {
-        return Some(PathBuf::from(p));
-    }
-    let here = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    ["../../../feature_script_std", "../../../onshape-std-library-mirror"].iter().map(|c| here.join(c)).find(|c| c.is_dir())
-}
-
 fn corpus_files() -> Vec<PathBuf> {
-    let Some(dir) = corpus_dir() else {
-        eprintln!("corpus not found; set FS_STD_CORPUS to run this test");
+    let Some(dir) = std_dir::std_dir() else {
+        eprintln!("std copy not found; skipped");
         return Vec::new();
     };
     let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)

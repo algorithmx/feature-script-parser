@@ -7,6 +7,10 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 //      (b) is a convention-level unreachable-code warning, need to know whether Onshape marks it.
 // LINTER (baseline): warning feature-not-exported [A]; warning unreachable-code [B] [C].
 // OBSERVE: editor markers (colour/text/line) and whether "ZZ chk07" works when it calls the private feature helper.
+// LINTER: nothing for the private, unannotated `defineFeature` helper (`feature-not-exported` needs a "Feature Type
+//         Name"); `unreachable-code` (info) is the linter's own, Onshape shows nothing.
+// DECISION: `feature-not-exported` is reported for a feature with a "Feature Type Name" only; `unreachable-code`
+//           stays a convention (info).
 const helperFeature = defineFeature(function(context is Context, id is Id, definition is map)       // [A]
     precondition
     {

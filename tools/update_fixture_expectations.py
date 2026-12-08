@@ -7,7 +7,11 @@ Prints the per-file change so every update can be reviewed. Usage:
 import json, subprocess, sys, pathlib, collections
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BIN = ROOT / "target/release/fscript"
-STD = ROOT.parent / "onshape-std-library-mirror"
+# Same candidates as the tests (tests/support/std_dir.rs): inside the repository, or beside it.
+STD = next((d for d in (ROOT / "onshape-std-library-mirror", ROOT.parent / "onshape-std-library-mirror") if (d / "geometry.fs").is_file()), None)
+if STD is None:
+    sys.exit("no Standard Library copy found: clone https://github.com/javawizard/onshape-std-library-mirror "
+             "into the repository root (std mode needs it to compute `// expect-std:` lines)")
 
 def lint(path, std):
     args = [str(BIN), "lint", "--format", "json"] + (["--std", str(STD)] if std else ["--no-std"]) + [str(path)]

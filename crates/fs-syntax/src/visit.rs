@@ -113,7 +113,7 @@ pub fn walk_stmt<'ast, V: Visitor<'ast> + ?Sized>(v: &mut V, s: &'ast Stmt) {
             }
         }
         StmtKind::For { init, cond, step, body } => {
-            match init {
+            match init.as_deref() {
                 Some(ForInit::Var(d)) => v.visit_var_decl(d),
                 Some(ForInit::Expr(e)) => v.visit_expr(e),
                 None => {}

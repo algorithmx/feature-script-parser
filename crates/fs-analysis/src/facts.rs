@@ -17,15 +17,35 @@ pub struct OptionalField {
     pub evidence: String,
 }
 
+/// A Standard Library name that existed in older versions. `symbol` is the
+/// name, or `Enum.MEMBER` for an enum member.
+#[derive(Debug, Deserialize)]
+pub struct RemovedStdName {
+    pub symbol: String,
+    /// The file version from which Onshape reports it as missing (a version
+    /// search found the first flagged version; the search's clean bound is in
+    /// `evidence`).
+    pub since: u64,
+    pub evidence: String,
+}
+
 #[derive(Debug, Deserialize)]
 pub struct OnshapeFacts {
     pub optional_fields: Vec<OptionalField>,
+    #[serde(default)]
+    pub removed_std_names: Vec<RemovedStdName>,
 }
 
 impl OnshapeFacts {
     pub fn get() -> &'static OnshapeFacts {
         static FACTS: OnceLock<OnshapeFacts> = OnceLock::new();
         FACTS.get_or_init(|| serde_json::from_str(include_str!("../data/onshape_facts.json")).expect("data/onshape_facts.json is valid"))
+    }
+
+    /// The file version from which `symbol` (a name, or `Enum.MEMBER`) is
+    /// missing from the Standard Library, where a version search recorded it.
+    pub fn removed_std_version(&self, symbol: &str) -> Option<u64> {
+        self.removed_std_names.iter().find(|r| r.symbol == symbol).map(|r| r.since)
     }
 
     /// Is the documented-required `field` of `function` optional in practice,
@@ -49,5 +69,9 @@ mod tests {
         assert!(f.field_not_required("setAttribute", "name", &with(&["attribute"])));
         assert!(!f.field_not_required("setAttribute", "name", &with(&["entities"])));
         assert!(f.optional_fields.iter().all(|o| !o.evidence.is_empty()));
+        assert!(f.removed_std_names.iter().all(|r| !r.evidence.is_empty()));
+        assert_eq!(f.removed_std_version("SecondDirectionBoundingType"), Some(1540));
+        assert_eq!(f.removed_std_version("BoundingType.SYMMETRIC"), Some(1540));
+        assert_eq!(f.removed_std_version("vector"), None);
     }
 }

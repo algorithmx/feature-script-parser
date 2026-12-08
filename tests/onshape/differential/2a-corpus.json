@@ -1,0 +1,1521 @@
+{
+ "_doc": "Phase 2a (the v6 plan): the linter against Onshape on the same text, for studios of the corpus opened read-only (tools/onshape/differential.py corpus). No source text here: the models are third-party; the captures stay under runs/.",
+ "capture": "runs/onshape/captures/p2a-observe.json",
+ "date": "2026-12-07",
+ "linted_with": {
+  "binary": "/home/dabajabaza/Documents/Workspace/feature-script-parser/target/release/fscript",
+  "sha256_16": "a371b17d1d9ea8bb",
+  "import_map": true
+ },
+ "per_rule": {
+  "unknown-enum-member": {
+   "both": 0,
+   "linter_only": 12
+  },
+  "unknown-definition-field": {
+   "both": 0,
+   "linter_only": 8
+  },
+  "parameter-default-type": {
+   "both": 0,
+   "linter_only": 5
+  },
+  "missing-conditional-definition-field": {
+   "both": 0,
+   "linter_only": 3
+  },
+  "call-arity": {
+   "both": 0,
+   "linter_only": 2
+  },
+  "call-argument-type": {
+   "both": 0,
+   "linter_only": 1
+  },
+  "expected-type-declaration": {
+   "both": 1,
+   "linter_only": 0
+  },
+  "return-type-mismatch": {
+   "both": 0,
+   "linter_only": 1
+  },
+  "definition-field-type": {
+   "both": 0,
+   "linter_only": 1
+  }
+ },
+ "infos": {
+  "both": 11,
+  "onshape_only": 0,
+  "linter_only": 139
+ },
+ "files": [
+  {
+   "file": "8020-inc-profile-generator__ccf713ca/profile-fs.fs",
+   "document": "8020_Inc_Profile_Generator",
+   "studio": "profile.fs",
+   "did": "ccf713ca7463aeb3cbebce26",
+   "eid": "cab570c24d9d0f18dbe0a378",
+   "category": "W",
+   "header": 376,
+   "lines": 216,
+   "sha256": "e5274ced9533231ac7eb786b48cece58de0ae09cafd4f612bfa355565b36e630",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 5
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unresolved-import": 1,
+    "likely-undeclared-variable": 1,
+    "unknown-enum-member": 3
+   }
+  },
+  {
+   "file": "aerofoil-script__4bf18c75/profile-generator.fs",
+   "document": "Aerofoil Script",
+   "studio": "Profile Generator",
+   "did": "4bf18c75321ea2c8c2ea770d",
+   "eid": "de5fbb69d8eecfb3610e4e03",
+   "category": "W",
+   "header": 593,
+   "lines": 592,
+   "sha256": "7260f0288e5501eb42f3306a89ff2a0b9890dea84b5e8798ee58b29401fa8187",
+   "onshape": {
+    "warning_error": 0,
+    "info": 3
+   },
+   "linter": {
+    "info": 5
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unresolved-import": 2
+   }
+  },
+  {
+   "file": "belt-custom-feature__57886eac/belt.fs",
+   "document": "Belt - Custom feature",
+   "studio": "Belt",
+   "did": "57886eace4b0e425c1ef548a",
+   "eid": "ff273f22cec9c213f9a57cce",
+   "category": "U",
+   "header": 1576,
+   "lines": 439,
+   "sha256": "d97854ed284030fc2958e90a209748413a08ddcd1c1518844c891a6f432a48c6",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "calculate-bounds__2ce3e640/calculatebounds-fs.fs",
+   "document": "Calculate Bounds",
+   "studio": "calculateBounds.fs",
+   "did": "2ce3e64026df1ac7e63b98bd",
+   "eid": "74ed94c52f61d01d37dc9f17",
+   "category": "U",
+   "header": 1378,
+   "lines": 644,
+   "sha256": "9365c995b583de38b5bc9f1cc62fd975cb08615771cdc50051dd22e9b323ff83",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "deprecated-australian-beams-2-0-mbartlett__cfcc264d/beamendfaces-fs.fs",
+   "document": "Deprecated - Australian Beams 2.0 (MBartlett)",
+   "studio": "beamEndFaces.fs",
+   "did": "cfcc264d41817d876589755c",
+   "eid": "49b8d20178fdd97d3725901b",
+   "category": "C",
+   "header": 1420,
+   "lines": 19,
+   "sha256": "4786687c37012e18e23b5aa2d45ed248ff91d93369be6cf80c2e282592d77f7a",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "deprecated-australian-beams-2-0-mbartlett__cfcc264d/beamprofilecommon-gen-fs.fs",
+   "document": "Deprecated - Australian Beams 2.0 (MBartlett)",
+   "studio": "beamProfileCommon.gen.fs",
+   "did": "cfcc264d41817d876589755c",
+   "eid": "6fb34667b55a246e198a34ad",
+   "category": "C",
+   "header": 1420,
+   "lines": 220,
+   "sha256": "567ef01e7ecc99801f7f75705cf6e75a932c04300e0fba0929f5cbdb7ed75706",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "deprecated-australian-beams-2-0-mbartlett__cfcc264d/beamprofilegenerators-fs.fs",
+   "document": "Deprecated - Australian Beams 2.0 (MBartlett)",
+   "studio": "beamProfileGenerators.fs",
+   "did": "cfcc264d41817d876589755c",
+   "eid": "3c15f98f9494b9dcf1ea1019",
+   "category": "W",
+   "header": 1420,
+   "lines": 1862,
+   "sha256": "05c4e30e3ceaeb5172049eba38c9181042fef8b36e074057d2e418907a40c18f",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 1
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unused-declaration": 1
+   }
+  },
+  {
+   "file": "deprecated-australian-beams-2-0-mbartlett__cfcc264d/beamspecialutils-fs.fs",
+   "document": "Deprecated - Australian Beams 2.0 (MBartlett)",
+   "studio": "beamSpecialUtils.fs",
+   "did": "cfcc264d41817d876589755c",
+   "eid": "1fc98b5b3ebd3fe07e6f3aa4",
+   "category": "C",
+   "header": 1420,
+   "lines": 44,
+   "sha256": "248ab85c7a66cba0ccbf4f49863b070206a5437a81453ac9159b5ffd120d00a1",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "extrude-vertex__c5243aa8/extrudevertex-fs.fs",
+   "document": "Extrude Vertex",
+   "studio": "extrudeVertex.fs",
+   "did": "c5243aa82f2e404377db3017",
+   "eid": "e43db85078a62829ce523a56",
+   "category": "W",
+   "header": 1174,
+   "lines": 327,
+   "sha256": "2f01b8d9bcba230e528a9f4d8074a73be21a8d11ec237d5cbdf70db0d0434050",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 5,
+    "warning": 1
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 257,
+     "col": 18,
+     "severity": "warning",
+     "rule": "call-argument-type",
+     "message": "Call plane(Plane) does not match plane(CoordSystem): argument 1 is `Plane`, expected `is CoordSystem` (documented at https://cad.onshape.com/FsDoc/library.html#plane-CoordSystem)",
+     "classification": "beyond Onshape static (true at run time)"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unknown-enum-member": 3,
+    "unknown-type": 1,
+    "unknown-identifier": 1
+   }
+  },
+  {
+   "file": "featurescript-auto-layout__576e01db/auto-layout-config.fs",
+   "document": "FeatureScript Auto Layout",
+   "studio": "Auto Layout Config",
+   "did": "576e01dbe4b0cc2e7f46a55d",
+   "eid": "909fea3190d81dfceba92e9a",
+   "category": "C",
+   "header": 3070,
+   "lines": 39,
+   "sha256": "65bb5a8271aecdc811a0412ec1fff56f65331b23c5a752d71e4d7b0ee3304032",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "featurescript-auto-layout__576e01db/auto-layout.fs",
+   "document": "FeatureScript Auto Layout",
+   "studio": "Auto Layout",
+   "did": "576e01dbe4b0cc2e7f46a55d",
+   "eid": "887d6e2324589bfd2058c3e1",
+   "category": "U",
+   "header": null,
+   "lines": 644,
+   "sha256": "36b8b993c5b688c080a7859b0c46dfb057cfc25cff3f47f24af0475e53547ef3",
+   "onshape": {
+    "warning_error": 0,
+    "info": 1
+   },
+   "linter": {
+    "info": 1
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "featurescript-bricks__573b8871/bricks-feature-studio.fs",
+   "document": "FeatureScript Bricks",
+   "studio": "Bricks Feature Studio",
+   "did": "573b8871e4b0fddafb4e953e",
+   "eid": "c10801c84389495172077c92",
+   "category": "W",
+   "header": null,
+   "lines": 595,
+   "sha256": "8b1df9a7336eaa14ab9486af1126d2300447555f63d59877d5874eadf59a680b",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 11,
+    "warning": 1
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 143,
+     "col": 51,
+     "severity": "warning",
+     "rule": "missing-conditional-definition-field",
+     "message": "`extrude` requires field `booleanScope` in `definition` here: documented as \"Required if `defaultScope` is `false`\" (https://cad.onshape.com/FsDoc/library.html#extrude-Context-Id-map)",
+     "classification": "beyond Onshape static (doc-derived; run time not observed)"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "bound-spec-legacy-minmax": 5,
+    "unknown-identifier": 1,
+    "unknown-definition-field": 1,
+    "undeclared-definition-parameter": 4
+   }
+  },
+  {
+   "file": "featurescript-curve-pattern-normal-mahir__57ef0180/curve-pattern-normal.fs",
+   "document": "FeatureScript Curve Pattern Normal (Mahir)",
+   "studio": "Curve Pattern Normal",
+   "did": "57ef018093832a1090983bfe",
+   "eid": "693ab83d0b5491ee0aeafc15",
+   "category": "I",
+   "header": 422,
+   "lines": 725,
+   "sha256": "fc1bd6efcfe1d4f7bf079593f16a29d3c3406dd725c49036e533564a81c5fa0c",
+   "onshape": {
+    "warning_error": 0,
+    "info": 1
+   },
+   "linter": {
+    "info": 7
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "bound-spec-legacy-minmax": 6
+   }
+  },
+  {
+   "file": "featurescript-drive-train-generator__6527d86c/drive-train-generator.fs",
+   "document": "FeatureScript Drive Train Generator",
+   "studio": "Drive Train Generator",
+   "did": "6527d86ca7126bbe5b04ca08",
+   "eid": "1f5b30f2862ae2c8a12363f5",
+   "category": "W",
+   "header": 608,
+   "lines": 694,
+   "sha256": "b4be3c728fb49fc723e16446c04d9989704679dd2dd1c5b12d95d9e7cd180387",
+   "onshape": {
+    "warning_error": 0,
+    "info": 1
+   },
+   "linter": {
+    "warning": 8,
+    "info": 3
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 47,
+     "col": 41,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "message": "Invalid enum access: GearInputType.module",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 53,
+     "col": 41,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "message": "Invalid enum access: GearInputType.diametralPitch",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 59,
+     "col": 41,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "message": "Invalid enum access: GearInputType.circularPitch",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 68,
+     "col": 63,
+     "severity": "warning",
+     "rule": "parameter-default-type",
+     "message": "definition.rootFillet: \"Default\" `third` is not a member of enum `RootFilletType`",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 68,
+     "col": 63,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "message": "Invalid enum access: RootFilletType.third",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 110,
+     "col": 66,
+     "severity": "warning",
+     "rule": "parameter-default-type",
+     "message": "definition.dedendumFactor: \"Default\" `d250` is not a member of enum `DedendumFactor`",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 110,
+     "col": 66,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "message": "Invalid enum access: DedendumFactor.d250",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 134,
+     "col": 31,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "message": "Invalid enum access: GearInputType.module",
+     "classification": "import pins a microversion the corpus lacks"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "undeclared-definition-parameter": 2
+   }
+  },
+  {
+   "file": "featurescript-end-flange-mahir__57886436/end-flange.fs",
+   "document": "FeatureScript End Flange (Mahir)",
+   "studio": "End Flange",
+   "did": "57886436e4b038b786de90ff",
+   "eid": "adfb69a2aa4089d2c7ff6bec",
+   "category": "I",
+   "header": 376,
+   "lines": 191,
+   "sha256": "ccbed2d5ab807c153fcc49304d15cd9d34c193fc671281c7b5844467d30acb10",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 7
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "bound-spec-legacy-minmax": 7
+   }
+  },
+  {
+   "file": "featurescript-fit-spline__4921880a/fit-spline.fs",
+   "document": "FeatureScript Fit Spline",
+   "studio": "fit spline",
+   "did": "4921880a2a6769256992599d",
+   "eid": "46c0f511aeb8889687dd7e8d",
+   "category": "C",
+   "header": 455,
+   "lines": 283,
+   "sha256": "5b37ca932e74b18b747b1b3110a971f60bf930ad650c8a6a8a4bb5c274789d04",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "featurescript-hexinfill__5729ffb4/hex-infill.fs",
+   "document": "FeatureScript HexInFill",
+   "studio": "Hex Infill",
+   "did": "5729ffb4e4b077d8431a8cea",
+   "eid": "ae5b80659a6402f209be8094",
+   "category": "I",
+   "header": 336,
+   "lines": 196,
+   "sha256": "7e76411d01d736f0290485990857ff430c9fa23360c7701d0eb77947e2ef38a3",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 8
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "bound-spec-legacy-minmax": 8
+   }
+  },
+  {
+   "file": "featurescript-lap-joint__578ce95d/lap-joint.fs",
+   "document": "FeatureScript Lap Joint",
+   "studio": "Lap Joint",
+   "did": "578ce95de4b0e425c1f00cda",
+   "eid": "d1b735dfb5cbfcfb7ba88b9e",
+   "category": "U",
+   "header": 355,
+   "lines": 189,
+   "sha256": "b38ce68ffcd8d04da283802aada2d64d4dbd2c08da6cb9335552e5017226e56f",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "featurescript-lighten__573f7d70/lighten.fs",
+   "document": "FeatureScript Lighten",
+   "studio": "Lighten",
+   "did": "573f7d70e4b0fddafb52148c",
+   "eid": "5eccf6d369b0312a728d77d3",
+   "category": "W",
+   "header": 2241,
+   "lines": 429,
+   "sha256": "1b80d040e8021866c47f543fa147f06fc066ed402b3a5fb3f23d8ed857b4b3b7",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "warning": 2
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 326,
+     "col": 58,
+     "severity": "warning",
+     "rule": "missing-conditional-definition-field",
+     "message": "`opModifyFillet` requires field `reFillet` in `definition` here: documented as \"Required if `modifyFilletType` is `CHANGE_RADIUS`.\" (https://cad.onshape.com/FsDoc/library.html#opModifyFillet-Context-Id-map)",
+     "classification": "beyond Onshape static (doc-derived; run time not observed)"
+    },
+    {
+     "line": 367,
+     "col": 54,
+     "severity": "warning",
+     "rule": "missing-conditional-definition-field",
+     "message": "`opModifyFillet` requires field `reFillet` in `definition` here: documented as \"Required if `modifyFilletType` is `CHANGE_RADIUS`.\" (https://cad.onshape.com/FsDoc/library.html#opModifyFillet-Context-Id-map)",
+     "classification": "beyond Onshape static (doc-derived; run time not observed)"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "featurescript-linear-pattern-mahir__57b77f0d/linear-pattern.fs",
+   "document": "FeatureScript Linear Pattern (Mahir)",
+   "studio": "Linear Pattern",
+   "did": "57b77f0de4b0a399ffb138eb",
+   "eid": "4b5f6da97fc691238c23f939",
+   "category": "I",
+   "header": 392,
+   "lines": 175,
+   "sha256": "a3cdebbf93a59b8022ac4368b48647df9682e56037427ee237efdce0d885f57b",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 1
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unknown-identifier": 1
+   }
+  },
+  {
+   "file": "featurescript-multi-plane-modified-mahir__578d3ba3/multi-plane.fs",
+   "document": "FeatureScript Multi-plane (modified) (Mahir)",
+   "studio": "Multi Plane",
+   "did": "578d3ba3e4b0fe44cbff7c02",
+   "eid": "5399e0137ce13cdcd78f3579",
+   "category": "W",
+   "header": 347,
+   "lines": 145,
+   "sha256": "88db37180064ee8827a5d92dc71b258c98a154e9a31a770f1e48bcc73a860ade",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 2,
+    "warning": 1
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 124,
+     "col": 13,
+     "severity": "warning",
+     "rule": "unknown-definition-field",
+     "message": "`archLengthParameterization` is not a field of `arg` for `evEdgeTangentLine`; did you mean `arcLengthParameterization`? (https://cad.onshape.com/FsDoc/library.html#evEdgeTangentLine-Context-map)",
+     "classification": "beyond Onshape static (true at run time)"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "bound-spec-legacy-minmax": 2
+   }
+  },
+  {
+   "file": "featurescript-multi-plane__575857fa/multi-plane.fs",
+   "document": "FeatureScript Multi-plane",
+   "studio": "Multi plane",
+   "did": "575857fae4b06a2590ec9d29",
+   "eid": "5ac3fd64f34d310bc3e94a73",
+   "category": "W",
+   "header": 347,
+   "lines": 119,
+   "sha256": "c7e4f97a1392b581eaa3850e56732d3c36f8effcb1d6a5a3f8b08da14a1cf4f5",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 2,
+    "warning": 1
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 98,
+     "col": 13,
+     "severity": "warning",
+     "rule": "unknown-definition-field",
+     "message": "`archLengthParameterization` is not a field of `arg` for `evEdgeTangentLine`; did you mean `arcLengthParameterization`? (https://cad.onshape.com/FsDoc/library.html#evEdgeTangentLine-Context-map)",
+     "classification": "beyond Onshape static (true at run time)"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "bound-spec-legacy-minmax": 2
+   }
+  },
+  {
+   "file": "featurescript-part-draft__578ceef1/part-draft.fs",
+   "document": "FeatureScript Part Draft",
+   "studio": "Part Draft",
+   "did": "578ceef1e4b01a7c3b1f353f",
+   "eid": "8470e5bb970b1c33a73bd5a9",
+   "category": "C",
+   "header": null,
+   "lines": 66,
+   "sha256": "f6933afeb7aac618a1bdfdc9512a332c514563b30c8d11671f47cefee1ce5ec0",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "featurescript-planetary-epicyclic-gears__b55a80bb/planetary-gears.fs",
+   "document": "FeatureScript Planetary (Epicyclic) Gears",
+   "studio": "Planetary Gears",
+   "did": "b55a80bb510b8ff5cb20fd9a",
+   "eid": "24256daec5d2bac4406f58d6",
+   "category": "W",
+   "header": 608,
+   "lines": 437,
+   "sha256": "2535bc7a227c190af846b4df93a026070979a43388a7874b450e6e7a9cbd444f",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "warning": 8,
+    "info": 1
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 29,
+     "col": 41,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "message": "Invalid enum access: GearInputType.module",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 35,
+     "col": 41,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "message": "Invalid enum access: GearInputType.diametralPitch",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 41,
+     "col": 41,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "message": "Invalid enum access: GearInputType.circularPitch",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 53,
+     "col": 63,
+     "severity": "warning",
+     "rule": "parameter-default-type",
+     "message": "definition.rootFillet: \"Default\" `third` is not a member of enum `RootFilletType`",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 53,
+     "col": 63,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "message": "Invalid enum access: RootFilletType.third",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 111,
+     "col": 66,
+     "severity": "warning",
+     "rule": "parameter-default-type",
+     "message": "definition.dedendumFactor: \"Default\" `d250` is not a member of enum `DedendumFactor`",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 111,
+     "col": 66,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "message": "Invalid enum access: DedendumFactor.d250",
+     "classification": "import pins a microversion the corpus lacks"
+    },
+    {
+     "line": 129,
+     "col": 45,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "message": "Invalid enum access: GearInputType.module",
+     "classification": "import pins a microversion the corpus lacks"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "undeclared-definition-parameter": 1
+   }
+  },
+  {
+   "file": "featurescript-pocket-holes__5789a3c4/pocket-holes.fs",
+   "document": "FeatureScript Pocket Holes",
+   "studio": "Pocket Holes",
+   "did": "5789a3c4e4b0e65410faa582",
+   "eid": "8f9424071bfc5d3c709c9bfb",
+   "category": "W",
+   "header": 370,
+   "lines": 454,
+   "sha256": "133137bcf2ac26cb7cad9c1addaa677acb89428a62f4cfed54c9e19c63169997",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 1
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unused-declaration": 1
+   }
+  },
+  {
+   "file": "featurescript-radiate-surface__0afe5927/radiate-surface.fs",
+   "document": "FeatureScript Radiate Surface",
+   "studio": "Radiate Surface",
+   "did": "0afe59275b703fb163481cb2",
+   "eid": "e17bd76c30de5ab77d21bd24",
+   "category": "W",
+   "header": 708,
+   "lines": 503,
+   "sha256": "b3d561bed01d7af395c787de9ec9bad6f2e604a6228d6435ec87ff6a0c931874",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 4,
+    "warning": 1
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 27,
+     "col": 82,
+     "severity": "warning",
+     "rule": "parameter-default-type",
+     "message": "definition.keepMap: \"Default\" of isAnything parameter `keepMap` must be a string containing a parameter expression",
+     "classification": "beyond Onshape static (doc-derived; run time not observed)"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unused-declaration": 3,
+    "unreachable-code": 1
+   }
+  },
+  {
+   "file": "featurescript-sculpt-surface__b8730d44/sculpt-face.fs",
+   "document": "FeatureScript Sculpt Surface",
+   "studio": "Sculpt Face",
+   "did": "b8730d44070bc0466ad80444",
+   "eid": "ec46353fdee854c09f4deddb",
+   "category": "U",
+   "header": 701,
+   "lines": 847,
+   "sha256": "a865a20c2cc97ae4f8df46a459257c67a640e724bd570abcf88672d0e3c6344b",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 2
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "missing-definition-field": 2
+   }
+  },
+  {
+   "file": "featurescript-setback-fillet-mahir__833dffab/setback-fillet.fs",
+   "document": "FeatureScript Setback Fillet (Mahir)",
+   "studio": "Setback Fillet",
+   "did": "833dffabd805010ce935bee2",
+   "eid": "649e73894e9bea4ad3ac2996",
+   "category": "U",
+   "header": 782,
+   "lines": 129,
+   "sha256": "1dde4ce7c3e3d7c19584a92b2edace03acac0864834d2424b2666b6e3bf0309b",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "featurescript-surface-pattern__6988ff60/surface-pattern.fs",
+   "document": "FeatureScript Surface Pattern",
+   "studio": "Surface Pattern",
+   "did": "6988ff60065e4c34350ca5e1",
+   "eid": "af2f704a25008d154e51ca5d",
+   "category": "W",
+   "header": 608,
+   "lines": 209,
+   "sha256": "787e3fc96c5b4bb644d36a97ec3ff47ebe0739c38f8d0e562217bcc80f5c6e9f",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 1
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unused-declaration": 1
+   }
+  },
+  {
+   "file": "featurescript-wiring__6dff8f67/feature-studio-1.fs",
+   "document": "FeatureScript Wiring",
+   "studio": "Feature Studio 1",
+   "did": "6dff8f67e2ef0b33193a10d2",
+   "eid": "650bba14bf9da0cb768ca4c7",
+   "category": "U",
+   "header": 1560,
+   "lines": 382,
+   "sha256": "b1f075c7e805abf4e71563238d803da6d35955e18d3ec69db05cb2a4aa9d60a9",
+   "onshape": {
+    "warning_error": 0,
+    "info": 3
+   },
+   "linter": {
+    "info": 3
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "hose-routing-public-featurescript__54d06a3b/feature-studio-1.fs",
+   "document": "Hose Routing - Public FeatureScript",
+   "studio": "Feature Studio 1",
+   "did": "54d06a3b8abd1fcb0daba26b",
+   "eid": "832b517bd3d8c5c6f914d864",
+   "category": "U",
+   "header": 1260,
+   "lines": 544,
+   "sha256": "3f3c030924c1f27a6faf99f9b36d60ead1ee462add3abcb733e880240312b387",
+   "onshape": {
+    "warning_error": 0,
+    "info": 1
+   },
+   "linter": {
+    "info": 1
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "measure-value__77baa815/measure-value.fs",
+   "document": "Measure Value",
+   "studio": "Measure Value",
+   "did": "77baa8153589a7fc5f289829",
+   "eid": "181cb871f3008e6b885df46a",
+   "category": "U",
+   "header": null,
+   "lines": 569,
+   "sha256": "8a7399dd355fcb11068b4dc8d4e148dc7982055dae2e2453816823f27365409d",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 2
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unresolved-import": 1,
+    "missing-definition-field": 1
+   }
+  },
+  {
+   "file": "o-rings__ae242486/o-rings.fs",
+   "document": "O-Rings",
+   "studio": "O-Rings",
+   "did": "ae242486af63d55695d994a6",
+   "eid": "29d9d90c9bbc99f664e94d53",
+   "category": "W",
+   "header": null,
+   "lines": 183,
+   "sha256": "4c1ca1108d403257d5b0ab78704bfdfe6ed96199dbc2dc3e59178ebe2f0f1214",
+   "onshape": {
+    "warning_error": 1,
+    "info": 0
+   },
+   "linter": {
+    "info": 9,
+    "warning": 1
+   },
+   "both": 1,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "bound-spec-legacy-minmax": 9
+   }
+  },
+  {
+   "file": "pp-dome-torus-sphere-free__05a8f210/sphere-fs.fs",
+   "document": "PP-Dome-Torus-Sphere-Free",
+   "studio": "sphere.fs",
+   "did": "05a8f21030b0b305f4416e1a",
+   "eid": "32ae8bafc96bc8748479a9f6",
+   "category": "W",
+   "header": 347,
+   "lines": 90,
+   "sha256": "882de3fb77fa2e07e2d6c17605568839eba80044c48c9507b18828c82ce8d75e",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 2,
+    "warning": 1
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 26,
+     "col": 33,
+     "severity": "warning",
+     "rule": "call-arity",
+     "message": "Function clusterVertexQueries with 3 argument(s) not found (overloads take 2) (documented at https://cad.onshape.com/FsDoc/library.html#clusterVertexQueries-Context-Query)",
+     "classification": "std copy version gap"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unresolved-import": 2
+   }
+  },
+  {
+   "file": "pp-offset-face__32331256/offset-fs.fs",
+   "document": "PP_Offset_Face",
+   "studio": "offset.fs",
+   "did": "323312569b42b381b93ee95c",
+   "eid": "023c06d811e779ba306120e0",
+   "category": "U",
+   "header": 370,
+   "lines": 62,
+   "sha256": "5e5143a0382e52b90e73c1ed06ca05c07feb8c879042d40316fe60ae7d33c366",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 4
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unresolved-import": 1,
+    "bound-spec-legacy-minmax": 3
+   }
+  },
+  {
+   "file": "pp-surfacetext-beta__cfec40e2/text-fs.fs",
+   "document": "PP-SurfaceText-Beta",
+   "studio": "text.fs",
+   "did": "cfec40e2b66bb4ddb2f3414b",
+   "eid": "7a70ac021729253c4df9d213",
+   "category": "U",
+   "header": 559,
+   "lines": 189,
+   "sha256": "9814b6691c30259b1411bb54e397cbc07c61aa3b112603c4b1f81d1d9cd39931",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 2
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unresolved-import": 1,
+    "undeclared-definition-parameter": 1
+   }
+  },
+  {
+   "file": "sheet-metal-flange-plus-mbartlett__b4b180fa/sheetmetalflangeplus-fs.fs",
+   "document": "Sheet Metal Flange Plus (MBartlett)",
+   "studio": "sheetMetalFlangePlus.fs",
+   "did": "b4b180faf4fe467356a58c21",
+   "eid": "ac4b6a465966c1b6169242ef",
+   "category": "W",
+   "header": 975,
+   "lines": 2247,
+   "sha256": "5340ed06d14b81175a3d734843f3b40d1a40c8b10f361d59fd49c689ab3a94c9",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 4,
+    "warning": 1
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 515,
+     "col": 29,
+     "severity": "warning",
+     "rule": "call-arity",
+     "message": "Function createBendAttribute with 6 argument(s) not found (overloads take 7) (std-source: sheetMetalUtils.fs)",
+     "classification": "std copy version gap"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "missing-definition-field": 1,
+    "unknown-definition-field": 2,
+    "unknown-identifier": 1
+   }
+  },
+  {
+   "file": "sheet-metal-model-plus-mbartlett__a39db761/sheetmetalstart-fs.fs",
+   "document": "Sheet Metal Model Plus (MBartlett)",
+   "studio": "sheetMetalStart.fs",
+   "did": "a39db7615a2a945ffb7076c3",
+   "eid": "279e25dcd74a1b2eafeba514",
+   "category": "W",
+   "header": 1403,
+   "lines": 1357,
+   "sha256": "7925f5f22a6aa905f6381f6444928704b2fe0bd0f7acc3fd531043d4ffa5e689",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 5,
+    "warning": 6
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 530,
+     "col": 21,
+     "severity": "warning",
+     "rule": "unknown-definition-field",
+     "message": "`thicknessDirection` is neither a documented field of `args` for `annotateSmSurfaceBodies` (https://cad.onshape.com/FsDoc/library.html#annotateSmSurfaceBodies-Context-Id-map-number) nor one the std source uses (std-source: sheetMetalUtils.fs)",
+     "classification": "std copy version gap"
+    },
+    {
+     "line": 531,
+     "col": 21,
+     "severity": "warning",
+     "rule": "unknown-definition-field",
+     "message": "`minimalClearance` is neither a documented field of `args` for `annotateSmSurfaceBodies` (https://cad.onshape.com/FsDoc/library.html#annotateSmSurfaceBodies-Context-Id-map-number) nor one the std source uses (std-source: sheetMetalUtils.fs)",
+     "classification": "std copy version gap"
+    },
+    {
+     "line": 532,
+     "col": 21,
+     "severity": "warning",
+     "rule": "unknown-definition-field",
+     "message": "`kFactor` is neither a documented field of `args` for `annotateSmSurfaceBodies` (https://cad.onshape.com/FsDoc/library.html#annotateSmSurfaceBodies-Context-Id-map-number) nor one the std source uses (std-source: sheetMetalUtils.fs)",
+     "classification": "std copy version gap"
+    },
+    {
+     "line": 533,
+     "col": 21,
+     "severity": "warning",
+     "rule": "unknown-definition-field",
+     "message": "`kFactorRolled` is neither a documented field of `args` for `annotateSmSurfaceBodies` (https://cad.onshape.com/FsDoc/library.html#annotateSmSurfaceBodies-Context-Id-map-number) nor one the std source uses (std-source: sheetMetalUtils.fs)",
+     "classification": "std copy version gap"
+    },
+    {
+     "line": 536,
+     "col": 21,
+     "severity": "warning",
+     "rule": "unknown-definition-field",
+     "message": "`defaultBendReliefStyle` is not a field of `args` for `annotateSmSurfaceBodies`; did you mean `defaultBendReliefScale`? (https://cad.onshape.com/FsDoc/library.html#annotateSmSurfaceBodies-Context-Id-map-number)",
+     "classification": "std copy version gap"
+    },
+    {
+     "line": 540,
+     "col": 21,
+     "severity": "warning",
+     "rule": "unknown-definition-field",
+     "message": "`defaultBendReliefDepthScale` is neither a documented field of `args` for `annotateSmSurfaceBodies` (https://cad.onshape.com/FsDoc/library.html#annotateSmSurfaceBodies-Context-Id-map-number) nor one the std source uses (std-source: sheetMetalUtils.fs)",
+     "classification": "std copy version gap"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unknown-enum-member": 2,
+    "unknown-type": 1,
+    "missing-definition-field": 2
+   }
+  },
+  {
+   "file": "sketch-wrapping__0bb13c1b/curve-transform-utils.fs",
+   "document": "Sketch wrapping",
+   "studio": "Curve transform utils",
+   "did": "0bb13c1b6ed6d4a6dd75cf99",
+   "eid": "1ec63e5aed89d809a384210e",
+   "category": "W",
+   "header": 1576,
+   "lines": 474,
+   "sha256": "70eebeaff356558a68afd949c86ecbd6e9304ee56631d4c29b715ccf7e20dd09",
+   "onshape": {
+    "warning_error": 0,
+    "info": 1
+   },
+   "linter": {
+    "warning": 1,
+    "info": 1
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 48,
+     "col": 5,
+     "severity": "warning",
+     "rule": "return-type-mismatch",
+     "message": "Function with a return type returned undefined. (declared `returns CoordSystem`)",
+     "classification": "beyond Onshape static (true at run time)"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "sketch-wrapping__0bb13c1b/general-cone-unfold.fs",
+   "document": "Sketch wrapping",
+   "studio": "General cone unfold",
+   "did": "0bb13c1b6ed6d4a6dd75cf99",
+   "eid": "f0e6783ee0f9a81dab9e0dab",
+   "category": "I",
+   "header": 1576,
+   "lines": 100,
+   "sha256": "5bd07b285392e8a36266fe42c9ef66bb7d13a2486895a6ade92a740fd30d8f36",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 2
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unknown-definition-field": 2
+   }
+  },
+  {
+   "file": "sketch-wrapping__0bb13c1b/path.fs",
+   "document": "Sketch wrapping",
+   "studio": "Path",
+   "did": "0bb13c1b6ed6d4a6dd75cf99",
+   "eid": "70d0c8c68da01e344819d3ef",
+   "category": "C",
+   "header": 1576,
+   "lines": 88,
+   "sha256": "ead208d2e8296a5d1f9b34b63ad02f9579153f4ec7241b70f61d56504d359778",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "snap-hook-custom-feature__5738c1f6/snap-hook-feature.fs",
+   "document": "Snap Hook - Custom feature",
+   "studio": "Snap Hook Feature",
+   "did": "5738c1f6e4b06c68b35e66aa",
+   "eid": "18be14589a1396e62b7b06e2",
+   "category": "U",
+   "header": null,
+   "lines": 318,
+   "sha256": "99776e0df0e9892b1b7f90df68bf18435c74a250ae27e1d162de4616ed2c931c",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 24
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "bound-spec-legacy-minmax": 17,
+    "unknown-definition-field": 3,
+    "missing-definition-field": 4
+   }
+  },
+  {
+   "file": "spline-expansion__59007ff2/evolute.fs",
+   "document": "Spline Expansion",
+   "studio": "Evolute",
+   "did": "59007ff281e43510ea3797a2",
+   "eid": "cb6b94bc435db2b9ec4e6ed6",
+   "category": "C",
+   "header": 1447,
+   "lines": 40,
+   "sha256": "dd37ef0295dd65e0a0ea5683e489715c25b80edd68837a14cbcc8f86ce07125d",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "std__12312312/extrudecommon-fs.fs",
+   "document": "std",
+   "studio": "extrudeCommon.fs",
+   "did": "12312312345abcabcabcdeff",
+   "eid": "779e4e2168dfbdd421cdf6ed",
+   "category": "C",
+   "header": 3132,
+   "lines": 742,
+   "sha256": "f1b30abb5522b4c8e86e8c3840c09ae64c0b3f9dbcb5464097874e8c310a9308",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "std__12312312/frame-fs.fs",
+   "document": "std",
+   "studio": "frame.fs",
+   "did": "12312312345abcabcabcdeff",
+   "eid": "7d39eff85eff86d560b39fd0",
+   "category": "C",
+   "header": 3132,
+   "lines": 2189,
+   "sha256": "297d80dd147eaed3cdffce82077ea68463a67ac99296755c4f4aadcce77429ec",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "std__12312312/geomoperations-fs.fs",
+   "document": "std",
+   "studio": "geomOperations.fs",
+   "did": "12312312345abcabcabcdeff",
+   "eid": "ddbe7e9c67ca4a44935354fa",
+   "category": "C",
+   "header": 3132,
+   "lines": 1899,
+   "sha256": "ba20a14b215aa5c144a46457c1468fc3ae08d1c3d47846802b1730423f03e509",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {},
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {}
+  },
+  {
+   "file": "std__12312312/hole-fs.fs",
+   "document": "std",
+   "studio": "hole.fs",
+   "did": "12312312345abcabcabcdeff",
+   "eid": "75b72139bd104b1bbf74528e",
+   "category": "C",
+   "header": 3132,
+   "lines": 5276,
+   "sha256": "e5c9a9cb7cd1c85c40b52be5f1acf0b5cf52de6241b67607bf4dd9451f791eed",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 8,
+    "warning": 1
+   },
+   "both": 0,
+   "linter_only": [
+    {
+     "line": 1346,
+     "col": 62,
+     "severity": "warning",
+     "rule": "definition-field-type",
+     "message": "field `faceNames` of `holeDefinition` is documented as `string`, value is `array` (https://cad.onshape.com/FsDoc/library.html#holeDefinition-array-map)",
+     "classification": "documentation inaccuracy (D10)"
+    }
+   ],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unknown-identifier": 3,
+    "unknown-enum-member": 4,
+    "unreachable-code": 1
+   }
+  },
+  {
+   "file": "std__12312312/sheetmetalstart-fs.fs",
+   "document": "std",
+   "studio": "sheetMetalStart.fs",
+   "did": "12312312345abcabcabcdeff",
+   "eid": "d72cde0155be691657609507",
+   "category": "C",
+   "header": 3132,
+   "lines": 1325,
+   "sha256": "d3c9deb61caa9c2fb7f1f0df73303ba1df9add1cf5d485ef9bb48fb3f78c0a0e",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 4
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "unknown-identifier": 1,
+    "missing-definition-field": 2,
+    "undeclared-definition-parameter": 1
+   }
+  },
+  {
+   "file": "wave-spring-custom-feature__5720a838/wave-spring-feature.fs",
+   "document": "Wave Spring - Custom feature",
+   "studio": "Wave Spring Feature",
+   "did": "5720a838e4b0c6d25c8c1ff1",
+   "eid": "a501bce950220541db2e2ce8",
+   "category": "I",
+   "header": null,
+   "lines": 144,
+   "sha256": "09179b067b6120c3fbce6076561974332627b4e21efccc8cab48453ca59b61e0",
+   "onshape": {
+    "warning_error": 0,
+    "info": 0
+   },
+   "linter": {
+    "info": 12
+   },
+   "both": 0,
+   "linter_only": [],
+   "onshape_only": [],
+   "onshape_infos_without_linter": [],
+   "linter_infos": {
+    "bound-spec-legacy-minmax": 12
+   }
+  }
+ ]
+}

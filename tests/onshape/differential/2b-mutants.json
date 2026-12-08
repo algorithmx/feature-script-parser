@@ -1,0 +1,2075 @@
+{
+ "_doc": "Phase 2b (the v6 plan): mutants of std-only sources through the uncommitted buffer (tools/onshape/differential.py mutants). The bases are this repo's fixtures and check files; no third-party source is involved.",
+ "mutation_run": "runs/mutation-p2b/results.json",
+ "capture": "runs/onshape/captures/p2b-mutants.json",
+ "classes": {
+  "delete-semicolon": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 2,
+   "onshape_new": 4,
+   "linter_hit": 4,
+   "linter_silent": 0,
+   "both": 2,
+   "neither": 0,
+   "text:Incomplete expression statement": 1,
+   "text:Invalid expression (missing operator?)": 1
+  },
+  "unbalanced-brace": {
+   "n": 4,
+   "observable": 3,
+   "onshape_at_line": 0,
+   "onshape_new": 3,
+   "linter_hit": 3,
+   "linter_silent": 0,
+   "both": 0,
+   "neither": 0
+  },
+  "reserved-word": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 4,
+   "onshape_new": 4,
+   "linter_hit": 4,
+   "linter_silent": 0,
+   "both": 4,
+   "neither": 0,
+   "text:mismatched input 'case' expecting ID": 1,
+   "text:mismatched input 'assert' expecting ID": 2,
+   "text:mismatched input 'do' expecting ID": 1
+  },
+  "misspelled-std-fn": {
+   "n": 4,
+   "observable": 3,
+   "onshape_at_line": 3,
+   "onshape_new": 3,
+   "linter_hit": 3,
+   "linter_silent": 0,
+   "both": 3,
+   "neither": 0,
+   "text:Function defineeFature with 1 argument(s) not found": 2,
+   "text:Nonconforming feature function 'chk17d': Call must be to defineFeature": 1,
+   "text:Nonconforming feature function 'chk45': Call must be to defineFeature": 1,
+   "text:Function isLegnth with 2 argument(s) not found": 1,
+   "text:No matching predicate declaration for isLegnth": 1,
+   "text:Function pritnln with 1 argument(s) not found": 1
+  },
+  "wrong-arity": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 4,
+   "onshape_new": 4,
+   "linter_hit": 4,
+   "linter_silent": 0,
+   "both": 4,
+   "neither": 0,
+   "text:Function defineFeature with 0 argument(s) not found": 1,
+   "text:Nonconforming feature function 'q': defineFeature must be called with 1 or 2 arguments": 1,
+   "text:Function isLength with 3 argument(s) not found": 1,
+   "text:Expected two arguments to function, the parameter id and the bounds": 1,
+   "text:Function println with 2 argument(s) not found": 1,
+   "text:Function defineFeature with 3 argument(s) not found": 1,
+   "text:Nonconforming feature function 'reExportedEnum': defineFeature must be called with 1 or 2 ": 1
+  },
+  "unitless-existing": {
+   "n": 1,
+   "observable": 1,
+   "onshape_at_line": 1,
+   "onshape_new": 1,
+   "linter_hit": 1,
+   "linter_silent": 0,
+   "both": 1,
+   "neither": 0,
+   "text:Nonconforming precondition: unknown units in spec:": 1
+  },
+  "degree-existing": {
+   "n": 1,
+   "observable": 1,
+   "onshape_at_line": 0,
+   "onshape_new": 0,
+   "linter_hit": 1,
+   "linter_silent": 0,
+   "both": 0,
+   "neither": 0
+  },
+  "unitless-inline": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 3,
+   "onshape_new": 3,
+   "linter_hit": 3,
+   "linter_silent": 0,
+   "both": 3,
+   "neither": 1,
+   "text:Nonconforming precondition: unknown units in spec:": 3
+  },
+  "degree-inline": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 0,
+   "onshape_new": 0,
+   "linter_hit": 3,
+   "linter_silent": 0,
+   "both": 0,
+   "neither": 1
+  },
+  "remove-export": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 4,
+   "onshape_new": 4,
+   "linter_hit": 4,
+   "linter_silent": 0,
+   "both": 4,
+   "neither": 0,
+   "text:Nonconforming feature function 'q': Missing export": 1,
+   "text:Unused declaration: fakeExtrude": 1,
+   "text:Nonconforming feature function 'fakeExtrude': Missing export": 1,
+   "text:Unused declaration: chk14": 1,
+   "text:Nonconforming feature function 'chk14': Missing export": 1,
+   "text:Unused declaration: chk06": 1,
+   "text:Nonconforming feature function 'chk06': Missing export": 1
+  },
+  "remove-precondition": {
+   "n": 4,
+   "observable": 3,
+   "onshape_at_line": 3,
+   "onshape_new": 3,
+   "linter_hit": 3,
+   "linter_silent": 0,
+   "both": 3,
+   "neither": 0,
+   "text:Nonconforming feature function 'chk03': Missing precondition": 1,
+   "text:Nonconforming feature function 'acceptedForms': Missing precondition": 1,
+   "text:Nonconforming feature function 'reExportedEnum': Missing precondition": 1
+  },
+  "new-map": {
+   "n": 1,
+   "observable": 1,
+   "onshape_at_line": 1,
+   "onshape_new": 1,
+   "linter_hit": 1,
+   "linter_silent": 0,
+   "both": 1,
+   "neither": 0,
+   "text:mismatched input 'map' expecting 'box'": 1
+  },
+  "top-level-var": {
+   "n": 4,
+   "observable": 3,
+   "onshape_at_line": 3,
+   "onshape_new": 3,
+   "linter_hit": 3,
+   "linter_silent": 0,
+   "both": 3,
+   "neither": 0,
+   "text:extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type',": 1,
+   "text:extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function": 3
+  },
+  "bare-throw": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 4,
+   "onshape_new": 4,
+   "linter_hit": 4,
+   "linter_silent": 0,
+   "both": 4,
+   "neither": 0,
+   "text:Expected expression after throw": 4
+  },
+  "control-reformat": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 0,
+   "onshape_new": 0,
+   "linter_hit": 0,
+   "linter_silent": 4,
+   "both": 0,
+   "neither": 4
+  },
+  "bad-escape-\\q": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 4,
+   "onshape_new": 4,
+   "linter_hit": 4,
+   "linter_silent": 0,
+   "both": 4,
+   "neither": 0,
+   "text:String '\"\\qmyManipulator\"' (\\u0022) is not a valid token": 1,
+   "text:String '\"\\q<undefined or not printable>\"' (\\u0022) is not a valid token": 1,
+   "text:no viable alternative at input 'println(\"PROBE \" ~ label ~ \" => \" ~ (text == undefined ?  ": 1,
+   "text:String '\"\\qvalue\"' (\\u0022) is not a valid token": 1,
+   "text:extraneous input ':' expecting {'[', '+', '-', 'new', '!', '++', '--', '::', 'function', '": 1,
+   "text:no viable alternative at input '[j],'": 1,
+   "text:mismatched input ',' expecting {'[', ']', '+', '-', '*', '/', '%', '^', '<', 'is', '.', '-": 1,
+   "text:String '\"\\qPROBE \"' (\\u0022) is not a valid token": 1,
+   "text:no viable alternative at input 'println( ~'": 1
+  },
+  "duplicate-enum-member": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 4,
+   "onshape_new": 4,
+   "linter_hit": 4,
+   "linter_silent": 0,
+   "both": 4,
+   "neither": 0,
+   "text:Duplicate enumeration FIRST": 1,
+   "text:Duplicate enumeration TWO_BY_FOUR": 1,
+   "text:Duplicate enumeration A": 1,
+   "text:Duplicate enumeration ONE": 1
+  },
+  "assign-in-precondition": {
+   "n": 4,
+   "observable": 3,
+   "onshape_at_line": 3,
+   "onshape_new": 3,
+   "linter_hit": 3,
+   "linter_silent": 0,
+   "both": 3,
+   "neither": 0,
+   "text:Unexpected statement type (assignment)": 4
+  },
+  "var-in-precondition": {
+   "n": 4,
+   "observable": 3,
+   "onshape_at_line": 3,
+   "onshape_new": 3,
+   "linter_hit": 3,
+   "linter_silent": 0,
+   "both": 3,
+   "neither": 0,
+   "text:Unexpected statement type (variable declaration)": 4
+  },
+  "undeclared-variable": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 4,
+   "onshape_new": 4,
+   "linter_hit": 4,
+   "linter_silent": 0,
+   "both": 4,
+   "neither": 0,
+   "text:Variable mutantUndeclaredVar not found.": 4
+  },
+  "assign-undeclared": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 4,
+   "onshape_new": 4,
+   "linter_hit": 4,
+   "linter_silent": 0,
+   "both": 4,
+   "neither": 0,
+   "text:Variable mutantUndeclaredVar not found.": 4
+  },
+  "increment-operator": {
+   "n": 3,
+   "observable": 2,
+   "onshape_at_line": 2,
+   "onshape_new": 2,
+   "linter_hit": 2,
+   "linter_silent": 0,
+   "both": 2,
+   "neither": 0,
+   "text:no viable alternative at input 'i++)'": 3
+  },
+  "non-ascii-code": {
+   "n": 4,
+   "observable": 3,
+   "onshape_at_line": 3,
+   "onshape_new": 3,
+   "linter_hit": 3,
+   "linter_silent": 0,
+   "both": 3,
+   "neither": 0,
+   "text:Character '€' (\\u20ac) is not a valid token (only US-ASCII allowed outside comments and st": 4
+  },
+  "assign-to-const": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 4,
+   "onshape_new": 4,
+   "linter_hit": 4,
+   "linter_silent": 0,
+   "both": 4,
+   "neither": 0,
+   "text:Cannot assign to constant v.": 3,
+   "text:Cannot assign to constant first.": 1
+  },
+  "unknown-enum-member": {
+   "n": 4,
+   "observable": 4,
+   "onshape_at_line": 4,
+   "onshape_new": 4,
+   "linter_hit": 4,
+   "linter_silent": 0,
+   "both": 4,
+   "neither": 0,
+   "text:Invalid enum access: EntityType.FACEZZ": 1,
+   "text:definition.faces: Invalid string (FACEZZ) for EntityType enum found": 1,
+   "text:definition.faces: Invalid filter": 1,
+   "text:Invalid enum access: BoundingType.BLINDZZ": 1,
+   "text:Invalid enum access: EntityType.BODYZZ": 1,
+   "text:Invalid enum access: BoundingType.THROUGH_ALLZZ": 1
+  }
+ },
+ "mutants": [
+  {
+   "cls": "delete-semicolon",
+   "mutant": "delete-semicolon/00/fixtures__onshape_checks_3132_accepted.fs",
+   "base": "fixtures/onshape_checks_3132_accepted.fs",
+   "line": 41,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 41,
+     "col": 9,
+     "severity": "error",
+     "message": "Incomplete expression statement"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "delete-semicolon",
+   "mutant": "delete-semicolon/01/fixtures__soda_lookup_table.fs",
+   "base": "fixtures/soda_lookup_table.fs",
+   "line": 52,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": [
+    {
+     "line": 48,
+     "col": 9,
+     "severity": "error",
+     "message": "Incomplete expression statement"
+    }
+   ]
+  },
+  {
+   "cls": "delete-semicolon",
+   "mutant": "delete-semicolon/02/checks__13-at-builtins-in-user-code.fs",
+   "base": "checks/13-at-builtins-in-user-code.fs",
+   "line": 21,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 21,
+     "col": 9,
+     "severity": "error",
+     "message": "Invalid expression (missing operator?)"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "delete-semicolon",
+   "mutant": "delete-semicolon/03/fixtures__sketch_coverage.fs",
+   "base": "fixtures/sketch_coverage.fs",
+   "line": 25,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": [
+    {
+     "line": 12,
+     "col": 44,
+     "severity": "error",
+     "message": "Error in initializer function arguments"
+    },
+    {
+     "line": 12,
+     "col": 45,
+     "severity": "error",
+     "message": "missing TOP_SEMI at 'function'"
+    },
+    {
+     "line": 26,
+     "col": 116,
+     "severity": "error",
+     "message": "no viable alternative at input 'skPolyline(sketch, \"poly1\", { \"points\" : [vector(0, 6) * inch, vector(1, 6) * inch, vector(1, 7) * inch] })\\n        skRectangle(sketch, \"rect1\", { \"firstCorner\" : vector(3, 6) * inch, \"secondCorner\" : vector(5, 7) * inch });'"
+    }
+   ]
+  },
+  {
+   "cls": "unbalanced-brace",
+   "mutant": "unbalanced-brace/00/fixtures__outer_binding_and_hints.fs",
+   "base": "fixtures/outer_binding_and_hints.fs",
+   "line": 12,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": [
+    {
+     "line": 15,
+     "col": 1,
+     "severity": "error",
+     "message": "extraneous input 'export' expecting {'[', '+', '-', 'return', 'if', 'for', 'while', 'new', '!', '++', '--', '::', 'function', 'operator', 'undefined', 'break', 'continue', 'var', 'const', 'try', 'in', 'switch', 'throw', SEMI, '{', '(', BOOLEAN, NUMBER, ID, BUILTIN, STRING}"
+    },
+    {
+     "line": 23,
+     "col": 7,
+     "severity": "error",
+     "message": "mismatched input ';' expecting {',', '[', '+', '-', '*', '/', '%', '^', '<', 'is', '.', '->', 'new', '?[', '!', '++', '--', '>', '<=', '>=', '==', '!=', 'as', '&&', '||', '??', '~', '?', '::', 'function', 'operator', 'undefined', 'try', 'in', 'switch', SEMI, '{', '(', '?.', BOOLEAN, NUMBER, ID, BUILTIN, STRING}"
+    }
+   ]
+  },
+  {
+   "cls": "unbalanced-brace",
+   "mutant": "unbalanced-brace/01/fixtures__onshape_checks_01_09_accepted.fs",
+   "base": "fixtures/onshape_checks_01_09_accepted.fs",
+   "line": 24,
+   "linter": "hit",
+   "observable": false,
+   "base_errors": [
+    {
+     "line": 10,
+     "col": 17,
+     "severity": "error",
+     "message": "Duplicate top level symbol name 'tag'"
+    }
+   ],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "unbalanced-brace",
+   "mutant": "unbalanced-brace/02/fixtures__operators.fs",
+   "base": "fixtures/operators.fs",
+   "line": 21,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": [
+    {
+     "line": 23,
+     "col": 1,
+     "severity": "error",
+     "message": "extraneous input 'export' expecting {'annotation', '[', '+', '-', 'return', 'if', 'for', 'while', 'new', '!', '++', '--', '::', 'function', 'operator', 'undefined', 'break', 'continue', 'var', 'const', 'try', 'in', 'switch', 'throw', SEMI, '{', '(', '}', BOOLEAN, NUMBER, ID, BUILTIN, STRING}"
+    }
+   ]
+  },
+  {
+   "cls": "unbalanced-brace",
+   "mutant": "unbalanced-brace/03/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+   "base": "checks/07-unexported-unannotated-feature-and-dead-code.fs",
+   "line": 43,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": [
+    {
+     "line": 45,
+     "col": 10,
+     "severity": "error",
+     "message": "no viable alternative at input 'function probe'"
+    }
+   ]
+  },
+  {
+   "cls": "reserved-word",
+   "mutant": "reserved-word/00/checks__03-function-precondition-const-and-cfor.fs",
+   "base": "checks/03-function-precondition-const-and-cfor.fs",
+   "line": 27,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 27,
+     "col": 11,
+     "severity": "error",
+     "message": "mismatched input 'case' expecting ID"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "reserved-word",
+   "mutant": "reserved-word/01/fixtures__language.fs",
+   "base": "fixtures/language.fs",
+   "line": 31,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 31,
+     "col": 11,
+     "severity": "error",
+     "message": "mismatched input 'assert' expecting ID"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "reserved-word",
+   "mutant": "reserved-word/02/checks__10-enum-trailing-comma.fs",
+   "base": "checks/10-enum-trailing-comma.fs",
+   "line": 34,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 34,
+     "col": 15,
+     "severity": "error",
+     "message": "mismatched input 'assert' expecting ID"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "reserved-word",
+   "mutant": "reserved-word/03/fixtures__fake_extrude.fs",
+   "base": "fixtures/fake_extrude.fs",
+   "line": 43,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 43,
+     "col": 9,
+     "severity": "error",
+     "message": "mismatched input 'do' expecting ID"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "misspelled-std-fn",
+   "mutant": "misspelled-std-fn/00/checks__17d-std-enum-parameter-export-import.fs",
+   "base": "checks/17d-std-enum-parameter-export-import.fs",
+   "line": 18,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 18,
+     "col": 23,
+     "severity": "error",
+     "message": "Function defineeFature with 1 argument(s) not found"
+    },
+    {
+     "line": 18,
+     "col": 23,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'chk17d': Call must be to defineFeature"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "misspelled-std-fn",
+   "mutant": "misspelled-std-fn/01/checks__45-part-studio-import.fs",
+   "base": "checks/45-part-studio-import.fs",
+   "line": 17,
+   "linter": "hit",
+   "observable": false,
+   "base_errors": [
+    {
+     "line": 14,
+     "col": 25,
+     "severity": "error",
+     "message": "Variable PS45::build not found."
+    }
+   ],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "misspelled-std-fn",
+   "mutant": "misspelled-std-fn/02/fixtures__slot.fs",
+   "base": "fixtures/slot.fs",
+   "line": 18,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 18,
+     "col": 9,
+     "severity": "warning",
+     "message": "Function isLegnth with 2 argument(s) not found"
+    },
+    {
+     "line": 18,
+     "col": 9,
+     "severity": "warning",
+     "message": "No matching predicate declaration for isLegnth"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 8,
+     "col": 14,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'slot': precondition analysis failed"
+    }
+   ]
+  },
+  {
+   "cls": "misspelled-std-fn",
+   "mutant": "misspelled-std-fn/03/checks__09b-legacy-minmax-bound-spec-v347.fs",
+   "base": "checks/09b-legacy-minmax-bound-spec-v347.fs",
+   "line": 19,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 19,
+     "col": 9,
+     "severity": "warning",
+     "message": "Function pritnln with 1 argument(s) not found"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "wrong-arity",
+   "mutant": "wrong-arity/00/checks__20f-query-filter-cutoff-255.fs",
+   "base": "checks/20f-query-filter-cutoff-255.fs",
+   "line": 11,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 11,
+     "col": 18,
+     "severity": "error",
+     "message": "Function defineFeature with 0 argument(s) not found"
+    },
+    {
+     "line": 11,
+     "col": 18,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'q': defineFeature must be called with 1 or 2 arguments"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "wrong-arity",
+   "mutant": "wrong-arity/01/fixtures__ui_parameters.fs",
+   "base": "fixtures/ui_parameters.fs",
+   "line": 44,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 44,
+     "col": 13,
+     "severity": "warning",
+     "message": "Function isLength with 3 argument(s) not found"
+    },
+    {
+     "line": 44,
+     "col": 13,
+     "severity": "warning",
+     "message": "Expected two arguments to function, the parameter id and the bounds"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 17,
+     "col": 14,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'uiDemo': precondition analysis failed"
+    }
+   ]
+  },
+  {
+   "cls": "wrong-arity",
+   "mutant": "wrong-arity/02/checks__06-version-gated-undeclared-parameter.fs",
+   "base": "checks/06-version-gated-undeclared-parameter.fs",
+   "line": 22,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 22,
+     "col": 9,
+     "severity": "warning",
+     "message": "Function println with 2 argument(s) not found"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "wrong-arity",
+   "mutant": "wrong-arity/03/checks__22-exported-enum-parameter.fs",
+   "base": "checks/22-exported-enum-parameter.fs",
+   "line": 15,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 15,
+     "col": 31,
+     "severity": "error",
+     "message": "Function defineFeature with 3 argument(s) not found"
+    },
+    {
+     "line": 15,
+     "col": 31,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'reExportedEnum': defineFeature must be called with 1 or 2 arguments"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "unitless-existing",
+   "mutant": "unitless-existing/00/fixtures__ui_parameters.fs",
+   "base": "fixtures/ui_parameters.fs",
+   "line": 30,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 30,
+     "col": 41,
+     "severity": "warning",
+     "message": "Nonconforming precondition: unknown units in spec:"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "degree-existing",
+   "mutant": "degree-existing/00/fixtures__ui_parameters.fs",
+   "base": "fixtures/ui_parameters.fs",
+   "line": 30,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "unitless-inline",
+   "mutant": "unitless-inline/00/fixtures__annotation_locals.fs",
+   "base": "fixtures/annotation_locals.fs",
+   "line": 12,
+   "linter": "low-severity",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "unitless-inline",
+   "mutant": "unitless-inline/01/fixtures__fake_extrude.fs",
+   "base": "fixtures/fake_extrude.fs",
+   "line": 15,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 15,
+     "col": 38,
+     "severity": "warning",
+     "message": "Nonconforming precondition: unknown units in spec:"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "unitless-inline",
+   "mutant": "unitless-inline/02/fixtures__fillet_everything.fs",
+   "base": "fixtures/fillet_everything.fs",
+   "line": 12,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 12,
+     "col": 45,
+     "severity": "warning",
+     "message": "Nonconforming precondition: unknown units in spec:"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "unitless-inline",
+   "mutant": "unitless-inline/03/fixtures__slot.fs",
+   "base": "fixtures/slot.fs",
+   "line": 18,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 18,
+     "col": 38,
+     "severity": "warning",
+     "message": "Nonconforming precondition: unknown units in spec:"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "degree-inline",
+   "mutant": "degree-inline/00/fixtures__annotation_locals.fs",
+   "base": "fixtures/annotation_locals.fs",
+   "line": 12,
+   "linter": "low-severity",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "degree-inline",
+   "mutant": "degree-inline/01/fixtures__fillet_everything.fs",
+   "base": "fixtures/fillet_everything.fs",
+   "line": 12,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "degree-inline",
+   "mutant": "degree-inline/02/fixtures__ui_parameters.fs",
+   "base": "fixtures/ui_parameters.fs",
+   "line": 44,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "degree-inline",
+   "mutant": "degree-inline/03/fixtures__slot.fs",
+   "base": "fixtures/slot.fs",
+   "line": 18,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "remove-export",
+   "mutant": "remove-export/00/checks__20f-query-filter-cutoff-255.fs",
+   "base": "checks/20f-query-filter-cutoff-255.fs",
+   "line": 11,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 11,
+     "col": 7,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'q': Missing export"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "remove-export",
+   "mutant": "remove-export/01/fixtures__fake_extrude.fs",
+   "base": "fixtures/fake_extrude.fs",
+   "line": 9,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 9,
+     "col": 7,
+     "severity": "warning",
+     "message": "Unused declaration: fakeExtrude"
+    },
+    {
+     "line": 9,
+     "col": 7,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'fakeExtrude': Missing export"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "remove-export",
+   "mutant": "remove-export/02/checks__14-skconstraint-undocumented-fields.fs",
+   "base": "checks/14-skconstraint-undocumented-fields.fs",
+   "line": 14,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 14,
+     "col": 7,
+     "severity": "warning",
+     "message": "Unused declaration: chk14"
+    },
+    {
+     "line": 14,
+     "col": 7,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'chk14': Missing export"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "remove-export",
+   "mutant": "remove-export/03/checks__06-version-gated-undeclared-parameter.fs",
+   "base": "checks/06-version-gated-undeclared-parameter.fs",
+   "line": 28,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 28,
+     "col": 7,
+     "severity": "warning",
+     "message": "Unused declaration: chk06"
+    },
+    {
+     "line": 28,
+     "col": 7,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'chk06': Missing export"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "remove-precondition",
+   "mutant": "remove-precondition/00/checks__03-function-precondition-const-and-cfor.fs",
+   "base": "checks/03-function-precondition-const-and-cfor.fs",
+   "line": 51,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 51,
+     "col": 36,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'chk03': Missing precondition"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "remove-precondition",
+   "mutant": "remove-precondition/01/fixtures__namespaced_import.fs",
+   "base": "fixtures/namespaced_import.fs",
+   "line": 9,
+   "linter": "hit",
+   "observable": false,
+   "base_errors": [
+    {
+     "line": 6,
+     "col": 1,
+     "severity": "error",
+     "message": "Invalid import: no path specified."
+    }
+   ],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "remove-precondition",
+   "mutant": "remove-precondition/02/fixtures__onshape_checks_3132_accepted.fs",
+   "base": "fixtures/onshape_checks_3132_accepted.fs",
+   "line": 24,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 24,
+     "col": 44,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'acceptedForms': Missing precondition"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "remove-precondition",
+   "mutant": "remove-precondition/03/fixtures__exported_enum_parameter.fs",
+   "base": "fixtures/exported_enum_parameter.fs",
+   "line": 13,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 13,
+     "col": 45,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'reExportedEnum': Missing precondition"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "new-map",
+   "mutant": "new-map/00/fixtures__language.fs",
+   "base": "fixtures/language.fs",
+   "line": 58,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 58,
+     "col": 19,
+     "severity": "error",
+     "message": "mismatched input 'map' expecting 'box'"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "top-level-var",
+   "mutant": "top-level-var/00/fixtures__namespaced_import.fs",
+   "base": "fixtures/namespaced_import.fs",
+   "line": 6,
+   "linter": "hit",
+   "observable": false,
+   "base_errors": [
+    {
+     "line": 6,
+     "col": 1,
+     "severity": "error",
+     "message": "Invalid import: no path specified."
+    }
+   ],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "top-level-var",
+   "mutant": "top-level-var/01/fixtures__operators.fs",
+   "base": "fixtures/operators.fs",
+   "line": 22,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 22,
+     "col": 1,
+     "severity": "error",
+     "message": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "top-level-var",
+   "mutant": "top-level-var/02/fixtures__soda_lookup_table.fs",
+   "base": "fixtures/soda_lookup_table.fs",
+   "line": 37,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 37,
+     "col": 1,
+     "severity": "error",
+     "message": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "top-level-var",
+   "mutant": "top-level-var/03/checks__20d-removed-std-name-cutoff-1521.fs",
+   "base": "checks/20d-removed-std-name-cutoff-1521.fs",
+   "line": 11,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 11,
+     "col": 1,
+     "severity": "error",
+     "message": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "bare-throw",
+   "mutant": "bare-throw/00/fixtures__language.fs",
+   "base": "fixtures/language.fs",
+   "line": 93,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 93,
+     "col": 9,
+     "severity": "error",
+     "message": "Expected expression after throw"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "bare-throw",
+   "mutant": "bare-throw/01/fixtures__throw_index_pipe_ternary.fs",
+   "base": "fixtures/throw_index_pipe_ternary.fs",
+   "line": 50,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 50,
+     "col": 13,
+     "severity": "error",
+     "message": "Expected expression after throw"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "bare-throw",
+   "mutant": "bare-throw/02/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+   "base": "checks/07-unexported-unannotated-feature-and-dead-code.fs",
+   "line": 26,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 26,
+     "col": 9,
+     "severity": "error",
+     "message": "Expected expression after throw"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "bare-throw",
+   "mutant": "bare-throw/03/fixtures__throw_index_pipe_ternary.fs",
+   "base": "fixtures/throw_index_pipe_ternary.fs",
+   "line": 38,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 38,
+     "col": 13,
+     "severity": "error",
+     "message": "Expected expression after throw"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "control-reformat",
+   "mutant": "control-reformat/00/checks__17-enum-parameter-export-closure.fs",
+   "base": "checks/17-enum-parameter-export-closure.fs",
+   "line": 26,
+   "linter": "silent (control)",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "control-reformat",
+   "mutant": "control-reformat/01/checks__20f-query-filter-cutoff-255.fs",
+   "base": "checks/20f-query-filter-cutoff-255.fs",
+   "line": 18,
+   "linter": "silent (control)",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "control-reformat",
+   "mutant": "control-reformat/02/checks__09b-legacy-minmax-bound-spec-v347.fs",
+   "base": "checks/09b-legacy-minmax-bound-spec-v347.fs",
+   "line": 16,
+   "linter": "silent (control)",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "control-reformat",
+   "mutant": "control-reformat/03/fixtures__ui_parameters.fs",
+   "base": "fixtures/ui_parameters.fs",
+   "line": 27,
+   "linter": "silent (control)",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "bad-escape-\\q",
+   "mutant": "bad-escape-q/00/fixtures__fake_extrude.fs",
+   "base": "fixtures/fake_extrude.fs",
+   "line": 43,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 43,
+     "col": 54,
+     "severity": "error",
+     "message": "String '\"\\qmyManipulator\"' (\\u0022) is not a valid token"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "bad-escape-\\q",
+   "mutant": "bad-escape-q/01/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+   "base": "checks/07-unexported-unannotated-feature-and-dead-code.fs",
+   "line": 51,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 51,
+     "col": 66,
+     "severity": "error",
+     "message": "String '\"\\q<undefined or not printable>\"' (\\u0022) is not a valid token"
+    },
+    {
+     "line": 51,
+     "col": 99,
+     "severity": "error",
+     "message": "no viable alternative at input 'println(\"PROBE \" ~ label ~ \" => \" ~ (text == undefined ?  :'"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 58,
+     "col": 1,
+     "severity": "error",
+     "message": "extraneous input '}' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}"
+    }
+   ]
+  },
+  {
+   "cls": "bad-escape-\\q",
+   "mutant": "bad-escape-q/02/fixtures__throw_index_pipe_ternary.fs",
+   "base": "fixtures/throw_index_pipe_ternary.fs",
+   "line": 12,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 12,
+     "col": 17,
+     "severity": "error",
+     "message": "String '\"\\qvalue\"' (\\u0022) is not a valid token"
+    },
+    {
+     "line": 12,
+     "col": 27,
+     "severity": "error",
+     "message": "extraneous input ':' expecting {'[', '+', '-', 'new', '!', '++', '--', '::', 'function', 'operator', 'undefined', 'try', 'in', 'switch', '{', '(', '}', BOOLEAN, NUMBER, ID, BUILTIN, STRING}"
+    },
+    {
+     "line": 12,
+     "col": 58,
+     "severity": "error",
+     "message": "no viable alternative at input '[j],'"
+    },
+    {
+     "line": 12,
+     "col": 58,
+     "severity": "error",
+     "message": "mismatched input ',' expecting {'[', ']', '+', '-', '*', '/', '%', '^', '<', 'is', '.', '->', 'new', '?[', '!', '++', '--', '>', '<=', '>=', '==', '!=', 'as', '&&', '||', '??', '~', '?', '::', 'function', 'operator', 'undefined', 'try', 'in', 'switch', '{', '(', '?.', BOOLEAN, NUMBER, ID, BUILTIN, STRING}"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "bad-escape-\\q",
+   "mutant": "bad-escape-q/03/checks__03-function-precondition-const-and-cfor.fs",
+   "base": "checks/03-function-precondition-const-and-cfor.fs",
+   "line": 41,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 41,
+     "col": 17,
+     "severity": "error",
+     "message": "String '\"\\qPROBE \"' (\\u0022) is not a valid token"
+    },
+    {
+     "line": 41,
+     "col": 28,
+     "severity": "error",
+     "message": "no viable alternative at input 'println( ~'"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 48,
+     "col": 1,
+     "severity": "error",
+     "message": "extraneous input '}' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}"
+    }
+   ]
+  },
+  {
+   "cls": "duplicate-enum-member",
+   "mutant": "duplicate-enum-member/00/checks__10-enum-trailing-comma.fs",
+   "base": "checks/10-enum-trailing-comma.fs",
+   "line": 22,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 22,
+     "col": 13,
+     "severity": "error",
+     "message": "Duplicate enumeration FIRST"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "duplicate-enum-member",
+   "mutant": "duplicate-enum-member/01/fixtures__language.fs",
+   "base": "fixtures/language.fs",
+   "line": 12,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 12,
+     "col": 19,
+     "severity": "error",
+     "message": "Duplicate enumeration TWO_BY_FOUR"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "duplicate-enum-member",
+   "mutant": "duplicate-enum-member/02/fixtures__onshape_checks_3132_accepted.fs",
+   "base": "fixtures/onshape_checks_3132_accepted.fs",
+   "line": 15,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 15,
+     "col": 8,
+     "severity": "error",
+     "message": "Duplicate enumeration A"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "duplicate-enum-member",
+   "mutant": "duplicate-enum-member/03/fixtures__ui_parameters.fs",
+   "base": "fixtures/ui_parameters.fs",
+   "line": 13,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 13,
+     "col": 10,
+     "severity": "error",
+     "message": "Duplicate enumeration ONE"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "assign-in-precondition",
+   "mutant": "assign-in-precondition/00/fixtures__fillet_everything.fs",
+   "base": "fixtures/fillet_everything.fs",
+   "line": 11,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 11,
+     "col": 9,
+     "severity": "warning",
+     "message": "Unexpected statement type (assignment)"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 8,
+     "col": 14,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'filletEverything': precondition analysis failed"
+    }
+   ]
+  },
+  {
+   "cls": "assign-in-precondition",
+   "mutant": "assign-in-precondition/01/fixtures__fake_extrude.fs",
+   "base": "fixtures/fake_extrude.fs",
+   "line": 12,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 12,
+     "col": 9,
+     "severity": "warning",
+     "message": "Unexpected statement type (assignment)"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 9,
+     "col": 14,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'fakeExtrude': precondition analysis failed"
+    }
+   ]
+  },
+  {
+   "cls": "assign-in-precondition",
+   "mutant": "assign-in-precondition/02/checks__45-part-studio-import.fs",
+   "base": "checks/45-part-studio-import.fs",
+   "line": 20,
+   "linter": "hit",
+   "observable": false,
+   "base_errors": [
+    {
+     "line": 14,
+     "col": 25,
+     "severity": "error",
+     "message": "Variable PS45::build not found."
+    }
+   ],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "assign-in-precondition",
+   "mutant": "assign-in-precondition/03/fixtures__exported_enum_parameter.fs",
+   "base": "fixtures/exported_enum_parameter.fs",
+   "line": 16,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 16,
+     "col": 9,
+     "severity": "warning",
+     "message": "Unexpected statement type (assignment)"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 13,
+     "col": 14,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'reExportedEnum': precondition analysis failed"
+    }
+   ]
+  },
+  {
+   "cls": "var-in-precondition",
+   "mutant": "var-in-precondition/00/fixtures__outer_binding_and_hints.fs",
+   "base": "fixtures/outer_binding_and_hints.fs",
+   "line": 18,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 18,
+     "col": 9,
+     "severity": "warning",
+     "message": "Unexpected statement type (variable declaration)"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 15,
+     "col": 14,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'hints': precondition analysis failed"
+    }
+   ]
+  },
+  {
+   "cls": "var-in-precondition",
+   "mutant": "var-in-precondition/01/fixtures__onshape_checks_01_09_accepted.fs",
+   "base": "fixtures/onshape_checks_01_09_accepted.fs",
+   "line": 38,
+   "linter": "hit",
+   "observable": false,
+   "base_errors": [
+    {
+     "line": 10,
+     "col": 17,
+     "severity": "error",
+     "message": "Duplicate top level symbol name 'tag'"
+    }
+   ],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "var-in-precondition",
+   "mutant": "var-in-precondition/02/checks__01-setattribute-name-optional.fs",
+   "base": "checks/01-setattribute-name-optional.fs",
+   "line": 39,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 39,
+     "col": 9,
+     "severity": "warning",
+     "message": "Unexpected statement type (variable declaration)"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 36,
+     "col": 14,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'chk01': precondition analysis failed"
+    }
+   ]
+  },
+  {
+   "cls": "var-in-precondition",
+   "mutant": "var-in-precondition/03/checks__44-lookup-table-valid-form.fs",
+   "base": "checks/44-lookup-table-valid-form.fs",
+   "line": 45,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 45,
+     "col": 9,
+     "severity": "warning",
+     "message": "Unexpected statement type (variable declaration)"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 42,
+     "col": 14,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'soda': precondition analysis failed"
+    }
+   ]
+  },
+  {
+   "cls": "undeclared-variable",
+   "mutant": "undeclared-variable/00/fixtures__language.fs",
+   "base": "fixtures/language.fs",
+   "line": 81,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 81,
+     "col": 21,
+     "severity": "warning",
+     "message": "Variable mutantUndeclaredVar not found."
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "undeclared-variable",
+   "mutant": "undeclared-variable/01/checks__06-version-gated-undeclared-parameter.fs",
+   "base": "checks/06-version-gated-undeclared-parameter.fs",
+   "line": 18,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 18,
+     "col": 46,
+     "severity": "warning",
+     "message": "Variable mutantUndeclaredVar not found."
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "undeclared-variable",
+   "mutant": "undeclared-variable/02/fixtures__throw_index_pipe_ternary.fs",
+   "base": "fixtures/throw_index_pipe_ternary.fs",
+   "line": 12,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 12,
+     "col": 27,
+     "severity": "warning",
+     "message": "Variable mutantUndeclaredVar not found."
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "undeclared-variable",
+   "mutant": "undeclared-variable/03/fixtures__operators.fs",
+   "base": "fixtures/operators.fs",
+   "line": 74,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 74,
+     "col": 15,
+     "severity": "warning",
+     "message": "Variable mutantUndeclaredVar not found."
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "assign-undeclared",
+   "mutant": "assign-undeclared/00/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+   "base": "checks/07-unexported-unannotated-feature-and-dead-code.fs",
+   "line": 24,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 24,
+     "col": 9,
+     "severity": "warning",
+     "message": "Variable mutantUndeclaredVar not found."
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "assign-undeclared",
+   "mutant": "assign-undeclared/01/checks__01-setattribute-name-optional.fs",
+   "base": "checks/01-setattribute-name-optional.fs",
+   "line": 19,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 19,
+     "col": 9,
+     "severity": "warning",
+     "message": "Variable mutantUndeclaredVar not found."
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "assign-undeclared",
+   "mutant": "assign-undeclared/02/checks__10-enum-trailing-comma.fs",
+   "base": "checks/10-enum-trailing-comma.fs",
+   "line": 32,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 32,
+     "col": 9,
+     "severity": "warning",
+     "message": "Variable mutantUndeclaredVar not found."
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "assign-undeclared",
+   "mutant": "assign-undeclared/03/fixtures__throw_index_pipe_ternary.fs",
+   "base": "fixtures/throw_index_pipe_ternary.fs",
+   "line": 18,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 18,
+     "col": 9,
+     "severity": "warning",
+     "message": "Variable mutantUndeclaredVar not found."
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "increment-operator",
+   "mutant": "increment-operator/00/fixtures__onshape_checks_01_09_accepted.fs",
+   "base": "fixtures/onshape_checks_01_09_accepted.fs",
+   "line": 20,
+   "linter": "hit",
+   "observable": false,
+   "base_errors": [
+    {
+     "line": 10,
+     "col": 17,
+     "severity": "error",
+     "message": "Duplicate top level symbol name 'tag'"
+    }
+   ],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "increment-operator",
+   "mutant": "increment-operator/01/fixtures__language.fs",
+   "base": "fixtures/language.fs",
+   "line": 81,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 81,
+     "col": 33,
+     "severity": "error",
+     "message": "no viable alternative at input 'i++)'"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 83,
+     "col": 72,
+     "severity": "error",
+     "message": "no viable alternative at input '* 2;'"
+    },
+    {
+     "line": 83,
+     "col": 72,
+     "severity": "error",
+     "message": "mismatched input ';' expecting {',', '[', '+', '-', '*', '/', '%', '^', '<', 'is', '.', '->', 'new', '?[', '!', '++', '--', '>', '<=', '>=', '==', '!=', 'as', '&&', '||', '??', '~', '?', '::', 'function', 'operator', 'undefined', 'try', 'in', 'switch', TOP_SEMI, '{', '(', '?.', BOOLEAN, NUMBER, ID, BUILTIN, STRING}"
+    }
+   ]
+  },
+  {
+   "cls": "increment-operator",
+   "mutant": "increment-operator/02/checks__03-function-precondition-const-and-cfor.fs",
+   "base": "checks/03-function-precondition-const-and-cfor.fs",
+   "line": 17,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 17,
+     "col": 41,
+     "severity": "error",
+     "message": "no viable alternative at input 'i++)'"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 22,
+     "col": 1,
+     "severity": "error",
+     "message": "extraneous input '}' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}"
+    }
+   ]
+  },
+  {
+   "cls": "non-ascii-code",
+   "mutant": "non-ascii-code/00/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+   "base": "checks/07-unexported-unannotated-feature-and-dead-code.fs",
+   "line": 29,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 29,
+     "col": 16,
+     "severity": "error",
+     "message": "Character '€' (\\u20ac) is not a valid token (only US-ASCII allowed outside comments and strings)"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "non-ascii-code",
+   "mutant": "non-ascii-code/01/checks__13-at-builtins-in-user-code.fs",
+   "base": "checks/13-at-builtins-in-user-code.fs",
+   "line": 34,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 34,
+     "col": 8,
+     "severity": "error",
+     "message": "Character '€' (\\u20ac) is not a valid token (only US-ASCII allowed outside comments and strings)"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "non-ascii-code",
+   "mutant": "non-ascii-code/02/checks__45-part-studio-import.fs",
+   "base": "checks/45-part-studio-import.fs",
+   "line": 20,
+   "linter": "hit",
+   "observable": false,
+   "base_errors": [
+    {
+     "line": 14,
+     "col": 25,
+     "severity": "error",
+     "message": "Variable PS45::build not found."
+    }
+   ],
+   "onshape_at_line": [],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "non-ascii-code",
+   "mutant": "non-ascii-code/03/checks__14-skconstraint-undocumented-fields.fs",
+   "base": "checks/14-skconstraint-undocumented-fields.fs",
+   "line": 19,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 19,
+     "col": 127,
+     "severity": "error",
+     "message": "Character '€' (\\u20ac) is not a valid token (only US-ASCII allowed outside comments and strings)"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "assign-to-const",
+   "mutant": "assign-to-const/00/checks__01-setattribute-name-optional.fs",
+   "base": "checks/01-setattribute-name-optional.fs",
+   "line": 22,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 22,
+     "col": 5,
+     "severity": "warning",
+     "message": "Cannot assign to constant v."
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "assign-to-const",
+   "mutant": "assign-to-const/01/checks__10-enum-trailing-comma.fs",
+   "base": "checks/10-enum-trailing-comma.fs",
+   "line": 35,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 35,
+     "col": 5,
+     "severity": "warning",
+     "message": "Cannot assign to constant v."
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "assign-to-const",
+   "mutant": "assign-to-const/02/fixtures__throw_index_pipe_ternary.fs",
+   "base": "fixtures/throw_index_pipe_ternary.fs",
+   "line": 21,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 21,
+     "col": 5,
+     "severity": "warning",
+     "message": "Cannot assign to constant first."
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "assign-to-const",
+   "mutant": "assign-to-const/03/checks__03-function-precondition-const-and-cfor.fs",
+   "base": "checks/03-function-precondition-const-and-cfor.fs",
+   "line": 40,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 40,
+     "col": 5,
+     "severity": "warning",
+     "message": "Cannot assign to constant v."
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "unknown-enum-member",
+   "mutant": "unknown-enum-member/00/fixtures__fake_extrude.fs",
+   "base": "fixtures/fake_extrude.fs",
+   "line": 12,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 12,
+     "col": 62,
+     "severity": "warning",
+     "message": "Invalid enum access: EntityType.FACEZZ"
+    },
+    {
+     "line": 12,
+     "col": 62,
+     "severity": "warning",
+     "message": "definition.faces: Invalid string (FACEZZ) for EntityType enum found"
+    },
+    {
+     "line": 12,
+     "col": 62,
+     "severity": "warning",
+     "message": "definition.faces: Invalid filter"
+    }
+   ],
+   "onshape_new_elsewhere": [
+    {
+     "line": 9,
+     "col": 14,
+     "severity": "warning",
+     "message": "Nonconforming feature function 'fakeExtrude': precondition analysis failed"
+    }
+   ]
+  },
+  {
+   "cls": "unknown-enum-member",
+   "mutant": "unknown-enum-member/01/checks__22-exported-enum-parameter.fs",
+   "base": "checks/22-exported-enum-parameter.fs",
+   "line": 23,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 23,
+     "col": 21,
+     "severity": "error",
+     "message": "Invalid enum access: BoundingType.BLINDZZ"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "unknown-enum-member",
+   "mutant": "unknown-enum-member/02/checks__01-setattribute-name-optional.fs",
+   "base": "checks/01-setattribute-name-optional.fs",
+   "line": 42,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 42,
+     "col": 45,
+     "severity": "warning",
+     "message": "Invalid enum access: EntityType.BODYZZ"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  },
+  {
+   "cls": "unknown-enum-member",
+   "mutant": "unknown-enum-member/03/fixtures__slot.fs",
+   "base": "fixtures/slot.fs",
+   "line": 25,
+   "linter": "hit",
+   "observable": true,
+   "base_errors": [],
+   "onshape_at_line": [
+    {
+     "line": 25,
+     "col": 31,
+     "severity": "warning",
+     "message": "Invalid enum access: BoundingType.THROUGH_ALLZZ"
+    }
+   ],
+   "onshape_new_elsewhere": []
+  }
+ ]
+}

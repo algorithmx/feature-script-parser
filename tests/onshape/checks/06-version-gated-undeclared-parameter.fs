@@ -5,6 +5,9 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 // WHY: baseline linter warns undeclared-definition-parameter; std code does this on purpose for old-version compatibility, so it is probably noise.
 // LINTER (baseline): warning undeclared-definition-parameter on [A] and [B].
 // OBSERVE: editor markers on [A]/[B] (expect none: body reads are not statically analysed) and that "ZZ chk06" regenerates fine; PROBE 06.* shows undefined.
+// LINTER: `undeclared-definition-parameter` (info) for the reads of fields the precondition does not specify; Onshape
+//         shows nothing.
+// DECISION: the rule is an info: a version-gated read of an undeclared parameter returns undefined.
 
 function probe(label is string, f)
 {

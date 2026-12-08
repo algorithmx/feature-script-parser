@@ -248,23 +248,23 @@ node! {
 
 node! {
     pub enum StmtKind {
-        Var(VarDecl),
-        Const(VarDecl),
+        Var(Box<VarDecl>),
+        Const(Box<VarDecl>),
         /// Expression statement; includes assignments, calls and the
         /// `definition.x is Query;` checks found in preconditions.
         Expr(Expr),
         Block(Block),
         If {
-            cond: Expr,
+            cond: Box<Expr>,
             then: Box<Stmt>,
             #[cfg_attr(feature = "serde", serde(rename = "else"))]
             else_: Option<Box<Stmt>>,
         },
         /// C-style `for (init; cond; step) body`.
         For {
-            init: Option<ForInit>,
-            cond: Option<Expr>,
-            step: Option<Expr>,
+            init: Option<Box<ForInit>>,
+            cond: Option<Box<Expr>>,
+            step: Option<Box<Expr>>,
             body: Box<Stmt>,
         },
         /// `for (var value in iter)` / `for (var key, value in iter)`.
@@ -273,11 +273,11 @@ node! {
             declared: bool,
             key: Option<Ident>,
             value: Ident,
-            iter: Expr,
+            iter: Box<Expr>,
             body: Box<Stmt>,
         },
         While {
-            cond: Expr,
+            cond: Box<Expr>,
             body: Box<Stmt>,
         },
         Break,
@@ -289,7 +289,7 @@ node! {
         Try {
             silent: bool,
             body: Block,
-            catch: Option<CatchClause>,
+            catch: Option<Box<CatchClause>>,
         },
         /// A lone `;`.
         Empty,
@@ -405,7 +405,7 @@ node! {
             name: Ident,
         },
         /// Anonymous `function(params) [returns T] [precondition {..}] { ... }`
-        Function(FunctionSig),
+        Function(Box<FunctionSig>),
         /// `try(expr)` / `try silent(expr)` — evaluates to `undefined` on error.
         Try {
             silent: bool,

@@ -38,6 +38,17 @@ struct Scope {
     vars: HashMap<String, Local>,
     /// Names declared later in this block (for use-before-declaration).
     pending: HashMap<String, Span>,
+    /// Where Onshape 3132 shows "Variable x set but not used" for a variable of
+    /// this scope: at the scope's block, not at the variable (check 28b) -- the
+    /// `{` of a block, of a precondition, of a function literal's body; the
+    /// declaration of a named function; the `for` of a loop; the `try` of a
+    /// catch. `None`: the scope's variables are never reported.
+    report: Option<Span>,
+}
+
+/// The first character at `span`'s start.
+fn at(span: Span) -> Span {
+    Span::new(span.start, span.start + 1)
 }
 
 /// Why a name may be unknown in doc-index-only mode (no std source loaded).
@@ -62,6 +73,31 @@ pub struct Resolver<'m, 'a> {
     annotation_hidden: HashSet<String>,
     /// `returns T` of the enclosing subroutines/lambdas (innermost last).
     returns: Vec<Option<TypeRef>>,
+    /// Non-zero while a call's callee expression is being resolved: an unknown
+    /// callee is not reported as a likely-undeclared variable (an unresolved
+    /// import may provide the function, and Onshape words that case
+    /// differently).
+    callee_depth: usize,
+    /// Argument count of the callee being resolved, the receiver of a pipe
+    /// call included (Onshape 3132 words an unknown callee "Function f with N
+    /// argument(s) not found": checks 19, 24b, 42b).
+    callee_arity: Option<usize>,
+    /// Where the callee being resolved is reported: the start of the whole pipe
+    /// expression for `x->f(1)` (Onshape 3132 puts both markers there,
+    /// check 24b [F]).
+    callee_span: Option<Span>,
+    /// Non-zero inside a function body, a lambda body or a precondition block.
+    /// Onshape 3132 shows an unknown type there as a warning, and as an error
+    /// in a signature and at module level (check 42b).
+    body_depth: usize,
+    /// Resolving code that runs at module load (a top-level constant
+    /// initializer, with a feature's default map): Onshape 3132 shows an
+    /// unknown name there as an error, and as a warning inside bodies,
+    /// preconditions and annotations (checks 24, 24b, 24c, 24d).
+    eager: bool,
+    /// Non-zero inside a loop body; a lambda body is outside every loop
+    /// (Onshape 3132: a `break` there is "not inside a loop", check 02d).
+    loop_depth: usize,
 }
 
 /// Where predicate semantics apply, and which restrictions Onshape 3132 enforces there.
@@ -101,6 +137,12 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
         used_globals: HashSet::new(),
         annotation_hidden: HashSet::new(),
         returns: Vec::new(),
+        callee_depth: 0,
+        callee_arity: None,
+        callee_span: None,
+        body_depth: 0,
+        eager: false,
+        loop_depth: 0,
     };
     for item in &module.items {
         r.item(item);
@@ -139,22 +181,15 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
             ItemKind::Type(t) => t.name.span,
             _ => item.span,
         };
-        let is_feature_const = match &item.kind {
-            ItemKind::Const(v) => v.init.as_ref().is_some_and(is_define_feature_call),
-            _ => false,
-        };
-        if is_feature_const {
-            // Onshape 3132: yellow "Unused declaration: c08None" on non-exported
-            // `defineFeature` constants (onshape-cases 08, 40). Unused plain constants
-            // get no Onshape marker (cases 21 [K], 25 [E] [F], 27, 36 [B] [D] [F]).
-            r.out.push(Finding::new("unused-declaration", span, format!("Unused declaration: {name}")));
-        } else {
-            r.out.push(Finding::new("unused-private-symbol", span, format!("`{name}` is not exported and not used in this module")));
-        }
+        // Onshape 3132: yellow "Unused declaration: X" on every non-exported
+        // top-level constant, function, predicate, enum and type that nothing
+        // in the module references (check 26; onshape-cases 08, 40 for
+        // `defineFeature` constants). The earlier "silent for unused plain
+        // constants" (cases 21 [K], 25 [F], 27, 36 [F]) came from files with
+        // red parse errors, which suppress every semantic marker.
+        r.out.push(Finding::new("unused-declaration", span, format!("Unused declaration: {name}")));
     }
 }
-
-use crate::ast_util::is_define_feature_call;
 
 fn literal_kind(e: &Expr) -> Option<&'static str> {
     match &e.kind {
@@ -179,30 +214,45 @@ pub fn literal_key(e: &Expr) -> Option<String> {
 }
 
 impl Resolver<'_, '_> {
-    /// Report a finding that is version-sensitive when `std` holds (it is about
-    /// the existence of Standard Library API; see `apply_version_policy`).
-    fn report_api(&mut self, rule: &'static str, span: Span, msg: String, std: bool) {
-        self.out.push(Finding::new(rule, span, msg).version_sensitive_if(std));
-    }
-
     fn report(&mut self, rule: &'static str, span: Span, msg: String) {
         self.out.push(Finding::new(rule, span, msg));
+    }
+
+    /// Severity by context for the rules Onshape 3132 colours by where the code
+    /// runs: an error where it runs at module load, the registry's severity (a
+    /// warning) inside bodies, preconditions and annotations (checks 24, 24d,
+    /// 42b). A later `apply_version_policy` may still lower it.
+    fn by_context(&self, rule: &'static str, module_level: bool) -> fs_syntax::Severity {
+        if module_level {
+            fs_syntax::Severity::Error
+        } else {
+            crate::rules::rule(rule).map_or(fs_syntax::Severity::Warning, |r| r.severity)
+        }
     }
 
     // ---------------- scopes ----------------
 
     fn push(&mut self) {
-        self.scopes.push(Scope::default());
+        self.scopes.push(Scope { vars: HashMap::new(), pending: HashMap::new(), report: None });
+    }
+
+    /// A scope whose unused variables Onshape 3132 shows at `report`.
+    fn push_at(&mut self, report: Span) {
+        self.scopes.push(Scope { vars: HashMap::new(), pending: HashMap::new(), report: Some(report) });
     }
 
     fn pop(&mut self) {
         if let Some(s) = self.scopes.pop() {
-            let mut unused: Vec<_> = s.vars.into_iter().filter(|(n, l)| !l.used && !l.silent && !n.starts_with('_')).collect();
+            let report = s.report;
+            // A `const` is not reported (check 28b [H]).
+            let mut unused: Vec<_> =
+                s.vars.into_iter().filter(|(n, l)| !l.used && !l.silent && !l.is_const && !n.starts_with('_')).collect();
             unused.sort_by_key(|(_, l)| l.span.start);
             for (n, l) in unused {
                 self.report(
                     "unused-variable",
-                    l.span,
+                    // Onshape 3132 puts the info at the scope's owner (check 28b).
+                    report.unwrap_or(l.span),
                     // Onshape 3132 wording, info (onshape-cases 28 [D]).
                     format!("Variable {n} set but not used"),
                 );
@@ -236,14 +286,32 @@ impl Resolver<'_, '_> {
         self.scopes.iter().rev().find_map(|s| s.pending.get(name).copied())
     }
 
-    /// Resolve a value reference.
-    fn reference(&mut self, name: &str, span: Span) {
+    /// Resolve a value reference. `must_exist` marks a name that has to be a
+    /// variable here (the bare target of an assignment): the unresolved-import
+    /// relaxation is skipped for it, because an import cannot provide a variable
+    /// (top-level `var` is invalid, so imports export constants, functions and
+    /// types only). Everything else — the near-miss hint, the doc-index-only
+    /// severity, version sensitivity — is the same as for a read.
+    fn reference(&mut self, name: &str, span: Span, must_exist: bool) {
+        let span = self.callee_span.unwrap_or(span);
+        // Onshape 3132 words an unknown callee "Function f with 1 argument(s)
+        // not found" and an unknown value "Variable x not found." (check 19).
+        let arity = self.callee_arity;
+        let head = |n: &str| match arity {
+            Some(k) => format!("Function {n} with {k} argument(s) not found"),
+            None => format!("Variable {n} not found."),
+        };
+        let callee = arity.is_some();
         if name.starts_with('@') {
             self.report("builtin-identifier", span, format!("`{name}`: identifiers prefixed with @ are reserved for the runtime"));
             return;
         }
         if let Some(l) = self.lookup_local(name) {
             l.used = true;
+            return;
+        }
+        // The value of an import of an element that is no Feature Studio (an image).
+        if self.model.is_element_import(name) {
             return;
         }
         // A name declared later in this block, but also bound outside it (global or
@@ -266,15 +334,58 @@ impl Resolver<'_, '_> {
         if self.model.std_has(name) {
             return;
         }
-        if self.model.opaque_imports {
+        if self.model.opaque_imports && !must_exist {
             // Unresolved imports may export this name. Still report a name that is
             // a near miss of a known local or std symbol (likely a typo).
             // A near miss is a likely typo in any version: not version-sensitive.
             if let Some(c) = self.near_miss(name) {
-                let msg = format!(
-                    "Variable {name} not found. Did you mean `{c}`? (this file has unresolved imports, which might export `{name}`)"
-                );
+                let mut msg = head(name);
+                if callee {
+                    msg.push('.');
+                }
+                msg.push_str(&format!(" Did you mean `{c}`? (this file has unresolved imports, which might export `{name}`)"));
                 self.unknown_name("unknown-identifier", span, name, msg, false, None);
+                return;
+            }
+            if self.annotation_hidden.contains(name) {
+                self.report(
+                    "annotation-local-variable",
+                    span,
+                    format!(
+                        "annotation value uses local `{name}`; the docs say annotation values do not have access to function local variables"
+                    ),
+                );
+                return;
+            }
+            // A lowercase name that is not a call and that no resolved import
+            // supplies looks like an undeclared local variable (constants are
+            // ALL_CAPS by convention). Unlike a callee or an ALL_CAPS name, an
+            // import cannot plausibly provide it as a variable... except that
+            // one of the unresolved imports still might, so they are named in
+            // the message. Onshape's wording (check 19); not version-sensitive
+            // (same reasoning as the near-miss case). The relaxation is the
+            // linter's own: Onshape reports every undeclared name even when an
+            // import is not found (check 19b).
+            let lowercase = name.chars().next().is_some_and(|c| c.is_ascii_lowercase() || c == '_');
+            let all_caps = name.chars().filter(|c| c.is_ascii_alphabetic()).all(|c| c.is_ascii_uppercase());
+            if lowercase && !all_caps && self.callee_depth == 0 && !self.model.from_local_import(name) {
+                let paths: Vec<&str> = self.model.unresolved_imports.iter().map(|u| u.path.as_str()).collect();
+                let via = if paths.is_empty() {
+                    String::new()
+                } else {
+                    format!(" (the unresolved imports `{}` might export it)", paths.join("`, `"))
+                };
+                // `.about(name)`: on a file with syntax errors the finding is
+                // dropped when the text declares the name somewhere (a lost
+                // statement may have been the declaration), as for unknown-identifier.
+                self.out.push(
+                    Finding::new(
+                        "likely-undeclared-variable",
+                        span,
+                        format!("Variable {name} not found. It looks like an undeclared local variable{via}"),
+                    )
+                    .about(name),
+                );
             }
             return;
         }
@@ -294,33 +405,70 @@ impl Resolver<'_, '_> {
             ""
         };
         if self.model.std_index_only() {
+            // The linter's own hint follows Onshape's text: after its sentence
+            // end, which a callee's wording lacks (as below).
+            let with_hint = |hint: &str| {
+                let mut msg = head(name);
+                if callee {
+                    msg.push('.');
+                }
+                msg.push_str(hint);
+                msg
+            };
             if let Some(c) = self.near_miss(name) {
-                self.unknown_name("unknown-identifier", span, name, format!("Variable {name} not found. Did you mean `{c}`?"), false, None);
+                self.unknown_name("unknown-identifier", span, name, with_hint(&format!(" Did you mean `{c}`?")), false, None);
                 return;
             }
             // Doc-index-only mode: the std library exports undocumented symbols
             // too (corpus run: 3,112 false positives such as ErrorStringEnum), so
             // an unresolved name is only info here.
-            let msg = format!("Variable {name} not found. ({NOT_IN_DOC_INDEX}; lint with the std-library source (--std) to resolve it)");
+            let msg = with_hint(&format!(" ({NOT_IN_DOC_INDEX}; lint with the std-library source (--std) to resolve it)"));
             self.unknown_name("unknown-identifier", span, name, msg, true, Some(fs_syntax::Severity::Info));
             return;
         }
-        // Onshape 3132: yellow "Variable undefinedThing36 not found." (onshape-cases 28 [E]).
+        // Onshape 3132: yellow "Variable undefinedThing36 not found." inside a
+        // function body (onshape-cases 28 [E]), red at module level (check 24).
+        // Onshape suggests nothing for a near miss (checks 19 [D], 24b [J] [K]):
+        // the hint is the linter's own, appended after Onshape's text.
         let (hint, std) = match (hint.is_empty(), self.near_miss(name)) {
             (true, Some(c)) => (format!(" Did you mean `{c}`?"), false),
             _ => (hint.to_string(), self.model.std_visible),
         };
-        self.unknown_name("unknown-identifier", span, name, format!("Variable {name} not found.{hint}"), std, None);
+        let mut msg = head(name);
+        if !hint.is_empty() {
+            if callee {
+                msg.push('.');
+            }
+            msg.push_str(&hint);
+        }
+        self.unknown_name("unknown-identifier", span, name, msg, std, None);
     }
 
     /// Report an unknown name (`unknown-identifier` / `unknown-type`), recording
-    /// the name and whether it would be Standard Library API.
+    /// the name and whether it would be Standard Library API. `severity`
+    /// overrides the context rule of [`Self::by_context`].
     fn unknown_name(&mut self, rule: &'static str, span: Span, name: &str, msg: String, std: bool, severity: Option<fs_syntax::Severity>) {
-        let f = Finding::new(rule, span, msg).about(name).version_sensitive_if(std);
-        self.out.push(match severity {
-            Some(s) => f.with_severity(s),
-            None => f,
-        });
+        let module_level = if rule == "unknown-type" { self.body_depth == 0 } else { self.eager };
+        let severity = severity.unwrap_or_else(|| self.by_context(rule, module_level));
+        let mut f = Finding::new(rule, span, msg).about(name).version_sensitive_if(std).with_severity(severity);
+        // A std name whose removal a version search recorded keeps its severity from that version on.
+        if std {
+            f.since = crate::facts::OnshapeFacts::get().removed_std_version(name);
+        }
+        self.out.push(f);
+    }
+
+    /// An unknown name through a namespace: Onshape 3132 has no message of its
+    /// own for the namespace, it reports the call as an unknown callee
+    /// "Function Std::f with 0 argument(s) not found" (check 42b). The value
+    /// form is by analogy: not observed.
+    fn unknown_qualified(&mut self, rule: &'static str, span: Span, ns: &str, name: &str, std: bool) {
+        let text = match self.callee_arity {
+            Some(k) => format!("Function {ns}::{name} with {k} argument(s) not found"),
+            None => format!("Variable {ns}::{name} not found."),
+        };
+        let f = Finding::new(rule, span, text).version_sensitive_if(std).with_severity(self.by_context(rule, self.eager));
+        self.out.push(f);
     }
 
     /// A visible local, module or std name within the near-miss distance of `name`.
@@ -349,17 +497,23 @@ impl Resolver<'_, '_> {
                 self.report("unknown-namespace", t.span, format!("`{}`: no namespaced import with that name", t.name))
             }
             // Onshape 3132: yellow "Expected type declaration vector." for the std
-            // function `vector` used as a type; the code runs (check 15 [A]).
+            // function `vector` used as a type inside a body, red at module
+            // level; the code runs (check 15 [A], 24c, 24d).
             TypeStatus::Unknown if self.names_value(&t.name) => {
-                self.report("expected-type-declaration", t.span, format!("Expected type declaration {}.", t.name))
+                let f = Finding::new("expected-type-declaration", t.span, format!("Expected type declaration {}.", t.name))
+                    .with_severity(self.by_context("expected-type-declaration", self.body_depth == 0));
+                self.out.push(f);
             }
             TypeStatus::Unknown if self.model.std_index_only() => {
-                let msg = format!("unknown type `{}` ({NOT_IN_DOC_INDEX}; lint with --std to resolve it)", t.name);
+                let msg = format!("No declaration found for type {}. ({NOT_IN_DOC_INDEX}; lint with --std to resolve it)", t.name);
                 self.unknown_name("unknown-type", t.span, &t.name, msg, true, Some(fs_syntax::Severity::Info))
             }
+            // Onshape 3132 wording (check 42b): "No declaration found for type
+            // NoSuchType42b." -- red at module level and in a signature, yellow
+            // inside a function body.
             TypeStatus::Unknown => {
                 let std = self.model.std_visible;
-                self.unknown_name("unknown-type", t.span, &t.name, format!("unknown type `{}`", t.name), std, None)
+                self.unknown_name("unknown-type", t.span, &t.name, format!("No declaration found for type {}.", t.name), std, None)
             }
         }
     }
@@ -372,15 +526,19 @@ impl Resolver<'_, '_> {
         }
         match &item.kind {
             ItemKind::Import(_) | ItemKind::Type(_) => {}
-            ItemKind::Function(f) => self.sig(&f.sig, false),
-            ItemKind::Operator(o) => self.sig(&o.sig, false),
+            // A named function's body scope is shown at the declaration, not at
+            // its `{` (check 28b [A] [B] [E] [Z] [AB]).
+            ItemKind::Function(f) => self.sig(&f.sig, false, at(item.span)),
+            ItemKind::Operator(o) => self.sig(&o.sig, false, at(item.span)),
             ItemKind::Predicate(p) => {
                 self.push();
                 self.params(&p.params);
+                let saved = self.enter_body();
                 if let Some(pre) = &p.precondition {
                     self.predicate_block(pre, PredCtx::FunctionPrecondition);
                 }
                 self.predicate_block(&p.body, PredCtx::Predicate);
+                self.leave_body(saved);
                 self.pop();
             }
             ItemKind::Enum(e) => {
@@ -395,9 +553,12 @@ impl Resolver<'_, '_> {
                     self.type_ref(t);
                 }
                 if let Some(init) = &v.init {
+                    // A top-level initializer runs at module load.
+                    self.eager = true;
                     self.push();
                     self.expr(init, true);
                     self.pop();
+                    self.eager = false;
                 }
             }
         }
@@ -428,24 +589,44 @@ impl Resolver<'_, '_> {
         }
     }
 
-    fn sig(&mut self, sig: &FunctionSig, _lambda: bool) {
+    /// Enter a body (function, lambda, predicate): its code runs only when
+    /// called, and it is outside every loop of the enclosing code.
+    fn enter_body(&mut self) -> (bool, usize, usize) {
+        let saved = (self.eager, self.body_depth, self.loop_depth);
+        self.eager = false;
+        self.body_depth += 1;
+        self.loop_depth = 0;
+        saved
+    }
+
+    fn leave_body(&mut self, saved: (bool, usize, usize)) {
+        (self.eager, self.body_depth, self.loop_depth) = saved;
+    }
+
+    /// `body_report`: where the body scope's unused variables are shown (check 28b).
+    fn sig(&mut self, sig: &FunctionSig, _lambda: bool, body_report: Span) {
         self.push();
+        // Parameter and return types belong to the signature, which Onshape 3132
+        // checks at module load (check 42b [A2] [A3]): they stay outside the body.
         self.params(&sig.params);
         if let Some(t) = &sig.returns {
             self.type_ref(t);
         }
+        let saved = self.enter_body();
         if let Some(pre) = &sig.precondition {
             let ctx = if self.feature_sigs.contains(&(sig.span.start, sig.span.end)) {
                 PredCtx::FeaturePrecondition
             } else {
                 PredCtx::FunctionPrecondition
             };
+            // The precondition is a scope of its own, shown at its `{` (check 28b [K]).
             self.predicate_block(pre, ctx);
         }
         self.returns.push(sig.returns.clone());
-        self.block(&sig.body);
+        self.block_at(&sig.body, body_report);
         self.check_fall_off(&sig.body);
         self.returns.pop();
+        self.leave_body(saved);
         self.pop();
     }
 
@@ -495,8 +676,14 @@ impl Resolver<'_, '_> {
 
     // ---------------- statements ----------------
 
+    /// A block: a scope, shown at its `{` (check 28b [C] [D] [K] [N] [P] [R]).
     fn block(&mut self, b: &Block) {
-        self.push();
+        self.block_at(b, at(b.span));
+    }
+
+    /// A block as a scope whose unused variables are shown at `report`.
+    fn block_at(&mut self, b: &Block, report: Span) {
+        self.push_at(report);
         // Record names declared directly in this block, for use-before-declaration.
         for s in &b.stmts {
             if let StmtKind::Var(v) | StmtKind::Const(v) = &s.kind {
@@ -547,10 +734,12 @@ impl Resolver<'_, '_> {
             StmtKind::Var(v) | StmtKind::Const(v) => {
                 let is_const = matches!(s.kind, StmtKind::Const(_));
                 if self.pred_ctx.is_some_and(|c| c.forbids_declaration(is_const)) {
-                    // Onshape 3132: red, wording quoted (onshape-cases 04 [A]).
+                    // Onshape 3132: red, wording quoted, at the start of the
+                    // statement (onshape-cases 04 [A]; check 04b, also in the
+                    // precondition of an ordinary function).
                     self.report(
                         "predicate-declaration",
-                        v.name.span,
+                        s.span,
                         "Variable declarations are not allowed within predicates or preconditions.".into(),
                     );
                 }
@@ -591,16 +780,19 @@ impl Resolver<'_, '_> {
                     self.sub_stmt(e);
                 }
             }
+            // The loop is one scope, shown at `for` (check 28b [G] [U]).
             StmtKind::For { init, cond, step, body } => {
-                self.push();
-                match init {
+                self.push_at(at(s.span));
+                self.loop_depth += 1;
+                match init.as_deref() {
                     Some(ForInit::Var(v)) => {
                         if let Some(e) = &v.init {
                             self.expr(e, false);
                         }
                         // No predicate-declaration here: Onshape 3132 accepts a C-style
-                        // `for` in a predicate (onshape-cases 04 [C]).
-                        self.declare(&v.name, false, true, None);
+                        // `for` in a predicate (onshape-cases 04 [C]). An unused
+                        // loop variable is reported like any other (check 28b [U]).
+                        self.declare(&v.name, false, false, None);
                     }
                     Some(ForInit::Expr(e)) => {
                         self.for_header += 1;
@@ -626,12 +818,14 @@ impl Resolver<'_, '_> {
                     self.expr(st, true);
                     self.for_header -= 1;
                 }
-                self.sub_stmt(body);
+                self.sub_stmt_at(body, at(s.span));
+                self.loop_depth -= 1;
                 self.pop();
             }
             StmtKind::ForIn { declared, key, value, iter, body } => {
                 self.expr(iter, false);
-                self.push();
+                self.push_at(at(s.span));
+                self.loop_depth += 1;
                 if *declared {
                     if let Some(k) = key {
                         self.declare(k, false, true, None);
@@ -650,7 +844,7 @@ impl Resolver<'_, '_> {
                     for id in key.iter().chain(std::iter::once(value)) {
                         let is_var = self.lookup_local(&id.name).map(|l| !l.is_const);
                         match is_var {
-                            Some(true) => self.reference(&id.name, id.span),
+                            Some(true) => self.reference(&id.name, id.span, false),
                             _ => {
                                 self.report(
                                     "for-in-undeclared-variable",
@@ -664,12 +858,15 @@ impl Resolver<'_, '_> {
                         }
                     }
                 }
-                self.sub_stmt(body);
+                self.sub_stmt_at(body, at(s.span));
+                self.loop_depth -= 1;
                 self.pop();
             }
             StmtKind::While { cond, body } => {
                 self.cond(cond);
+                self.loop_depth += 1;
                 self.sub_stmt(body);
+                self.loop_depth -= 1;
             }
             StmtKind::Return(e) => {
                 if let Some(e) = e {
@@ -687,26 +884,42 @@ impl Resolver<'_, '_> {
             StmtKind::Try { body, catch, .. } => {
                 self.block(body);
                 if let Some(c) = catch {
-                    self.push();
+                    // The catch is shown at `try`, its exception variable too (check 28b [P] [Q]).
+                    self.push_at(at(s.span));
                     if let Some(p) = &c.param {
-                        self.declare(p, false, true, None);
+                        self.declare(p, false, false, None);
                     }
-                    self.block(&c.body);
+                    self.block_at(&c.body, at(s.span));
                     self.pop();
                 }
             }
-            StmtKind::Break | StmtKind::Continue | StmtKind::Empty => {}
+            StmtKind::Break | StmtKind::Continue => {
+                if self.loop_depth == 0 {
+                    // Onshape 3132: red "Statement 'break' is not inside a loop."
+                    // in a function body too (check 02d).
+                    let what = if matches!(s.kind, StmtKind::Break) { "break" } else { "continue" };
+                    self.report("break-outside-loop", s.span, format!("Statement '{what}' is not inside a loop."));
+                }
+            }
+            StmtKind::Empty => {}
         }
     }
 
-    /// A statement in a nested position (if/loop body): its own scope.
+    /// A statement in a nested position (if/loop body): its own scope, shown at
+    /// the statement itself -- the `{` of a block -- unless `report` says else
+    /// (a loop body, with its loop: check 28b [G]).
     fn sub_stmt(&mut self, s: &Stmt) {
-        if matches!(s.kind, StmtKind::Block(_)) {
-            self.stmt(s);
-        } else {
-            self.push();
-            self.stmt(s);
-            self.pop();
+        self.sub_stmt_at(s, at(s.span));
+    }
+
+    fn sub_stmt_at(&mut self, s: &Stmt, report: Span) {
+        match &s.kind {
+            StmtKind::Block(b) => self.block_at(b, report),
+            _ => {
+                self.push_at(report);
+                self.stmt(s);
+                self.pop();
+            }
         }
     }
 
@@ -731,32 +944,99 @@ impl Resolver<'_, '_> {
                 "Assignment statements are not allowed within predicates or preconditions.".into(),
             );
         }
+        // What the root of the target denotes decides (Onshape 3132, checks 18,
+        // 18b, 18c). A member or element of a constant is refused like the
+        // constant itself, and so is a member of a constant box: only `var b =
+        // new box(1); b.value = 2;` is accepted. Writing through a box with the
+        // dereference `box[]` mutates the box, not the constant (std tag.fs:
+        // `const errorToDetails = new box({}); errorToDetails[][e] = ...`).
+        let mut reported = false;
+        let through_box = !matches!(target.kind, ExprKind::Ident(_)) && Self::has_deref(target);
         if let Some((name, span)) = Self::root_ident(target) {
-            let is_box = matches!(target.kind, ExprKind::Deref(_) | ExprKind::SafeDeref(_));
-            let local_const = self.lookup_local(name).map(|l| l.is_const);
-            let is_const = match local_const {
-                Some(c) => c,
-                None => self.model.global_kind(name) == Some(GKind::Const),
-            };
-            // Writing through a box held in a constant mutates the box, not the constant.
-            let through_box = is_box || !matches!(target.kind, ExprKind::Ident(_)) && Self::has_deref(target);
-            if is_const && !through_box {
-                // Onshape 3132: yellow "Cannot assign to constant c." (onshape-cases 28 [C]).
-                self.report("assign-to-constant", span, format!("Cannot assign to constant {name}."));
-            }
-        }
-        // A plain `x = v` does not read x; anything else does.
-        match (&target.kind, op) {
-            (ExprKind::Ident(n), AssignOp::Assign) => {
-                if self.lookup_local(n).is_none() {
-                    self.reference(n, target.span);
+            if !through_box {
+                let constant = |r: &mut Self| {
+                    r.report("assign-to-constant", span, format!("Cannot assign to constant {name}."));
+                };
+                let not_a_variable = |r: &mut Self, std: bool| {
+                    r.unknown_name("unknown-identifier", span, name, format!("Variable {name} not found."), std, None);
+                };
+                // A local shadows module and std names of the same name (std modules
+                // declare `var vector`, `var size`, ...).
+                if self.lookup_local(name).is_some() {
+                    if self.lookup_local(name).is_some_and(|l| l.is_const) {
+                        constant(self);
+                    }
+                } else if self.pending_decl(name).is_some() {
+                    // Declared later in this block: reported by the walk below.
+                } else if let Some(kind) = self.model.global_kind(name) {
+                    reported = true;
+                    match kind {
+                        GKind::Const => constant(self),
+                        GKind::Enum => self.report("assign-to-constant", span, format!("Cannot assign to enum {name}.")),
+                        GKind::Type => {
+                            self.report("assign-to-type", span, format!("Expected constant or enum: {name}"));
+                            not_a_variable(self, false);
+                        }
+                        GKind::Function | GKind::Predicate | GKind::Operator => not_a_variable(self, false),
+                        GKind::Var => reported = false,
+                    }
+                } else if self.model.std_has(name) {
+                    let kinds = self.model.std_kinds(name);
+                    let std = self.model.is_std_symbol(name);
+                    reported = true;
+                    if kinds.iter().any(|k| k == "const") {
+                        constant(self);
+                    } else if kinds.iter().any(|k| k == "enum") {
+                        self.report("assign-to-constant", span, format!("Cannot assign to enum {name}."));
+                    } else if kinds.iter().any(|k| k == "type") {
+                        self.report("assign-to-type", span, format!("Expected constant or enum: {name}"));
+                        not_a_variable(self, std);
+                    } else {
+                        // A std function, predicate or builtin: "Variable isInteger
+                        // not found." (check 18 [C1] [C3]).
+                        not_a_variable(self, std);
+                    }
                 }
             }
-            _ => self.expr(target, false),
+        }
+        // A bare-name target declared nowhere (no local, module global, std or
+        // resolved-import symbol) is an unknown identifier even when the file has
+        // unresolved imports: an import cannot provide a variable (top-level
+        // `var` is invalid, so imports export constants, functions and types
+        // only). Reported through `reference` with `must_exist`, so the wording,
+        // the near-miss hint, the doc-index-only severity and version
+        // sensitivity are exactly those of an unknown read. Onshape 3132 wording
+        // (check 18 [A] [B]; onshape-cases 28 [E]).
+        let mut bare_unknown = false;
+        if let ExprKind::Ident(n) = &target.kind {
+            let known = self.lookup_local(n).is_some()
+                || self.pending_decl(n).is_some()
+                || self.model.globals.contains_key(n)
+                || self.model.std_has(n);
+            if !known {
+                bare_unknown = true;
+                self.reference(n, target.span, true);
+            }
+        }
+        // A plain `x = v` does not read x; anything else does. The target
+        // reported or resolved above is not walked again (it would report a
+        // second time through `reference`).
+        match (&target.kind, op) {
+            (ExprKind::Ident(n), AssignOp::Assign) => {
+                if !bare_unknown && !reported && self.lookup_local(n).is_none() {
+                    self.reference(n, target.span, false);
+                }
+            }
+            _ => {
+                if !bare_unknown && !reported {
+                    self.expr(target, false);
+                }
+            }
         }
         self.expr(value, false);
     }
 
+    /// Does the target write through a box dereference (`b[]`, `b[].x`, `b[][i]`)?
     fn has_deref(e: &Expr) -> bool {
         match &e.kind {
             ExprKind::Deref(_) | ExprKind::SafeDeref(_) => true,
@@ -816,19 +1096,20 @@ impl Resolver<'_, '_> {
         use ExprKind as K;
         match &e.kind {
             K::Number(_) | K::Str(_) | K::Bool(_) | K::Undefined => {}
-            K::Ident(n) => self.reference(n, e.span),
+            K::Ident(n) => self.reference(n, e.span, false),
             K::Qualified { namespace, name } => match self.model.namespaces.get(&namespace.name) {
                 // An unresolved import may `export import` a namespaced module.
                 None if self.model.any_unresolved() => {}
-                None => {
-                    self.report("unknown-namespace", namespace.span, format!("`{}::`: no namespaced import with that name", namespace.name))
+                // Onshape 3132 reports both as an unknown callee, "Function
+                // Std::f with 0 argument(s) not found" (check 42b [B] [C]).
+                // An uploaded tab (an image, CSV, JSON or TEXT file) provides `BLOB_DATA` only.
+                Some(NsKind::Element) if name.name == "BLOB_DATA" => {}
+                None | Some(NsKind::Element) => {
+                    self.unknown_qualified("unknown-namespace", namespace.span, &namespace.name, &name.name, false)
                 }
-                Some(NsKind::Std) if !self.model.ns_has(&namespace.name, &name.name) => self.report_api(
-                    "unknown-std-symbol",
-                    name.span,
-                    format!("`{}` is not a Standard Library symbol exported by `{}::`", name.name, namespace.name),
-                    true,
-                ),
+                Some(NsKind::Std) if !self.model.ns_has(&namespace.name, &name.name) => {
+                    self.unknown_qualified("unknown-std-symbol", namespace.span, &namespace.name, &name.name, true)
+                }
                 _ => {}
             },
             K::Array(items) => {
@@ -916,9 +1197,20 @@ impl Resolver<'_, '_> {
                         if let Some(members) = self.model.enum_members(obj) {
                             if !members.iter().any(|m| m == &name.name) {
                                 let std = self.model.is_std_symbol(obj);
-                                // Onshape 3132: yellow "Invalid enum access: BoundingType.SYMMETRIC"
-                                // at the start of the member expression (check 11 [A]; cases 33 [A] [B]).
-                                self.report_api("unknown-enum-member", e.span, format!("Invalid enum access: {obj}.{}", name.name), std);
+                                // Onshape 3132: "Invalid enum access: BoundingType.SYMMETRIC"
+                                // at the start of the member expression: red at module level,
+                                // yellow in a feature body, a precondition or a lambda, and no
+                                // marker in an ordinary function body (check 11 [A]; cases 33
+                                // [A] [B]; checks 24b, 24c).
+                                let mut f =
+                                    Finding::new("unknown-enum-member", e.span, format!("Invalid enum access: {obj}.{}", name.name))
+                                        .about(&format!("{obj}.{}", name.name))
+                                        .version_sensitive_if(std)
+                                        .with_severity(self.by_context("unknown-enum-member", self.eager));
+                                if std {
+                                    f.since = crate::facts::OnshapeFacts::get().removed_std_version(&format!("{obj}.{}", name.name));
+                                }
+                                self.out.push(f);
                             }
                         }
                     }
@@ -930,7 +1222,7 @@ impl Resolver<'_, '_> {
                 self.expr(index, false);
             }
             K::Call { callee, args } => {
-                self.call(e.span, callee, args, None);
+                self.call(e.span, callee, args, None, None);
             }
             K::Pipe { receiver, call } => {
                 if let K::Call { callee, args } = &call.kind {
@@ -943,7 +1235,7 @@ impl Resolver<'_, '_> {
                         );
                     }
                     self.expr(receiver, false);
-                    self.call(call.span, callee, args, Some(receiver));
+                    self.call(call.span, callee, args, Some(receiver), Some(e.span));
                 } else {
                     self.expr(receiver, false);
                     self.expr(call, false);
@@ -956,6 +1248,7 @@ impl Resolver<'_, '_> {
                     self.type_ref(t);
                 }
                 let saved = self.pred_ctx.take();
+                let ctx = self.enter_body();
                 self.returns.push(returns.clone());
                 match &**body {
                     LambdaBody::Expr(x) => {
@@ -963,17 +1256,20 @@ impl Resolver<'_, '_> {
                         self.check_return_value(Some(x), x.span);
                     }
                     LambdaBody::Block(b) => {
-                        self.block(b);
+                        self.block_at(b, at(b.span));
                         self.check_fall_off(b);
                     }
                 }
                 self.returns.pop();
+                self.leave_body(ctx);
                 self.pred_ctx = saved;
                 self.pop();
             }
             K::Function(sig) => {
                 let saved = self.pred_ctx.take();
-                self.sig(sig, true);
+                // The body scope of a function literal is shown at the body's `{`
+                // (check 28b [T] [V] [W] [AC]), unlike a named function's.
+                self.sig(sig, true, at(sig.body.span));
                 self.pred_ctx = saved;
             }
             K::Try { expr, .. } => self.expr(expr, false),

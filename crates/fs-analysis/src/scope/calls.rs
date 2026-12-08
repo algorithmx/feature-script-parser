@@ -2,7 +2,7 @@
 //! arity, argument types, definition-map fields, and the static type
 //! inference they rely on.
 
-use super::{literal_key, Resolver};
+use super::{literal_key, PredCtx, Resolver};
 use crate::model::{GKind, NsKind};
 use crate::stdlib::{is_standard_type, StdSymbol};
 use crate::Finding;
@@ -13,8 +13,22 @@ use std::collections::HashSet;
 impl Resolver<'_, '_> {
     // ---------------- calls (schema-driven) ----------------
 
-    pub(super) fn call(&mut self, span: Span, callee: &Expr, args: &[Expr], receiver: Option<&Expr>) {
+    /// `pipe`: the span of the whole pipe expression for `x->f(a)`, else None.
+    pub(super) fn call(&mut self, span: Span, callee: &Expr, args: &[Expr], receiver: Option<&Expr>, pipe: Option<Span>) {
+        // While the callee itself is resolved, an unknown name is worded as
+        // Onshape 3132 words it ("Function f with 1 argument(s) not found",
+        // checks 19, 24b) and reported at the callee's name, in a pipe call at
+        // the start of the pipe expression (check 24b [F]). The arguments are
+        // resolved without it (corpus: a name inside a piped lambda was
+        // reported at the pipe).
+        let saved = (self.callee_arity, self.callee_span);
+        self.callee_arity = Some(args.len() + usize::from(receiver.is_some()));
+        self.callee_span = pipe.or_else(|| matches!(callee.kind, ExprKind::Ident(_) | ExprKind::Qualified { .. }).then_some(callee.span));
+        let at = self.callee_span.unwrap_or(span);
+        self.callee_depth += 1;
         self.expr(callee, false);
+        self.callee_depth -= 1;
+        (self.callee_arity, self.callee_span) = saved;
         for a in args {
             self.expr(a, false);
         }
@@ -71,18 +85,33 @@ impl Resolver<'_, '_> {
             };
             // Onshape 3132: yellow "Function twoArgs with 1 argument(s) not found"
             // (onshape-cases 31 [A] [C]).
+            // Marked where Onshape 3132 marks it: for `x->f(...)` at the start of the pipe
+            // expression (check 11 [C]: 38:60).
             let f = Finding::new(
                 "call-arity",
-                span,
+                at,
                 format!(
                     "Function {name} with {n} argument(s) not found (overloads take {}){doc}",
                     arities.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(" or ")
                 ),
             );
             // Not version-sensitive: Onshape still reports a removed std overload
-            // at the file's old header, and the call throws (check 11b).
+            // at the file's old header, and the call throws (check 11b). Red
+            // at module level, yellow inside bodies (check 24d).
+            let f = f.with_severity(self.by_context("call-arity", self.eager));
             self.out.push(if source_only { f.std_source() } else { f });
             return;
+        }
+        // The bounds of a quantity parameter in a feature precondition are
+        // analysed by the bounds pass with Onshape's messages, and a spec map
+        // is accepted there without its tag (checks 16b [D], 16c [L]): outside
+        // a precondition the untagged map fails at runtime, as before.
+        if self.pred_ctx == Some(PredCtx::FeaturePrecondition) && ns.is_none() && args.len() == 2 {
+            if let Some(kind) = crate::bounds::bound_kind_for_predicate(name) {
+                if crate::bounds::is_spec_map(self.model, &args[1], kind) {
+                    return;
+                }
+            }
         }
         // Argument type constraints.
         let inferred: Vec<Option<String>> = all_args.iter().map(|a| self.infer(a)).collect();

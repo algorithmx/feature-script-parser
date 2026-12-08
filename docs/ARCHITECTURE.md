@@ -10,7 +10,7 @@ only: symbol visibility, signatures, typechecks. They are never grammar evidence
 | crate | responsibility |
 |---|---|
 | `fs-syntax` | Lexer (`lexer.rs`, `token.rs`), recovering parser (`parser.rs`) to the AST (`ast.rs`, with spans), syntax diagnostics (`error.rs`), the lifetime-generic `Visitor<'ast>` with `walk_*` functions (`visit.rs`), and a pretty-printer (`print.rs`). |
-| `fs-interp` | Tree-walking interpreter: values, maps/arrays, boxes, type tags, enums, overloads, preconditions, `try`/`throw`, imports. Geometry goes through `@builtin` calls to a `Kernel`. The linter uses it only to run std typechecks (`typecheck-failed`). |
+| `fs-interp` | Tree-walking interpreter: values, maps/arrays, boxes, type tags, enums, overloads, preconditions, `try`/`throw`, imports. Geometry goes through `@builtin` calls to a `Kernel`. The linter uses it only to run std typechecks (`typecheck-failed`). `Interp::release_modules` (called from `Drop for Interp`) empties the loaded module environments and their overload cache: imports and overloads are resolved by reference, so a library with circular imports (the std library) would otherwise outlive the interpreter. An optional fuel budget bounds evaluation steps. |
 | `fs-analysis` | Semantic rules. Input: a parsed `Module` plus optional std data. Output: `Vec<Finding>`. No I/O except reading a std copy or import-map files the caller points to. |
 | `fs-lint` | Driver: configuration (`.fslint.json`, `--allow/--info/--warn/--deny`), std-copy detection, the std-module profile, the recovered-tree filter, conversion of findings to `Diagnostic` (line/column, doc citation, basis), text/JSON rendering. |
 | `fscript` | CLI: `check` (syntax only), `lint`, `rules [--markdown]`. |
@@ -24,14 +24,14 @@ only: symbol visibility, signatures, typechecks. They are never grammar evidence
 | `stdgraph.rs` | A local std copy as data: export graph per module, declared signatures of undocumented functions, field facts read from the source (`definition.x` reads, precondition checks), the copy's FeatureScript version. |
 | `facts.rs` | Observed Onshape behaviour as data (`data/onshape_facts.json`), each entry with its evidence, e.g. definition fields that are documented as required but not required in practice. |
 | `imports.rs` | Import maps and resolution of other Feature Studios (`<eid>.fs` beside the file or `--import-map`), near-miss matching. |
-| `model.rs` | `ModuleModel`: top-level declarations, visible std scope (from the graph, else the doc index), namespaces, resolved and unresolved imports. Every rule queries names and types through it. |
+| `model.rs` | `ModuleModel`: top-level declarations, visible std scope (from the graph, else the doc index), namespaces, resolved and unresolved imports, and the module's export closure (own `export` items plus transitive `export import`; `None` without a std copy or when an `export import` cannot be resolved — `enum-parameter-not-exported` stays silent then). Every rule queries names and types through it. |
 | `ast_util.rs` | Shared AST queries: `as_sites`, `define_feature`, `features`, `feature_sig_spans`, `idents_in_block`, `strip_paren`. |
-| `scope/mod.rs` | Scope resolution and the rules that need it: unknown names/types, use before declaration, shadowing, unused locals and private symbols, predicate/precondition restrictions (`PredCtx`), statement and map-key rules, return types. |
+| `scope/mod.rs` | Scope resolution and the rules that need it: unknown names/types (relaxed under unresolved imports: near misses, and `likely-undeclared-variable` for lowercase non-callee names no resolved import supplies; bare assignment targets are always resolved), use before declaration, shadowing, unused locals and private symbols, predicate/precondition restrictions (`PredCtx`), statement and map-key rules, return types. |
 | `scope/calls.rs` | Calls against local overloads and std signatures: arity, argument types, definition-map fields, static type inference. |
 | `scope/flow.rs` | Termination and effect helpers. |
-| `feature.rs` | Feature definitions: annotations, signature, precondition parameter forms, visibility conditions, UI annotation values, defaults, `precondition-analysis-failed` summary. |
-| `bounds.rs` | Bound specs (`LengthBoundSpec` etc.): shape, units, ranges, integer defaults, legacy `"min"`/`"max"`. Each spec is checked in its `SpecRole` (used as bounds for a parameter, or only a value). |
-| `eval.rs` | Runs std typechecks for `as T` values through `fs-interp` (std mode only). |
+| `feature.rs` | Feature definitions: annotations, signature, precondition parameter forms (`add_param` applies Onshape's `definition.<param>: ` prefix to the findings a parameter spec emits, including `enum-parameter-not-exported`), visibility conditions, UI annotation values, defaults, `precondition-analysis-failed` summary. |
+| `bounds.rs` | Bound specs (`LengthBoundSpec` etc.): shape, units, ranges, integer defaults, legacy `"min"`/`"max"` with an `Expected a range` companion finding at the quantity predicate that uses the spec as bounds (`BoundUses` records the use site; Onshape check 09: 34:9). Each spec is checked in its `SpecRole` (used as bounds for a parameter, or only a value). |
+| `eval.rs` | Runs std typechecks for `as T` values through `fs-interp` (std mode only). Its `Evaluator` runs under the fuel budget (`EVAL_STEP_LIMIT`) and builds `Evaluator::local` lazily; the interpreter releases its module environments on its own drop (`Interp::release_modules`): the std library loaded per file kept about 155 MB each before that. |
 
 ## Data flow
 

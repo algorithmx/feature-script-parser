@@ -14,21 +14,18 @@
 //! `// expect: <rule> @ <line>` lines (both modes), `// expect-std: ...` lines
 //! (std mode only), and `// ignore: <rule>`. Pass fixtures must produce no diagnostics.
 //!
-//! The std copy is looked up as `$FS_STD_DIR`, `$FS_STD_CORPUS`, or
-//! `../onshape-std-library-mirror` beside the workspace. The std-mode tests
-//! print a note and skip if none exists.
+//! The std copy is looked up as `$FS_STD_DIR`, `$FS_STD_CORPUS`, `onshape-std-library-mirror/`
+//! inside the repository, or a copy beside it (tests/support/std_dir.rs). The std-mode tests
+//! print a note and skip if none exists; `std_copy.rs` fails in that case.
+
+#[path = "../../../tests/support/std_dir.rs"]
+mod std_dir;
 
 use fs_lint::{lint_source, Config};
 use std::path::{Path, PathBuf};
 
 fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-fn std_dir() -> Option<PathBuf> {
-    let mut c: Vec<PathBuf> = ["FS_STD_DIR", "FS_STD_CORPUS"].iter().filter_map(|v| std::env::var_os(v).map(PathBuf::from)).collect();
-    c.push(root().join("../onshape-std-library-mirror"));
-    c.into_iter().find(|d| d.join("geometry.fs").is_file())
 }
 
 fn fixtures(kind: &str) -> Vec<PathBuf> {
@@ -84,7 +81,8 @@ fn check_fail(kind: &str, std: Option<&Path>) {
         }
         assert!(!want.is_empty(), "{}: fail fixture without expectations", p.display());
         let (d, _) = lint_source(&p.display().to_string(), &src, &cfg(std));
-        let mut got: Vec<(String, u32)> = d.iter().filter(|d| !ignore.contains(&d.rule)).map(|d| (d.rule.clone(), d.line)).collect();
+        let mut got: Vec<(String, u32)> =
+            d.iter().filter(|d| !ignore.iter().any(|i| i == d.rule)).map(|d| (d.rule.to_string(), d.line)).collect();
         want.sort();
         got.sort();
         if want != got {
@@ -106,14 +104,14 @@ fn fail_fixtures_match_expectations_without_std() {
 
 #[test]
 fn pass_fixtures_are_clean_with_std() {
-    let Some(d) = std_dir() else { return eprintln!("std copy not found; skipped") };
+    let Some(d) = std_dir::std_dir() else { return eprintln!("std copy not found; skipped") };
     check_pass("pass", Some(&d));
     check_pass("std/pass", Some(&d));
 }
 
 #[test]
 fn fail_fixtures_match_expectations_with_std() {
-    let Some(d) = std_dir() else { return eprintln!("std copy not found; skipped") };
+    let Some(d) = std_dir::std_dir() else { return eprintln!("std copy not found; skipped") };
     check_fail("fail", Some(&d));
     check_fail("std/fail", Some(&d));
 }
@@ -125,9 +123,33 @@ fn every_diagnostic_rule_is_registered_with_a_doc_source() {
             let src = std::fs::read_to_string(&p).unwrap();
             let (d, _) = lint_source("x", &src, &Config::default());
             for d in d {
-                assert!(fs_analysis::rules::rule(&d.rule).is_some(), "unregistered rule {}", d.rule);
+                assert!(fs_analysis::rules::rule(d.rule).is_some(), "unregistered rule {}", d.rule);
                 assert!(!d.doc.is_empty(), "rule {} has no doc source", d.rule);
             }
         }
     }
+}
+
+/// v5 plan §4: every documented symbol of the Standard Library's sketch module
+/// must be referenced by some fixture, so a signature or definition-table
+/// change in the docs surfaces as a fixture update instead of silently
+/// untested behaviour. `std/pass/sketch_api.fs` covers Sketch,
+/// newSketchOnPlane, skSolve, skLineSegment, skCircle and skConstraint;
+/// `pass/sketch_coverage.fs` the rest.
+#[test]
+fn every_documented_sketch_symbol_is_referenced_by_a_fixture() {
+    let mut text = String::new();
+    for kind in ["pass", "fail", "std/pass", "std/fail"] {
+        for p in fixtures(kind) {
+            text.push_str(&std::fs::read_to_string(p).unwrap());
+        }
+    }
+    let index = fs_analysis::stdlib::StdIndex::get();
+    let missing: Vec<String> = index
+        .names()
+        .filter(|n| index.lookup(n).iter().any(|s| s.module == "sketch.fs"))
+        .filter(|n| !text.contains(n))
+        .map(|n| n.to_string())
+        .collect();
+    assert!(missing.is_empty(), "documented sketch.fs symbols referenced by no fixture: {missing:?}");
 }

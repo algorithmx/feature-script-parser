@@ -42,3 +42,7 @@ export const chk04 = defineFeature(function(context is Context, id is Id, defini
         probe("04.ptOk (control)", function() { return retPtOk(); });
         probe("04.numUndef", function() { return retNumUndef(); });
     });
+
+// LINTER: `return-type-mismatch` warnings with the text Onshape gives at regeneration ("Function with a return type
+//         returned undefined."): Onshape shows nothing static.
+// DECISION: kept as a warning: the forms fail at run time, in Onshape's runtime words.

@@ -33,3 +33,9 @@ export const chk05 = defineFeature(function(context is Context, id is Id, defini
         probe("05.connectedComponents(EntityType)", function() { return connectedComponents(context, qEverything(EntityType.EDGE), EntityType.VERTEX); });   // [B]
         probe("05.transpose(map)", function() { return transpose({ "value" : [[1, 2], [3, 4]], "unit" : unitless }); });         // [C]
     });
+
+// LINTER: `call-argument-type` warnings with the texts Onshape gives at regeneration ("No matching function for
+//         regenError(...)", "Call connectedComponents(...)", "Call transpose(map) does not match transpose(Matrix)"):
+//         Onshape shows nothing static.
+// DECISION: lowered from error to warning: the mismatches are not Onshape's static findings; what the calls do at
+//           regeneration is the runtime half of this check.

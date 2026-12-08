@@ -6,6 +6,8 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 //      FeatureScript 455-1549; e.g. `annotation { "Name" : "Stifeners" } STIFF,` then `}`). Never verified in Onshape (case 27 only covered duplicate members).
 // LINTER (baseline): error enum-trailing-comma on [A] and [B]; (silent on [C]).
 // OBSERVE: markers at [A], [B] (RED parse error vs none); if none, whether the enums work (PROBE 10.*).
+// LINTER: clean: nothing for a trailing comma in an enum.
+// DECISION: `enum-trailing-comma` is Info and allow-by-default (Onshape accepts the form silently).
 export enum Plain10                 // [A]
 {
     ONE,

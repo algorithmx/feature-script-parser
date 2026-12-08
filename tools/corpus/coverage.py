@@ -1,8 +1,14 @@
 #!/usr/bin/env python3
-"""AST construct + call coverage: corpus vs linter fixtures.  usage: coverage.py <corpus_dir> <fixtures_dir> out.json"""
-import sys,os,json,subprocess,collections
+"""AST construct + call coverage: corpus vs linter fixtures.  usage: coverage.py <corpus_dir> <fixtures_dir> out.json [--jobs N]
+--jobs bounds how many `fscript dump` children run at once (default 2): each child holds a whole
+AST dump, and several large files at once is what exhausted this machine (M14)."""
+import sys,os,json,subprocess,collections,argparse
 from concurrent.futures import ThreadPoolExecutor
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import paths
+_p=argparse.ArgumentParser()
+_p.add_argument('corpus_dir'); _p.add_argument('fixtures_dir'); _p.add_argument('out_json')
+_p.add_argument('--jobs',type=int,default=2,help='concurrent fscript dump children (default 2)')
+Ar,_=_p.parse_known_args()
 B=paths.BIN
 IDX=json.load(open(paths.STD_INDEX))
 STDSYM=set()
@@ -37,15 +43,15 @@ def one(p):
     walk(d,kinds,calls,defs,subs); return kinds,calls,subs
 def agg(root):
     fs=fsfiles(root)
-    with ThreadPoolExecutor(8) as ex: rs=list(ex.map(one,fs))
+    with ThreadPoolExecutor(Ar.jobs) as ex: rs=list(ex.map(one,fs))
     K,C,S=collections.Counter(),collections.Counter(),collections.Counter()
     ok=0
     for r in rs:
         if r: ok+=1; K.update(r[0]);C.update(r[1]);S.update(r[2])
     return {'files':len(fs),'parsed':ok,'kinds':K,'calls':C,'subs':S}
-corp=agg(sys.argv[1]); fx=agg(sys.argv[2])
+corp=agg(Ar.corpus_dir); fx=agg(Ar.fixtures_dir)
 out={'corpus':{k:(dict(v) if isinstance(v,collections.Counter) else v) for k,v in corp.items()},
      'fixtures':{k:(dict(v) if isinstance(v,collections.Counter) else v) for k,v in fx.items()},
      'std_symbols_known':len(STDSYM)}
-json.dump(out,open(sys.argv[3],'w'),indent=1)
+json.dump(out,open(Ar.out_json,'w'),indent=1)
 print(corp['files'],corp['parsed'],fx['files'],fx['parsed'],len(STDSYM))

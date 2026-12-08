@@ -62,9 +62,10 @@ fn json_report_shape_is_stable() {
         assert!(d.get(k).is_some(), "missing field {k}");
     }
     assert_eq!(d["rule"], "unused-variable");
-    assert_eq!(d["line"], 4);
-    assert_eq!(d["column"], 9);
-    // unused-variable is info, as in Onshape 3132 (onshape-cases 28 [D]).
+    // At the scope's block -- here the function's declaration -- not at the variable
+    // (Onshape 3132, check 28b); info, as in Onshape (onshape-cases 28 [D]).
+    assert_eq!(d["line"], 2);
+    assert_eq!(d["column"], 1);
     assert_eq!(v["summary"]["info"], 1);
     std::fs::remove_dir_all(&dir).ok();
 }
@@ -78,11 +79,11 @@ fn semantic_analysis_runs_on_recovered_trees() {
                function helper( { return 1; }\n";
     let (d, recovered) = lint_source("a.fs", src, &Config::default());
     assert!(recovered);
-    let rules: Vec<&str> = d.iter().map(|d| d.rule.as_str()).collect();
+    let rules: Vec<&str> = d.iter().map(|d| d.rule).collect();
     // syntax errors are reported...
     assert!(rules.contains(&"syntax-error"), "{rules:?}");
     // ...and semantic checks outside the broken items still run,
-    assert!(rules.contains(&"bound-spec-unit"), "{rules:?}");
+    assert!(rules.contains(&"bound-spec-unit-dimension"), "{rules:?}");
     // while scope findings inside a broken item are dropped, and names the text
     // declares (helper, whose header failed to parse) are not reported unknown.
     assert!(!rules.contains(&"unknown-identifier"), "{d:?}");

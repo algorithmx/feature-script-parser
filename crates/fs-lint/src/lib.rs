@@ -187,10 +187,15 @@ impl Config {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+/// Serialization (the lint output) is unchanged; `Deserialize` is not derived
+/// because the interned `&'static str` fields can only borrow from `'static`
+/// input, and no caller deserializes diagnostics.
+#[derive(Clone, Debug, Serialize, PartialEq)]
 pub struct Diagnostic {
     pub file: String,
-    pub rule: String,
+    /// Interned: a static borrow of the rule-registry text, not a per-diagnostic
+    /// heap copy (M13, docs/MEMORY_AUDIT.md).
+    pub rule: &'static str,
     pub severity: Severity,
     pub message: String,
     /// 1-based line/column of the start (columns count bytes).
@@ -200,15 +205,16 @@ pub struct Diagnostic {
     pub end_column: u32,
     pub byte_start: u32,
     pub byte_end: u32,
-    pub category: String,
+    /// Interned rule-registry text (see [`Diagnostic::rule`]).
+    pub category: &'static str,
     /// `doc-derived` | `unverified` | `convention` (the rule's), or
     /// `std-source` when this finding rests on the loaded std library's source.
-    pub basis: String,
-    /// Official documentation the rule is based on.
-    pub doc: String,
+    pub basis: &'static str,
+    /// Official documentation the rule is based on (interned, see [`Diagnostic::rule`]).
+    pub doc: &'static str,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Report {
     pub schema: String,
     pub files: usize,
@@ -236,7 +242,7 @@ pub struct Summary {
     pub recovered_files: usize,
 }
 
-fn make(file: &str, index: &LineIndex, src_len: usize, id: &str, sev: Severity, span: Span, message: String) -> Diagnostic {
+fn make(file: &str, index: &LineIndex, src_len: usize, id: &'static str, sev: Severity, span: Span, message: String) -> Diagnostic {
     let info: Option<&RuleInfo> = rule(id);
     let start = span.start.min(src_len as u32);
     let end = span.end.min(src_len as u32).max(start);
@@ -244,7 +250,7 @@ fn make(file: &str, index: &LineIndex, src_len: usize, id: &str, sev: Severity, 
     let e = index.line_col(end);
     Diagnostic {
         file: file.to_string(),
-        rule: id.to_string(),
+        rule: id,
         severity: sev,
         message,
         line: s.line,
@@ -253,9 +259,9 @@ fn make(file: &str, index: &LineIndex, src_len: usize, id: &str, sev: Severity, 
         end_column: e.col,
         byte_start: start,
         byte_end: end,
-        category: info.map_or("unknown", |r| r.category).to_string(),
-        basis: info.map_or("unverified", |r| r.basis.as_str()).to_string(),
-        doc: info.map_or("", |r| r.doc).to_string(),
+        category: info.map_or("unknown", |r| r.category),
+        basis: info.map_or("unverified", |r| r.basis.as_str()),
+        doc: info.map_or("", |r| r.doc),
     }
 }
 
@@ -296,7 +302,7 @@ pub fn lint_source(file: &str, src: &str, cfg: &Config) -> (Vec<Diagnostic>, boo
         if let Some(sev) = cfg.effective(f.rule, f.severity) {
             let mut d = make(file, &index, src.len(), f.rule, sev, f.span, f.message);
             if let Some(b) = f.basis {
-                d.basis = b.to_string();
+                d.basis = b;
             }
             out.push(d);
         }

@@ -18,3 +18,4 @@ export const oldBounds = defineFeature(function(context is Context, id is Id, de
     });
 // expect: bound-spec-legacy-minmax @ 8
 // expect: bound-spec-legacy-minmax @ 15
+// expect: bound-spec-legacy-minmax @ 15

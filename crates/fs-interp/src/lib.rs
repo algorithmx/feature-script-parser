@@ -25,5 +25,5 @@ pub mod value;
 
 pub use error::{Error, ErrorKind, EvalResult};
 pub use interp::{DirLoader, Interp, MemoryLoader, ModuleLoader};
-pub use kernel::{BuiltinResult, Host, Kernel, StubKernel};
+pub use kernel::{BuiltinResult, Host, Kernel, StubKernel, MAX_OUTPUT_BYTES, MAX_RECORDED_CALLS};
 pub use value::{NativeValue, Value};

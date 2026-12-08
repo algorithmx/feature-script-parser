@@ -51,12 +51,14 @@ export const oldCount = defineFeature(function(context is Context, id is Id, def
     }
     {
     });
+// expect: bound-spec-legacy-minmax @ 43
+// expect: bound-spec-legacy-minmax @ 43
+// expect: bound-spec-legacy-minmax @ 50
+// expect: call-argument-type @ 40
 // expect: precondition-analysis-failed @ 12
-// expect: precondition-unexpected-statement @ 15
-// expect: unused-variable @ 15
 // expect: precondition-analysis-failed @ 23
+// expect: precondition-analysis-failed @ 46
+// expect: precondition-unexpected-statement @ 15
 // expect: precondition-unexpected-statement @ 26
 // expect: return-type-mismatch @ 35
-// expect: call-argument-type @ 40
-// expect: bound-spec-legacy-minmax @ 43
-// expect: precondition-analysis-failed @ 46
+// expect: unused-variable @ 14

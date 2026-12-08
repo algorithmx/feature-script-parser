@@ -6,7 +6,12 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 //      std features (sectionpart.fs: `var queries = keys(...)` inside an `if` in a feature precondition) do this and ship.
 // LINTER (baseline): warning predicate-declaration (A), warning predicate-side-effect (B), info precondition-unrecognized-statement.
 // OBSERVE per feature: marker text/colour/line, whether "ZZ chk02a/b" is offered in the Part Studio feature list (Alt+C), regeneration result.
-// DECISION: if RED/hidden -> raise both rules to error for features; if no marker and features work -> relax to info.
+// DECISION CRITERIA: if RED/hidden -> raise both rules to error for features; if no marker and features work -> relax
+//                    to info.
+// LINTER: the same, as errors (yellow in Onshape, but both features are hidden): `precondition-unexpected-statement`
+//         "Unexpected statement type (variable declaration)" or "(assignment)", and the summary; an `unused-variable`
+//         (info) for the variable of [A].
+// DECISION: raised to errors for feature preconditions: the features do not work (they are hidden).
 annotation { "Feature Type Name" : "ZZ chk02a var" }
 export const chk02a = defineFeature(function(context is Context, id is Id, definition is map)
     precondition

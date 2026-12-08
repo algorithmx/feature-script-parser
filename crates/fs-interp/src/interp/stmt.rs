@@ -155,6 +155,7 @@ impl Interp {
                     if !self.eval_bool(cond, env)? {
                         break;
                     }
+                    self.burn("running a loop")?;
                     let scope = Env::child(env);
                     match run_body(self, body, &scope)? {
                         Some(true) => {}
@@ -166,7 +167,7 @@ impl Interp {
             }
             StmtKind::For { init, cond, step, body } => {
                 let loop_env = Env::child(env);
-                match init {
+                match init.as_deref() {
                     Some(ForInit::Var(v)) => self.declare(v, &loop_env, false)?,
                     Some(ForInit::Expr(e)) => {
                         self.eval(e, &loop_env)?;
@@ -179,6 +180,7 @@ impl Interp {
                             break;
                         }
                     }
+                    self.burn("running a loop")?;
                     let scope = Env::child(&loop_env);
                     match run_body(self, body, &scope)? {
                         Some(true) => {}
@@ -200,6 +202,7 @@ impl Interp {
                 };
                 let is_map = container.as_map().is_some();
                 for (k, v) in entries {
+                    self.burn("running a loop")?;
                     let scope = Env::child(env);
                     match key {
                         Some(kname) => {

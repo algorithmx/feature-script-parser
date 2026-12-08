@@ -1,13 +1,16 @@
 // fixture: doc-derived
 // source: https://cad.onshape.com/FsDoc/uispec.html (Lookup tables; Conditional visibility; Feature parameters) ; https://cad.onshape.com/FsDoc/modules.html (export)
-// Doc-strict precondition forms that Onshape 3132 was not probed on (unverified against
-// Onshape): a lookup table node without "displayName", a visibility condition on a
-// length parameter, a precondition statement that is not a parameter form, and an
-// unused non-exported function.
-// expect: lookup-table-form @ 14
-// expect: precondition-condition-form @ 31
-// expect: precondition-unrecognized-statement @ 37
-// expect: unused-private-symbol @ 16
+// Precondition forms of the documentation. A lookup table node without "displayName" and a
+// precondition statement that is not a parameter form are Onshape-confirmed since (checks 23b [F2]
+// "Lookup table missing metadata" and 02b "Unexpected expression type (...)": yellow, feature
+// hidden, so errors here); the kind name for an arithmetic expression is by analogy (02b observed
+// "string" and "box reference"). A visibility condition on a length parameter was still not probed
+// (info). The fourth form is an unused non-exported function (Onshape: "Unused declaration", check 26).
+// expect: lookup-table-form @ 17
+// expect: precondition-analysis-failed @ 25
+// expect: precondition-condition-form @ 34
+// expect: precondition-unrecognized-statement @ 40
+// expect: unused-declaration @ 19
 FeatureScript 2960;
 import(path : "onshape/std/common.fs", version : "2960.0");
 

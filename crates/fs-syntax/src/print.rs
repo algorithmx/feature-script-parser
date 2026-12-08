@@ -258,7 +258,7 @@ impl Printer {
             }
             StmtKind::For { init, cond, step, body } => {
                 self.out.push_str("for (");
-                match init {
+                match init.as_deref() {
                     Some(ForInit::Var(v)) => {
                         self.out.push_str("var ");
                         self.var_decl(v);

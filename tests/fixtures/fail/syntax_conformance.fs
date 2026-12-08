@@ -24,4 +24,4 @@ export function g()
 // expect: reserved-word @ 17
 // expect: typed-var-without-initializer @ 11
 // expect: undocumented-escape @ 16
-// ignore: unused-private-symbol
+// ignore: unused-declaration

@@ -3,7 +3,7 @@
 //! ```text
 //! fscript check <path>...          parse files / directories, report failures
 //! fscript lint <path>... [--format text|json] [--config f.json] [--allow r] [--warn r] [--deny r] [--std dir]
-//! fscript rules [--markdown]       list lint rules with their official doc sources
+//! fscript rules [--markdown | --json]  list lint rules with their doc sources and Onshape evidence
 //! fscript dump <file> [--json]     print the AST
 //! fscript tokens <file>            print the token stream
 //! fscript stats <path>...          summarize declarations across files
@@ -67,7 +67,9 @@ const USAGE: &str = "usage:
                [--allow <rule>] [--info <rule>] [--warn <rule>] [--deny <rule>] [--std <dir> | --no-std]
                [--import-map <map.json>]
                                    lint files (exit 1 if any error-severity diagnostic)
-  fscript rules [--markdown]       list rule ids, default severity, basis and official doc source
+  fscript rules [--markdown | --json]
+                                   list rule ids, default severity, basis, official doc source and
+                                   Onshape evidence (--json adds the behaviour flags of each rule)
   fscript dump <file> [--json]     print the AST (Rust Debug, or JSON with --json)
   fscript tokens <file>            print the token stream
   fscript stats <path>...          count declarations across files
@@ -219,7 +221,12 @@ fn lint(args: &[String]) -> std::io::Result<bool> {
 }
 
 fn rules(args: &[String]) -> std::io::Result<bool> {
-    if args.iter().any(|a| a == "--markdown") {
+    if args.iter().any(|a| a == "--json") {
+        // Machine-readable form of the registry, with the Onshape evidence and
+        // the behaviour flags (the mutation harness reads the default severities
+        // from it, so its expectations cannot drift).
+        println!("{}", serde_json::to_string_pretty(&fs_analysis::rules::json_rows())?);
+    } else if args.iter().any(|a| a == "--markdown") {
         print!("{}", fs_analysis::rules::markdown_table());
     } else {
         for r in fs_analysis::rules::RULES {

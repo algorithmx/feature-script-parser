@@ -231,9 +231,9 @@ and the matching rule's severity was lowered rather than the grammar relaxed.
 | D7 | annotations.html: the Feature Type Name "is required on all features"; uispec.html: needed "to be processed as a feature" | 14 `defineFeature` constants without any annotation (primitives.fs, feature.fs, sectionpart.fs) | **Resolved by Onshape:** no marker for a missing Feature Type Name (cases 08, 38 [F]). Nothing is reported without an annotation; an annotation without the key is info. |
 | D8 | the docs do not say where a local's scope begins | `const line = line(...)` uses the outer `line` | **Resolved by Onshape:** a shadowing initializer sees the outer binding (case 09 viaShadow = 7); self-reference with no outer binding is "Variable w not found." (09 [C]). Matches the linter. |
 | D9 | library.html marks optional fields "Optional" and conditional ones "Required if …"; unmarked fields read as required | the library omits unmarked fields: `setAttribute` `name` (54 calls), `getAttributes` `name` (14), `updateSheetMetalGeometry` `associatedChanges`/`deletedAttributes` (20), `derive` `configuration`, `opFillSurface` `edgesG1/edgesG2/guideVertices`, `opDraft` `inferReferenceOptions`, `opModifyCompositePart` `toRemove`, `opMateConnector` `owner`, `setDimensionedEntities` `queries` | **Partly resolved:** Onshape has no static markers (case 10). `getAttributes` without `name` works; `setAttribute`'s runtime precondition is `definition.name is string \|\| definition.attribute != undefined`, so either satisfies the other. Those are no longer reported; the rest stay `missing-definition-field` info (unverified). |
-| D10 | `holeDefinition` `faceNames` documented as `string`; `opMoveCurveBoundary` `trimTo` "Required if `moveBoundaryType` is `TRIM`" | hole.fs:1335 passes an array; offsetCurveOnFace.fs:185 passes `trimToPoints` (undocumented) instead of `trimTo` | reported as found (1 warning each); not probed in Onshape (unverified) |
+| D10 | `holeDefinition` `faceNames` documented as `string`; `opMoveCurveBoundary` `trimTo` "Required if `moveBoundaryType` is `TRIM`" | hole.fs:1335 passes an array; offsetCurveOnFace.fs:185 passes `trimToPoints` (undocumented) instead of `trimTo` | reported as found (1 warning each); **still not testable in Onshape** (v6): there is no static marker for a call of a std op whatever its definition map (check 43), and the op checks its definition only when it runs, which needs a Part Studio with geometry |
 | D11 | uispec.html lists the parameter annotation keys per kind and the feature annotation keys | `"Column Name"`, `"AdditionalBoxSelectFilter"`, `"MaxNumberOfPicks"` on arrays, feature key `"Deprecated"`; undocumented definition fields (e.g. `opBoolean` `allowSheets`, `eraseImprintedEdges`) | **Resolved by Onshape:** no unknown annotation key is flagged (case 11 [A]–[F], 38). `unknown-*-annotation-key` are allow-by-default. Array parameters get Onshape's own checks instead: "Array parameter requires annotation field \"Item name\"", "Array parameter with MaxNumberOfPicks must have a driven query", "Array parameter not defined before loop" (case 11; `array-parameter-annotation`, `array-parameter-loop`). Undocumented definition fields stay `unknown-definition-field` (unverified; exempt in std modules). |
-| D12 | top-level.html (Type declarations): "The typecheck predicate currently only serves as documentation for the type" | — | **Consistent with Onshape:** `{n : 3} as C12Even` is not rejected (case 12, otherwise inconclusive). `typecheck-failed` stays a warning. |
+| D12 | top-level.html (Type declarations): "The typecheck predicate currently only serves as documentation for the type" | — | **Consistent with Onshape:** `{n : 3} as C12Even` is not rejected (case 12, otherwise inconclusive). `typecheck-failed` stays a warning; a second run with Monitor on was not made in the v6 round either (it needs a feature inserted in a Part Studio, which the harness does not do). |
 
 ### Doc-vs-Onshape discrepancies (FS 3132)
 
@@ -294,7 +294,7 @@ Grounding stays the documentation; nothing below changes the grammar.
 | 06 version-gated read of an undeclared parameter | no marker; reads undefined | `undeclared-definition-parameter` now info |
 | 07 private unannotated helper feature; dead code | no marker; works | not flagged / `unreachable-code` info |
 | 08 ErrorStringEnum, FeatureScriptVersionNumber, TOLERANCE, makeQuery; `getCurrentVersion(context, 2)` | names resolve; yellow "Function getCurrentVersion with 2 argument(s) not found" (undocumented function) and it throws | no error ever (info in doc-index-only mode); `call-arity` warning from the std-source signature |
-| 09 legacy `"min"`/`"max"` at header 3132 | yellow "definition.count: min and max no longer allowed (see valueBounds.fs documentation)" at the constant used as bounds, "definition.count: Expected a range", "precondition analysis failed"; feature not offered; an unused legacy constant is silent | `bound-spec-legacy-minmax` **error** with that text where the spec is used as bounds (inline or through a constant), info where it is only a value; the "Expected a range" companion marker is not reproduced (the one finding covers it). Older headers: info (09b). The cutoff version is unknown: Onshape checks this in its precondition analysis, not in the std source (valueBounds.fs documents only the `(unit) : [min, default, max]` form) |
+| 09 legacy `"min"`/`"max"` at header 3132 | yellow "definition.count: min and max no longer allowed (see valueBounds.fs documentation)" at the constant used as bounds, "definition.count: Expected a range", "precondition analysis failed"; feature not offered; an unused legacy constant is silent | `bound-spec-legacy-minmax` **error** with that text where the spec is used as bounds (inline or through a constant), info where it is only a value; a second finding of the same rule carries "Expected a range" at the quantity-predicate call, as Onshape's 34:9 companion marker does (for inline specs that position is not Onshape-observed). Older headers: info (09b). Cutoff: the std mirror's valueBounds.fs drops the min/max handling at version 442.0 (commit a52c793c, `@size(value) == 1` required); Onshape checks this in its precondition analysis of that source (anchors: 347 accepts, 3132 rejects) |
 | 09b legacy `"min"`/`"max"` at header 347 | silent; feature offered | `bound-spec-legacy-minmax` info for older headers (`when_older`) |
 | 10 enum trailing comma | silent; values work | `enum-trailing-comma` allow-by-default, Onshape-confirmed (D22) |
 | 11 removed std API at 3132 | yellow "Invalid enum access: BoundingType.SYMMETRIC", "Variable SecondDirectionBoundingType not found.", "Function setProperty with 4 argument(s) not found"; red flip map key | warnings with that wording (the enum finding now spans `BoundingType.SYMMETRIC`, as Onshape's 29:36); `map-key-shadows-variable` error |
@@ -305,18 +305,54 @@ Grounding stays the documentation; nothing below changes the grammar.
 | 15 `var v is vector` | yellow "Expected type declaration vector."; runs | new `expected-type-declaration` warning with that text (was an `unknown-type` error) |
 | 15 `plane(plane(cs))` | no marker; runtime "Call plane(Plane (map)) does not match plane(CoordSystem)" | `call-argument-type` stays a warning |
 
-Not modelled yet: check 11 also showed yellow "definition.endBound: Enum used as parameter
-type must be exported" at 28:32 (unverified what triggers it for the std `BoundingType`).
+Modelled since v5 (check 11): yellow "definition.endBound: Enum used as parameter type must be
+exported" at 28:32 is `enum-parameter-not-exported`, extended beyond same-module enums: an enum
+supplied by the std library or a resolved import must be in the module's export closure (own
+`export` items plus transitive `export import` — geometry.fs -> extrude.fs -> extrudeCommon.fs ->
+boundingtype.gen.fs for `BoundingType`); silent without a std copy or when an `export import`
+cannot be resolved. The finding sits on the parameter type inside `add_param`, so it carries
+Onshape's `definition.<param>: ` prefix (missing until v5), and hides the feature (the 24:14
+"precondition analysis failed" companion). A transitive `export import` chain of user modules
+satisfies Onshape: silent (checks 17, 17c, v6). An enum supplied by a plain import of another tab
+of the document gets the same pair (check 46), silent under `export import` of that tab (check
+46d); through a namespaced import the pair is Onshape-only, the linter being blind to the
+qualified type `is NS::Enum` (check 46e).
 
 ## Not covered / unresolved
 
-* Case 12 (typecheck run in Monitor mode) was inconclusive; case 42 [A]–[C]
-  (`unknown-type`, `unknown-namespace`, `unknown-std-symbol`) were masked by a parse error and
-  remain unverified; case 31 [B] (`opExtrude` with 2 arguments) has no static Onshape marker
-  (runtime "Cannot call a function that takes 3 arguments with 2"), so the linter's
-  `call-arity` warning there is beyond Onshape static.
-* Not probed: element (Part Studio) imports, D10, lookup-table node shape
-  (`lookup-table-form`), `precondition-unrecognized-statement`, `++` runtime semantics,
-  right-associativity of `^` beyond P13.04.
+The v6 round (2026-12-07, `docs/retired/v6-plan.md`) gave the standing list a verdict each; the
+evidence is in the rule registry (`docs/RULES.md`), the files in `tests/onshape/checks/`.
+
+* **Confirmed:** case 42 [A]–[C] (`unknown-type`, `unknown-namespace`, `unknown-std-symbol`),
+  re-run without the parse error that masked them (check 42b); `precondition-unrecognized-statement`
+  (check 02b: try, loop, throw, a string literal and a box reference in a precondition); the
+  documented lookup-table form (check 44, silent); a transitive `export import` chain (checks 17, 17c).
+* **Runtime-only:** case 31 [B] (`opExtrude` with 2 arguments). Onshape has no static arity marker
+  for a call of a std symbol that is a `const` function literal, whatever the arguments and the
+  context; `export function` declarations and functions of the module are marked (check 43). The
+  call throws ("Cannot call a function that takes 3 arguments with 2"), so the linter's
+  `call-arity` there is beyond Onshape static.
+* **Silent, by a version search:** an unused declaration is marked by Onshape from FeatureScript
+  1948 on (check 26's text at ten headers); an older file gets `unused-declaration` as an info.
+  A name no import the linter can read supplies is `likely-undeclared-variable`, an info since the
+  corpus triage (3 sites, none marked by Onshape). An import of an uploaded tab (a BLOB element,
+  `icon::BLOB_DATA`) is not an unresolved module: silent on both sides (differential 2a).
+* **Still not testable:** D10 and the std op definition maps — no static marker for a call of a std
+  op whatever its definition map (check 43), and the op checks its definition only when it runs.
+* **Confirmed in a second session, through a committed scratch tab** (created for the checks
+  and deleted; checks 46–46e): a plain import of another tab resolves its exported names and
+  gives the linter's markers (46, 46b); a namespaced import of it is silent and its names
+  resolve, a member the tab does not export is a red Onshape-only error ("Variable
+  T46::scratchHidden not found.", 46c), and a version that does not exist is accepted without
+  a notice (46c). The linter reports nothing through a resolved namespace: a known limit, on
+  the record with `unknown-namespace`, `unknown-enum-member` and `enum-parameter-not-exported`.
+* **Not observed:** case 12 with Monitor on (inconclusive: the first run showed nothing) and the
+  regeneration halves of check 14 (a solved sketch with `skConstraint`'s undocumented fields)
+  and 21b: both need a feature inserted in a Part Studio, which the harness does not do
+  (`tests/onshape/pending/README.md`); `++` runtime semantics; right-associativity of `^`
+  beyond P13.04.
+* An element (Part Studio) import is "Module not found for import" in Onshape (check 45); the
+  linter cannot tell a Part Studio from a Feature Studio it cannot read and reports
+  `unresolved-import` (info).
 * The corpus and std-library tests need the std copy. With it present (as here) they all
   run. Without it, they skip with a note.

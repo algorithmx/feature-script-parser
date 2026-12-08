@@ -19,4 +19,4 @@ enum E { A, B, A }
 // expect: top-level-box @ 8
 // expect: top-level-var @ 7
 // expect: unknown-std-module @ 9
-// ignore: unused-private-symbol
+// ignore: unused-declaration

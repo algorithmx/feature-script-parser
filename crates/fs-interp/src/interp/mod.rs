@@ -62,6 +62,11 @@ pub struct Interp {
     current_module: Option<Rc<ModuleEnv>>,
     /// Bumped whenever a module is loaded; invalidates overload caches.
     generation: u64,
+    /// Evaluation fuel: a budget of function calls and loop iterations spent
+    /// by `burn`. `None` (the default) is unlimited, so embedders are
+    /// unaffected; a set budget turns a runaway evaluation (a hostile or
+    /// pathological loop) into a runtime error instead of a hang.
+    fuel: Option<u64>,
 }
 
 /// Builtin type names accepted by `is` / `as`.
@@ -77,6 +82,31 @@ impl Interp {
             max_call_depth: 2000,
             current_module: None,
             generation: 0,
+            fuel: None,
+        }
+    }
+
+    /// Set (or clear, with `None`) the evaluation fuel budget; see [`Interp::fuel`].
+    pub fn set_fuel(&mut self, fuel: Option<u64>) {
+        self.fuel = fuel;
+    }
+
+    /// The remaining fuel, if a budget is set.
+    pub fn fuel(&self) -> Option<u64> {
+        self.fuel
+    }
+
+    /// Spend one unit of evaluation fuel. With no budget set this is free;
+    /// with a budget exhausted it is a runtime error, so the caller treats
+    /// the evaluation as failed instead of letting it run forever.
+    pub(crate) fn burn(&mut self, what: &str) -> EvalResult<()> {
+        match &mut self.fuel {
+            Some(fuel) if *fuel > 0 => {
+                *fuel -= 1;
+                Ok(())
+            }
+            Some(_) => Err(Error::runtime(format!("evaluation step limit exceeded while {what}"))),
+            None => Ok(()),
         }
     }
 
@@ -94,6 +124,32 @@ impl Interp {
         let mut v: Vec<_> = self.modules.values().cloned().collect();
         v.sort_by(|a, b| a.path.cmp(&b.path));
         v
+    }
+
+    /// Empty every loaded module environment. Imports are resolved by
+    /// reference, so a library with circular imports (the std library) keeps
+    /// its module environments alive after the last owner is dropped: call
+    /// this right before dropping the interpreter. Module environments and
+    /// values obtained earlier are empty afterwards. An environment that is
+    /// borrowed is left alone (called from `Drop`, this must not panic).
+    pub fn release_modules(&mut self) {
+        let modules = std::mem::take(&mut self.modules);
+        self.current_module = None;
+        for m in modules.into_values() {
+            if let Ok(mut v) = m.imports.try_borrow_mut() {
+                v.clear();
+            }
+            if let Ok(mut v) = m.reexports.try_borrow_mut() {
+                v.clear();
+            }
+            if let Ok(mut v) = m.globals.try_borrow_mut() {
+                v.clear();
+            }
+            if let Ok(mut v) = m.ast.try_borrow_mut() {
+                *v = None;
+            }
+            m.clear_overload_cache();
+        }
     }
 
     // ------------------------------------------------------------------
@@ -352,6 +408,7 @@ impl Interp {
         if self.call_stack.len() >= self.max_call_depth {
             return Err(Error::runtime(format!("call depth exceeded ({}) calling `{name}`", self.max_call_depth)));
         }
+        self.burn("calling functions")?;
         let scope = Env::child(&ov.env);
         for (p, a) in ov.sig.params.iter().zip(args) {
             scope.declare(&p.name.name, a, false);
@@ -569,6 +626,15 @@ impl Host for Interp {
             Value::EnumType(def) => Ok(matches!(value.untagged(), Value::Enum(e) if Rc::ptr_eq(&e.def, &def))),
             _ => Err(Error::type_error(format!("host: `{type_name}` is not a type"))),
         }
+    }
+}
+
+/// Dropping the interpreter releases every loaded module environment.
+/// Module environments reference each other (imports) and themselves
+/// (functions, cached overloads), so without this they would leak.
+impl Drop for Interp {
+    fn drop(&mut self) {
+        self.release_modules();
     }
 }
 

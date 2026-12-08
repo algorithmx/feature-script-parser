@@ -7,6 +7,10 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 //      std copy: predicate call `if (methodIsControlPoints(definition))` and dynamic key `profile[uOrV ~ CONDITION]`.
 // LINTER (baseline): info precondition-condition-form [C] [D]; info precondition-unrecognized-statement [B] (and, as a consequence, info undeclared-definition-parameter for `precision`).
 // OBSERVE: markers per line, whether the dialog shows/hides Group "ZZ chk12 grp" correctly in the Part Studio (toggle "Mode"), and "precondition analysis failed" notices.
+// LINTER: clean: Onshape accepts every form.
+// DECISION: the infos the linter had for these forms are gone; what `precondition-condition-form` reports is what
+//           check 02c [C7]-[C9] recorded: a comparison that names no parameter in either operand, and a predicate
+//           called with an argument count no overload takes.
 export enum Mode12 { annotation { "Name" : "A" } A, annotation { "Name" : "B" } B }
 
 const R12 = { (unitless) : [1e-6, 0.001, 1e6] } as RealBoundSpec;

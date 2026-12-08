@@ -14,7 +14,10 @@ page it is based on: see [docs/RULES.md](docs/RULES.md),
 [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md). Compiler behaviour (what is accepted, the
 severity, the message text) is calibrated against **Onshape FeatureScript 3132**: 45 probe
 Feature Studios run in Onshape (`../onshape-cases/`, per-line results in
-`../onshape-cases/results.csv`; a snapshot is in `docs/onshape-3132/`). Red Onshape markers are errors, yellow ones warnings,
+`../onshape-cases/results.csv`; a snapshot is in `docs/onshape-3132/`), and 70 check files run
+through a harness in a verification document (`tests/onshape/checks/`, one record each), besides
+a differential scorecard against Onshape on corpus studios and on mutants
+(`tests/onshape/differential/`). Red Onshape markers are errors, yellow ones warnings,
 Onshape info is info; precondition and dialog problems that make Onshape hide the feature
 are errors (Onshape shows a warning, but the feature cannot be used). Messages mirror
 Onshape's wording. Where the docs and Onshape disagree, both are cited
@@ -54,9 +57,17 @@ crates/
     tests/onshape_golden.rs  Onshape 3132 markers for tests/onshape/checks
   fscript/      CLI binary
 tests/fixtures/{pass,fail,std}/*.fs  regression fixtures (doc-derived or Onshape-confirmed)
-tests/onshape/  Onshape 3132 evidence: 45 calibration cases and 17 corpus checks with results
+tests/onshape/  Onshape 3132 evidence: 45 calibration cases; 70 check files, each with its
+                record (checks/results.json, RESULTS.md; a file named `<element id>.fs` there is
+                the text of an imported tab, not a check); differential/ (the scorecard);
+                pending/ (no file: the run-time remainder of the v6 plan)
+tests/support/  the std-copy lookup shared by the std-dependent tests (std_dir.rs)
 tools/corpus/   corpus pull, lint, triage and mutation scripts; sources-free corpus manifest
+                and UNRESOLVED_IMPORTS.md (the status of the element ids the pull could not resolve)
+tools/onshape/  the live harness (driver.mjs, page_harness.js) and its offline half: check.py,
+                record.py, rebuild.py, differential.py, fetch_imports.mjs
 docs/           ARCHITECTURE.md, RULES.md, GRAMMAR_AUDIT.md, JSON_SCHEMA.md
+docs/retired/   executed plans, kept as records (retired/v5-plan.md, retired/v6-plan.md)
 REVIEW.md       code review: refactors, hacks removed, Onshape-driven changes
 ```
 
@@ -80,7 +91,7 @@ reported, not just the first.
 fscript lint <file-or-dir>... [--format text|json] [--config .fslint.json]
              [--allow R] [--info R] [--warn R] [--deny R] [--std <std-library-dir> | --no-std]
              [--import-map <map.json>]
-fscript rules [--markdown]
+fscript rules [--markdown | --json]
 ```
 
 * Exit status is 1 if any diagnostic has `error` severity.
@@ -115,6 +126,14 @@ fscript rules [--markdown]
     only the docs could be checked. A documented-required field that is missing is info,
     or a warning when the std precondition checks it unconditionally.
   * Citations (doc links) always come from the documentation index.
+* **Memory of one run over many files.** For every file with a closed constant `as T` cast the
+  typecheck pass loads the std library into the interpreter afresh (about 150 MB). The loaded
+  module environments refer to each other (the std library's circular imports), so `Interp`
+  releases them — and the overload cache, which held its own cycle — when it is dropped: the
+  142-file corpus peaked at 8 GB in one process before that (2026-12-07) and at 161 MB after the
+  2026-12-08 audit (`docs/MEMORY_AUDIT.md`; a file without such a cast costs 36 MB). The
+  evaluator also runs under a fuel budget (`EVAL_STEP_LIMIT`), so a hostile file cannot hang the
+  linter.
 * **Version awareness.** When a file's `FeatureScript N;` header is older than the
   reference version (the std copy's, else 3132), std-API existence findings
   (`unknown-identifier`, `unknown-type`, `unknown-enum-member`, `unknown-std-module`,
@@ -122,8 +141,13 @@ fscript rules [--markdown]
   the name may have existed at version N ...)": Onshape check 11b showed that std names
   removed by 3132 are valid at header 1420. Near misses ("did you mean") and `call-arity`
   (Onshape still warns at 1420 and the call throws) keep their severity. The legacy
-  `"min"`/`"max"` bound spec is info for older files (accepted at header 347, check 09b).
-  The policy is declared per rule in the registry (`when_older`).
+  `"min"`/`"max"` bound spec is info for older files (Onshape accepts it up to header 432
+  and flags it from 442: checks 09b, 20b, 20 — a version search), together with its
+  "Expected a range" companion at the quantity predicate that uses the spec as bounds
+  (Onshape check 09: 34:9); a Query parameter without `filter` from 275 on (checks 20e, 20f);
+  and `unused-declaration` from 1948 on (check 26's text at ten headers), below which it is
+  an info. The policy is declared per rule in the registry (`when_older`, and `since` where
+  a version search recorded the cutoff).
 * **Imports of other Feature Studios** (`import(path : "<did>/<vid>/<eid>", ...)` or a
   same-document `"<eid>"`) are resolved locally from `--import-map <map.json>`
   (`{ "<import path>" or "<element id>": "file.fs" }`, paths relative to the map, also
@@ -132,13 +156,34 @@ fscript rules [--markdown]
   were std. For each import that cannot be resolved: one `unresolved-import` info; in that
   file unknown names are reported only when they are a near miss (≤1 edit for names up to
   6 characters, ≤2 otherwise; prefix/suffix and case/underscore variants excluded) of a
-  known local or std name, as a warning with "did you mean"; `unknown-namespace` is
-  suppressed. Namespaced imports stay opaque even when resolved.
+  known local or std name, as a warning with "did you mean", or when a lowercase name
+  (constants are ALL_CAPS by convention) that is not a call and that no resolved import
+  supplies is `likely-undeclared-variable`, an **info**: Onshape marks a really undeclared
+  name yellow (checks 19, 19b), but in the corpus every such name came from an import and
+  Onshape marks none (differential 2a, the triage of the v6 plan). A namespaced import used
+  as an uploaded tab (`NS::BLOB_DATA`, or the namespace as a value) is not reported: an
+  image, CSV, JSON or TEXT file is an element that is no Feature Studio. `unknown-namespace`
+  is suppressed. An assignment to a bare name
+  is exempt from the relaxation: an import cannot provide a variable, so an undeclared
+  target is an `unknown-identifier` (info in doc-index-only mode, warning otherwise), and
+  a std or resolved-import constant/function/predicate as target is `assign-to-constant`.
+  Namespaced imports stay opaque even when resolved; Onshape is silent on such an import
+  of another tab, but marks a member the tab does not export red ("Variable NS::name not
+  found.", check 46c), which the linter does not report.
+* **Enum parameter types** must be exported by the module itself (uispec.html, Enums):
+  a same-module enum needs `export`, and one that comes from the std library or a resolved
+  import must be in the module's export closure (its own `export` items plus transitive
+  `export import`; e.g. check 11 flags `definition.endBound is BoundingType;` under a plain
+  import of `geometry.fs`). Silent when the closure is unknown — no std copy, or an
+  `export import` that cannot be resolved. Confirmed in Onshape for a transitive chain of
+  user modules (checks 17, 17c) and for an enum from another tab of the document: marked
+  under a plain import (check 46), silent under `export import` (check 46d); through a
+  namespaced import Onshape marks it and the linter cannot (check 46e).
 * **Linting the std copy itself.** `builtin-identifier`, `version-placeholder`,
   `invalid-import-version`, `unused-declaration`, `predicate-declaration` /
   `predicate-side-effect` and the documentation-coverage rules are not applied to its
-  modules (registry flag `std_module_exempt`). Result on the approved copy (v2960): 0 errors, 8 warnings,
-  124 infos; on a 3132 std snapshot (local only, not in this repo): 0 errors, 8 warnings, 129 infos.
+  modules (registry flag `std_module_exempt`). Result on the approved copy (v2960): 0 errors, 7 warnings,
+  122 infos; on a 3132 std snapshot (local only, not in this repo): 0 errors, 7 warnings, 127 infos.
 * **Allow-by-default rules.** Constructs the docs forbid but Onshape 3132 accepts silently
   (`switch-expression`, `annotation-local-variable`, `unknown-feature-annotation-key`,
   `unknown-parameter-annotation-key`, `enum-trailing-comma`, `enum-trailing-semicolon`, `builtin-identifier`) are
@@ -147,8 +192,11 @@ fscript rules [--markdown]
   and flow findings inside the broken top-level items are dropped, as are
   unknown-identifier reports for names the text declares somewhere.
 * **Onshape-calibrated.** Severities and wording follow Onshape 3132 where it was tested
-  (45 cases and 17 follow-up checks in `tests/onshape/`; evidence column of
-  docs/RULES.md). Yellow markers that make Onshape hide the feature are errors; markers or
+  (45 cases and 70 check files in `tests/onshape/`; evidence column of docs/RULES.md, where
+  every rule carries its evidence and three leave a gap). On the corpus studios opened
+  read-only, Onshape shows no marker the linter does not report (0 of 12), and 33 linter
+  warnings stand where Onshape shows nothing, each class accounted for
+  (`tests/onshape/differential/README.md`). Yellow markers that make Onshape hide the feature are errors; markers or
   failures Onshape shows only at runtime are warnings. `tests/onshape_golden.rs` pins the
   observed markers. Feature preconditions: a variable declaration or assignment is
   `precondition-unexpected-statement` ("Unexpected statement type (...)", check 02);
@@ -232,12 +280,17 @@ FS_STD_CORPUS=/path/to/std cargo test --test corpus
   typechecks.
 * `crates/fs-lint/tests/std_library.rs` lints the whole copy and pins the remaining
   diagnostics (0 errors; 8 warnings, among them 3 hand-verified library call issues).
+* A coverage test fails when a documented `sketch.fs` symbol is referenced by no fixture
+  (`pass/sketch_coverage.fs` and `std/pass/sketch_api.fs` call all of them; the v5 phase
+  had no Onshape sessions, so those snippets are written from the documentation only).
 * These tests, the corpus round-trip and the std-library interpreter tests look for the
-  copy in `$FS_STD_DIR` / `$FS_STD_CORPUS` / `../onshape-std-library-mirror`. They skip
-  with a note only if it is absent.
+  copy in `$FS_STD_DIR` / `$FS_STD_CORPUS`, then in `onshape-std-library-mirror/` inside the
+  repository, then beside it (`tests/support/std_dir.rs`, the same list in every crate). They
+  skip with a note only if it is absent; `std_copy.rs` fails in that case, so a green run means
+  they ran.
 
 ```
-git clone https://github.com/javawizard/onshape-std-library-mirror ../onshape-std-library-mirror
+git clone https://github.com/javawizard/onshape-std-library-mirror onshape-std-library-mirror   # inside the repository (git-ignored), or ../onshape-std-library-mirror
 ```
 
 ## License

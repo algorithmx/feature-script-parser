@@ -1,14 +1,12 @@
 //! v4 policies that fixtures (rule @ line only) cannot pin: severities,
 //! message notes, per-finding basis and local import resolution.
 
+#[path = "../../../tests/support/std_dir.rs"]
+mod std_dir;
+
 use fs_lint::{lint_files, lint_source, Config};
 use fs_syntax::Severity;
-use std::path::{Path, PathBuf};
-
-fn mirror() -> Option<PathBuf> {
-    let d = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../onshape-std-library-mirror");
-    d.join("geometry.fs").is_file().then_some(d)
-}
+use std::path::PathBuf;
 
 fn tmp(name: &str) -> PathBuf {
     let d = std::env::temp_dir().join(format!("fslint-{name}-{}", std::process::id()));
@@ -19,22 +17,31 @@ fn tmp(name: &str) -> PathBuf {
 const UNKNOWN_TYPE: &str =
     "import(path : \"onshape/std/common.fs\", version : \"2960.0\");\nexport function f(x is NoSuchTypeAnywhere)\n{\n    return x;\n}\n";
 
-/// Version policy (Onshape checks 11 / 11b): existence findings for std API
-/// are info for a file whose header is older than the std copy; call-arity is
-/// not version-sensitive (Onshape still warns at header 1420, and the call throws).
+/// Version policy (Onshape checks 11 / 11b, 20c/20d; the std's recorded history,
+/// data/std_name_history.json): in a file whose header is older than the std copy, a
+/// finding about a name the std exported at that version is an info that says so, one
+/// about a name the std never exported keeps its severity, and call-arity is not
+/// version-sensitive at all (Onshape still warns at header 1420, and the call throws).
 #[test]
 fn existence_findings_are_info_for_older_files_but_arity_is_not() {
-    let Some(std) = mirror() else { return eprintln!("std copy not found; skipped") };
+    let Some(std) = std_dir::std_dir() else { return eprintln!("std copy not found; skipped") };
     let cfg = Config { std_dir: Some(std), ..Config::default() };
     let (cur, _) = lint_source("a.fs", &format!("FeatureScript 2960;\n{UNKNOWN_TYPE}"), &cfg);
     let t = cur.iter().find(|d| d.rule == "unknown-type").expect("unknown-type");
     assert_eq!(t.severity, Severity::Error);
     assert!(!t.message.contains("file targets"));
+    // A name the std never exported: unknown at header 1000 as it is now.
     let (old, _) = lint_source("a.fs", &format!("FeatureScript 1000;\n{UNKNOWN_TYPE}"), &cfg);
+    let t = old.iter().find(|d| d.rule == "unknown-type").expect("unknown-type");
+    assert_eq!(t.severity, Severity::Error, "{}", t.message);
+    assert!(!t.message.contains("file targets"), "{}", t.message);
+    // A name the std exported at 1000 and removed since (checks 20c/20d: flagged from 1540).
+    let gone = UNKNOWN_TYPE.replace("NoSuchTypeAnywhere", "SecondDirectionBoundingType");
+    let (old, _) = lint_source("a.fs", &format!("FeatureScript 1000;\n{gone}"), &cfg);
     let t = old.iter().find(|d| d.rule == "unknown-type").expect("unknown-type");
     assert_eq!(t.severity, Severity::Info);
     assert!(
-        t.message.ends_with("(file targets FeatureScript 1000; std is 2960: the type may have existed at version 1000)"),
+        t.message.ends_with("(file targets FeatureScript 1000; std is 2960: the Standard Library exported `SecondDirectionBoundingType` at version 1000 and no more)"),
         "{}",
         t.message
     );
@@ -46,15 +53,91 @@ fn existence_findings_are_info_for_older_files_but_arity_is_not() {
     assert!(!a.message.contains("file targets"));
 }
 
+/// v6: a version search on the text of check 26 found Onshape's "Unused
+/// declaration" marker from FeatureScript 1948 on (none at 1930 and below). An
+/// older file gets the finding as an info that says so (the committed corpus
+/// studios at header 1420, 708, 608 and 370 show none); from 1948 it is the
+/// rule's warning, without a note.
+#[test]
+fn unused_declaration_is_a_warning_from_1948_only() {
+    let src = |v: &str| {
+        format!(
+            "FeatureScript {v};\nimport(path : \"onshape/std/common.fs\", version : \"{v}.0\");\n\nconst UNUSED_1948 = 1;\nexport function usesNothing1948()\n{{\n    return 2;\n}}\n"
+        )
+    };
+    let (old, _) = lint_source("a.fs", &src("1930"), &Config::default());
+    let t = old.iter().find(|d| d.rule == "unused-declaration").expect("unused-declaration");
+    assert_eq!(t.severity, Severity::Info);
+    assert!(t.message.starts_with("Unused declaration: UNUSED_1948"), "{}", t.message);
+    assert!(
+        t.message.ends_with("(file targets FeatureScript 1930: Onshape shows no \"Unused declaration\" marker below 1948 (check 26's text: none at 1930, marked at 1948))"),
+        "{}",
+        t.message
+    );
+    let (new, _) = lint_source("a.fs", &src("1948"), &Config::default());
+    let t = new.iter().find(|d| d.rule == "unused-declaration").expect("unused-declaration");
+    assert_eq!(t.severity, Severity::Warning);
+    assert_eq!(t.message, "Unused declaration: UNUSED_1948");
+}
+
 #[test]
 fn near_miss_under_unresolved_import_is_a_warning_with_a_hint() {
     let src = "FeatureScript 2960;\nimport(path : \"onshape/std/common.fs\", version : \"2960.0\");\nimport(path : \"aaaaaaaaaaaaaaaaaaaaaaaa\", version : \"bbbbbbbbbbbbbbbbbbbbbbbb\");\nexport function f()\n{\n    return [qEverytihng(EntityType.BODY), fromTheOtherTab(), Nope::x];\n}\n";
     let (d, _) = lint_source("a.fs", src, &Config::default());
-    let rules: Vec<&str> = d.iter().map(|d| d.rule.as_str()).collect();
+    let rules: Vec<&str> = d.iter().map(|d| d.rule).collect();
     assert_eq!(rules, ["unresolved-import", "unknown-identifier"], "{d:#?}");
     assert_eq!(d[0].severity, Severity::Info);
     assert_eq!(d[1].severity, Severity::Warning);
     assert!(d[1].message.contains("Did you mean `qEverything`?"));
+}
+
+/// v5 phase 3: under unresolved imports, an assignment to a bare unknown name
+/// is reported (an import cannot provide a variable), a lowercase non-callee
+/// read is a likely-undeclared-variable info naming the unresolved imports (an
+/// info since the v6 corpus triage: Onshape marked none of them), and a name a
+/// resolved import supplies is neither.
+#[test]
+fn undeclared_assignments_and_likely_locals_under_unresolved_imports() {
+    let header = "FeatureScript 2960;\nimport(path : \"onshape/std/common.fs\", version : \"2960.0\");\nimport(path : \"aaaaaaaaaaaaaaaaaaaaaaaa\", version : \"bbbbbbbbbbbbbbbbbbbbbbbb\");\n";
+    let assign = format!("{header}export function f() {{ undeclaredTarget = 1; }}\n");
+    // Doc-index mode: like every unknown name there, info (undocumented std
+    // symbols exist); with the std copy: the rule's Warning default.
+    let (d, _) = lint_source("a.fs", &assign, &Config::default());
+    let t = d.iter().find(|d| d.rule == "unknown-identifier").expect("unknown-identifier for the assignment target");
+    assert_eq!(t.severity, Severity::Info);
+    assert!(t.message.starts_with("Variable undeclaredTarget not found."), "{}", t.message);
+    let Some(std) = std_dir::std_dir() else { return eprintln!("std copy not found; skipped") };
+    let (d, _) = lint_source("a.fs", &assign, &Config { std_dir: Some(std), ..Config::default() });
+    let t = d.iter().find(|d| d.rule == "unknown-identifier").expect("unknown-identifier for the assignment target");
+    assert_eq!(t.severity, Severity::Warning);
+    let (d, _) =
+        lint_source("a.fs", &format!("{header}export function f() {{ const x = someMissingLocal; return x; }}\n"), &Config::default());
+    let t = d.iter().find(|d| d.rule == "likely-undeclared-variable").expect("likely-undeclared-variable");
+    assert_eq!(t.severity, Severity::Info);
+    assert!(t.message.starts_with("Variable someMissingLocal not found."), "{}", t.message);
+    assert!(t.message.contains("aaaaaaaaaaaaaaaaaaaaaaaa"), "names the unresolved import: {}", t.message);
+    // Not version-sensitive: an old header keeps the info (a lowercase name no
+    // import supplies looks the same in any version).
+    let old = format!("FeatureScript 1000;\n{}", &header["FeatureScript 2960;\n".len()..]);
+    let (d, _) =
+        lint_source("a.fs", &format!("{old}export function f() {{ const x = someMissingLocal; return x; }}\n"), &Config::default());
+    let t = d.iter().find(|d| d.rule == "likely-undeclared-variable").expect("likely-undeclared-variable");
+    assert_eq!(t.severity, Severity::Info);
+    assert!(!t.message.contains("file targets"), "{}", t.message);
+}
+
+#[test]
+fn resolved_import_symbols_are_neither_likely_locals_nor_unknown() {
+    let dir = tmp("likely");
+    let main = "FeatureScript 2960;\nimport(path : \"onshape/std/common.fs\", version : \"2960.0\");\nimport(path : \"cccccccccccccccccccccccc\", version : \"dddddddddddddddddddddddd\");\nexport function f()\n{\n    const read = helperConst;\n    helperConst = 4;\n    return read;\n}\n";
+    let lib = "FeatureScript 2960;\nexport const helperConst = 3;\n";
+    std::fs::write(dir.join("main.fs"), main).unwrap();
+    std::fs::write(dir.join("cccccccccccccccccccccccc.fs"), lib).unwrap();
+    let r = lint_files(&[dir.join("main.fs")], &Config { no_std: true, ..Config::default() }).unwrap();
+    let got: Vec<(&str, &str)> =
+        r.diagnostics.iter().filter(|d| d.file.ends_with("main.fs")).map(|d| (d.rule, d.message.as_str())).collect();
+    assert_eq!(got, [("assign-to-constant", "Cannot assign to constant helperConst.")], "{got:?}");
+    std::fs::remove_dir_all(&dir).ok();
 }
 
 #[test]
@@ -67,10 +150,11 @@ fn element_id_import_resolves_from_the_directory_and_the_import_map() {
     std::fs::write(dir.join("cccccccccccccccccccccccc.fs"), lib).unwrap();
     let r = lint_files(&[dir.join("main.fs")], &Config { no_std: true, ..Config::default() }).unwrap();
     let got: Vec<(&str, &str)> =
-        r.diagnostics.iter().filter(|d| d.file.ends_with("main.fs")).map(|d| (d.rule.as_str(), d.message.as_str())).collect();
+        r.diagnostics.iter().filter(|d| d.file.ends_with("main.fs")).map(|d| (d.rule, d.message.as_str())).collect();
     assert_eq!(got.len(), 1, "{got:?}");
     assert_eq!(got[0].0, "unknown-identifier");
-    assert!(got[0].1.starts_with("Variable helperAA not found."), "{}", got[0].1);
+    // A callee keeps Onshape's wording (check 19): "Function helperAA with 1 argument(s) not found".
+    assert!(got[0].1.starts_with("Function helperAA with 1 argument(s) not found"), "{}", got[0].1);
     // 2. `--import-map` naming another file.
     std::fs::remove_file(dir.join("cccccccccccccccccccccccc.fs")).unwrap();
     std::fs::create_dir_all(dir.join("libs")).unwrap();
@@ -78,14 +162,14 @@ fn element_id_import_resolves_from_the_directory_and_the_import_map() {
     std::fs::write(dir.join("map.json"), r#"{ "cccccccccccccccccccccccc": "libs/helpers.fs" }"#).unwrap();
     let cfg = Config { no_std: true, import_map: Some(dir.join("map.json")), ..Config::default() };
     let r = lint_files(&[dir.join("main.fs")], &cfg).unwrap();
-    let rules: Vec<&str> = r.diagnostics.iter().map(|d| d.rule.as_str()).collect();
+    let rules: Vec<&str> = r.diagnostics.iter().map(|d| d.rule).collect();
     assert_eq!(rules, ["unknown-identifier"]);
     std::fs::remove_dir_all(&dir).ok();
 }
 
 #[test]
 fn std_source_facts_carry_their_basis() {
-    let Some(std) = mirror() else { return eprintln!("std copy not found; skipped") };
+    let Some(std) = std_dir::std_dir() else { return eprintln!("std copy not found; skipped") };
     // skConstraint's documented table lacks localFirst; the std source reads it.
     let src = "FeatureScript 2960;\nimport(path : \"onshape/std/common.fs\", version : \"2960.0\");\nexport function f(sketch is Sketch)\n{\n    skConstraint(sketch, \"c\", { \"constraintType\" : ConstraintType.FIX, \"localFirst\" : \"a\", \"locallFirst\" : \"b\", \"bogusFieldName\" : 1 });\n}\n";
     let (d, _) = lint_source("a.fs", src, &Config { std_dir: Some(std), ..Config::default() });

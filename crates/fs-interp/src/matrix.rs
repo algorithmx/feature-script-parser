@@ -13,6 +13,13 @@ pub fn call(name: &str, args: &[Value]) -> Option<EvalResult<Value>> {
         "@isMatrix" => Ok(Value::Bool(args.first().is_some_and(|v| to_matrix(v).is_ok()))),
         "@matrixIdentity" => (|| {
             let n = arg_num(args, 0)? as usize;
+            // An n×n matrix holds n² elements; refuse a size no normal code asks for.
+            if n > 0 && n > crate::intrinsics::MAX_ALLOC_ELEMENTS / n {
+                return Err(Error::runtime(format!(
+                    "@matrixIdentity: refusing to create more than {} elements ({n}×{n})",
+                    crate::intrinsics::MAX_ALLOC_ELEMENTS
+                )));
+            }
             Ok(from_matrix((0..n).map(|i| (0..n).map(|j| if i == j { 1.0 } else { 0.0 }).collect()).collect()))
         })(),
         "@matrixSum" => elementwise(args, |a, b| a + b),

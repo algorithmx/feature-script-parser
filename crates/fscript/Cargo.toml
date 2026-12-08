@@ -6,6 +6,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+
+[lints]
+workspace = true
+
 [[bin]]
 name = "fscript"
 path = "src/main.rs"

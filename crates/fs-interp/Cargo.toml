@@ -6,6 +6,10 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+
+[lints]
+workspace = true
+
 [dependencies]
 fs-syntax = { path = "../fs-syntax" }
 indexmap = { workspace = true }

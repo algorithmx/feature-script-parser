@@ -16,7 +16,7 @@
 //! | 9     | `is` `as`                              | left  | Onshape 3132: `is` looser than `*`/`+` (P14.05-06), tighter than `==` (P14.04); `as` placed with `is` (unverified); `is` vs `<` unverified |
 //! | 10    | `+` `-`                                | left  | Onshape 3132 (P13) |
 //! | 11    | `*` `/` `%`                            | left  | Onshape 3132 (P13) |
-//! | 12    | `^`                                    | right | Onshape 3132 (P13.04) |
+//! | 12    | `^`                                    | right  | Onshape 3132 (P13.04) |
 //! | 13    | unary `-` `!`                          |       | Onshape 3132: tighter than `^` (P15.01), `-x is T` = `(-x) is T` (P14.07-08) |
 //! | 14    | `.` `?.` `[]` `?[]` `()` `->`          | left  | Onshape 3132 (P15.08) |
 //!
@@ -24,6 +24,24 @@
 //! were measured in Onshape Feature Studio (FeatureScript 3132), cases 13-15
 //! in `onshape-cases/`. Internally the binary levels are numbered 1 (`??`)
 //! to 10 (`^`).
+//!
+//! # Nesting limit
+//!
+//! One number, [`MAX_TREE_DEPTH`] (or the value given to
+//! [`Parser::max_tree_depth`]), bounds two things:
+//!
+//! * the height of every tree the parser returns: the number of `Expr`,
+//!   `Stmt` and `Block` nodes on its longest path, checked as each node is
+//!   formed over its children. No taller tree is ever built, so everything
+//!   that walks the tree afterwards (the visitor, the printer, JSON, `Debug`,
+//!   `Drop`, the analyser) recurses at most that far;
+//! * the parser's own recursion, counted as it descends. A level of descent
+//!   ends in at least one node, so a tree within the limit never reaches the
+//!   guard, and a deeper one is stopped on the way down: before the nodes
+//!   that would have to be dropped exist.
+//!
+//! Chains that a loop assembles without recursing (`a + b + c`, `a.b.c`) grow
+//! by one node per iteration and are checked at each step like the rest.
 
 use crate::ast::*;
 use crate::error::{codes, ParseError, ParseResult, Severity, SyntaxDiagnostic};
@@ -49,8 +67,14 @@ impl ParseOutput {
 /// that all of them are reported (statement-level and item-level
 /// resynchronisation). Doc-conformance diagnostics are included as well.
 pub fn parse_module_recovering(src: &str) -> ParseOutput {
+    parse_module_recovering_with_limit(src, MAX_TREE_DEPTH)
+}
+
+/// [`parse_module_recovering`] with a tree limit of `max_tree_depth` instead
+/// of [`MAX_TREE_DEPTH`].
+pub fn parse_module_recovering_with_limit(src: &str, max_tree_depth: u32) -> ParseOutput {
     let (tokens, mut diagnostics) = Lexer::new(src).keep_doc_comments(true).tokenize_with_diagnostics();
-    let mut p = Parser::new(tokens);
+    let mut p = Parser::new(tokens).max_tree_depth(max_tree_depth);
     let module = p.module_recovering();
     diagnostics.extend(p.diags);
     diagnostics.sort_by_key(|d| (d.span.start, d.span.end));
@@ -61,7 +85,13 @@ pub fn parse_module_recovering(src: &str) -> ParseOutput {
 /// error; conformance diagnostics are ignored (use
 /// [`parse_module_recovering`] to get them).
 pub fn parse_module(src: &str) -> ParseResult<Module> {
-    let out = parse_module_recovering(src);
+    parse_module_with_limit(src, MAX_TREE_DEPTH)
+}
+
+/// [`parse_module`] with a tree limit of `max_tree_depth` instead of
+/// [`MAX_TREE_DEPTH`].
+pub fn parse_module_with_limit(src: &str, max_tree_depth: u32) -> ParseResult<Module> {
+    let out = parse_module_recovering_with_limit(src, max_tree_depth);
     match out.diagnostics.iter().find(|d| d.is_hard_error()) {
         Some(d) => Err(d.to_parse_error()),
         None => Ok(out.module),
@@ -79,10 +109,28 @@ const OVERLOADABLE_OPERATORS: &[&str] = &["+", "-", "*", "/", "%", "^", "<"];
 
 const MAX_DIAGNOSTICS: usize = 500;
 
+/// Deepest tree the parser returns by default: `Expr`, `Stmt` and `Block`
+/// nodes on its longest path (a lone expression is 1). The deepest file
+/// measured is 33 (`beam-feature.fs`; the standard library 32), so ordinary
+/// programs are far inside it, and everything that walks a tree at the limit
+/// fits in half of a 1 MiB stack in a debug build (docs/MEMORY_AUDIT.md, R2).
+pub const MAX_TREE_DEPTH: u32 = 128;
+
+/// Levels of descent allowed beyond the tree limit. A nesting level of the
+/// parser that forms no node of its own is rare and never nests, so a small
+/// slack keeps the guard from firing for a tree the limit accepts.
+const DESCENT_SLACK: u32 = 8;
+
 /// Parse a single expression (useful for tests and REPL-style tools).
 pub fn parse_expr(src: &str) -> ParseResult<Expr> {
+    parse_expr_with_limit(src, MAX_TREE_DEPTH)
+}
+
+/// [`parse_expr`] with a tree limit of `max_tree_depth` instead of
+/// [`MAX_TREE_DEPTH`].
+pub fn parse_expr_with_limit(src: &str, max_tree_depth: u32) -> ParseResult<Expr> {
     let tokens = Lexer::new(src).keep_doc_comments(false).tokenize()?;
-    let mut p = Parser::new(tokens);
+    let mut p = Parser::new(tokens).max_tree_depth(max_tree_depth);
     let e = p.expr()?;
     p.expect(&TokenKind::Eof)?;
     Ok(e)
@@ -96,13 +144,150 @@ pub struct Parser {
     /// Diagnostics collected while parsing (syntax errors after recovery and
     /// doc-conformance findings).
     pub diags: Vec<SyntaxDiagnostic>,
+    /// Deepest tree accepted ([`Parser::max_tree_depth`]).
+    limit: u32,
+    /// Levels of recursive descent in progress (see the module docs).
+    depth: u32,
+}
+
+/// A parsed node and its height: how many `Expr`, `Stmt` and `Block` nodes
+/// are on its longest downward path. A leaf expression is 1; a statement is
+/// one over its children; something that is not a node (a declaration, a
+/// signature, a list of arguments) has the height of its deepest child, or 0.
+/// It lives in the parser only: the tree is what it always was.
+struct H<T> {
+    node: T,
+    h: u32,
+}
+
+impl<T> H<T> {
+    fn new(node: T, h: u32) -> Self {
+        H { node, h }
+    }
+}
+
+/// The height of a statement over children of height `h` (0 for none).
+fn over(h: u32) -> u32 {
+    h.saturating_add(1)
+}
+
+/// The height of a node over children of these heights.
+fn above(heights: &[u32]) -> u32 {
+    heights.iter().copied().fold(0, u32::max).saturating_add(1)
+}
+
+/// What `primary` parses at the current token.
+#[derive(Clone, Copy)]
+enum Prim {
+    Number,
+    Str,
+    True,
+    False,
+    Undefined,
+    Inf,
+    Paren,
+    Array,
+    Map,
+    Function,
+    Try,
+    Switch,
+    New,
+    Name,
+}
+
+/// The postfix operator at the current token (`++` / `--` are handled apart).
+#[derive(Clone, Copy)]
+enum Postfix {
+    /// `.name` / `?.name`
+    Member(bool),
+    /// `[index]` / `?[index]`
+    Index(bool),
+    Call,
+    /// `-> f(args)`
+    Pipe,
+}
+
+enum BinOrType {
+    Bin(BinaryOp),
+    Is,
+    As,
+}
+
+/// Enter one level of `p`'s recursive descent and leave it again, however the
+/// call in `body` ends. A body is always a single call.
+macro_rules! descend {
+    ($p:ident, $body:expr) => {{
+        if $p.depth >= $p.limit.saturating_add(DESCENT_SLACK) {
+            return Err($p.limit_error($p.span()));
+        }
+        $p.depth = $p.depth.saturating_add(1);
+        let result = $body;
+        $p.depth = $p.depth.saturating_sub(1);
+        result
+    }};
 }
 
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Self {
-        let mut p = Parser { tokens, pos: 0, pending_doc: None, diags: Vec::new() };
+        let mut p = Parser { tokens, pos: 0, pending_doc: None, diags: Vec::new(), limit: MAX_TREE_DEPTH, depth: 0 };
         p.skip_docs();
         p
+    }
+
+    /// Accept trees up to `depth` nodes deep instead of [`MAX_TREE_DEPTH`].
+    /// A lower limit is always safe. A higher one is only as safe as the
+    /// thread's stack: everything that walks the tree recurses over its
+    /// depth, at about the cost recorded in docs/MEMORY_AUDIT.md (R2) per
+    /// level.
+    pub fn max_tree_depth(mut self, depth: u32) -> Self {
+        self.limit = depth;
+        self
+    }
+
+    // ------------------------------------------------------------------
+    // Nodes and their height
+    // ------------------------------------------------------------------
+
+    /// The expression node `kind`, which starts at `start` and is `h` nodes
+    /// high. A height over the limit is refused here, before the node is
+    /// formed: the children about to be attached are each within the limit,
+    /// so the tree dropped on refusal is too.
+    fn expr_node(&self, start: Span, kind: ExprKind, h: u32) -> ParseResult<H<Expr>> {
+        self.checked(h, start.to(self.prev_span()))?;
+        Ok(H::new(Expr { kind, span: start.to(self.prev_span()) }, h))
+    }
+
+    /// An expression that has no children (`1`, `x`, `NS::x`): one node.
+    fn leaf(&self, start: Span, kind: ExprKind) -> H<Expr> {
+        H::new(Expr { kind, span: start.to(self.prev_span()) }, 1)
+    }
+
+    /// `h` if it is within the limit; otherwise the limit's error, over `span`.
+    fn checked(&self, h: u32, span: Span) -> ParseResult<u32> {
+        if h > self.limit {
+            Err(self.limit_error(span))
+        } else {
+            Ok(h)
+        }
+    }
+
+    /// The error for a tree the parser will not build. It names the limit and
+    /// covers what was refused: the construct, or the token at which the
+    /// descent stopped.
+    fn limit_error(&self, span: Span) -> ParseError {
+        ParseError::new(
+            span,
+            format!(
+                "nesting exceeds the implementation limit of {} levels: split the expression or statement into named parts",
+                self.limit
+            ),
+        )
+    }
+
+    /// An empty statement, which stands in for one that is complete but too
+    /// tall for its place.
+    fn empty_stmt(&self, span: Span) -> H<Stmt> {
+        H::new(Stmt { annotation: None, kind: StmtKind::Empty, span }, 1)
     }
 
     // ------------------------------------------------------------------
@@ -286,6 +471,10 @@ impl Parser {
         }
     }
 
+    fn expected_expression<T>(&self, found: &TokenKind) -> ParseResult<T> {
+        self.error(format!("expected expression, found {found}"))
+    }
+
     // ------------------------------------------------------------------
     // Module & items
     // ------------------------------------------------------------------
@@ -467,10 +656,17 @@ impl Parser {
     }
 
     fn annotation(&mut self) -> ParseResult<Annotation> {
+        Ok(self.annotation_h()?.node)
+    }
+
+    /// `@{ key : value, ... }`. Not a node: its height is that of its
+    /// expressions.
+    fn annotation_h(&mut self) -> ParseResult<H<Annotation>> {
         let start = self.span();
         self.expect_kw(Keyword::Annotation)?;
-        let entries = self.map_body()?;
-        Ok(Annotation { entries, span: start.to(self.prev_span()) })
+        let entries = self.map_body_h()?;
+        let span = start.to(self.prev_span());
+        Ok(H::new(Annotation { entries: entries.node, span }, entries.h))
     }
 
     fn import(&mut self, namespace: Option<Ident>) -> ParseResult<Import> {
@@ -501,25 +697,39 @@ impl Parser {
         Ok(FunctionDecl { name, sig, span: start.to(self.prev_span()) })
     }
 
-    /// `(params) [returns T] [precondition Block] Block`
     fn function_sig(&mut self) -> ParseResult<FunctionSig> {
+        Ok(self.function_sig_h()?.node)
+    }
+
+    /// `(params) [returns T] [precondition Block] Block`. A signature is not a
+    /// node: its height is that of its blocks, for the `function` expression
+    /// that holds it.
+    fn function_sig_h(&mut self) -> ParseResult<H<FunctionSig>> {
         let start = self.span();
         let params = self.params()?;
         let returns = if self.eat_kw(Keyword::Returns) { Some(self.type_ref()?) } else { None };
-        let precondition = if self.eat_kw(Keyword::Precondition) { Some(self.precondition_body()?) } else { None };
-        let body = self.block()?;
-        Ok(FunctionSig { params, returns, precondition, body, span: start.to(self.prev_span()) })
+        let precondition = if self.eat_kw(Keyword::Precondition) { Some(self.precondition_body_h()?) } else { None };
+        let body = self.block_h()?;
+        let h = body.h.max(precondition.as_ref().map_or(0, |p| p.h));
+        let span = start.to(self.prev_span());
+        Ok(H::new(FunctionSig { params, returns, precondition: precondition.map(|p| p.node), body: body.node, span }, h))
+    }
+
+    fn precondition_body(&mut self) -> ParseResult<Block> {
+        Ok(self.precondition_body_h()?.node)
     }
 
     /// `precondition { ... }` or the brace-less `precondition expr;` form; the
     /// latter is wrapped in a single-statement block.
-    fn precondition_body(&mut self) -> ParseResult<Block> {
+    fn precondition_body_h(&mut self) -> ParseResult<H<Block>> {
         if self.at(&TokenKind::LBrace) {
-            return self.block();
+            return self.block_h();
         }
-        let stmt = self.stmt()?;
-        let span = stmt.span;
-        Ok(Block { stmts: vec![stmt], span })
+        let stmt = self.stmt_h()?;
+        let h = over(stmt.h);
+        self.checked(h, stmt.node.span)?;
+        let span = stmt.node.span;
+        Ok(H::new(Block { stmts: vec![stmt.node], span }, h))
     }
 
     fn params(&mut self) -> ParseResult<Vec<Param>> {
@@ -644,11 +854,16 @@ impl Parser {
         Ok(EnumDecl { name, members, span: start.to(self.prev_span()) })
     }
 
-    /// After `var` / `const` has been consumed: `name [is T] [= expr] ;`
     fn var_decl_rest(&mut self, start: Span, is_const: bool) -> ParseResult<VarDecl> {
+        Ok(self.var_decl_rest_h(start, is_const)?.node)
+    }
+
+    /// After `var` / `const` has been consumed: `name [is T] [= expr] ;`. A
+    /// declaration is not a node: its height is its initializer's.
+    fn var_decl_rest_h(&mut self, start: Span, is_const: bool) -> ParseResult<H<VarDecl>> {
         let name = self.expect_ident()?;
         let ty = if self.eat_kw(Keyword::Is) { Some(self.type_ref()?) } else { None };
-        let init = if self.eat(&TokenKind::Eq) { Some(self.expr()?) } else { None };
+        let init = if self.eat(&TokenKind::Eq) { Some(self.expr_h()?) } else { None };
         self.expect(&TokenKind::Semi)?;
         if init.is_none() {
             if is_const {
@@ -669,7 +884,9 @@ impl Parser {
                 );
             }
         }
-        Ok(VarDecl { name, ty, init, span: start.to(self.prev_span()) })
+        let span = start.to(self.prev_span());
+        let h = init.as_ref().map_or(0, |i| i.h);
+        Ok(H::new(VarDecl { name, ty, init: init.map(|i| i.node), span }, h))
     }
 
     // ------------------------------------------------------------------
@@ -677,136 +894,226 @@ impl Parser {
     // ------------------------------------------------------------------
 
     fn block(&mut self) -> ParseResult<Block> {
+        Ok(self.block_h()?.node)
+    }
+
+    /// `{ stmts }`. Entering a block is one level of descent; the guard is
+    /// checked before the `{` is consumed, so that a refused block leaves
+    /// its braces for recovery to pair.
+    fn block_h(&mut self) -> ParseResult<H<Block>> {
         let start = self.span();
+        if self.depth >= self.limit.saturating_add(DESCENT_SLACK) {
+            return Err(self.limit_error(start));
+        }
         self.expect(&TokenKind::LBrace)?;
+        descend!(self, self.block_stmts(start))
+    }
+
+    /// Is this block as deep as the descent guard lets a statement start?
+    /// One level below the guard itself: a statement there that nests at all
+    /// is refused, so the block is given up as a whole.
+    fn at_descent_edge(&self) -> bool {
+        self.depth >= self.limit.saturating_add(DESCENT_SLACK - 1)
+    }
+
+    fn block_stmts(&mut self, start: Span) -> ParseResult<H<Block>> {
         let mut stmts = Vec::new();
+        let mut h = 1u32;
         while !self.at(&TokenKind::RBrace) {
             if self.at(&TokenKind::Eof) {
                 let e = ParseError::new(self.span(), "unexpected end of file inside block");
                 self.record_error(e);
-                return Ok(Block { stmts, span: start.to(self.prev_span()) });
+                break;
             }
             if self.diags.len() >= MAX_DIAGNOSTICS {
                 return self.error("too many errors");
             }
             let p0 = self.pos;
-            match self.stmt() {
-                Ok(s) => stmts.push(s),
+            match self.stmt_h() {
+                Ok(s) => {
+                    // The block is one level over its deepest statement.
+                    let sh = over(s.h);
+                    if sh > self.limit {
+                        // Complete, but one level too tall for this block: an
+                        // empty statement stands in for it.
+                        self.record_error(self.limit_error(s.node.span));
+                        stmts.push(self.empty_stmt(s.node.span).node);
+                        continue;
+                    }
+                    h = h.max(sh);
+                    stmts.push(s.node);
+                }
                 Err(e) => {
                     self.record_error(e);
+                    // A block at the descent guard's depth: every statement
+                    // in it would be refused the same way, so the rest of the
+                    // block is skipped to its closing brace.
+                    if self.at_descent_edge() {
+                        self.skip_block();
+                        let span = start.to(self.prev_span());
+                        return Ok(H::new(Block { stmts, span }, h));
+                    }
                     self.sync_stmt(p0);
                 }
             }
         }
-        self.expect(&TokenKind::RBrace)?;
-        Ok(Block { stmts, span: start.to(self.prev_span()) })
+        if self.at(&TokenKind::RBrace) {
+            self.advance();
+        }
+        let span = start.to(self.prev_span());
+        Ok(H::new(Block { stmts, span }, h))
     }
 
-    fn stmt(&mut self) -> ParseResult<Stmt> {
+    /// Skip to the end of the block being parsed: past the `}` that closes
+    /// it, brackets paired on the way.
+    fn skip_block(&mut self) {
+        let mut depth = 0usize;
+        loop {
+            match self.peek() {
+                TokenKind::Eof => return,
+                TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace | TokenKind::QuestionBracket => depth += 1,
+                TokenKind::RParen | TokenKind::RBracket => depth = depth.saturating_sub(1),
+                TokenKind::RBrace => {
+                    if depth == 0 {
+                        self.advance();
+                        return;
+                    }
+                    depth -= 1;
+                }
+                _ => {}
+            }
+            self.advance();
+        }
+    }
+
+    /// A statement. Every statement nested inside another comes through here,
+    /// so this is where a level of descent begins.
+    fn stmt_h(&mut self) -> ParseResult<H<Stmt>> {
         let start = self.span();
-        let annotation = if self.at_kw(Keyword::Annotation) { Some(self.annotation()?) } else { None };
-        let kind = self.stmt_kind(start)?;
-        Ok(Stmt { annotation, kind, span: start.to(self.prev_span()) })
+        let annotation = if self.at_kw(Keyword::Annotation) { Some(self.annotation_h()?) } else { None };
+        let kind = descend!(self, self.stmt_kind_h(start))?;
+        // One level over the statement's children, and over its annotation:
+        // the annotation's expressions hang below the statement too.
+        let h = kind.h.max(annotation.as_ref().map_or(0, |a| a.h.saturating_add(1)));
+        let span = start.to(self.prev_span());
+        if h > self.limit {
+            // The statement is complete but too tall for its place. An empty
+            // statement stands in for it: its tokens are consumed, so there is
+            // nothing for recovery to skip, and the statement after it is
+            // left alone. This is the one place a statement's height is
+            // checked; the helpers only compute it.
+            self.record_error(self.limit_error(span));
+            return Ok(self.empty_stmt(span));
+        }
+        Ok(H::new(Stmt { annotation: annotation.map(|a| a.node), kind: kind.node, span }, h))
     }
 
-    fn boxed_stmt(&mut self) -> ParseResult<Box<Stmt>> {
-        Ok(Box::new(self.stmt()?))
+    fn nested_stmt(&mut self) -> ParseResult<H<Box<Stmt>>> {
+        let s = self.stmt_h()?;
+        Ok(H::new(Box::new(s.node), s.h))
     }
 
-    fn stmt_kind(&mut self, start: Span) -> ParseResult<StmtKind> {
+    /// The statement without its annotation. Every height returned is that of
+    /// the `Stmt` node over its children; [`Parser::stmt_h`] checks it.
+    fn stmt_kind_h(&mut self, start: Span) -> ParseResult<H<StmtKind>> {
         use Keyword as K;
         match self.peek() {
-            TokenKind::LBrace => Ok(StmtKind::Block(self.block()?)),
+            TokenKind::LBrace => {
+                let b = self.block_h()?;
+                let h = over(b.h);
+                Ok(H::new(StmtKind::Block(b.node), h))
+            }
             TokenKind::Semi => {
                 self.advance();
-                Ok(StmtKind::Empty)
+                Ok(Self::unit(StmtKind::Empty))
             }
-            TokenKind::Kw(K::Var) => {
-                self.advance();
-                Ok(StmtKind::Var(Box::new(self.var_decl_rest(start, false)?)))
-            }
-            TokenKind::Kw(K::Const) => {
-                self.advance();
-                Ok(StmtKind::Const(Box::new(self.var_decl_rest(start, true)?)))
-            }
-            TokenKind::Kw(K::If) => {
-                self.advance();
-                self.expect(&TokenKind::LParen)?;
-                let cond = self.expr()?;
-                self.expect(&TokenKind::RParen)?;
-                let then = self.boxed_stmt()?;
-                let else_ = if self.eat_kw(K::Else) { Some(self.boxed_stmt()?) } else { None };
-                Ok(StmtKind::If { cond: Box::new(cond), then, else_ })
-            }
-            TokenKind::Kw(K::While) => {
-                self.advance();
-                self.expect(&TokenKind::LParen)?;
-                let cond = self.expr()?;
-                self.expect(&TokenKind::RParen)?;
-                let body = self.boxed_stmt()?;
-                Ok(StmtKind::While { cond: Box::new(cond), body })
-            }
-            TokenKind::Kw(K::For) => self.for_stmt(),
-            TokenKind::Kw(K::Break) => {
-                self.advance();
-                self.expect(&TokenKind::Semi)?;
-                Ok(StmtKind::Break)
-            }
-            TokenKind::Kw(K::Continue) => {
-                self.advance();
-                self.expect(&TokenKind::Semi)?;
-                Ok(StmtKind::Continue)
-            }
-            TokenKind::Kw(K::Return) => {
-                self.advance();
-                let value = if self.at(&TokenKind::Semi) { None } else { Some(self.expr()?) };
-                self.expect(&TokenKind::Semi)?;
-                Ok(StmtKind::Return(value))
-            }
-            TokenKind::Kw(K::Throw) => {
-                self.advance();
-                // exceptions.html shows `throw;`, but Onshape 3132 rejects it
-                // with "Expected expression after throw" (onshape-cases 19, 20;
-                // GRAMMAR_AUDIT.md). Reported, then parsed as a rethrow.
-                let value = if self.at(&TokenKind::Semi) {
-                    let sp = self.span();
-                    self.diag(codes::THROW_WITHOUT_VALUE, Severity::Error, sp, "Expected expression after throw");
-                    None
-                } else {
-                    Some(self.expr()?)
-                };
-                self.expect(&TokenKind::Semi)?;
-                Ok(StmtKind::Throw(value))
-            }
+            TokenKind::Kw(K::Var) => self.var_stmt(start, false),
+            TokenKind::Kw(K::Const) => self.var_stmt(start, true),
+            TokenKind::Kw(K::If) => self.if_stmt(),
+            TokenKind::Kw(K::While) => self.while_stmt(),
+            TokenKind::Kw(K::For) => self.for_stmt_h(),
+            TokenKind::Kw(K::Break) => self.keyword_stmt(StmtKind::Break),
+            TokenKind::Kw(K::Continue) => self.keyword_stmt(StmtKind::Continue),
+            TokenKind::Kw(K::Return) => self.return_stmt(),
+            TokenKind::Kw(K::Throw) => self.throw_stmt(),
             // `try { ... }` / `try silent { ... }` are statements; `try(expr)`
             // and `try silent(expr)` are expressions and fall through.
-            TokenKind::Kw(K::Try) if self.try_is_statement() => {
-                self.advance();
-                let silent = self.eat_kw(K::Silent);
-                let body = self.block()?;
-                let catch = if self.at_kw(K::Catch) {
-                    let c_start = self.span();
-                    self.advance();
-                    let param = if self.eat(&TokenKind::LParen) {
-                        let p = self.expect_ident()?;
-                        self.expect(&TokenKind::RParen)?;
-                        Some(p)
-                    } else {
-                        None
-                    };
-                    let body = self.block()?;
-                    Some(CatchClause { param, body, span: c_start.to(self.prev_span()) })
-                } else {
-                    None
-                };
-                Ok(StmtKind::Try { silent, body, catch: catch.map(Box::new) })
-            }
-            _ => {
-                let e = self.expr()?;
-                self.expect(&TokenKind::Semi)?;
-                Ok(StmtKind::Expr(e))
-            }
+            TokenKind::Kw(K::Try) if self.try_is_statement() => self.try_stmt(),
+            _ => self.expr_stmt(),
         }
+    }
+
+    /// A statement with nothing below it: `break;`, `continue;`, `;`.
+    fn unit(kind: StmtKind) -> H<StmtKind> {
+        H::new(kind, 1)
+    }
+
+    /// `break;` / `continue;`: the keyword has not been consumed yet.
+    fn keyword_stmt(&mut self, kind: StmtKind) -> ParseResult<H<StmtKind>> {
+        self.advance();
+        self.expect(&TokenKind::Semi)?;
+        Ok(Self::unit(kind))
+    }
+
+    /// `var` / `const` as a statement; the keyword has not been consumed yet.
+    fn var_stmt(&mut self, start: Span, is_const: bool) -> ParseResult<H<StmtKind>> {
+        self.advance();
+        let d = self.var_decl_rest_h(start, is_const)?;
+        let h = over(d.h);
+        let decl = Box::new(d.node);
+        Ok(H::new(if is_const { StmtKind::Const(decl) } else { StmtKind::Var(decl) }, h))
+    }
+
+    fn expr_stmt(&mut self) -> ParseResult<H<StmtKind>> {
+        let e = self.expr_h()?;
+        self.expect(&TokenKind::Semi)?;
+        Ok(H::new(StmtKind::Expr(e.node), over(e.h)))
+    }
+
+    fn if_stmt(&mut self) -> ParseResult<H<StmtKind>> {
+        self.advance();
+        self.expect(&TokenKind::LParen)?;
+        let cond = self.expr_h()?;
+        self.expect(&TokenKind::RParen)?;
+        let then = self.nested_stmt()?;
+        let else_ = if self.eat_kw(Keyword::Else) { Some(self.nested_stmt()?) } else { None };
+        let h = over(cond.h.max(then.h).max(else_.as_ref().map_or(0, |s| s.h)));
+        Ok(H::new(StmtKind::If { cond: Box::new(cond.node), then: then.node, else_: else_.map(|s| s.node) }, h))
+    }
+
+    fn while_stmt(&mut self) -> ParseResult<H<StmtKind>> {
+        self.advance();
+        self.expect(&TokenKind::LParen)?;
+        let cond = self.expr_h()?;
+        self.expect(&TokenKind::RParen)?;
+        let body = self.nested_stmt()?;
+        let h = over(cond.h.max(body.h));
+        Ok(H::new(StmtKind::While { cond: Box::new(cond.node), body: body.node }, h))
+    }
+
+    fn return_stmt(&mut self) -> ParseResult<H<StmtKind>> {
+        self.advance();
+        let value = if self.at(&TokenKind::Semi) { None } else { Some(self.expr_h()?) };
+        self.expect(&TokenKind::Semi)?;
+        let h = over(value.as_ref().map_or(0, |v| v.h));
+        Ok(H::new(StmtKind::Return(value.map(|v| v.node)), h))
+    }
+
+    fn throw_stmt(&mut self) -> ParseResult<H<StmtKind>> {
+        self.advance();
+        // exceptions.html shows `throw;`, but Onshape 3132 rejects it
+        // with "Expected expression after throw" (onshape-cases 19, 20;
+        // GRAMMAR_AUDIT.md). Reported, then parsed as a rethrow.
+        let value = if self.at(&TokenKind::Semi) {
+            let sp = self.span();
+            self.diag(codes::THROW_WITHOUT_VALUE, Severity::Error, sp, "Expected expression after throw");
+            None
+        } else {
+            Some(self.expr_h()?)
+        };
+        self.expect(&TokenKind::Semi)?;
+        let h = over(value.as_ref().map_or(0, |v| v.h));
+        Ok(H::new(StmtKind::Throw(value.map(|v| v.node)), h))
     }
 
     fn try_is_statement(&self) -> bool {
@@ -817,7 +1124,7 @@ impl Parser {
         }
     }
 
-    fn for_stmt(&mut self) -> ParseResult<StmtKind> {
+    fn for_stmt_h(&mut self) -> ParseResult<H<StmtKind>> {
         self.expect_kw(Keyword::For)?;
         self.expect(&TokenKind::LParen)?;
         let init_start = self.span();
@@ -825,48 +1132,91 @@ impl Parser {
         // for-in: `var name in`, `var key, value in`, and (rarely) `name in`.
         let declared = self.at_kw(Keyword::Var) || self.at_kw(Keyword::Const);
         let off = usize::from(declared);
-        let is_for_in = match self.peek_nth(off + 1) {
+        let is_for_in = match self.peek_nth(off.saturating_add(1)) {
             TokenKind::Kw(Keyword::In) => true,
-            TokenKind::Comma => matches!(self.peek_nth(off + 3), TokenKind::Kw(Keyword::In)),
+            TokenKind::Comma => matches!(self.peek_nth(off.saturating_add(3)), TokenKind::Kw(Keyword::In)),
             _ => false,
         } && self.at_ident_nth(off);
         if is_for_in {
-            if declared {
-                self.advance();
-            }
-            let first = self.expect_ident()?;
-            let (key, value) = if self.eat(&TokenKind::Comma) {
-                let second = self.expect_ident()?;
-                (Some(first), second)
-            } else {
-                (None, first)
-            };
-            self.expect_kw(Keyword::In)?;
-            let iter = self.expr()?;
-            self.expect(&TokenKind::RParen)?;
-            let body = self.boxed_stmt()?;
-            return Ok(StmtKind::ForIn { declared, key, value, iter: Box::new(iter), body });
+            return self.for_in_stmt(declared);
         }
 
         // C-style.
-        let init = if self.at(&TokenKind::Semi) {
+        self.c_for_stmt(init_start)
+    }
+
+    /// `for ([var|const] key, value in iter) body`.
+    fn for_in_stmt(&mut self, declared: bool) -> ParseResult<H<StmtKind>> {
+        if declared {
             self.advance();
-            None
+        }
+        let first = self.expect_ident()?;
+        let (key, value) = if self.eat(&TokenKind::Comma) {
+            let second = self.expect_ident()?;
+            (Some(first), second)
+        } else {
+            (None, first)
+        };
+        self.expect_kw(Keyword::In)?;
+        let iter = self.expr_h()?;
+        self.expect(&TokenKind::RParen)?;
+        let body = self.nested_stmt()?;
+        let h = over(iter.h.max(body.h));
+        Ok(H::new(StmtKind::ForIn { declared, key, value, iter: Box::new(iter.node), body: body.node }, h))
+    }
+
+    /// C-style: `for (init; cond; step) body`.
+    fn c_for_stmt(&mut self, init_start: Span) -> ParseResult<H<StmtKind>> {
+        let mut init: Option<(ForInit, u32)> = None;
+        if self.at(&TokenKind::Semi) {
+            self.advance();
         } else if self.at_kw(Keyword::Var) || self.at_kw(Keyword::Const) {
             let is_const = self.at_kw(Keyword::Const);
             self.advance();
-            Some(ForInit::Var(self.var_decl_rest(init_start, is_const)?)) // consumes the `;`
+            let d = self.var_decl_rest_h(init_start, is_const)?; // consumes the `;`
+            init = Some((ForInit::Var(d.node), d.h));
         } else {
-            let e = self.expr()?;
+            let e = self.expr_h()?;
             self.expect(&TokenKind::Semi)?;
-            Some(ForInit::Expr(e))
-        };
-        let cond = if self.at(&TokenKind::Semi) { None } else { Some(self.expr()?) };
+            init = Some((ForInit::Expr(e.node), e.h));
+        }
+        let cond = if self.at(&TokenKind::Semi) { None } else { Some(self.expr_h()?) };
         self.expect(&TokenKind::Semi)?;
-        let step = if self.at(&TokenKind::RParen) { None } else { Some(self.expr()?) };
+        let step = if self.at(&TokenKind::RParen) { None } else { Some(self.expr_h()?) };
         self.expect(&TokenKind::RParen)?;
-        let body = self.boxed_stmt()?;
-        Ok(StmtKind::For { init: init.map(Box::new), cond: cond.map(Box::new), step: step.map(Box::new), body })
+        let body = self.nested_stmt()?;
+        let below =
+            init.as_ref().map_or(0, |i| i.1).max(cond.as_ref().map_or(0, |c| c.h)).max(step.as_ref().map_or(0, |s| s.h)).max(body.h);
+        let h = over(below);
+        let init = init.map(|(i, _)| Box::new(i));
+        let cond = cond.map(|c| Box::new(c.node));
+        let step = step.map(|s| Box::new(s.node));
+        Ok(H::new(StmtKind::For { init, cond, step, body: body.node }, h))
+    }
+
+    fn try_stmt(&mut self) -> ParseResult<H<StmtKind>> {
+        self.advance();
+        let silent = self.eat_kw(Keyword::Silent);
+        let body = self.block_h()?;
+        let catch = if self.at_kw(Keyword::Catch) { Some(self.catch_clause()?) } else { None };
+        let h = over(body.h.max(catch.as_ref().map_or(0, |c| c.h)));
+        Ok(H::new(StmtKind::Try { silent, body: body.node, catch: catch.map(|c| Box::new(c.node)) }, h))
+    }
+
+    /// `catch [(e)] { ... }`. The clause is not a node: its height is its block's.
+    fn catch_clause(&mut self) -> ParseResult<H<CatchClause>> {
+        let c_start = self.span();
+        self.advance();
+        let param = if self.eat(&TokenKind::LParen) {
+            let p = self.expect_ident()?;
+            self.expect(&TokenKind::RParen)?;
+            Some(p)
+        } else {
+            None
+        };
+        let body = self.block_h()?;
+        let span = c_start.to(self.prev_span());
+        Ok(H::new(CatchClause { param, body: body.node, span }, body.h))
     }
 
     // ------------------------------------------------------------------
@@ -874,18 +1224,39 @@ impl Parser {
     // ------------------------------------------------------------------
 
     pub fn expr(&mut self) -> ParseResult<Expr> {
-        self.assignment()
+        Ok(self.expr_h()?.node)
     }
 
-    fn mk(&self, start: Span, kind: ExprKind) -> Expr {
-        Expr { kind, span: start.to(self.prev_span()) }
+    /// An expression. Every expression nested inside another comes through
+    /// here, so this is where a level of descent begins.
+    fn expr_h(&mut self) -> ParseResult<H<Expr>> {
+        let e = descend!(self, self.assignment_h())?;
+        // A leaf is formed without a check; this one covers it, so that the
+        // height of every expression is within the limit, leaves included.
+        self.checked(e.h, e.node.span)?;
+        Ok(e)
     }
 
-    fn assignment(&mut self) -> ParseResult<Expr> {
+    fn assignment_h(&mut self) -> ParseResult<H<Expr>> {
         let start = self.span();
-        let lhs = self.ternary()?;
+        let lhs = self.ternary_h()?;
+        let Some(op) = self.assign_op() else { return Ok(lhs) };
+        self.assign_tail(start, lhs, op)
+    }
+
+    /// The node of `lhs op value`: the value is an expression, so a nesting
+    /// level of its own (assignments associate to the right).
+    fn assign_tail(&mut self, start: Span, lhs: H<Expr>, op: AssignOp) -> ParseResult<H<Expr>> {
+        self.check_assign_target(&lhs.node)?;
+        self.advance();
+        let value = self.expr_h()?;
+        let h = above(&[lhs.h, value.h]);
+        self.expr_node(start, ExprKind::Assign { op, target: Box::new(lhs.node), value: Box::new(value.node) }, h)
+    }
+
+    fn assign_op(&self) -> Option<AssignOp> {
         use TokenKind::*;
-        let op = match self.peek() {
+        Some(match self.peek() {
             Eq => AssignOp::Assign,
             PlusEq => AssignOp::Add,
             MinusEq => AssignOp::Sub,
@@ -897,32 +1268,41 @@ impl Parser {
             PipePipeEq => AssignOp::Or,
             AmpAmpEq => AssignOp::And,
             QuestionQuestionEq => AssignOp::Coalesce,
-            _ => return Ok(lhs),
-        };
-        if !is_assignable(&lhs) {
-            return self.error("invalid assignment target");
-        }
-        if lhs_has_paren(&lhs) {
-            // Onshape 3132: "no viable alternative at input '(m).x ='"
-            // (onshape-cases 22 [C]).
-            let text = crate::print::print_expr(&lhs);
-            self.diag(codes::PAREN_ASSIGN_TARGET, Severity::Error, lhs.span, format!("no viable alternative at input '{text} ='"));
-        }
-        self.advance();
-        let value = self.assignment()?;
-        Ok(self.mk(start, ExprKind::Assign { op, target: Box::new(lhs), value: Box::new(value) }))
+            _ => return None,
+        })
     }
 
-    fn ternary(&mut self) -> ParseResult<Expr> {
-        let start = self.span();
-        let cond = self.binary(0)?;
-        if self.eat(&TokenKind::Question) {
-            let then = self.assignment()?;
-            self.expect(&TokenKind::Colon)?;
-            let else_ = self.assignment()?;
-            return Ok(self.mk(start, ExprKind::Ternary { cond: Box::new(cond), then: Box::new(then), else_: Box::new(else_) }));
+    /// The target of an assignment must be assignable; a parenthesized one
+    /// is also reported.
+    fn check_assign_target(&mut self, lhs: &Expr) -> ParseResult<()> {
+        if !is_assignable(lhs) {
+            return self.error("invalid assignment target");
         }
-        Ok(cond)
+        if lhs_has_paren(lhs) {
+            // Onshape 3132: "no viable alternative at input '(m).x ='"
+            // (onshape-cases 22 [C]).
+            let text = crate::print::print_expr(lhs);
+            self.diag(codes::PAREN_ASSIGN_TARGET, Severity::Error, lhs.span, format!("no viable alternative at input '{text} ='"));
+        }
+        Ok(())
+    }
+
+    fn ternary_h(&mut self) -> ParseResult<H<Expr>> {
+        let start = self.span();
+        let cond = self.binary_h(0)?;
+        if !self.eat(&TokenKind::Question) {
+            return Ok(cond);
+        }
+        self.ternary_tail(start, cond)
+    }
+
+    /// `? then : else`, both of them expressions: nesting levels of their own.
+    fn ternary_tail(&mut self, start: Span, cond: H<Expr>) -> ParseResult<H<Expr>> {
+        let then = self.expr_h()?;
+        self.expect(&TokenKind::Colon)?;
+        let else_ = self.expr_h()?;
+        let h = above(&[cond.h, then.h, else_.h]);
+        self.expr_node(start, ExprKind::Ternary { cond: Box::new(cond.node), then: Box::new(then.node), else_: Box::new(else_.node) }, h)
     }
 
     /// Binary precedence level of the current token, if it is a binary operator.
@@ -957,140 +1337,206 @@ impl Parser {
     }
 
     /// Precedence climbing over binary levels (see module docs).
-    fn binary(&mut self, min_level: u8) -> ParseResult<Expr> {
-        let start = self.span();
-        let mut lhs = self.unary()?;
+    fn binary_h(&mut self, min_level: u8) -> ParseResult<H<Expr>> {
+        let mut lhs = self.unary_h()?;
         while let Some((level, op)) = self.binary_op() {
             if level < min_level {
                 break;
             }
             self.advance();
-            match op {
-                BinOrType::Is => {
-                    let ty = self.type_ref()?;
-                    lhs = self.mk(start, ExprKind::Is { expr: Box::new(lhs), ty });
-                }
-                BinOrType::As => {
-                    let ty = self.type_ref()?;
-                    lhs = self.mk(start, ExprKind::As { expr: Box::new(lhs), ty });
-                }
-                BinOrType::Bin(op) => {
-                    // `^` is right-associative; everything else is left.
-                    let next_min = if op == BinaryOp::Pow { level } else { level + 1 };
-                    let rhs = self.binary(next_min)?;
-                    lhs = self.mk(start, ExprKind::Binary { op, lhs: Box::new(lhs), rhs: Box::new(rhs) });
-                }
-            }
+            lhs = self.binary_rhs(lhs, level, op)?;
         }
         Ok(lhs)
     }
 
-    fn unary(&mut self) -> ParseResult<Expr> {
+    /// The node for one binary operator. `is` and `as` take a type, a binary
+    /// operator its right operand at `min_level` or tighter, which for the
+    /// right-associative `^` is a nesting level of its own.
+    fn binary_rhs(&mut self, lhs: H<Expr>, level: u8, op: BinOrType) -> ParseResult<H<Expr>> {
+        let start = lhs.node.span;
+        match op {
+            BinOrType::Is => {
+                let ty = self.type_ref()?;
+                self.expr_node(start, ExprKind::Is { expr: Box::new(lhs.node), ty }, lhs.h.saturating_add(1))
+            }
+            BinOrType::As => {
+                let ty = self.type_ref()?;
+                self.expr_node(start, ExprKind::As { expr: Box::new(lhs.node), ty }, lhs.h.saturating_add(1))
+            }
+            BinOrType::Bin(op) => {
+                // `^` is right-associative; everything else is left.
+                let next_min = if op == BinaryOp::Pow { level } else { level.saturating_add(1) };
+                let rhs = descend!(self, self.binary_h(next_min))?;
+                let h = above(&[lhs.h, rhs.h]);
+                self.expr_node(start, ExprKind::Binary { op, lhs: Box::new(lhs.node), rhs: Box::new(rhs.node) }, h)
+            }
+        }
+    }
+
+    fn unary_h(&mut self) -> ParseResult<H<Expr>> {
         let start = self.span();
-        let op = match self.peek() {
+        let Some(op) = self.unary_op() else { return self.postfix_h() };
+        self.advance();
+        let expr = descend!(self, self.unary_h())?;
+        self.expr_node(start, ExprKind::Unary { op, expr: Box::new(expr.node) }, expr.h.saturating_add(1))
+    }
+
+    fn unary_op(&self) -> Option<UnaryOp> {
+        match self.peek() {
             TokenKind::Minus => Some(UnaryOp::Neg),
             TokenKind::Bang => Some(UnaryOp::Not),
             _ => None,
-        };
-        if let Some(op) = op {
-            self.advance();
-            let expr = self.unary()?;
-            return Ok(self.mk(start, ExprKind::Unary { op, expr: Box::new(expr) }));
         }
-        self.postfix()
     }
 
-    fn postfix(&mut self) -> ParseResult<Expr> {
+    fn postfix_h(&mut self) -> ParseResult<H<Expr>> {
         let start = self.span();
-        let mut e = self.primary()?;
+        let mut e = self.primary_h()?;
         loop {
-            match self.peek() {
-                TokenKind::Dot | TokenKind::QuestionDot => {
-                    let safe = self.at(&TokenKind::QuestionDot);
-                    self.advance();
-                    let name = self.expect_member_name()?;
-                    e = self.mk(start, ExprKind::Member { object: Box::new(e), name, safe });
-                }
-                TokenKind::LBracket | TokenKind::QuestionBracket => {
-                    // `?[` (no space) is safe navigation:
-                    // https://cad.onshape.com/FsDoc/type-tags.html (section "Containers")
-                    let safe = self.at(&TokenKind::QuestionBracket);
-                    self.advance();
-                    if self.eat(&TokenKind::RBracket) {
-                        let inner = Box::new(e);
-                        e = self.mk(start, if safe { ExprKind::SafeDeref(inner) } else { ExprKind::Deref(inner) });
-                        continue;
-                    }
-                    let index = self.expr()?;
-                    self.expect(&TokenKind::RBracket)?;
-                    e = self.mk(start, ExprKind::Index { object: Box::new(e), index: Box::new(index), safe });
-                }
-                TokenKind::LParen => {
-                    let args = self.call_args()?;
-                    e = self.mk(start, ExprKind::Call { callee: Box::new(e), args });
-                }
-                TokenKind::Arrow => {
-                    self.advance();
-                    // The right-hand side is a callee (identifier, possibly with
-                    // member access) followed by an argument list.
-                    let c_start = self.span();
-                    let mut callee = self.primary()?;
-                    while matches!(self.peek(), TokenKind::Dot) {
-                        self.advance();
-                        let name = self.expect_member_name()?;
-                        callee = self.mk(c_start, ExprKind::Member { object: Box::new(callee), name, safe: false });
-                    }
-                    if !self.at(&TokenKind::LParen) {
-                        return self.error("expected call arguments after `->`");
-                    }
-                    let args = self.call_args()?;
-                    let call = self.mk(c_start, ExprKind::Call { callee: Box::new(callee), args });
-                    e = self.mk(start, ExprKind::Pipe { receiver: Box::new(e), call: Box::new(call) });
-                }
-                // Postfix `++` / `--`: absent from tokens.html, but Onshape 3132
-                // accepts `y++;` silently and lists '++' / '--' among expected
-                // tokens after an operand (onshape-cases 21 [M], 23). Desugared
-                // to `y += 1` / `y -= 1` (runtime semantics unverified).
-                TokenKind::PlusPlus | TokenKind::MinusMinus => {
-                    let inc = self.at(&TokenKind::PlusPlus);
-                    let op_start = self.span();
-                    self.advance();
-                    let sym = if inc { "++" } else { "--" };
-                    if !is_assignable(&e) {
-                        // Onshape reports only the token that follows (`2--2`:
-                        // "extraneous input '2' expecting SEMI"), so the
-                        // operator itself is skipped without a diagnostic.
-                        continue;
-                    }
-                    self.diag(
-                        codes::INCREMENT_OPERATOR,
-                        Severity::Info,
-                        op_start,
-                        format!("`{sym}` is accepted by Onshape but not documented; `x {}= 1` is the documented form", &sym[..1]),
-                    );
-                    let one = self.mk(op_start, ExprKind::Number(1.0));
-                    e = self.mk(
-                        start,
-                        ExprKind::Assign { op: if inc { AssignOp::Add } else { AssignOp::Sub }, target: Box::new(e), value: Box::new(one) },
-                    );
-                }
-                _ => break,
+            if let Some(inc) = self.increment_op() {
+                e = self.increment_postfix(start, e, inc)?;
+                continue;
             }
+            let Some(op) = self.postfix_op() else { break };
+            e = self.postfix_one(start, e, op)?;
         }
         Ok(e)
     }
 
-    fn call_args(&mut self) -> ParseResult<Vec<Expr>> {
+    fn increment_op(&self) -> Option<bool> {
+        match self.peek() {
+            TokenKind::PlusPlus => Some(true),
+            TokenKind::MinusMinus => Some(false),
+            _ => None,
+        }
+    }
+
+    fn postfix_op(&self) -> Option<Postfix> {
+        use TokenKind as T;
+        Some(match self.peek() {
+            T::Dot => Postfix::Member(false),
+            T::QuestionDot => Postfix::Member(true),
+            T::LBracket => Postfix::Index(false),
+            T::QuestionBracket => Postfix::Index(true),
+            T::LParen => Postfix::Call,
+            T::Arrow => Postfix::Pipe,
+            _ => return None,
+        })
+    }
+
+    fn postfix_one(&mut self, start: Span, e: H<Expr>, op: Postfix) -> ParseResult<H<Expr>> {
+        match op {
+            Postfix::Member(safe) => self.member_postfix(start, e, safe),
+            Postfix::Index(safe) => self.index_postfix(start, e, safe),
+            Postfix::Call => self.call_postfix(start, e),
+            Postfix::Pipe => self.pipe_postfix(start, e),
+        }
+    }
+
+    /// `object.name` / `object?.name`.
+    fn member_postfix(&mut self, start: Span, e: H<Expr>, safe: bool) -> ParseResult<H<Expr>> {
+        self.advance();
+        let name = self.expect_member_name()?;
+        self.expr_node(start, ExprKind::Member { object: Box::new(e.node), name, safe }, e.h.saturating_add(1))
+    }
+
+    /// `object[index]`, `object?[index]`, or a box access `boxed[]` / `boxed?[]`
+    /// (https://cad.onshape.com/FsDoc/type-tags.html, section "Containers").
+    fn index_postfix(&mut self, start: Span, e: H<Expr>, safe: bool) -> ParseResult<H<Expr>> {
+        self.advance();
+        if self.eat(&TokenKind::RBracket) {
+            let inner = Box::new(e.node);
+            let kind = if safe { ExprKind::SafeDeref(inner) } else { ExprKind::Deref(inner) };
+            return self.expr_node(start, kind, e.h.saturating_add(1));
+        }
+        let index = self.expr_h()?;
+        self.expect(&TokenKind::RBracket)?;
+        let h = above(&[e.h, index.h]);
+        self.expr_node(start, ExprKind::Index { object: Box::new(e.node), index: Box::new(index.node), safe }, h)
+    }
+
+    fn call_postfix(&mut self, start: Span, callee: H<Expr>) -> ParseResult<H<Expr>> {
+        let args = self.call_args_h()?;
+        let h = above(&[callee.h, args.h]);
+        self.expr_node(start, ExprKind::Call { callee: Box::new(callee.node), args: args.node }, h)
+    }
+
+    /// `receiver -> f(args)`, which means `f(receiver, args)`.
+    fn pipe_postfix(&mut self, start: Span, e: H<Expr>) -> ParseResult<H<Expr>> {
+        self.advance();
+        // The right-hand side is a callee (identifier, possibly with
+        // member access) followed by an argument list.
+        let call = self.pipe_callee()?;
+        let h = above(&[e.h, call.h]);
+        self.expr_node(start, ExprKind::Pipe { receiver: Box::new(e.node), call: Box::new(call.node) }, h)
+    }
+
+    fn pipe_callee(&mut self) -> ParseResult<H<Expr>> {
+        let c_start = self.span();
+        let mut callee = self.primary_h()?;
+        while matches!(self.peek(), TokenKind::Dot) {
+            callee = self.member_postfix(c_start, callee, false)?;
+        }
+        if !self.at(&TokenKind::LParen) {
+            return self.error("expected call arguments after `->`");
+        }
+        self.call_postfix(c_start, callee)
+    }
+
+    /// `( arg, ... )`: the arguments, and the deepest of them.
+    fn call_args_h(&mut self) -> ParseResult<H<Vec<Expr>>> {
         self.expect(&TokenKind::LParen)?;
         let mut args = Vec::new();
+        let mut h = 0u32;
         while !self.at(&TokenKind::RParen) {
-            args.push(self.expr()?);
+            let a = self.expr_h()?;
+            h = h.max(a.h);
+            args.push(a.node);
             if !self.eat(&TokenKind::Comma) {
                 break;
             }
         }
         self.expect(&TokenKind::RParen)?;
-        Ok(args)
+        Ok(H::new(args, h))
+    }
+
+    /// Postfix `++` / `--`: absent from tokens.html, but Onshape 3132
+    /// accepts `y++;` silently and lists '++' / '--' among expected
+    /// tokens after an operand (onshape-cases 21 [M], 23). Desugared
+    /// to `y += 1` / `y -= 1` (runtime semantics unverified). On an
+    /// operand that cannot be assigned to the operator is skipped and
+    /// `e` returned as it was.
+    fn increment_postfix(&mut self, start: Span, e: H<Expr>, inc: bool) -> ParseResult<H<Expr>> {
+        let op_start = self.span();
+        self.advance();
+        if !is_assignable(&e.node) {
+            // Onshape reports only the token that follows (`2--2`:
+            // "extraneous input '2' expecting SEMI"), so the
+            // operator itself is skipped without a diagnostic.
+            return Ok(e);
+        }
+        let sym = if inc { "++" } else { "--" };
+        self.diag(
+            codes::INCREMENT_OPERATOR,
+            Severity::Info,
+            op_start,
+            format!("`{sym}` is accepted by Onshape but not documented; `x {}= 1` is the documented form", &sym[..1]),
+        );
+        let one = self.leaf(op_start, ExprKind::Number(1.0)).node;
+        let h = e.h.saturating_add(1);
+        let kind = ExprKind::Assign { op: if inc { AssignOp::Add } else { AssignOp::Sub }, target: Box::new(e.node), value: Box::new(one) };
+        self.expr_node(start, kind, h)
+    }
+
+    /// After `=>`: an expression, or a `{ ... }` block. A `{` is a block
+    /// unless it reads as a map literal (`{}` or `{ key : value, ... }`).
+    fn lambda_body_h(&mut self) -> ParseResult<H<LambdaBody>> {
+        if self.at(&TokenKind::LBrace) && !self.brace_is_map_literal() {
+            let b = self.block_h()?;
+            return Ok(H::new(LambdaBody::Block(b.node), b.h));
+        }
+        let e = self.expr_h()?;
+        Ok(H::new(LambdaBody::Expr(e.node), e.h))
     }
 
     /// Does the token stream at `(` look like `(a, b is Type, c) =>`?
@@ -1099,10 +1545,10 @@ impl Parser {
         loop {
             match self.peek_nth(i) {
                 TokenKind::RParen => {
-                    return match self.peek_nth(i + 1) {
+                    return match self.peek_nth(i.saturating_add(1)) {
                         TokenKind::FatArrow => true,
                         TokenKind::Kw(Keyword::Returns) => {
-                            matches!(self.peek_nth(i + 3), TokenKind::FatArrow)
+                            matches!(self.peek_nth(i.saturating_add(3)), TokenKind::FatArrow)
                         }
                         _ => false,
                     }
@@ -1121,15 +1567,6 @@ impl Parser {
                 _ => return false,
             }
         }
-    }
-
-    /// After `=>`: an expression, or a `{ ... }` block. A `{` is a block
-    /// unless it reads as a map literal (`{}` or `{ key : value, ... }`).
-    fn lambda_body(&mut self) -> ParseResult<LambdaBody> {
-        if self.at(&TokenKind::LBrace) && !self.brace_is_map_literal() {
-            return Ok(LambdaBody::Block(self.block()?));
-        }
-        Ok(LambdaBody::Expr(self.assignment()?))
     }
 
     /// Heuristic lookahead at a `{`: scan to the first top-level `:` (map)
@@ -1178,137 +1615,190 @@ impl Parser {
         }
     }
 
-    fn primary(&mut self) -> ParseResult<Expr> {
-        let start = self.span();
+    fn primary_h(&mut self) -> ParseResult<H<Expr>> {
         use Keyword as K;
-        let tok = self.peek().clone();
-        match tok {
-            TokenKind::Number(text) => {
-                self.advance();
-                let v = text.parse::<f64>().map_err(|_| ParseError::new(start, format!("invalid number `{text}`")))?;
-                Ok(self.mk(start, ExprKind::Number(v)))
-            }
-            TokenKind::Str(s) => {
-                self.advance();
-                Ok(self.mk(start, ExprKind::Str(s)))
-            }
-            TokenKind::Kw(K::True) => {
-                self.advance();
-                Ok(self.mk(start, ExprKind::Bool(true)))
-            }
-            TokenKind::Kw(K::False) => {
-                self.advance();
-                Ok(self.mk(start, ExprKind::Bool(false)))
-            }
-            TokenKind::Kw(K::Undefined) => {
-                self.advance();
-                Ok(self.mk(start, ExprKind::Undefined))
-            }
+        let start = self.span();
+        let prim = match self.peek() {
+            TokenKind::Number(_) => Prim::Number,
+            TokenKind::Str(_) => Prim::Str,
+            TokenKind::Kw(K::True) => Prim::True,
+            TokenKind::Kw(K::False) => Prim::False,
+            TokenKind::Kw(K::Undefined) => Prim::Undefined,
             // `inf` is a keyword literal: https://cad.onshape.com/FsDoc/tokens.html
-            TokenKind::Kw(K::Inf) => {
+            TokenKind::Kw(K::Inf) => Prim::Inf,
+            TokenKind::LParen => Prim::Paren,
+            TokenKind::LBracket => Prim::Array,
+            TokenKind::LBrace => Prim::Map,
+            TokenKind::Kw(K::Function) => Prim::Function,
+            TokenKind::Kw(K::Try) => Prim::Try,
+            TokenKind::Kw(K::Switch) if matches!(self.peek_nth(1), TokenKind::LParen) => Prim::Switch,
+            TokenKind::Kw(K::New) if self.at_ident_nth(1) => Prim::New,
+            k if Self::ident_text(k).is_some() => Prim::Name,
+            other => return self.expected_expression(other),
+        };
+        match prim {
+            // The keyword literals are one token each.
+            Prim::True => {
                 self.advance();
-                Ok(self.mk(start, ExprKind::Number(f64::INFINITY)))
+                Ok(self.leaf(start, ExprKind::Bool(true)))
             }
-            TokenKind::LParen => {
-                if self.at_paren_lambda() {
-                    let params = self.params()?;
-                    let returns = if self.eat_kw(Keyword::Returns) { Some(self.type_ref()?) } else { None };
-                    self.expect(&TokenKind::FatArrow)?;
-                    let body = self.lambda_body()?;
-                    return Ok(self.mk(start, ExprKind::Lambda { params, returns, body: Box::new(body) }));
-                }
+            Prim::False => {
                 self.advance();
-                let inner = self.expr()?;
-                self.expect(&TokenKind::RParen)?;
-                Ok(self.mk(start, ExprKind::Paren(Box::new(inner))))
+                Ok(self.leaf(start, ExprKind::Bool(false)))
             }
-            TokenKind::LBracket => {
+            Prim::Undefined => {
                 self.advance();
-                let mut items = Vec::new();
-                while !self.at(&TokenKind::RBracket) {
-                    items.push(self.expr()?);
-                    if !self.eat(&TokenKind::Comma) {
-                        break;
-                    }
-                }
-                self.expect(&TokenKind::RBracket)?;
-                Ok(self.mk(start, ExprKind::Array(items)))
+                Ok(self.leaf(start, ExprKind::Undefined))
             }
-            TokenKind::LBrace => {
-                let entries = self.map_body()?;
-                Ok(self.mk(start, ExprKind::Map(entries)))
-            }
-            TokenKind::Kw(K::Function) => {
+            Prim::Inf => {
                 self.advance();
-                let sig = self.function_sig()?;
-                Ok(self.mk(start, ExprKind::Function(Box::new(sig))))
+                Ok(self.leaf(start, ExprKind::Number(f64::INFINITY)))
             }
-            TokenKind::Kw(K::Try) => {
-                self.advance();
-                let silent = self.eat_kw(K::Silent);
-                self.expect(&TokenKind::LParen)?;
-                let expr = self.expr()?;
-                self.expect(&TokenKind::RParen)?;
-                Ok(self.mk(start, ExprKind::Try { silent, expr: Box::new(expr) }))
-            }
-            TokenKind::Kw(K::Switch) if matches!(self.peek_nth(1), TokenKind::LParen) => {
-                self.diag(
-                    codes::SWITCH_EXPRESSION,
-                    Severity::Info,
-                    start,
-                    "`switch` is listed as reserved for future use; its `switch (x) { ... }` form is undocumented (Onshape 3132 accepts and evaluates it)",
-                );
-                self.advance();
-                self.expect(&TokenKind::LParen)?;
-                let scrutinee = self.expr()?;
-                self.expect(&TokenKind::RParen)?;
-                let cases = self.map_body()?;
-                Ok(self.mk(start, ExprKind::Switch { scrutinee: Box::new(scrutinee), cases }))
-            }
-            TokenKind::Kw(K::New) if self.at_ident_nth(1) => {
-                self.advance();
-                let inner = self.postfix()?;
-                let is_box = matches!(&inner.kind, ExprKind::Call { callee, args }
-                    if args.len() == 1 && matches!(&callee.kind, ExprKind::Ident(n) if n == "box"));
-                if !is_box {
-                    // Onshape 3132: "mismatched input 'map' expecting 'box'"
-                    // (onshape-cases 22 [E]).
-                    let got = match &inner.kind {
-                        ExprKind::Call { callee, .. } => match &callee.kind {
-                            ExprKind::Ident(n) => n.clone(),
-                            _ => "(".into(),
-                        },
-                        ExprKind::Ident(n) => n.clone(),
-                        _ => "(".into(),
-                    };
-                    self.diag(codes::NEW_NON_BOX, Severity::Error, inner.span, format!("mismatched input '{got}' expecting 'box'"));
-                }
-                Ok(self.mk(start, ExprKind::New(Box::new(inner))))
-            }
-            k if Self::ident_text(&k).is_some() => {
-                let name = self.expect_ident()?;
-                if self.at(&TokenKind::ColonColon) {
-                    // `NS::name`, https://cad.onshape.com/FsDoc/imports.html
-                    self.advance();
-                    let inner = self.expect_ident()?;
-                    return Ok(self.mk(start, ExprKind::Qualified { namespace: name, name: inner }));
-                }
-                if self.eat(&TokenKind::FatArrow) {
-                    let param = Param { span: name.span, name, ty: None };
-                    let body = self.lambda_body()?;
-                    return Ok(self.mk(start, ExprKind::Lambda { params: vec![param], returns: None, body: Box::new(body) }));
-                }
-                if name.name.starts_with('@') && !self.at(&TokenKind::LParen) {
-                    // Onshape 3132: `@x;` -> "mismatched input ';' expecting '('"
-                    // (onshape-cases 42 [D]): `@` names are only called.
-                    let next = self.token_text();
-                    let sp = self.span();
-                    self.diag(codes::BUILTIN_WITHOUT_CALL, Severity::Error, sp, format!("mismatched input '{next}' expecting '('"));
-                }
-                Ok(self.mk(start, ExprKind::Ident(name.name)))
-            }
-            other => self.error(format!("expected expression, found {other}")),
+            Prim::Number => self.number_expr(start),
+            Prim::Str => self.string_expr(start),
+            Prim::Paren => self.paren_expr(start),
+            Prim::Array => self.array_expr(start),
+            Prim::Map => self.map_expr(start),
+            Prim::Function => self.function_expr(start),
+            Prim::Try => self.try_expr(start),
+            Prim::Switch => self.switch_expr(start),
+            Prim::New => self.new_expr(start),
+            Prim::Name => self.name_expr(start),
         }
+    }
+
+    fn number_expr(&mut self, start: Span) -> ParseResult<H<Expr>> {
+        match self.advance().kind {
+            TokenKind::Number(text) => {
+                let v = text.parse::<f64>().map_err(|_| ParseError::new(start, format!("invalid number `{text}`")))?;
+                Ok(self.leaf(start, ExprKind::Number(v)))
+            }
+            other => self.expected_expression(&other),
+        }
+    }
+
+    fn string_expr(&mut self, start: Span) -> ParseResult<H<Expr>> {
+        match self.advance().kind {
+            TokenKind::Str(s) => Ok(self.leaf(start, ExprKind::Str(s))),
+            other => self.expected_expression(&other),
+        }
+    }
+
+    /// `(expr)`, or the parameters of a lambda `(a, b is Type) returns T => body`.
+    fn paren_expr(&mut self, start: Span) -> ParseResult<H<Expr>> {
+        if self.at_paren_lambda() {
+            return self.paren_lambda(start);
+        }
+        self.advance();
+        let inner = self.expr_h()?;
+        self.expect(&TokenKind::RParen)?;
+        self.expr_node(start, ExprKind::Paren(Box::new(inner.node)), inner.h.saturating_add(1))
+    }
+
+    fn paren_lambda(&mut self, start: Span) -> ParseResult<H<Expr>> {
+        let params = self.params()?;
+        let returns = if self.eat_kw(Keyword::Returns) { Some(self.type_ref()?) } else { None };
+        self.expect(&TokenKind::FatArrow)?;
+        let body = self.lambda_body_h()?;
+        self.expr_node(start, ExprKind::Lambda { params, returns, body: Box::new(body.node) }, body.h.saturating_add(1))
+    }
+
+    fn array_expr(&mut self, start: Span) -> ParseResult<H<Expr>> {
+        self.advance();
+        let mut items = Vec::new();
+        let mut h = 0u32;
+        while !self.at(&TokenKind::RBracket) {
+            let item = self.expr_h()?;
+            h = h.max(item.h);
+            items.push(item.node);
+            if !self.eat(&TokenKind::Comma) {
+                break;
+            }
+        }
+        self.expect(&TokenKind::RBracket)?;
+        self.expr_node(start, ExprKind::Array(items), h.saturating_add(1))
+    }
+
+    fn map_expr(&mut self, start: Span) -> ParseResult<H<Expr>> {
+        let entries = self.map_body_h()?;
+        self.expr_node(start, ExprKind::Map(entries.node), entries.h.saturating_add(1))
+    }
+
+    /// Anonymous `function(params) [returns T] [precondition {..}] { ... }`.
+    fn function_expr(&mut self, start: Span) -> ParseResult<H<Expr>> {
+        self.advance();
+        let sig = self.function_sig_h()?;
+        self.expr_node(start, ExprKind::Function(Box::new(sig.node)), sig.h.saturating_add(1))
+    }
+
+    /// `try(expr)` / `try silent(expr)`: evaluates to `undefined` on error.
+    fn try_expr(&mut self, start: Span) -> ParseResult<H<Expr>> {
+        self.advance();
+        let silent = self.eat_kw(Keyword::Silent);
+        self.expect(&TokenKind::LParen)?;
+        let expr = self.expr_h()?;
+        self.expect(&TokenKind::RParen)?;
+        self.expr_node(start, ExprKind::Try { silent, expr: Box::new(expr.node) }, expr.h.saturating_add(1))
+    }
+
+    /// `switch (scrutinee) { key : value, ... }`
+    fn switch_expr(&mut self, start: Span) -> ParseResult<H<Expr>> {
+        self.diag(
+            codes::SWITCH_EXPRESSION,
+            Severity::Info,
+            start,
+            "`switch` is listed as reserved for future use; its `switch (x) { ... }` form is undocumented (Onshape 3132 accepts and evaluates it)",
+        );
+        self.advance();
+        self.expect(&TokenKind::LParen)?;
+        let scrutinee = self.expr_h()?;
+        self.expect(&TokenKind::RParen)?;
+        let cases = self.map_body_h()?;
+        let h = above(&[scrutinee.h, cases.h]);
+        self.expr_node(start, ExprKind::Switch { scrutinee: Box::new(scrutinee.node), cases: cases.node }, h)
+    }
+
+    /// `new box(value)`: the only `new` form (variables.html, section "Box").
+    fn new_expr(&mut self, start: Span) -> ParseResult<H<Expr>> {
+        self.advance();
+        // Each `new` opens an operand of its own: a nesting level of descent.
+        let inner = descend!(self, self.postfix_h())?;
+        if !is_box_call(&inner.node) {
+            // Onshape 3132: "mismatched input 'map' expecting 'box'"
+            // (onshape-cases 22 [E]).
+            let got = callee_name(&inner.node);
+            self.diag(codes::NEW_NON_BOX, Severity::Error, inner.node.span, format!("mismatched input '{got}' expecting 'box'"));
+        }
+        self.expr_node(start, ExprKind::New(Box::new(inner.node)), inner.h.saturating_add(1))
+    }
+
+    /// An identifier: `NS::name` (https://cad.onshape.com/FsDoc/imports.html),
+    /// the parameter of `x => body`, or a plain name.
+    fn name_expr(&mut self, start: Span) -> ParseResult<H<Expr>> {
+        let name = self.expect_ident()?;
+        if self.at(&TokenKind::ColonColon) {
+            self.advance();
+            let inner = self.expect_ident()?;
+            return Ok(self.leaf(start, ExprKind::Qualified { namespace: name, name: inner }));
+        }
+        if self.eat(&TokenKind::FatArrow) {
+            return self.ident_lambda(start, name);
+        }
+        if name.name.starts_with('@') && !self.at(&TokenKind::LParen) {
+            // Onshape 3132: `@x;` -> "mismatched input ';' expecting '('"
+            // (onshape-cases 42 [D]): `@` names are only called.
+            let next = self.token_text();
+            let sp = self.span();
+            self.diag(codes::BUILTIN_WITHOUT_CALL, Severity::Error, sp, format!("mismatched input '{next}' expecting '('"));
+        }
+        Ok(self.leaf(start, ExprKind::Ident(name.name)))
+    }
+
+    /// The lambda `name => body`.
+    fn ident_lambda(&mut self, start: Span, name: Ident) -> ParseResult<H<Expr>> {
+        let param = Param { span: name.span, name, ty: None };
+        let body = self.lambda_body_h()?;
+        self.expr_node(start, ExprKind::Lambda { params: vec![param], returns: None, body: Box::new(body.node) }, body.h.saturating_add(1))
     }
 
     fn at_ident_nth(&self, n: usize) -> bool {
@@ -1316,28 +1806,42 @@ impl Parser {
     }
 
     /// `{ key : value, ... }` — shared by map literals, annotations and switch.
-    fn map_body(&mut self) -> ParseResult<Vec<MapEntry>> {
+    /// The height is the deepest key or value.
+    fn map_body_h(&mut self) -> ParseResult<H<Vec<MapEntry>>> {
         self.expect(&TokenKind::LBrace)?;
         let mut entries = Vec::new();
+        let mut h = 0u32;
         while !self.at(&TokenKind::RBrace) {
             let start = self.span();
-            let key = self.expr()?;
+            let key = self.expr_h()?;
             self.expect(&TokenKind::Colon)?;
-            let value = self.expr()?;
-            entries.push(MapEntry { key, value, span: start.to(self.prev_span()) });
+            let value = self.expr_h()?;
+            h = h.max(key.h).max(value.h);
+            entries.push(MapEntry { key: key.node, value: value.node, span: start.to(self.prev_span()) });
             if !self.eat(&TokenKind::Comma) {
                 break;
             }
         }
         self.expect(&TokenKind::RBrace)?;
-        Ok(entries)
+        Ok(H::new(entries, h))
     }
 }
 
-enum BinOrType {
-    Bin(BinaryOp),
-    Is,
-    As,
+/// Is `e` the call `box(x)`?
+fn is_box_call(e: &Expr) -> bool {
+    matches!(&e.kind, ExprKind::Call { callee, args } if args.len() == 1 && matches!(&callee.kind, ExprKind::Ident(n) if n == "box"))
+}
+
+/// The name Onshape's `new` error quotes: the callee's, or `(` for anything else.
+fn callee_name(e: &Expr) -> String {
+    match &e.kind {
+        ExprKind::Call { callee, .. } => match &callee.kind {
+            ExprKind::Ident(n) => n.clone(),
+            _ => "(".into(),
+        },
+        ExprKind::Ident(n) => n.clone(),
+        _ => "(".into(),
+    }
 }
 
 fn lhs_has_paren(e: &Expr) -> bool {

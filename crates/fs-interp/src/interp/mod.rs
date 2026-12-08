@@ -4,6 +4,28 @@
 //!   declarations, function calls, overload resolution, `is`/`as`.
 //! * `expr.rs` — expression evaluation and assignment targets.
 //! * `stmt.rs` — statements, blocks, predicate/precondition mode.
+//!
+//! # Recursion
+//!
+//! The evaluator recurses with the program it runs. Two independent bounds
+//! keep that finite (docs/MEMORY_AUDIT.md, R1):
+//!
+//! * a *depth*: calls and top-level constants being forced are counted
+//!   together, in [`Interp::max_call_depth`], and the evaluation fails with
+//!   `call depth exceeded` once there are that many in progress. It is
+//!   deterministic, and it is what an embedder tunes;
+//! * the *native stack*: [`Interp::eval`] compares the stack pointer with
+//!   where the outermost evaluation started and fails with `would overflow
+//!   the stack` once more than [`DEFAULT_STACK_BUDGET`] is in use. The depth
+//!   alone cannot keep a raised limit safe, since what one call costs depends
+//!   on the expressions in its body (the parser's own limit bounds them).
+//!
+//! Expression nesting itself is bounded before it gets here: the parser
+//! refuses trees deeper than `fs_syntax::MAX_TREE_DEPTH`.
+//!
+//! An evaluation that stopped, by either bound or by an error, leaves nothing
+//! in progress: the same interpreter evaluates the next expression, and the
+//! constants a stopped evaluation was forcing are evaluated again on use.
 
 mod expr;
 mod stmt;
@@ -55,9 +77,13 @@ pub struct Interp {
     pub kernel: Box<dyn Kernel>,
     loader: Box<dyn ModuleLoader>,
     modules: HashMap<String, Rc<ModuleEnv>>,
-    /// Call stack for error traces; also bounds recursion.
+    /// Calls in progress, innermost last, for error traces.
     call_stack: Vec<String>,
+    /// Deepest nesting of calls, and of top-level constants being forced,
+    /// accepted ([`DEFAULT_MAX_CALL_DEPTH`]).
     pub max_call_depth: usize,
+    /// Top-level constants being forced, outermost first.
+    forcing: Vec<(Rc<ModuleEnv>, String)>,
     /// Module whose code is currently executing (for `@getLanguageVersion`).
     current_module: Option<Rc<ModuleEnv>>,
     /// Bumped whenever a module is loaded; invalidates overload caches.
@@ -67,10 +93,42 @@ pub struct Interp {
     /// unaffected; a set budget turns a runaway evaluation (a hostile or
     /// pathological loop) into a runtime error instead of a hang.
     fuel: Option<u64>,
+    /// How deeply public entry points are nested ([`Interp::entered`]); the
+    /// outermost one starts the stack probe.
+    entries: usize,
+    /// Where the stack was when the outermost evaluation in progress began.
+    stack_base: Option<usize>,
+    /// Native stack an evaluation may use below `stack_base`
+    /// ([`DEFAULT_STACK_BUDGET`]).
+    stack_budget: usize,
 }
+
+/// Default of [`Interp::max_call_depth`]: calls and top-level constants
+/// being forced, in progress together. The standard library loads, and its
+/// constants and functions evaluate, within a depth of 6; a recursive helper
+/// of a few dozen levels fits; and at this depth the deepest evaluation of
+/// the test suite stays inside [`DEFAULT_STACK_BUDGET`] in a debug build,
+/// which is what selects the number (docs/MEMORY_AUDIT.md, R1).
+pub const DEFAULT_MAX_CALL_DEPTH: usize = 64;
+
+/// Default stack budget of the probe in [`Interp::eval`]: three quarters of
+/// the documented stack, 2 MiB, the size Rust gives a spawned thread by
+/// default. The rest is the caller's own frames and the margin between two
+/// probes. A thread with a larger stack allows a larger budget
+/// ([`Interp::set_stack_budget`]), which is what makes a larger
+/// [`Interp::max_call_depth`] useful.
+pub const DEFAULT_STACK_BUDGET: usize = 2 * 1024 * 1024 / 4 * 3;
 
 /// Builtin type names accepted by `is` / `as`.
 const BUILTIN_TYPES: &[&str] = &["number", "string", "boolean", "array", "map", "box", "function", "undefined"];
+
+/// The address of a local of the calling function, as a plain number: the
+/// stack grows downwards, so the deeper the evaluation, the lower it is.
+#[inline(always)]
+fn stack_pointer() -> usize {
+    let marker = 0u8;
+    std::ptr::addr_of!(marker).addr()
+}
 
 impl Interp {
     pub fn new(kernel: Box<dyn Kernel>, loader: Box<dyn ModuleLoader>) -> Interp {
@@ -79,10 +137,83 @@ impl Interp {
             loader,
             modules: HashMap::new(),
             call_stack: Vec::new(),
-            max_call_depth: 2000,
+            max_call_depth: DEFAULT_MAX_CALL_DEPTH,
+            forcing: Vec::new(),
             current_module: None,
             generation: 0,
             fuel: None,
+            entries: 0,
+            stack_base: None,
+            stack_budget: DEFAULT_STACK_BUDGET,
+        }
+    }
+
+    /// How much native stack an evaluation may use, from its outermost entry
+    /// point down, before it is stopped with an error. The default is three
+    /// quarters of the documented 2 MiB stack ([`DEFAULT_STACK_BUDGET`]); set
+    /// it to three quarters of the stack of the thread evaluations run on.
+    /// What a call costs is measured in docs/MEMORY_AUDIT.md (R1).
+    pub fn set_stack_budget(&mut self, bytes: usize) {
+        self.stack_budget = bytes;
+    }
+
+    /// Calls and top-level constants being forced, in progress right now.
+    pub fn depth(&self) -> usize {
+        self.call_stack.len().saturating_add(self.forcing.len())
+    }
+
+    /// Are too many calls, or constants being forced, already in progress?
+    fn depth_exceeded(&self) -> bool {
+        self.depth() >= self.max_call_depth
+    }
+
+    /// Stop the evaluation if it has used its budget of native stack.
+    #[inline]
+    fn probe_stack(&self) -> EvalResult<()> {
+        match self.stack_base {
+            Some(base) if base.saturating_sub(stack_pointer()) >= self.stack_budget => Err(Error::runtime(format!(
+                "evaluation stopped: it would overflow the stack ({} KiB in use; lower `max_call_depth`, or raise the thread's stack and the budget)",
+                self.stack_budget / 1024
+            ))),
+            _ => Ok(()),
+        }
+    }
+
+    /// A public entry point was entered: the outermost one starts the stack
+    /// probe here.
+    fn enter(&mut self) {
+        if self.entries == 0 {
+            self.stack_base = Some(stack_pointer());
+        }
+        self.entries = self.entries.saturating_add(1);
+    }
+
+    /// A public entry point is leaving. The outermost one leaves nothing in
+    /// progress, whether the evaluation returned, failed or unwound: no call
+    /// on the stack, no constant being forced, no module current.
+    fn leave(&mut self) {
+        self.entries = self.entries.saturating_sub(1);
+        if self.entries == 0 {
+            self.stack_base = None;
+            self.current_module = None;
+            self.call_stack.clear();
+            for (module, name) in self.forcing.drain(..) {
+                if let Some(lazy) = module.lazy(&name) {
+                    lazy.evaluating.set(false);
+                }
+            }
+        }
+    }
+
+    /// Run `body` as a public entry point. A panic through it (a kernel
+    /// builtin) unwinds on, after [`Interp::leave`] has run.
+    fn entered<T>(&mut self, body: impl FnOnce(&mut Self) -> T) -> T {
+        self.enter();
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| body(self)));
+        self.leave();
+        match result {
+            Ok(value) => value,
+            Err(payload) => std::panic::resume_unwind(payload),
         }
     }
 
@@ -135,6 +266,8 @@ impl Interp {
     pub fn release_modules(&mut self) {
         let modules = std::mem::take(&mut self.modules);
         self.current_module = None;
+        self.call_stack.clear();
+        self.forcing.clear();
         for m in modules.into_values() {
             if let Ok(mut v) = m.imports.try_borrow_mut() {
                 v.clear();
@@ -262,16 +395,18 @@ impl Interp {
     /// Evaluate every top-level constant of a module now, returning the
     /// errors (name → error) for the ones that fail. Useful for diagnostics.
     pub fn force_all_globals(&mut self, module: &Rc<ModuleEnv>) -> Vec<(String, Error)> {
-        let names: Vec<String> = module.globals.borrow().keys().cloned().collect();
-        let mut failures = Vec::new();
-        for name in names {
-            if module.lazy(&name).is_some() {
-                if let Err(e) = self.force_global(module, &name) {
-                    failures.push((name, self.locate(e, &module.path)));
+        self.entered(|this| {
+            let names: Vec<String> = module.globals.borrow().keys().cloned().collect();
+            let mut failures = Vec::new();
+            for name in names {
+                if module.lazy(&name).is_some() {
+                    if let Err(e) = this.force_global(module, &name) {
+                        failures.push((name, this.locate(e, &module.path)));
+                    }
                 }
             }
-        }
-        failures
+            failures
+        })
     }
 
     /// Evaluate a lazily-declared top-level constant, if not done already.
@@ -285,25 +420,38 @@ impl Interp {
         if lazy.evaluating.get() {
             return Err(Error::runtime(format!("constant `{name}` depends on itself during initialisation")).at(lazy.span));
         }
+        // Forcing a constant is evaluation like a call: a chain of constants
+        // each defined by the next nests as deeply as a recursive function.
+        if self.depth_exceeded() {
+            return Err(
+                Error::runtime(format!("call depth exceeded ({}) while evaluating constant `{name}`", self.max_call_depth)).at(lazy.span)
+            );
+        }
+        self.probe_stack()?;
         lazy.evaluating.set(true);
+        self.forcing.push((module.clone(), name.to_string()));
         let scope = Env::module_scope(module.clone());
         let saved = self.current_module.replace(module.clone());
-        let result = (|| {
-            let value = match &lazy.init {
-                Some(e) => self.eval(e, &scope)?,
-                None => Value::Undefined,
-            };
-            if let Some(ty) = &lazy.ty {
-                if !self.check_type(&value, &ty.name, &scope)? {
-                    return Err(Error::type_error(format!("`{name}` is not a {}", ty.name)).at(lazy.span));
-                }
-            }
-            Ok(value)
-        })();
+        let result = self.eval_lazy(&lazy, &scope, name);
         self.current_module = saved;
+        self.forcing.pop();
         lazy.evaluating.set(false);
         let value = result?;
         module.resolve_lazy(name, value.clone());
+        Ok(value)
+    }
+
+    /// The value of a constant's declaration, in its module's scope.
+    fn eval_lazy(&mut self, lazy: &LazyGlobal, scope: &Rc<Env>, name: &str) -> EvalResult<Value> {
+        let value = match &lazy.init {
+            Some(e) => self.eval(e, scope)?,
+            None => Value::Undefined,
+        };
+        if let Some(ty) = &lazy.ty {
+            if !self.check_type(&value, &ty.name, scope)? {
+                return Err(Error::type_error(format!("`{name}` is not a {}", ty.name)).at(lazy.span));
+            }
+        }
         Ok(value)
     }
 
@@ -338,16 +486,18 @@ impl Interp {
     /// Evaluate an expression in the top-level scope of a loaded module.
     pub fn eval_in(&mut self, module: &Rc<ModuleEnv>, src: &str) -> EvalResult<Value> {
         let expr = fs_syntax::parse_expr(src).map_err(|e| Error::new(ErrorKind::Load(e.render("<expr>", src).to_string())))?;
-        let scope = Env::module_scope(module.clone());
-        let saved = self.current_module.replace(module.clone());
-        let r = self.eval(&expr, &scope);
-        self.current_module = saved;
-        r
+        self.entered(|this| {
+            let scope = Env::module_scope(module.clone());
+            let saved = this.current_module.replace(module.clone());
+            let r = this.eval(&expr, &scope);
+            this.current_module = saved;
+            r
+        })
     }
 
     /// Call a function value with arguments.
     pub fn call(&mut self, func: &Value, args: Vec<Value>) -> EvalResult<Value> {
-        self.call_value(func, args, None)
+        self.entered(|this| this.call_value(func, args, None))
     }
 
     // ------------------------------------------------------------------
@@ -405,10 +555,16 @@ impl Interp {
     }
 
     fn invoke(&mut self, name: &str, ov: &Rc<Overload>, args: Vec<Value>, span: Option<Span>) -> EvalResult<Value> {
-        if self.call_stack.len() >= self.max_call_depth {
+        if self.depth_exceeded() {
             return Err(Error::runtime(format!("call depth exceeded ({}) calling `{name}`", self.max_call_depth)));
         }
         self.burn("calling functions")?;
+        self.run_call(name, ov, args).map_err(|e| traced(e, name, &ov.module.path, span))
+    }
+
+    /// The body of a call, with a scope holding its parameters, in the
+    /// callee's module, on the call stack.
+    fn run_call(&mut self, name: &str, ov: &Rc<Overload>, args: Vec<Value>) -> EvalResult<Value> {
         let scope = Env::child(&ov.env);
         for (p, a) in ov.sig.params.iter().zip(args) {
             scope.declare(&p.name.name, a, false);
@@ -418,15 +574,7 @@ impl Interp {
         let result = self.run_body(name, ov, &scope);
         self.current_module = saved;
         self.call_stack.pop();
-        result.map_err(|mut e| {
-            if let Some(s) = span {
-                e = e.at(s);
-            }
-            if e.trace.len() < 32 {
-                e.trace.push(format!("{name}@{}", ov.module.path));
-            }
-            e
-        })
+        result
     }
 
     fn run_body(&mut self, name: &str, ov: &Rc<Overload>, scope: &Rc<Env>) -> EvalResult<Value> {
@@ -437,12 +585,18 @@ impl Interp {
         }
         match ov.kind {
             FnKind::Predicate => Ok(Value::Bool(self.check_block(&ov.sig.body, scope)?)),
-            FnKind::Function | FnKind::Lambda => match self.exec_block(&ov.sig.body, scope) {
-                Ok(()) => Ok(Value::Undefined),
-                Err(Flow::Return(v)) => Ok(v),
-                Err(Flow::Error(e)) => Err(e),
-                Err(Flow::Break) | Err(Flow::Continue) => Err(Error::runtime("`break`/`continue` outside of a loop")),
-            },
+            FnKind::Function | FnKind::Lambda => self.run_function(&ov.sig.body, scope),
+        }
+    }
+
+    /// The body of a function: its `return` is the value, and leaving the
+    /// end of it returns `undefined`.
+    fn run_function(&mut self, body: &Block, scope: &Rc<Env>) -> EvalResult<Value> {
+        match self.exec_block(body, scope) {
+            Ok(()) => Ok(Value::Undefined),
+            Err(Flow::Return(v)) => Ok(v),
+            Err(Flow::Error(e)) => Err(e),
+            Err(Flow::Break) | Err(Flow::Continue) => Err(Error::runtime("`break`/`continue` outside of a loop")),
         }
     }
 
@@ -478,10 +632,15 @@ impl Interp {
         if let Some(r) = intrinsics::call(name, &args).or_else(|| crate::matrix::call(name, &args)) {
             return r.map_err(|e| e.at(span));
         }
-        // Detach the kernel so it can call back into the interpreter.
+        // Detach the kernel so it can call back into the interpreter, and
+        // put it back even if the builtin panics.
         let mut kernel = std::mem::replace(&mut self.kernel, Box::new(DetachedKernel));
-        let result = kernel.builtin(name, &args, self);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| kernel.builtin(name, &args, self)));
         self.kernel = kernel;
+        let result = match result {
+            Ok(result) => result,
+            Err(payload) => std::panic::resume_unwind(payload),
+        };
         match result {
             BuiltinResult::Value(v) => Ok(v),
             BuiltinResult::NotHandled => Err(Error::unimplemented(name).at(span)),
@@ -519,42 +678,58 @@ impl Interp {
             return Ok(inner);
         }
         match self.lookup(scope, type_name)? {
-            Some(Value::Type(t)) => {
-                if value.has_tag(&t) {
-                    return Ok(value);
-                }
-                if let Some(pred_name) = &t.typecheck {
-                    let decl_module = self
-                        .modules
-                        .get(&t.module)
-                        .cloned()
-                        .ok_or_else(|| Error::name(format!("module `{}` for type `{}` not loaded", t.module, t.name)))?;
-                    let decl_scope = Env::module_scope(decl_module);
-                    let pred = self
-                        .lookup(&decl_scope, pred_name)?
-                        .ok_or_else(|| Error::name(format!("typecheck predicate `{pred_name}` not found")))?;
-                    let ok = self.call_value(&pred, vec![value.clone()], None)?;
-                    if ok.as_bool() != Some(true) {
-                        return Err(Error::type_error(format!(
-                            "value does not satisfy typecheck `{pred_name}` for `{}`: {value:?}",
-                            t.name
-                        )));
-                    }
-                }
-                Ok(Value::Tagged(t, Rc::new(value)))
-            }
+            Some(Value::Type(t)) => self.cast_to_type(value, &t),
             // `"NAME" as SomeEnum` converts a member name to the member.
-            Some(Value::EnumType(def)) => match value.untagged() {
-                Value::Enum(e) if Rc::ptr_eq(&e.def, &def) => Ok(value.clone()),
-                Value::Str(name) => match def.members.iter().position(|m| m == &**name) {
-                    Some(index) => Ok(Value::Enum(crate::value::EnumValue { def, index })),
-                    None => Err(Error::type_error(format!("`{name}` is not a member of enum `{type_name}`"))),
-                },
-                other => Err(Error::type_error(format!("cannot cast {} to enum `{type_name}`", other.type_name()))),
-            },
+            Some(Value::EnumType(def)) => self.cast_to_enum(value, &def, type_name),
             Some(other) => Err(Error::type_error(format!("`{type_name}` is not a type (it is a {})", other.type_name()))),
             None => Err(Error::name(format!("unknown type `{type_name}`"))),
         }
+    }
+
+    /// `value as T` for a custom type `T`: a value that already has the tag
+    /// is returned as it is; otherwise the type's typecheck predicate must
+    /// hold, and the tag is added.
+    fn cast_to_enum(&mut self, value: Value, def: &Rc<EnumDef>, type_name: &str) -> EvalResult<Value> {
+        match value.untagged() {
+            Value::Enum(e) if Rc::ptr_eq(&e.def, def) => Ok(value.clone()),
+            Value::Str(name) => match def.members.iter().position(|m| m == &**name) {
+                Some(index) => Ok(Value::Enum(crate::value::EnumValue { def: def.clone(), index })),
+                None => Err(Error::type_error(format!("`{name}` is not a member of enum `{type_name}`"))),
+            },
+            other => Err(Error::type_error(format!("cannot cast {} to enum `{type_name}`", other.type_name()))),
+        }
+    }
+
+    fn cast_to_type(&mut self, value: Value, t: &Rc<TypeDef>) -> EvalResult<Value> {
+        if value.has_tag(t) {
+            return Ok(value);
+        }
+        if let Some(pred_name) = &t.typecheck {
+            let pred = self.typecheck_predicate(t, pred_name)?;
+            self.check_typecheck(&value, &pred, pred_name, &t.name)?;
+        }
+        Ok(Value::Tagged(t.clone(), Rc::new(value)))
+    }
+
+    /// The typecheck predicate of a type, looked up in the module that
+    /// declares the type.
+    fn typecheck_predicate(&mut self, t: &Rc<TypeDef>, pred_name: &str) -> EvalResult<Value> {
+        let decl_module = self
+            .modules
+            .get(&t.module)
+            .cloned()
+            .ok_or_else(|| Error::name(format!("module `{}` for type `{}` not loaded", t.module, t.name)))?;
+        let decl_scope = Env::module_scope(decl_module);
+        self.lookup(&decl_scope, pred_name)?.ok_or_else(|| Error::name(format!("typecheck predicate `{pred_name}` not found")))
+    }
+
+    /// Runs a typecheck predicate on a value; an error unless it returns `true`.
+    fn check_typecheck(&mut self, value: &Value, pred: &Value, pred_name: &str, ty: &str) -> EvalResult<()> {
+        let ok = self.call_value(pred, vec![value.clone()], None)?;
+        if ok.as_bool() != Some(true) {
+            return Err(Error::type_error(format!("value does not satisfy typecheck `{pred_name}` for `{ty}`: {value:?}")));
+        }
+        Ok(())
     }
 
     /// Build a closure for `function(...) {...}` or a lambda.
@@ -564,6 +739,18 @@ impl Interp {
             overloads: vec![Rc::new(Overload { sig, env: env.clone(), module: env.module.clone(), kind })],
         }))
     }
+}
+
+/// An error of a call, with the call recorded in it: its span if the error
+/// has none, and a frame of the trace.
+fn traced(mut e: Error, name: &str, module: &str, span: Option<Span>) -> Error {
+    if let Some(s) = span {
+        e = e.at(s);
+    }
+    if e.trace.len() < 32 {
+        e.trace.push(format!("{name}@{module}"));
+    }
+    e
 }
 
 impl Interp {
@@ -591,24 +778,8 @@ impl Interp {
     }
 }
 
-impl Host for Interp {
-    fn call(&mut self, name: &str, args: Vec<Value>) -> EvalResult<Value> {
-        // Merge overloads across modules the way a call site would.
-        if let Some(scope) = self.host_scope() {
-            let overloads = self.overloads(&scope, name);
-            if !overloads.is_empty() {
-                return self.call_overloads(name, &overloads, args, None);
-            }
-        }
-        let f = self.host_lookup(name)?;
-        self.call_value(&f, args, None)
-    }
-
-    fn global(&mut self, name: &str) -> EvalResult<Value> {
-        self.host_lookup(name)
-    }
-
-    fn cast(&mut self, value: Value, type_name: &str) -> EvalResult<Value> {
+impl Interp {
+    fn host_cast(&mut self, value: Value, type_name: &str) -> EvalResult<Value> {
         let ty = self.host_lookup(type_name)?;
         let Value::Type(t) = ty else {
             return Err(Error::type_error(format!("host: `{type_name}` is not a type")));
@@ -619,13 +790,38 @@ impl Host for Interp {
         Interp::cast(self, value, type_name, &scope)
     }
 
-    fn is_type(&mut self, value: &Value, type_name: &str) -> EvalResult<bool> {
+    fn host_is_type(&mut self, value: &Value, type_name: &str) -> EvalResult<bool> {
         let ty = self.host_lookup(type_name)?;
         match ty {
             Value::Type(t) => Ok(value.has_tag(&t)),
             Value::EnumType(def) => Ok(matches!(value.untagged(), Value::Enum(e) if Rc::ptr_eq(&e.def, &def))),
             _ => Err(Error::type_error(format!("host: `{type_name}` is not a type"))),
         }
+    }
+}
+
+impl Host for Interp {
+    fn call(&mut self, name: &str, args: Vec<Value>) -> EvalResult<Value> {
+        self.entered(|this| {
+            // Merge overloads across modules the way a call site would.
+            let found = this.host_scope().map(|scope| this.overloads(&scope, name)).filter(|overloads| !overloads.is_empty());
+            match found {
+                Some(overloads) => this.call_overloads(name, &overloads, args, None),
+                None => this.host_lookup(name).and_then(|f| this.call_value(&f, args, None)),
+            }
+        })
+    }
+
+    fn global(&mut self, name: &str) -> EvalResult<Value> {
+        self.entered(|this| this.host_lookup(name))
+    }
+
+    fn cast(&mut self, value: Value, type_name: &str) -> EvalResult<Value> {
+        self.entered(|this| this.host_cast(value, type_name))
+    }
+
+    fn is_type(&mut self, value: &Value, type_name: &str) -> EvalResult<bool> {
+        self.entered(|this| this.host_is_type(value, type_name))
     }
 }
 

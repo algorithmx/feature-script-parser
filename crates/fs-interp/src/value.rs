@@ -339,6 +339,11 @@ impl Hash for Value {
 
 // ---------------------------------------------------------------------------
 // Display (FeatureScript's toString conventions)
+//
+// Writing a value recurses into arrays, maps and boxes. Values built by a
+// loop can be deeper than the native stack allows, and a box can contain
+// itself; the latter is handled here (a box on the path being written is a
+// cycle), the former is recorded as R3 in docs/MEMORY_AUDIT.md.
 // ---------------------------------------------------------------------------
 
 pub fn format_number(n: f64) -> String {
@@ -359,56 +364,97 @@ pub fn format_number(n: f64) -> String {
 
 impl fmt::Display for Value {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        use Value::*;
-        match self {
-            Undefined => write!(f, "undefined"),
-            Bool(b) => write!(f, "{b}"),
-            Number(n) => write!(f, "{}", format_number(*n)),
-            Str(s) => write!(f, "{s}"),
-            Array(a) => {
-                write!(f, "[")?;
-                for (i, v) in a.iter().enumerate() {
-                    if i > 0 {
-                        write!(f, ",")?;
-                    }
-                    write!(f, " {} ", DisplayNested(v))?;
-                }
-                write!(f, "]")
-            }
-            Map(m) => {
-                write!(f, "{{")?;
-                for (i, (k, v)) in m.iter().enumerate() {
-                    if i > 0 {
-                        write!(f, ",")?;
-                    }
-                    write!(f, " {} : {} ", DisplayNested(k), DisplayNested(v))?;
-                }
-                write!(f, "}}")
-            }
-            Box(b) => write!(f, "box({})", DisplayNested(&b.borrow())),
-            Function(func) => write!(f, "function {}", func.name),
-            Enum(e) => write!(f, "{}", e.name()),
-            EnumType(e) => write!(f, "{}", e.name),
-            Type(t) => write!(f, "{}", t.name),
-            Tagged(t, inner) => match &**inner {
-                // Tagged containers print with their type name, like Onshape.
-                Map(_) | Array(_) => write!(f, "{} {}", t.name, inner),
-                other => write!(f, "{other}"),
-            },
-            Native(n) => write!(f, "<{}>", n.type_name()),
-        }
+        write_value(f, self, false, &Path::default())
     }
 }
 
-/// Strings inside containers print quoted.
-struct DisplayNested<'a>(&'a Value);
+/// The boxes on the path being written, outermost first; shared by every
+/// level of the writing.
+#[derive(Default)]
+struct Path {
+    boxes: RefCell<Vec<*const RefCell<Value>>>,
+}
 
-impl fmt::Display for DisplayNested<'_> {
+impl Path {
+    fn contains(&self, cell: &Rc<RefCell<Value>>) -> bool {
+        self.boxes.borrow().contains(&Rc::as_ptr(cell))
+    }
+}
+
+/// A value being written inside a container.
+struct Inside<'a> {
+    v: &'a Value,
+    /// Set where strings are quoted: inside an array, a map or a box.
+    nested: bool,
+    path: &'a Path,
+}
+
+impl fmt::Display for Inside<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self.0.untagged() {
-            Value::Str(s) => write!(f, "\"{s}\""),
-            _ => write!(f, "{}", self.0),
+        write_value(f, self.v, self.nested, self.path)
+    }
+}
+
+/// Writes `v` as FeatureScript's `toString` does. A box is followed only when
+/// it is not already on `path`: a box that contains itself, directly or
+/// through other boxes, is written as `box(…)` where it is reached the second
+/// time, so a cyclic value has a finite representation. A box that is merely
+/// shared, not cyclic, is written in full each time it appears
+/// (docs/MEMORY_AUDIT.md, R1).
+fn write_value(f: &mut fmt::Formatter<'_>, v: &Value, nested: bool, path: &Path) -> fmt::Result {
+    use Value::*;
+    match v {
+        Undefined => write!(f, "undefined"),
+        Bool(b) => write!(f, "{b}"),
+        Number(n) => write!(f, "{}", format_number(*n)),
+        Str(s) => {
+            if nested {
+                write!(f, "\"{s}\"")
+            } else {
+                write!(f, "{s}")
+            }
         }
+        Array(a) => {
+            write!(f, "[")?;
+            for (i, item) in a.iter().enumerate() {
+                if i > 0 {
+                    write!(f, ",")?;
+                }
+                write!(f, " {} ", Inside { v: item, nested: true, path })?;
+            }
+            write!(f, "]")
+        }
+        Map(m) => {
+            write!(f, "{{")?;
+            for (i, (k, item)) in m.iter().enumerate() {
+                if i > 0 {
+                    write!(f, ",")?;
+                }
+                write!(f, " {} ", Inside { v: k, nested: true, path })?;
+                write!(f, ": {} ", Inside { v: item, nested: true, path })?;
+            }
+            write!(f, "}}")
+        }
+        Box(cell) => {
+            if path.contains(cell) {
+                write!(f, "box(…)")
+            } else {
+                path.boxes.borrow_mut().push(Rc::as_ptr(cell));
+                let written = write!(f, "box({})", Inside { v: &cell.borrow(), nested: true, path });
+                path.boxes.borrow_mut().pop();
+                written
+            }
+        }
+        Function(func) => write!(f, "function {}", func.name),
+        Enum(e) => write!(f, "{}", e.name()),
+        EnumType(e) => write!(f, "{}", e.name),
+        Type(t) => write!(f, "{}", t.name),
+        Tagged(t, inner) => match &**inner {
+            // Tagged containers print with their type name, like Onshape.
+            Map(_) | Array(_) => write!(f, "{} {}", t.name, Inside { v: inner, nested: false, path }),
+            other => write_value(f, other, nested, path),
+        },
+        Native(n) => write!(f, "<{}>", n.type_name()),
     }
 }
 

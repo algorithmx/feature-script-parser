@@ -61,13 +61,15 @@ tests/onshape/  Onshape 3132 evidence: 45 calibration cases; 70 check files, eac
                 record (checks/results.json, RESULTS.md; a file named `<element id>.fs` there is
                 the text of an imported tab, not a check); differential/ (the scorecard);
                 pending/ (no file: the run-time remainder of the v6 plan)
-tests/support/  the std-copy lookup shared by the std-dependent tests (std_dir.rs)
+tests/support/  shared by the tests: the std-copy lookup of the std-dependent tests (std_dir.rs);
+                the inputs and the stack probes of the limit tests (shapes.rs, stack.rs)
 tools/corpus/   corpus pull, lint, triage and mutation scripts; sources-free corpus manifest
                 and UNRESOLVED_IMPORTS.md (the status of the element ids the pull could not resolve)
 tools/onshape/  the live harness (driver.mjs, page_harness.js) and its offline half: check.py,
                 record.py, rebuild.py, differential.py, fetch_imports.mjs
 docs/           ARCHITECTURE.md, RULES.md, GRAMMAR_AUDIT.md, JSON_SCHEMA.md
-docs/retired/   executed plans, kept as records (retired/v5-plan.md, retired/v6-plan.md)
+docs/retired/   executed plans, kept as records (retired/v5-plan.md, retired/v6-plan.md,
+                retired/depth-limits-plan.md)
 REVIEW.md       code review: refactors, hacks removed, Onshape-driven changes
 ```
 
@@ -133,7 +135,9 @@ fscript rules [--markdown | --json]
   142-file corpus peaked at 8 GB in one process before that (2026-12-07) and at 161 MB after the
   2026-12-08 audit (`docs/MEMORY_AUDIT.md`; a file without such a cast costs 36 MB). The
   evaluator also runs under a fuel budget (`EVAL_STEP_LIMIT`), so a hostile file cannot hang the
-  linter.
+  linter, and under the interpreter's depth limits (64 nested calls and forced constants, a
+  stack budget of three quarters of 2 MiB), so one that recurses cannot crash it: a site that
+  stops at either yields no speculative finding.
 * **Version awareness.** When a file's `FeatureScript N;` header is older than the
   reference version (the std copy's, else 3132), std-API existence findings
   (`unknown-identifier`, `unknown-type`, `unknown-enum-member`, `unknown-std-module`,
@@ -219,6 +223,18 @@ for item in &module.items {
 `fs_syntax::visit::Visitor` walks the tree; override only the hooks you need and call the
 matching `walk_*` to recurse. `Expr::desugar_pipe` turns `a -> f(b)` into `f(a, b)`.
 
+**Depth limits.** `parse_module` refuses a tree deeper than `fs_syntax::MAX_TREE_DEPTH` (128
+levels of nested expressions, statements and blocks) with a spanned syntax error that names the
+limit; `parse_module_recovering` keeps the declarations after it. The deepest file of the
+real-world corpus is 33. The interpreter (`fs-interp`) stops an evaluation at
+`DEFAULT_MAX_CALL_DEPTH` (64 calls and forced top-level constants in progress; the standard
+library needs 6) and, whatever the depth is set to, once it has used `DEFAULT_STACK_BUDGET`
+(three quarters of the documented 2 MiB stack of a spawned thread). Both are runtime errors a
+`catch` sees, and after either the same `Interp` evaluates the next expression. Evaluate on a
+thread of at least 2 MiB, or call `Interp::set_stack_budget` with three quarters of its stack.
+Printing a value that contains itself gives `box(...)` at the cycle. The figures are in
+`docs/MEMORY_AUDIT.md`, section 9.
+
 Feature-gate: `serde` (on by default) derives `Serialize`/`Deserialize` on every AST node.
 
 ## Language coverage
@@ -283,6 +299,10 @@ FS_STD_CORPUS=/path/to/std cargo test --test corpus
 * A coverage test fails when a documented `sketch.fs` symbol is referenced by no fixture
   (`pass/sketch_coverage.fs` and `std/pass/sketch_api.fs` call all of them; the v5 phase
   had no Onshape sessions, so those snippets are written from the documentation only).
+* The limit tests (`limits.rs` in `fs-syntax`, `fs-interp`, `fs-lint` and `fscript`) check each
+  side of the parser's tree-depth limit and the interpreter's call-depth and stack limits in
+  child processes on the documented 2 MiB stack, in a debug build as in release. With
+  `FS_LIMITS_MEASURE=1` they print the stack each probe used instead of checking it.
 * These tests, the corpus round-trip and the std-library interpreter tests look for the
   copy in `$FS_STD_DIR` / `$FS_STD_CORPUS`, then in `onshape-std-library-mirror/` inside the
   repository, then beside it (`tests/support/std_dir.rs`, the same list in every crate). They

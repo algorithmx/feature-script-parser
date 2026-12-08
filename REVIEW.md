@@ -287,3 +287,97 @@ IDENTICAL); the 2,038 recorded mutants re-linted: 0 statuses and 0 field changes
 Onshape check records verify unchanged. Corpus peak memory: 8 GB before the 2026-12-07 leak
 fix, 263 MB after it, **161 MB** now. R1/R2 (interpreter and parser recursion depth) are the
 remaining crash-class items, deferred to a future hardening pass.
+
+## Depth limits (2026-12-08; the plan is retired at `docs/retired/depth-limits-plan.md`)
+
+The two crash-class items the memory audit left open (R1, R2) are closed with the evidence the
+plan asked for: every boundary checked from both sides in child processes on the documented
+2 MiB stack, in debug and release builds; the corpus, the import-mapped corpus and the three
+recorded mutation suites replayed with the final binary; limits, stack figures, profiles, peak
+RSS and the run directory recorded in `docs/MEMORY_AUDIT.md` (R1-R3 outcomes and section 9). A
+third item of the same class (R3) was found on the way and is recorded, not fixed.
+
+1. **The parser refuses trees deeper than 128 levels (R2).** Every node the parser builds
+   carries its height (`H<T>`), counted in nested `Expr` + `Stmt` + `Block` nodes, and descent is
+   counted at every recursive step, unbraced statements, unary and assignment chains and lambda
+   bodies included. Over the limit the parse fails with a spanned error that names it (the whole
+   refused construct where it was too tall to build, the token where descent stopped far past
+   it); `parse_module_recovering` substitutes an empty statement and keeps the next declaration.
+   The corpus's deepest file is 33, so nothing recorded moves: AST and diagnostics are
+   byte-identical to the previous parser on 2,875 repository files at the default limit and on
+   12,000 random and mutated inputs with the limit off. The consumers needed no change for 128
+   except one: at that depth the interpreter's evaluation used 3113 KiB in debug, so its frames
+   were restructured (item 2) to 1302 KiB; the parser itself uses 1283 KiB, the linter 1284 KiB,
+   of the 1536 KiB budget (release: 661 and 662 KiB). Gates: `fs-syntax/tests/limits.rs` (9
+   tests: both sides of every shape at small budgets and at the default, the error's span, what
+   recovery keeps, an 800-tree property that a tree is accepted exactly when it is no deeper
+   than the limit, wide and long files, and 22 inputs 300,000 levels deep in a child process on
+   the documented stack), `fscript/tests/limits.rs` (4: `check`, `dump`, `lint --format json`
+   with the recovered-file count, span and exit status; a tree at the limit passes every
+   command), `fs-lint/tests/limits.rs` (the consumer gate).
+2. **The interpreter stops at 64 nested calls and forced constants, and at three quarters of
+   the documented stack (R1).** The old limit of 2000 could never be reached on a small stack:
+   a level of recursion cost 17-55 KiB in a debug build, so it stood for 34-110 MiB. Two bounds
+   replace it. `DEFAULT_MAX_CALL_DEPTH` = 64 counts calls and forced top-level constants
+   together (forcing is checked in `force_global`, the separate path the audit named); the
+   standard library needs 6. A probe in `eval`, `exec_block` and `force_global` stops an
+   evaluation that has used more than `DEFAULT_STACK_BUDGET` (1,572,864 bytes) below its
+   outermost entry, which is what keeps a raised limit safe: with the limit off, every kind of
+   recursion ends in an error on the documented stack. To make 64 fit, the evaluator was
+   restructured: one call site per dispatch in `expr.rs` and `stmt.rs` with a function per kind,
+   and a pipe evaluated without cloning its tree. A level now costs 7.8-21.1 KiB in debug
+   (1.6-6.2 in release) and the deepest probe at 64 uses 1319 KiB (388 in release). The depth
+   error is catchable like any runtime fault, so a `catch` sees it once and the levels above
+   finish. Gates: `fs-interp/tests/limits.rs` (9: the depth each of 14 kinds of recursion nests,
+   found by search; the default's own boundary on a 2 MiB thread within the budget, in a child;
+   a lower limit; a raised limit stopped by the probe in a child; a larger stack and budget;
+   recovery; a kernel callback; the per-level table).
+3. **An evaluation that stopped leaves the interpreter ready for the next one.** After a
+   recursion refused at the depth, or a chain of constants refused while being forced, the same
+   interpreter evaluates a known-good expression at once: no call in progress, the module
+   context back to the caller's (`@getLanguageVersion()` says `2` again after running code of a
+   module at 1720), and the constants are evaluated on their next use. The same holds when a
+   kernel builtin panics through an entry point (the linter's `catch_unwind`): each public entry
+   point now runs through `Interp::entered`, and the kernel is put back even then. This closes
+   the audit's open question 4; before, a panic left `call_stack` and `current_module` unrestored
+   and dropped the kernel. Gates: two tests in `fs-interp/tests/limits.rs`.
+4. **A cyclic value has a finite text, and other values print as before.** `Display` and `Debug`
+   follow a box once per path of writing: a box that contains itself, directly or through other
+   boxes, arrays or maps, prints `box(...)` where it is reached again; a box that is merely
+   shared prints in full each time, inside a cycle or not. `@print`, `to_fs_string` and an error
+   that quotes the value go through the same code. A build of the previous implementation
+   printed 18 ordinary values (nested arrays and maps, quoted and escaped strings, tagged
+   values, enums, nested and shared boxes); the new code prints the same bytes. Found while
+   comparing: a tagged string inside a container had lost its quotes in a first rewrite; fixed,
+   and pinned. Gate: `fs-interp/tests/cyclic_values.rs` (3).
+5. **The linter reports nothing for a site that stopped, and still reports the next one.** A
+   module function that shadows a std typecheck predicate and recurses forever, and a chain of
+   201 constants forced by a typecheck site, yield no `typecheck-failed`; a later genuine
+   failure in the same file does, and a short chain still evaluates. Before the change the
+   recursion ran on to the old limit of 2000 levels, more than a 2 MiB stack holds in either
+   build. The per-site fuel budget is untouched. The corpus is
+   insensitive to the limit: the corpus lint and all three mutation suites replay byte-identical
+   with the call depth at 0. Gates: `fs-analysis/tests/eval_limits.rs` (3), `eval_fuel.rs`.
+6. **Found, recorded, not fixed: R3.** A value made deep by a loop (`a = [a]`, 300,000 times)
+   is dropped, compared and written by recursion, and neither bound sees it: no call recurses
+   and the tree is a few nodes deep. `fscript lint` on such a file aborted with a stack overflow
+   on the tree before these changes. Recorded in `docs/MEMORY_AUDIT.md` with the reproducer and
+   a fix direction; left for the next hardening pass.
+
+*Known limitations.* In a debug build a recursion of 64 levels that combines the heavy shapes
+(a loop inside `try` around a call several operators deep) reaches the stack probe before the
+depth, so the error is the stack one; it is the same kind of usable result. A linter site that
+forces more than 64 constants no longer produces a speculative finding (none recorded did).
+A far deeper construct is reported with its whole span, which can be megabytes. R3 is open.
+
+*Verification* on the final tree, run directory `runs/hardening-mP6iOR1t`: `cargo fmt --check`
+and `cargo build --release --locked` clean; **150 tests pass in debug and 150 in release** (29
+new); the Python corpus tests pass; 70 Onshape check records verify unchanged; the corpus lint
+gives the six reports in each map mode byte-identical to `runs/v16` and `runs/v16map`; the
+974 + 974 + 90 recorded mutants re-linted with the final binary give `results.json` identical
+to `runs/mutation-v6p4-v16`, `runs/mutation-v6p4map-v16` and `runs/mutation-p2b-v16`. Peak RSS
+of one lint process over the 142 mapped models: 165,372 KiB (165,252 and 165,408 before).
+Clippy: the inventory against the starting tree has 0 findings introduced and 3 resolved
+(415 -> 412); `cargo clippy --workspace --all-targets -- -D warnings` still stops at the
+pre-existing findings of the separate lint migration (138 errors in `fs-syntax`'s library
+code, 141 before). Nothing was committed.

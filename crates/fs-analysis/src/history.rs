@@ -19,6 +19,15 @@ struct History {
     /// Per name, the inclusive ranges of indices into `versions` at which some std module
     /// exported it. A name that is not listed was never exported by the std.
     names: HashMap<String, Vec<(u16, u16)>>,
+    /// Per exported callable, the change points of its parameter counts: the
+    /// index into `versions` and the arities from that index on.
+    #[serde(default)]
+    arities: HashMap<String, Vec<(usize, Vec<usize>)>>,
+    /// Per exported function, the change points of the definition-map fields
+    /// its body reads: the index into `versions` and the fields from that
+    /// index on.
+    #[serde(default)]
+    fields: HashMap<String, Vec<(usize, Vec<String>)>>,
 }
 
 fn history() -> &'static History {
@@ -60,9 +69,83 @@ pub fn presence(name: &str, version: u64) -> Presence {
     }
 }
 
+/// The index of the recorded version at or before `version`: `None` when the
+/// version is older than the first recorded one.
+fn index_at(h: &History, version: u64) -> Option<usize> {
+    let lo = h.versions.partition_point(|v| *v <= version);
+    if lo == 0 {
+        None
+    } else {
+        Some(lo.saturating_sub(1))
+    }
+}
+
+/// The value of a change-point table at `version`: the last change point at or
+/// before it. `None` when the table says nothing about the name.
+fn at_change_points<T: Clone>(points: Option<&Vec<(usize, T)>>, index: usize) -> Option<T> {
+    let points = points?;
+    let mut found: Option<&(usize, T)> = None;
+    for p in points {
+        if p.0 <= index {
+            found = Some(p);
+        } else {
+            break;
+        }
+    }
+    found.map(|(_, v)| v.clone())
+}
+
+/// The parameter counts the std's overloads of `name` had at `version`.
+///
+/// `None` when the history says nothing: the std never exported the name, or
+/// the version is older than the first recorded one. A `Some` with an empty
+/// list is the std's own record: the name was exported, with no parameter
+/// count recorded for it.
+pub fn arities_at(name: &str, version: u64) -> Option<Vec<usize>> {
+    let h = history();
+    let index = index_at(h, version)?;
+    at_change_points(h.arities.get(name), index)
+}
+
+/// The definition-map fields the std's `name` read at `version`.
+///
+/// The linter reads the fields of a std operation from the copy it has; this
+/// says what the std read at an older version, so that a file written against
+/// that version is not reported for a field the std had then.
+pub fn fields_at(name: &str, version: u64) -> Option<Vec<String>> {
+    let h = history();
+    let index = index_at(h, version)?;
+    at_change_points(h.fields.get(name), index)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_arity_history_is_the_std_s_own_record() {
+        // The std's overloads of a name changed over time: `createBendAttribute`
+        // took six arguments at 975 and takes seven now.
+        assert_eq!(super::arities_at("createBendAttribute", 975), Some(vec![6]));
+        assert_eq!(super::arities_at("createBendAttribute", 2960), Some(vec![7]));
+        // A name the std never exported: nothing is known about it.
+        assert_eq!(super::arities_at("NoSuchStdFunctionAnywhere", 2000), None);
+        // Older than the first recorded version: nothing is known.
+        assert_eq!(super::arities_at("createBendAttribute", 10), None);
+    }
+
+    #[test]
+    fn the_field_history_is_the_std_s_own_record() {
+        // The fields a std operation read changed over time: `annotateSmSurfaceBodies`
+        // read `thicknessDirection` at 1403 and does not read it now.
+        let at1403 = super::fields_at("annotateSmSurfaceBodies", 1403).expect("the std is recorded");
+        assert!(at1403.iter().any(|f| f == "thicknessDirection"), "{at1403:?}");
+        assert!(at1403.iter().any(|f| f == "minimalClearance"), "{at1403:?}");
+        assert!(at1403.iter().any(|f| f == "kFactorRolled"), "{at1403:?}");
+        let at2960 = super::fields_at("annotateSmSurfaceBodies", 2960).expect("the std is recorded");
+        assert!(!at2960.iter().any(|f| f == "thicknessDirection"), "{at2960:?}");
+        assert_eq!(super::fields_at("NoSuchStdFunctionAnywhere", 2000), None);
+    }
 
     #[test]
     fn recorded_cutoffs_of_the_checks() {

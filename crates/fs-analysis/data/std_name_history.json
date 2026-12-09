@@ -1,5 +1,5 @@
 {
- "_doc": "At which FeatureScript versions each exported Standard Library name existed: derived from the std mirror's git history (one commit per version) and from the std snapshot that follows it, by tools/corpus/std_history.py; do not edit. Read by crates/fs-analysis/src/history.rs. `names` maps a name to the ranges [first, last] of indices into `versions` at which some std module exported it (functions, predicates, constants, enums, types, operators, and `Enum.MEMBER`); a name that is not listed was never exported by the std.",
+ "_doc": "At which FeatureScript versions each exported Standard Library name existed, and what it looked like: derived from the std mirror's git history (one commit per version) and from the std snapshot that follows it, by tools/corpus/std_history.py; do not edit. Read by crates/fs-analysis/src/history.rs. `names` maps a name to the ranges [first, last] of indices into `versions` at which some std module exported it (functions, predicates, constants, enums, types, operators, and `Enum.MEMBER`); a name that is not listed was never exported by the std. `arities` maps an exported function or predicate to the change points of its parameter counts, and `fields` maps an exported function to the change points of the definition-map fields its body reads (`args.x`): each entry is [index into `versions`, the value], and the value stands until the next entry.",
  "source": "std mirror onshape-std-library-mirror: 200 versions 46..2960; std snapshot std-3132-snapshot at 3132",
  "versions": [
   46,
@@ -44693,6 +44693,15177 @@
    [
     141,
     200
+   ]
+  ]
+ },
+ "arities": {
+  "abortFeature": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "abs": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "acos": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "acosh": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "addAuxiliaryEntities": [
+   [
+    193,
+    [
+     4
+    ]
+   ]
+  ],
+  "addAuxiliaryLine": [
+   [
+    193,
+    [
+     5
+    ]
+   ]
+  ],
+  "addAuxiliaryPoint": [
+   [
+    193,
+    [
+     4
+    ]
+   ]
+  ],
+  "addCornerBreakToSMAttribute": [
+   [
+    43,
+    [
+     2
+    ]
+   ]
+  ],
+  "addCosmeticThreadAttribute": [
+   [
+    178,
+    [
+     3
+    ]
+   ]
+  ],
+  "addCustomNumberMatching": [
+   [
+    22,
+    [
+     1
+    ]
+   ]
+  ],
+  "addDebugArrow": [
+   [
+    87,
+    [
+     4
+    ]
+   ],
+   [
+    101,
+    [
+     4,
+     5
+    ]
+   ]
+  ],
+  "addDebugEntities": [
+   [
+    62,
+    [
+     2
+    ]
+   ],
+   [
+    101,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "addDebugLine": [
+   [
+    135,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "addDebugPoint": [
+   [
+    87,
+    [
+     2
+    ]
+   ],
+   [
+    101,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "addDefaultFeatures": [
+   [
+    41,
+    [
+     2
+    ]
+   ]
+  ],
+  "addExtrudeManipulator": [
+   [
+    59,
+    [
+     5
+    ]
+   ],
+   [
+    84,
+    [
+     6
+    ]
+   ]
+  ],
+  "addFilletControlManipulator": [
+   [
+    173,
+    [
+     4
+    ]
+   ]
+  ],
+  "addFlipDirectionUpManipulator": [
+   [
+    193,
+    [
+     5
+    ]
+   ]
+  ],
+  "addInstance": [
+   [
+    57,
+    [
+     3
+    ]
+   ],
+   [
+    66,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "addLinearManipulatorForConnection": [
+   [
+    192,
+    [
+     4
+    ]
+   ]
+  ],
+  "addManipulators": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "addReferenceCSysFrame": [
+   [
+    199,
+    [
+     5
+    ]
+   ]
+  ],
+  "addRipAttribute": [
+   [
+    38,
+    [
+     5
+    ]
+   ]
+  ],
+  "addWallAttributeToPreviouslyBendFace": [
+   [
+    68,
+    [
+     3
+    ]
+   ]
+  ],
+  "additionalQueryPredicate": [
+   [
+    187,
+    [
+     1
+    ]
+   ]
+  ],
+  "adjustAngle": [
+   [
+    51,
+    [
+     2
+    ]
+   ]
+  ],
+  "adjustExtrudeDirectionForBlind": [
+   [
+    59,
+    [
+     1
+    ]
+   ]
+  ],
+  "adjustPatternDefinitionEntities": [
+   [
+    50,
+    [
+     3
+    ]
+   ]
+  ],
+  "alignCanonically": [
+   [
+    23,
+    [
+     2
+    ]
+   ]
+  ],
+  "all": [
+   [
+    141,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "allCombinations": [
+   [
+    141,
+    [
+     1
+    ]
+   ]
+  ],
+  "allSolidsAndClosedComposites": [
+   [
+    98,
+    [
+     1
+    ]
+   ]
+  ],
+  "angleBetween": [
+   [
+    0,
+    [
+     2
+    ]
+   ],
+   [
+    134,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "angularManipulator": [
+   [
+    0,
+    [
+     4,
+     5
+    ]
+   ],
+   [
+    8,
+    [
+     1
+    ]
+   ]
+  ],
+  "annotateSmSurfaceBodies": [
+   [
+    32,
+    [
+     4
+    ]
+   ]
+  ],
+  "any": [
+   [
+    141,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "append": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "appendToleranceComponent": [
+   [
+    141,
+    [
+     2
+    ]
+   ]
+  ],
+  "applyPattern": [
+   [
+    23,
+    [
+     4
+    ]
+   ]
+  ],
+  "approximateResults": [
+   [
+    175,
+    [
+     3
+    ]
+   ]
+  ],
+  "approximateSpline": [
+   [
+    146,
+    [
+     2
+    ]
+   ]
+  ],
+  "approximationTarget": [
+   [
+    146,
+    [
+     1
+    ]
+   ]
+  ],
+  "areEntitiesFromSingleActiveSheetMetalModel": [
+   [
+    34,
+    [
+     2
+    ]
+   ]
+  ],
+  "areEntitiesFromSingleSheetMetalModel": [
+   [
+    34,
+    [
+     2
+    ]
+   ]
+  ],
+  "areQueriesEquivalent": [
+   [
+    115,
+    [
+     3
+    ]
+   ]
+  ],
+  "argMax": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "argMin": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "arrayParameterId": [
+   [
+    45,
+    [
+     3
+    ]
+   ]
+  ],
+  "asHoleAttribute": [
+   [
+    33,
+    [
+     1
+    ]
+   ]
+  ],
+  "asSMAttribute": [
+   [
+    29,
+    [
+     1
+    ]
+   ]
+  ],
+  "asin": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "asinh": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "assignMetadataPropertyTypeTags": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "assignReleaseItemErrorTypeTags": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "assignReleasePackageItemTypeTags": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "assignReleasePackageTypeTags": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "assignSMAssociationAttributes": [
+   [
+    77,
+    [
+     2
+    ]
+   ]
+  ],
+  "assignSMAttributesToNewOrSplitEntities": [
+   [
+    36,
+    [
+     4
+    ]
+   ],
+   [
+    61,
+    [
+     3
+    ]
+   ],
+   [
+    68,
+    [
+     4
+    ]
+   ]
+  ],
+  "assignSmAssociationAttributes": [
+   [
+    32,
+    [
+     2
+    ]
+   ]
+  ],
+  "assignWorkflowTransitionTypeTags": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "assignWorkflowTypeTags": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "associateDecalAttribute": [
+   [
+    159,
+    [
+     3
+    ]
+   ]
+  ],
+  "asymmetricFilletOption": [
+   [
+    173,
+    [
+     1
+    ]
+   ]
+  ],
+  "atan": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "atan2": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "atanh": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "autoSelectionForBooleanStep": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "autoSelectionForBooleanStep2": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "autodetectMatches": [
+   [
+    88,
+    [
+     0
+    ]
+   ]
+  ],
+  "average": [
+   [
+    141,
+    [
+     1
+    ]
+   ]
+  ],
+  "bSplineCurve": [
+   [
+    43,
+    [
+     4,
+     5
+    ]
+   ],
+   [
+    87,
+    [
+     1,
+     4,
+     5
+    ]
+   ]
+  ],
+  "bSplineCurveFromBuiltin": [
+   [
+    125,
+    [
+     1
+    ]
+   ]
+  ],
+  "bSplineSurface": [
+   [
+    87,
+    [
+     1
+    ]
+   ]
+  ],
+  "bSplineSurfaceFromBuiltin": [
+   [
+    125,
+    [
+     1
+    ]
+   ]
+  ],
+  "bendAngle": [
+   [
+    55,
+    [
+     4
+    ]
+   ]
+  ],
+  "bendOptionsDeduction": [
+   [
+    27,
+    [
+     1
+    ]
+   ]
+  ],
+  "bendOptionsKFactor": [
+   [
+    27,
+    [
+     1
+    ]
+   ]
+  ],
+  "bodyDraftEditLogic": [
+   [
+    161,
+    [
+     6
+    ]
+   ]
+  ],
+  "bodyDraftManipulatorChange": [
+   [
+    161,
+    [
+     3
+    ]
+   ]
+  ],
+  "booleanBodies": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "booleanEditLogic": [
+   [
+    39,
+    [
+     6
+    ]
+   ]
+  ],
+  "booleanPatternScopePredicate": [
+   [
+    90,
+    [
+     1
+    ]
+   ]
+  ],
+  "booleanStepEditLogic": [
+   [
+    22,
+    [
+     7
+    ]
+   ]
+  ],
+  "booleanStepEditLogicAnalysis": [
+   [
+    78,
+    [
+     4
+    ]
+   ]
+  ],
+  "booleanStepPredicate": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "booleanStepScopePredicate": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "booleanStepTypePredicate": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "boundsRange": [
+   [
+    36,
+    [
+     1
+    ]
+   ]
+  ],
+  "box3d": [
+   [
+    0,
+    [
+     2
+    ]
+   ],
+   [
+    72,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "box3dAllCorners": [
+   [
+    185,
+    [
+     1
+    ]
+   ]
+  ],
+  "box3dCenter": [
+   [
+    38,
+    [
+     1
+    ]
+   ]
+  ],
+  "box3dDiagonalLength": [
+   [
+    115,
+    [
+     1
+    ]
+   ]
+  ],
+  "bridgingCurveEditingLogic": [
+   [
+    122,
+    [
+     4
+    ]
+   ],
+   [
+    140,
+    [
+     7
+    ]
+   ]
+  ],
+  "bridgingCurveManipulator": [
+   [
+    122,
+    [
+     3
+    ]
+   ]
+  ],
+  "bsurfEditLogic": [
+   [
+    142,
+    [
+     6
+    ]
+   ]
+  ],
+  "buildPitchAnnotation": [
+   [
+    137,
+    [
+     1
+    ]
+   ],
+   [
+    164,
+    [
+     2
+    ]
+   ]
+  ],
+  "cPlane": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "cPlaneLogic": [
+   [
+    19,
+    [
+     4
+    ]
+   ]
+  ],
+  "callSubfeatureAndProcessStatus": [
+   [
+    115,
+    [
+     5,
+     6
+    ]
+   ]
+  ],
+  "callSubfeatureAndProcessStatusSameParameters": [
+   [
+    200,
+    [
+     5
+    ]
+   ]
+  ],
+  "canBeAccelerationBoundSpec": [
+   [
+    122,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeAngleBoundSpec": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeAngularVelocityBoundSpec": [
+   [
+    122,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeApproximationTarget": [
+   [
+    146,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeAreaBoundSpec": [
+   [
+    122,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeBSplineCurve": [
+   [
+    43,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeBSplineSurface": [
+   [
+    87,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeBoundSpec": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeBox3d": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeBuildFunction": [
+   [
+    6,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeCADImportData": [
+   [
+    73,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeCircle": [
+   [
+    1,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeColor": [
+   [
+    56,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeCone": [
+   [
+    1,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeContentFilter": [
+   [
+    42,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeContext": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeControlPointMatrix": [
+   [
+    87,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeCoordSystem": [
+   [
+    1,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeCopyParameter": [
+   [
+    49,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeCosmeticThreadData": [
+   [
+    178,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeCurveOnFaceDefinition": [
+   [
+    101,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeCylinder": [
+   [
+    1,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeDataTable": [
+   [
+    42,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeDataTables": [
+   [
+    42,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeDecalData": [
+   [
+    159,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeEllipse": [
+   [
+    18,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeEnergyBoundSpec": [
+   [
+    122,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeFailedParameter": [
+   [
+    77,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeFeatureList": [
+   [
+    21,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeFeatureStatus": [
+   [
+    33,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeForceBoundSpec": [
+   [
+    122,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeForeignId": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeFrameAuxiliaryPartAttribute": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeHoleAttribute": [
+   [
+    33,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeHoleDefinition": [
+   [
+    116,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeHoleProfile": [
+   [
+    116,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeId": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeImageData": [
+   [
+    64,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeInstantiator": [
+   [
+    57,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeIntegerBoundSpec": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeJSONData": [
+   [
+    75,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeKnotArray": [
+   [
+    87,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeLengthBoundSpec": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeLine": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeLineLineIntersection": [
+   [
+    84,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeLinePlaneIntersection": [
+   [
+    25,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeLookupTablePath": [
+   [
+    22,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeManipulator": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeMassProperties": [
+   [
+    75,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeMaterial": [
+   [
+    56,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeMatrix": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeMatrixWithUnits": [
+   [
+    75,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeMeshFaceParameter": [
+   [
+    128,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeMetadataProperty": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeMomentBoundSpec": [
+   [
+    122,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeOptionMap": [
+   [
+    45,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeParameterFilter": [
+   [
+    42,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeParameterSpecs": [
+   [
+    42,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeParameterValue": [
+   [
+    42,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBePartStudioData": [
+   [
+    64,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBePath": [
+   [
+    38,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBePathDistanceInformation": [
+   [
+    38,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBePatternTransforms": [
+   [
+    164,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBePcbBendLineInfo": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBePcbHoleAttribute": [
+   [
+    197,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBePersistentCoordSystem": [
+   [
+    159,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBePlane": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBePressureBoundSpec": [
+   [
+    122,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeQuery": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeRaycastResult": [
+   [
+    76,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeRealBoundSpec": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeReleaseItemError": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeReleasePackage": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeReleasePackageItem": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeRollSurface": [
+   [
+    73,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeSMAssociationAttribute": [
+   [
+    32,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeSMAttribute": [
+   [
+    29,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeSMCornerBreak": [
+   [
+    43,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeSectionTarget": [
+   [
+    83,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeSketch": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeSphere": [
+   [
+    1,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeSplitByIsoclineResult": [
+   [
+    76,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeSplitBySelfShadowResult": [
+   [
+    77,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeSplitFaceResult": [
+   [
+    194,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeStringToleranceComponent": [
+   [
+    132,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeStringWithTolerances": [
+   [
+    132,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTabData": [
+   [
+    63,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTable": [
+   [
+    97,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTableArray": [
+   [
+    97,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTableCellError": [
+   [
+    97,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTableCellWithInfo": [
+   [
+    176,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTableColumnDefinition": [
+   [
+    97,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTableData": [
+   [
+    64,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTableRow": [
+   [
+    97,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTemplateString": [
+   [
+    97,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTextData": [
+   [
+    171,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeToleranceFitInfo": [
+   [
+    157,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeToleranceInfo": [
+   [
+    141,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTorus": [
+   [
+    1,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTransform": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTransformUV": [
+   [
+    159,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeTransientId": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeUnitSpec": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeValueWithUnits": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeValueWithUnitsAndPrecision": [
+   [
+    137,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeVariableStudioData": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeVector": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeVolumeBoundSpec": [
+   [
+    122,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeWorkflow": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeWorkflowAction": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeWorkflowState": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeWorkflowTransition": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBeWrapSurface": [
+   [
+    84,
+    [
+     1
+    ]
+   ]
+  ],
+  "canBendOptions": [
+   [
+    27,
+    [
+     1
+    ]
+   ]
+  ],
+  "canSetBooleanFlip": [
+   [
+    22,
+    [
+     3
+    ]
+   ]
+  ],
+  "canSetExtrudeFlips": [
+   [
+    59,
+    [
+     2
+    ]
+   ]
+  ],
+  "canSetExtrudeUpToFlip": [
+   [
+    59,
+    [
+     2
+    ]
+   ]
+  ],
+  "ceil": [
+   [
+    0,
+    [
+     1
+    ]
+   ],
+   [
+    62,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "chamfer": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "chamferCommonOptions": [
+   [
+    173,
+    [
+     1
+    ]
+   ]
+  ],
+  "checkApproximationParameters": [
+   [
+    175,
+    [
+     2
+    ]
+   ]
+  ],
+  "checkForNotJoinableSurfacesInScope": [
+   [
+    49,
+    [
+     4
+    ]
+   ]
+  ],
+  "checkInput": [
+   [
+    17,
+    [
+     3
+    ]
+   ],
+   [
+    23,
+    [
+     4
+    ]
+   ]
+  ],
+  "checkInputs": [
+   [
+    200,
+    [
+     4
+    ]
+   ]
+  ],
+  "checkKFactorModificationForPcb": [
+   [
+    200,
+    [
+     4
+    ]
+   ]
+  ],
+  "checkNotInFeaturePattern": [
+   [
+    38,
+    [
+     2
+    ]
+   ],
+   [
+    39,
+    [
+     3
+    ]
+   ]
+  ],
+  "circle": [
+   [
+    1,
+    [
+     2,
+     4
+    ]
+   ]
+  ],
+  "circleFromBuiltin": [
+   [
+    1,
+    [
+     1
+    ]
+   ]
+  ],
+  "circularPattern": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "circularPatternPointChange": [
+   [
+    164,
+    [
+     3
+    ]
+   ]
+  ],
+  "clamp": [
+   [
+    16,
+    [
+     3
+    ]
+   ]
+  ],
+  "cleanupTemporaryBoundaryPlanes": [
+   [
+    76,
+    [
+     3
+    ]
+   ]
+  ],
+  "cleanupVertexBoundaryPlane": [
+   [
+    59,
+    [
+     3
+    ]
+   ]
+  ],
+  "clearFeatureStatus": [
+   [
+    50,
+    [
+     3
+    ]
+   ]
+  ],
+  "clearHoleAttributes": [
+   [
+    33,
+    [
+     2
+    ]
+   ]
+  ],
+  "clearRoutingCurveAttributes": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "clearSheetMetalData": [
+   [
+    38,
+    [
+     2
+    ]
+   ],
+   [
+    66,
+    [
+     3
+    ]
+   ],
+   [
+    93,
+    [
+     4
+    ]
+   ]
+  ],
+  "clearSmAttributes": [
+   [
+    29,
+    [
+     2
+    ]
+   ]
+  ],
+  "clusterBodies": [
+   [
+    127,
+    [
+     2
+    ]
+   ]
+  ],
+  "clusterPoints": [
+   [
+    19,
+    [
+     2
+    ]
+   ]
+  ],
+  "clusterVertexQueries": [
+   [
+    177,
+    [
+     2
+    ]
+   ]
+  ],
+  "collectCornerBreakTracking": [
+   [
+    55,
+    [
+     2
+    ]
+   ]
+  ],
+  "collectSubParameters": [
+   [
+    161,
+    [
+     2
+    ]
+   ]
+  ],
+  "collinearLines": [
+   [
+    77,
+    [
+     2
+    ]
+   ]
+  ],
+  "color": [
+   [
+    56,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "combinePointsAndWeights": [
+   [
+    173,
+    [
+     2
+    ]
+   ]
+  ],
+  "computeBridgingControlPoints": [
+   [
+    125,
+    [
+     2
+    ]
+   ],
+   [
+    160,
+    [
+     3
+    ]
+   ]
+  ],
+  "computeFormArtifactsToDelete": [
+   [
+    177,
+    [
+     3
+    ]
+   ]
+  ],
+  "computePatternAxis": [
+   [
+    23,
+    [
+     4
+    ]
+   ]
+  ],
+  "computePatternOffset": [
+   [
+    17,
+    [
+     4
+    ]
+   ],
+   [
+    23,
+    [
+     6
+    ]
+   ]
+  ],
+  "computePitchValue": [
+   [
+    137,
+    [
+     1
+    ]
+   ],
+   [
+    164,
+    [
+     2
+    ]
+   ]
+  ],
+  "concatenateArrays": [
+   [
+    0,
+    [
+     1
+    ]
+   ],
+   [
+    184,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "concatenateStringsWithTolerances": [
+   [
+    141,
+    [
+     2
+    ]
+   ]
+  ],
+  "cone": [
+   [
+    0,
+    [
+     3
+    ]
+   ],
+   [
+    1,
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    5,
+    [
+     2
+    ]
+   ]
+  ],
+  "coneFromBuiltin": [
+   [
+    1,
+    [
+     1
+    ]
+   ]
+  ],
+  "connectedComponents": [
+   [
+    77,
+    [
+     3
+    ]
+   ]
+  ],
+  "connectedComponentsOfEdges": [
+   [
+    49,
+    [
+     2
+    ]
+   ]
+  ],
+  "connectorEditLogic": [
+   [
+    22,
+    [
+     5
+    ]
+   ]
+  ],
+  "constraintFace": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "constructPath": [
+   [
+    38,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "constructPaths": [
+   [
+    116,
+    [
+     3
+    ]
+   ]
+  ],
+  "containsSketch": [
+   [
+    157,
+    [
+     2
+    ]
+   ]
+  ],
+  "controlPointMatrix": [
+   [
+    87,
+    [
+     1
+    ]
+   ]
+  ],
+  "controlPointsNeedsOverlap": [
+   [
+    87,
+    [
+     2
+    ]
+   ]
+  ],
+  "convertExistingPart": [
+   [
+    179,
+    [
+     3
+    ]
+   ]
+  ],
+  "convertNewBodyOpToBoolOp": [
+   [
+    12,
+    [
+     1
+    ]
+   ]
+  ],
+  "coordSystem": [
+   [
+    1,
+    [
+     3
+    ]
+   ],
+   [
+    34,
+    [
+     1,
+     3
+    ]
+   ]
+  ],
+  "coordSystemFromBuiltin": [
+   [
+    1,
+    [
+     1
+    ]
+   ]
+  ],
+  "coplanarPlanes": [
+   [
+    50,
+    [
+     2
+    ]
+   ]
+  ],
+  "copyParameter": [
+   [
+    49,
+    [
+     1
+    ]
+   ]
+  ],
+  "copyPart": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "copyToleranceInfo": [
+   [
+    141,
+    [
+     4
+    ]
+   ]
+  ],
+  "cos": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "cosh": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "cplaneManipulatorChange": [
+   [
+    34,
+    [
+     3
+    ]
+   ]
+  ],
+  "createBendAttribute": [
+   [
+    40,
+    [
+     4
+    ]
+   ],
+   [
+    52,
+    [
+     6
+    ]
+   ],
+   [
+    131,
+    [
+     7
+    ]
+   ]
+  ],
+  "createBooleanToolsForFace": [
+   [
+    49,
+    [
+     5
+    ]
+   ]
+  ],
+  "createCosmeticThreadDataFromEntity": [
+   [
+    178,
+    [
+     3
+    ]
+   ]
+  ],
+  "createCylindricalDecal": [
+   [
+    159,
+    [
+     4
+    ]
+   ]
+  ],
+  "createInternalCapFaceMap": [
+   [
+    136,
+    [
+     4
+    ]
+   ]
+  ],
+  "createJogPolygonForRotatedParts": [
+   [
+    188,
+    [
+     3
+    ]
+   ]
+  ],
+  "createJogPolygonForSourceParts": [
+   [
+    188,
+    [
+     3
+    ]
+   ]
+  ],
+  "createOrAdjustKnotArray": [
+   [
+    87,
+    [
+     4
+    ]
+   ]
+  ],
+  "createPlanarDecal": [
+   [
+    159,
+    [
+     4
+    ]
+   ]
+  ],
+  "createProfileConditions": [
+   [
+    16,
+    [
+     5
+    ]
+   ],
+   [
+    138,
+    [
+     6
+    ]
+   ],
+   [
+    175,
+    [
+     7
+    ]
+   ]
+  ],
+  "createRipAttribute": [
+   [
+    40,
+    [
+     5
+    ]
+   ]
+  ],
+  "createStringWithTolerances": [
+   [
+    141,
+    [
+     1
+    ]
+   ]
+  ],
+  "createTopologyMatchesForSurfaceJoin": [
+   [
+    43,
+    [
+     5
+    ]
+   ],
+   [
+    49,
+    [
+     6
+    ]
+   ]
+  ],
+  "createUvTransform": [
+   [
+    159,
+    [
+     5
+    ]
+   ]
+  ],
+  "cross": [
+   [
+    14,
+    [
+     2
+    ]
+   ]
+  ],
+  "crossProduct": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "cube": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "cuboid": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "curvatureFrameBinormal": [
+   [
+    43,
+    [
+     1
+    ]
+   ]
+  ],
+  "curvatureFrameNormal": [
+   [
+    43,
+    [
+     1
+    ]
+   ]
+  ],
+  "curvatureFrameTangent": [
+   [
+    43,
+    [
+     1
+    ]
+   ]
+  ],
+  "curveApproximationPredicate": [
+   [
+    175,
+    [
+     1
+    ]
+   ]
+  ],
+  "curveOnFaceDefinition": [
+   [
+    101,
+    [
+     4
+    ]
+   ]
+  ],
+  "curvePattern": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "curvePatternPointChange": [
+   [
+    164,
+    [
+     3
+    ]
+   ]
+  ],
+  "cutlistAttribute": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "cutlistColumnOverride": [
+   [
+    126,
+    [
+     1
+    ]
+   ]
+  ],
+  "cutlistEditLogic": [
+   [
+    126,
+    [
+     5
+    ]
+   ]
+  ],
+  "cwiseProduct": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "cylinder": [
+   [
+    0,
+    [
+     3
+    ]
+   ],
+   [
+    1,
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    5,
+    [
+     2
+    ]
+   ]
+  ],
+  "cylinderCast": [
+   [
+    29,
+    [
+     3
+    ]
+   ]
+  ],
+  "cylinderCastBiDirectional": [
+   [
+    29,
+    [
+     3
+    ]
+   ]
+  ],
+  "cylinderFromBuiltin": [
+   [
+    1,
+    [
+     1
+    ]
+   ]
+  ],
+  "debug": [
+   [
+    20,
+    [
+     2
+    ]
+   ],
+   [
+    24,
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    101,
+    [
+     2,
+     3,
+     4
+    ]
+   ],
+   [
+    121,
+    [
+     2,
+     3,
+     4,
+     5
+    ]
+   ]
+  ],
+  "deduplicate": [
+   [
+    141,
+    [
+     1
+    ]
+   ]
+  ],
+  "defaultPathDistanceInformation": [
+   [
+    38,
+    [
+     0
+    ]
+   ]
+  ],
+  "defaultPlane": [
+   [
+    0,
+    [
+     4
+    ]
+   ]
+  ],
+  "defineAngleTolerance": [
+   [
+    141,
+    [
+     3
+    ]
+   ]
+  ],
+  "defineBounds": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "defineComputedPartProperty": [
+   [
+    118,
+    [
+     1
+    ]
+   ]
+  ],
+  "defineFeature": [
+   [
+    5,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "defineLengthTolerance": [
+   [
+    141,
+    [
+     3
+    ]
+   ]
+  ],
+  "defineLengthToleranceExtended": [
+   [
+    157,
+    [
+     3
+    ]
+   ]
+  ],
+  "definePartStudio": [
+   [
+    32,
+    [
+     3
+    ]
+   ]
+  ],
+  "defineSheetMetalFeature": [
+   [
+    33,
+    [
+     2
+    ]
+   ]
+  ],
+  "defineTable": [
+   [
+    97,
+    [
+     1
+    ]
+   ]
+  ],
+  "defineUIDefaultValue": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "degreesToRadians": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "deleteBodies": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "deleteFace": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "deleteFaceEditLogic": [
+   [
+    101,
+    [
+     5
+    ]
+   ]
+  ],
+  "deletePartEditLogic": [
+   [
+    88,
+    [
+     4
+    ]
+   ]
+  ],
+  "deripEdges": [
+   [
+    49,
+    [
+     3
+    ]
+   ]
+  ],
+  "deripEdgesLegacy": [
+   [
+    56,
+    [
+     3
+    ]
+   ]
+  ],
+  "derive": [
+   [
+    66,
+    [
+     4
+    ]
+   ]
+  ],
+  "determinant": [
+   [
+    25,
+    [
+     1
+    ]
+   ]
+  ],
+  "deviationParameters": [
+   [
+    179,
+    [
+     1
+    ]
+   ]
+  ],
+  "diagonalMatrix": [
+   [
+    83,
+    [
+     1
+    ]
+   ]
+  ],
+  "dissolveWires": [
+   [
+    44,
+    [
+     1
+    ]
+   ]
+  ],
+  "doSheetMetalBend": [
+   [
+    200,
+    [
+     6
+    ]
+   ]
+  ],
+  "dot": [
+   [
+    14,
+    [
+     2
+    ]
+   ]
+  ],
+  "dotProduct": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "draft": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "draftEditLogic": [
+   [
+    62,
+    [
+     6
+    ]
+   ]
+  ],
+  "draftManipulatorChange": [
+   [
+    62,
+    [
+     3
+    ]
+   ]
+  ],
+  "dropCurveManipulatorChange": [
+   [
+    135,
+    [
+     3
+    ]
+   ]
+  ],
+  "dummyQuery": [
+   [
+    0,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "edgeAngle": [
+   [
+    32,
+    [
+     2
+    ]
+   ]
+  ],
+  "edgeEndTangentLine": [
+   [
+    200,
+    [
+     4
+    ]
+   ]
+  ],
+  "edgeFilletCommonOptions": [
+   [
+    173,
+    [
+     2
+    ]
+   ],
+   [
+    192,
+    [
+     1
+    ]
+   ]
+  ],
+  "edgeIsTwoSided": [
+   [
+    35,
+    [
+     2
+    ]
+   ]
+  ],
+  "editCurveEditLogic": [
+   [
+    173,
+    [
+     5
+    ]
+   ]
+  ],
+  "editFeatureLogicExternalThread": [
+   [
+    138,
+    [
+     6
+    ]
+   ]
+  ],
+  "elevateBezierDegree": [
+   [
+    165,
+    [
+     2
+    ]
+   ]
+  ],
+  "ellipse": [
+   [
+    18,
+    [
+     3,
+     5
+    ]
+   ]
+  ],
+  "ellipseFromBuiltin": [
+   [
+    18,
+    [
+     1
+    ]
+   ]
+  ],
+  "ellipsoid": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "endFeature": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "endSheetMetalFeature": [
+   [
+    32,
+    [
+     3
+    ]
+   ]
+  ],
+  "endsWith": [
+   [
+    164,
+    [
+     2
+    ]
+   ]
+  ],
+  "evApproximateBSplineCurve": [
+   [
+    125,
+    [
+     2
+    ]
+   ]
+  ],
+  "evApproximateBSplineSurface": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "evApproximateCentroid": [
+   [
+    31,
+    [
+     2
+    ]
+   ]
+  ],
+  "evApproximateMassProperties": [
+   [
+    75,
+    [
+     2
+    ]
+   ]
+  ],
+  "evArea": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evAxis": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evBox3d": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evCollision": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evCornerType": [
+   [
+    40,
+    [
+     2
+    ]
+   ]
+  ],
+  "evCurveDefinition": [
+   [
+    18,
+    [
+     2
+    ]
+   ]
+  ],
+  "evDistance": [
+   [
+    22,
+    [
+     2
+    ]
+   ]
+  ],
+  "evEdgeConvexity": [
+   [
+    16,
+    [
+     2
+    ]
+   ]
+  ],
+  "evEdgeCurvature": [
+   [
+    43,
+    [
+     2
+    ]
+   ]
+  ],
+  "evEdgeCurvatureDerivative": [
+   [
+    164,
+    [
+     2
+    ]
+   ]
+  ],
+  "evEdgeCurvatures": [
+   [
+    64,
+    [
+     2
+    ]
+   ]
+  ],
+  "evEdgeTangentLine": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evEdgeTangentLines": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evFaceCurvature": [
+   [
+    64,
+    [
+     2
+    ]
+   ]
+  ],
+  "evFaceCurvatureDerivative": [
+   [
+    164,
+    [
+     2
+    ]
+   ]
+  ],
+  "evFaceCurvatures": [
+   [
+    64,
+    [
+     2
+    ]
+   ]
+  ],
+  "evFaceNormalAtEdge": [
+   [
+    29,
+    [
+     2
+    ]
+   ]
+  ],
+  "evFacePeriodicity": [
+   [
+    99,
+    [
+     2
+    ]
+   ]
+  ],
+  "evFaceTangentPlane": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evFaceTangentPlaneAtEdge": [
+   [
+    52,
+    [
+     2
+    ]
+   ]
+  ],
+  "evFaceTangentPlanes": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evFaceTangentPlanesAtEdge": [
+   [
+    120,
+    [
+     2
+    ]
+   ]
+  ],
+  "evFaults": [
+   [
+    123,
+    [
+     2
+    ]
+   ]
+  ],
+  "evFilletRadius": [
+   [
+    19,
+    [
+     2
+    ]
+   ]
+  ],
+  "evLength": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evLine": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evMateConnector": [
+   [
+    18,
+    [
+     2
+    ]
+   ]
+  ],
+  "evMateConnectorCoordSystem": [
+   [
+    19,
+    [
+     2
+    ]
+   ]
+  ],
+  "evMateConnectorTransform": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evMaxPathDeviation": [
+   [
+    175,
+    [
+     2
+    ]
+   ]
+  ],
+  "evMaxTolerance": [
+   [
+    131,
+    [
+     2
+    ]
+   ]
+  ],
+  "evMeshPoints": [
+   [
+    179,
+    [
+     2
+    ]
+   ]
+  ],
+  "evOffsetDetection": [
+   [
+    25,
+    [
+     2
+    ]
+   ]
+  ],
+  "evOwnerSketchPlane": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evPathLength": [
+   [
+    38,
+    [
+     2
+    ]
+   ]
+  ],
+  "evPathTangentLines": [
+   [
+    38,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "evPlanarEdge": [
+   [
+    142,
+    [
+     2
+    ]
+   ]
+  ],
+  "evPlanarEdges": [
+   [
+    166,
+    [
+     2
+    ]
+   ]
+  ],
+  "evPlane": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evPointsDeviation": [
+   [
+    179,
+    [
+     2
+    ]
+   ]
+  ],
+  "evProjectPointOnCurve": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evProjectPointOnFace": [
+   [
+    16,
+    [
+     2
+    ]
+   ]
+  ],
+  "evRaycast": [
+   [
+    76,
+    [
+     2
+    ]
+   ]
+  ],
+  "evSheetMetalBendUp": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "evSheetMetalFlatTransformation": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "evSheetMetalFormToolBodies": [
+   [
+    170,
+    [
+     2
+    ]
+   ]
+  ],
+  "evSheetMetalHoleToolBodies": [
+   [
+    155,
+    [
+     2
+    ]
+   ]
+  ],
+  "evSurfaceDefinition": [
+   [
+    1,
+    [
+     2
+    ]
+   ]
+  ],
+  "evTessellatedLoftMatches": [
+   [
+    194,
+    [
+     2
+    ]
+   ]
+  ],
+  "evTolerances": [
+   [
+    123,
+    [
+     2
+    ]
+   ]
+  ],
+  "evVertexPoint": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evVolume": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evaluateExpression": [
+   [
+    2,
+    [
+     2
+    ]
+   ]
+  ],
+  "evaluateQuery": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "evaluateQueryCount": [
+   [
+    177,
+    [
+     2
+    ]
+   ]
+  ],
+  "evaluateSpline": [
+   [
+    147,
+    [
+     1
+    ]
+   ]
+  ],
+  "exp": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "exp2": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "extendBox3d": [
+   [
+    14,
+    [
+     3
+    ]
+   ]
+  ],
+  "extendCurveManipulatorChange": [
+   [
+    178,
+    [
+     3
+    ]
+   ]
+  ],
+  "extendManipulatorChange": [
+   [
+    82,
+    [
+     3
+    ]
+   ]
+  ],
+  "externalDependencyDisambiguation": [
+   [
+    40,
+    [
+     1
+    ]
+   ]
+  ],
+  "extractDirection": [
+   [
+    47,
+    [
+     2
+    ]
+   ]
+  ],
+  "extrude": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "extrudeBoundParametersPredicate": [
+   [
+    59,
+    [
+     1
+    ]
+   ]
+  ],
+  "extrudeEditLogic": [
+   [
+    22,
+    [
+     6
+    ]
+   ]
+  ],
+  "extrudeManipulatorChange": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "extrudeSecondDirectionBoundParametersPredicate": [
+   [
+    59,
+    [
+     1
+    ]
+   ]
+  ],
+  "extrudeUpToBoundaryFlipCommon": [
+   [
+    59,
+    [
+     3
+    ]
+   ]
+  ],
+  "faceBlendManipulatorChanges": [
+   [
+    146,
+    [
+     3
+    ]
+   ]
+  ],
+  "facesToSurfaceFunction": [
+   [
+    31,
+    [
+     3
+    ]
+   ]
+  ],
+  "faultyArrayParameterId": [
+   [
+    45,
+    [
+     3
+    ]
+   ]
+  ],
+  "featureHasError": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "featureHasNonTrivialStatus": [
+   [
+    38,
+    [
+     2
+    ]
+   ]
+  ],
+  "featureList": [
+   [
+    21,
+    [
+     1
+    ]
+   ]
+  ],
+  "fillEditLogic": [
+   [
+    47,
+    [
+     6
+    ]
+   ]
+  ],
+  "fillet": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "filletEditLogic": [
+   [
+    50,
+    [
+     7
+    ]
+   ]
+  ],
+  "filletManipulatorChange": [
+   [
+    16,
+    [
+     3
+    ]
+   ]
+  ],
+  "filter": [
+   [
+    16,
+    [
+     2
+    ]
+   ]
+  ],
+  "filterJoinableSurfaceEdges": [
+   [
+    43,
+    [
+     1
+    ]
+   ]
+  ],
+  "findCornerBreak": [
+   [
+    44,
+    [
+     2
+    ]
+   ]
+  ],
+  "findCornerDefinitionVertex": [
+   [
+    38,
+    [
+     2
+    ]
+   ]
+  ],
+  "findOffsetEdgeData": [
+   [
+    31,
+    [
+     2
+    ]
+   ]
+  ],
+  "first": [
+   [
+    133,
+    [
+     1
+    ]
+   ]
+  ],
+  "fitSplineEditLogic": [
+   [
+    53,
+    [
+     7
+    ]
+   ]
+  ],
+  "fitSplineManipulatorChange": [
+   [
+    44,
+    [
+     3
+    ]
+   ]
+  ],
+  "flangeEditLogic": [
+   [
+    36,
+    [
+     7
+    ]
+   ]
+  ],
+  "flangeManipulatorChange": [
+   [
+    29,
+    [
+     3
+    ]
+   ]
+  ],
+  "flip": [
+   [
+    170,
+    [
+     1
+    ]
+   ]
+  ],
+  "flipCorrectionForRemove": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "flipManipulator": [
+   [
+    0,
+    [
+     4
+    ]
+   ],
+   [
+    2,
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    12,
+    [
+     3,
+     4,
+     5
+    ]
+   ],
+   [
+    82,
+    [
+     1,
+     3,
+     4,
+     5
+    ]
+   ]
+  ],
+  "flipRollPlane": [
+   [
+    73,
+    [
+     1
+    ]
+   ]
+  ],
+  "flipWrapPlane": [
+   [
+    84,
+    [
+     1
+    ]
+   ]
+  ],
+  "floor": [
+   [
+    0,
+    [
+     1
+    ]
+   ],
+   [
+    62,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "foldArray": [
+   [
+    141,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "followWireEdgesToLaminarSource": [
+   [
+    44,
+    [
+     2
+    ]
+   ]
+  ],
+  "forEachEntity": [
+   [
+    104,
+    [
+     4
+    ]
+   ]
+  ],
+  "formedEditLogic": [
+   [
+    177,
+    [
+     5
+    ]
+   ]
+  ],
+  "frameAuxiliaryPartAttribute": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "frameEditLogicFunction": [
+   [
+    126,
+    [
+     5
+    ]
+   ]
+  ],
+  "frameManipulators": [
+   [
+    126,
+    [
+     3
+    ]
+   ]
+  ],
+  "frameProfileAttribute": [
+   [
+    126,
+    [
+     1
+    ]
+   ]
+  ],
+  "frameTopologyAttributeForCapFace": [
+   [
+    126,
+    [
+     2
+    ]
+   ],
+   [
+    132,
+    [
+     3
+    ]
+   ]
+  ],
+  "frameTopologyAttributeForSwept": [
+   [
+    126,
+    [
+     1
+    ]
+   ]
+  ],
+  "frameTrimManipulatorChange": [
+   [
+    126,
+    [
+     3
+    ]
+   ]
+  ],
+  "fromWorld": [
+   [
+    1,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "fullTriadManipulator": [
+   [
+    165,
+    [
+     1
+    ]
+   ]
+  ],
+  "get": [
+   [
+    75,
+    [
+     3
+    ]
+   ]
+  ],
+  "getActiveSheetMetalId": [
+   [
+    37,
+    [
+     2
+    ]
+   ]
+  ],
+  "getAdjacentFacesOfWireProfiles": [
+   [
+    138,
+    [
+     3
+    ]
+   ]
+  ],
+  "getAlignmentPointOffsetData": [
+   [
+    170,
+    [
+     3
+    ]
+   ]
+  ],
+  "getAllAttributes": [
+   [
+    167,
+    [
+     2
+    ]
+   ]
+  ],
+  "getAllChildren": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "getAllPackageItems": [
+   [
+    111,
+    [
+     1
+    ]
+   ]
+  ],
+  "getAllVariables": [
+   [
+    76,
+    [
+     1
+    ]
+   ],
+   [
+    200,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "getAllVariablesAndDescriptions": [
+   [
+    200,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "getAngleForCylinderArcSegment": [
+   [
+    159,
+    [
+     2
+    ]
+   ]
+  ],
+  "getAttribute": [
+   [
+    104,
+    [
+     2
+    ]
+   ]
+  ],
+  "getAttributes": [
+   [
+    20,
+    [
+     2
+    ]
+   ]
+  ],
+  "getCornerAttribute": [
+   [
+    38,
+    [
+     2
+    ]
+   ]
+  ],
+  "getCurrentSubfeatureId": [
+   [
+    20,
+    [
+     1
+    ]
+   ]
+  ],
+  "getCurrentVersion": [
+   [
+    40,
+    [
+     1
+    ]
+   ]
+  ],
+  "getCustomFrameAlignmentPoints": [
+   [
+    138,
+    [
+     2
+    ]
+   ]
+  ],
+  "getCutlistAttribute": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "getCutlistAttributes": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "getCutlistLengthAndAngles": [
+   [
+    126,
+    [
+     5
+    ]
+   ]
+  ],
+  "getDecalUvSpacePosition": [
+   [
+    159,
+    [
+     2
+    ]
+   ]
+  ],
+  "getDefaultBendReliefWidth": [
+   [
+    183,
+    [
+     2
+    ]
+   ]
+  ],
+  "getDirectEditManipulatorPlane": [
+   [
+    128,
+    [
+     2
+    ]
+   ]
+  ],
+  "getDisambiguatedIncrementingId": [
+   [
+    129,
+    [
+     2
+    ]
+   ]
+  ],
+  "getEdgeCSys": [
+   [
+    31,
+    [
+     2
+    ]
+   ]
+  ],
+  "getEdgesCommmonPlane": [
+   [
+    164,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFaceContours": [
+   [
+    136,
+    [
+     3
+    ]
+   ]
+  ],
+  "getFaceSweptData": [
+   [
+    70,
+    [
+     3
+    ]
+   ]
+  ],
+  "getFeatureError": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFeatureInfo": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFeatureName": [
+   [
+    97,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFeatureStatus": [
+   [
+    33,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFeatureWarning": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFilletControlManipulatorId": [
+   [
+    173,
+    [
+     1
+    ]
+   ]
+  ],
+  "getFirstNonMeshFace": [
+   [
+    128,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFitToleranceLimits": [
+   [
+    157,
+    [
+     4
+    ]
+   ]
+  ],
+  "getFitToleranceTable": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFrameAuxiliaryPartAttribute": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFrameAxis": [
+   [
+    136,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFrameProfileAttribute": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFrameProfileAttributeOrDefault": [
+   [
+    126,
+    [
+     3
+    ]
+   ]
+  ],
+  "getFrameProfileAttributes": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFrameTopologyAttribute": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFrameTopologyAttributes": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "getFullPatternTransform": [
+   [
+    20,
+    [
+     1
+    ]
+   ]
+  ],
+  "getHoleAttributes": [
+   [
+    52,
+    [
+     2
+    ]
+   ]
+  ],
+  "getHoleTypeAttributes": [
+   [
+    33,
+    [
+     3
+    ]
+   ]
+  ],
+  "getIncrementingId": [
+   [
+    126,
+    [
+     1
+    ]
+   ]
+  ],
+  "getInitialEntitiesAndAttributes": [
+   [
+    61,
+    [
+     2
+    ]
+   ]
+  ],
+  "getInnerBoundary": [
+   [
+    136,
+    [
+     2
+    ]
+   ]
+  ],
+  "getJointAttribute": [
+   [
+    36,
+    [
+     2
+    ]
+   ]
+  ],
+  "getJointData": [
+   [
+    29,
+    [
+     2
+    ]
+   ]
+  ],
+  "getLastActiveId": [
+   [
+    118,
+    [
+     1
+    ]
+   ]
+  ],
+  "getLastNonMeshFace": [
+   [
+    128,
+    [
+     2
+    ]
+   ]
+  ],
+  "getLookupTable": [
+   [
+    22,
+    [
+     2
+    ]
+   ]
+  ],
+  "getModelParameters": [
+   [
+    37,
+    [
+     2
+    ]
+   ]
+  ],
+  "getOwnerSMModel": [
+   [
+    48,
+    [
+     2
+    ]
+   ]
+  ],
+  "getParameterToleranceInfo": [
+   [
+    194,
+    [
+     2
+    ]
+   ],
+   [
+    199,
+    [
+     3
+    ]
+   ]
+  ],
+  "getPathEndVertices": [
+   [
+    116,
+    [
+     2
+    ]
+   ]
+  ],
+  "getPcbBendLinesAttribute": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "getPcbUpDirectionAttribute": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "getProfileEdgesAndVertices": [
+   [
+    194,
+    [
+     1
+    ]
+   ]
+  ],
+  "getProperty": [
+   [
+    92,
+    [
+     2
+    ]
+   ]
+  ],
+  "getPropertyById": [
+   [
+    111,
+    [
+     2
+    ]
+   ]
+  ],
+  "getQueryVariable": [
+   [
+    187,
+    [
+     2
+    ]
+   ]
+  ],
+  "getReferencesForRemainderTransform": [
+   [
+    61,
+    [
+     1
+    ]
+   ]
+  ],
+  "getReferencesForStartPoint": [
+   [
+    164,
+    [
+     1
+    ]
+   ]
+  ],
+  "getRelevantSheetMetalParts": [
+   [
+    193,
+    [
+     2
+    ]
+   ]
+  ],
+  "getRemainderPatternTransform": [
+   [
+    20,
+    [
+     2
+    ]
+   ]
+  ],
+  "getRoutingCurveTableAttribute": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "getSMAssociationAttributes": [
+   [
+    77,
+    [
+     2
+    ]
+   ]
+  ],
+  "getSMCorrespondingInPart": [
+   [
+    55,
+    [
+     3
+    ]
+   ]
+  ],
+  "getSMDefinitionEdgesForFlangeTypeFeature": [
+   [
+    77,
+    [
+     3
+    ]
+   ]
+  ],
+  "getSMDefinitionEntities": [
+   [
+    33,
+    [
+     2
+    ]
+   ],
+   [
+    48,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "getSelectionsForSMDefinitionEntities": [
+   [
+    77,
+    [
+     3
+    ]
+   ]
+  ],
+  "getSheetMetalCuttingToolMaps": [
+   [
+    158,
+    [
+     2
+    ]
+   ]
+  ],
+  "getSheetMetalHiddenPatchMaps": [
+   [
+    158,
+    [
+     2
+    ]
+   ]
+  ],
+  "getSheetMetalModelAttributeArgsFromDialogParams": [
+   [
+    192,
+    [
+     2
+    ]
+   ]
+  ],
+  "getSheetMetalModelAttributeFromParams": [
+   [
+    192,
+    [
+     3
+    ]
+   ]
+  ],
+  "getSheetMetalModelForPart": [
+   [
+    36,
+    [
+     2
+    ]
+   ]
+  ],
+  "getSmObjectTypeAttributes": [
+   [
+    29,
+    [
+     3
+    ]
+   ]
+  ],
+  "getSplitData": [
+   [
+    138,
+    [
+     3
+    ]
+   ],
+   [
+    140,
+    [
+     4
+    ]
+   ]
+  ],
+  "getStartPoint": [
+   [
+    164,
+    [
+     2
+    ]
+   ]
+  ],
+  "getThinWallRegions": [
+   [
+    146,
+    [
+     3
+    ]
+   ]
+  ],
+  "getToleranceBounds": [
+   [
+    141,
+    [
+     2
+    ]
+   ],
+   [
+    144,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "getToleranceBoundsParameterIds": [
+   [
+    144,
+    [
+     2
+    ]
+   ]
+  ],
+  "getToleranceInfo": [
+   [
+    141,
+    [
+     2
+    ]
+   ],
+   [
+    194,
+    [
+     2,
+     4
+    ]
+   ],
+   [
+    199,
+    [
+     2,
+     5
+    ]
+   ]
+  ],
+  "getTolerantParameterIds": [
+   [
+    179,
+    [
+     2
+    ]
+   ]
+  ],
+  "getUnitOfValue": [
+   [
+    148,
+    [
+     1
+    ]
+   ]
+  ],
+  "getUnstableIncrementingId": [
+   [
+    129,
+    [
+     1
+    ]
+   ]
+  ],
+  "getVariable": [
+   [
+    22,
+    [
+     2
+    ]
+   ],
+   [
+    166,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "getWallAttribute": [
+   [
+    43,
+    [
+     2
+    ]
+   ]
+  ],
+  "getWorldSpacePosition": [
+   [
+    159,
+    [
+     2
+    ]
+   ]
+  ],
+  "groupEntitiesByBody": [
+   [
+    68,
+    [
+     2
+    ]
+   ]
+  ],
+  "gussetEditLogic": [
+   [
+    136,
+    [
+     7
+    ]
+   ]
+  ],
+  "gussetManipulatorChange": [
+   [
+    136,
+    [
+     3
+    ]
+   ]
+  ],
+  "hasNewNonModifiableEntities": [
+   [
+    39,
+    [
+     2
+    ]
+   ]
+  ],
+  "hasSheetMetalAttribute": [
+   [
+    31,
+    [
+     3
+    ]
+   ]
+  ],
+  "helix": [
+   [
+    1,
+    [
+     3
+    ]
+   ]
+  ],
+  "helixEditingLogic": [
+   [
+    146,
+    [
+     4
+    ]
+   ]
+  ],
+  "helixLogic": [
+   [
+    32,
+    [
+     4
+    ]
+   ]
+  ],
+  "helixManipulatorChange": [
+   [
+    31,
+    [
+     3
+    ]
+   ]
+  ],
+  "hemEditLogic": [
+   [
+    69,
+    [
+     6
+    ]
+   ]
+  ],
+  "holeDefinition": [
+   [
+    116,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "holeDefinitionSetMajorDiameter": [
+   [
+    41,
+    [
+     3
+    ]
+   ]
+  ],
+  "holeEditLogic": [
+   [
+    19,
+    [
+     7
+    ]
+   ]
+  ],
+  "holeProfile": [
+   [
+    116,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "holeProfileBeforeReference": [
+   [
+    116,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "holeScopeFlipHeuristicsCall": [
+   [
+    14,
+    [
+     3
+    ]
+   ],
+   [
+    19,
+    [
+     4
+    ]
+   ],
+   [
+    29,
+    [
+     5
+    ]
+   ],
+   [
+    200,
+    [
+     6
+    ]
+   ]
+  ],
+  "hypot": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "id": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "identityMatrix": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "identityTransform": [
+   [
+    0,
+    [
+     0
+    ]
+   ]
+  ],
+  "identityTransformUV": [
+   [
+    159,
+    [
+     0
+    ]
+   ]
+  ],
+  "imageDataIsSpecified": [
+   [
+    144,
+    [
+     1
+    ]
+   ]
+  ],
+  "importForeign": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "indexOf": [
+   [
+    164,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "indexOfRegexp": [
+   [
+    164,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "initialQueryPredicate": [
+   [
+    187,
+    [
+     1
+    ]
+   ]
+  ],
+  "insertElementAt": [
+   [
+    165,
+    [
+     3
+    ]
+   ]
+  ],
+  "insertIntoMapOfArrays": [
+   [
+    107,
+    [
+     3
+    ]
+   ]
+  ],
+  "insideBox3d": [
+   [
+    38,
+    [
+     2
+    ]
+   ]
+  ],
+  "instantiate": [
+   [
+    57,
+    [
+     2
+    ]
+   ]
+  ],
+  "intersectMaps": [
+   [
+    150,
+    [
+     1
+    ]
+   ]
+  ],
+  "intersection": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "inverse": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "is2dDirection": [
+   [
+    70,
+    [
+     1
+    ]
+   ]
+  ],
+  "is2dPoint": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "is2dPointVector": [
+   [
+    18,
+    [
+     1
+    ]
+   ]
+  ],
+  "is3dDirection": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "is3dLengthVector": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "isAcceleration": [
+   [
+    122,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "isActiveSheetMetalPart": [
+   [
+    36,
+    [
+     2
+    ]
+   ]
+  ],
+  "isAngle": [
+   [
+    0,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "isAngleBetween": [
+   [
+    157,
+    [
+     3
+    ]
+   ]
+  ],
+  "isAngularVelocity": [
+   [
+    122,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "isAnything": [
+   [
+    8,
+    [
+     1
+    ]
+   ]
+  ],
+  "isArea": [
+   [
+    122,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "isAtInitialMixedModelingReleaseVersionOrLater": [
+   [
+    128,
+    [
+     1
+    ]
+   ]
+  ],
+  "isAtVersionOrLater": [
+   [
+    3,
+    [
+     2
+    ]
+   ]
+  ],
+  "isButton": [
+   [
+    167,
+    [
+     1
+    ]
+   ]
+  ],
+  "isCapFace": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "isClosed": [
+   [
+    38,
+    [
+     2
+    ]
+   ]
+  ],
+  "isCompositeFrameCapFace": [
+   [
+    132,
+    [
+     2
+    ]
+   ]
+  ],
+  "isDensity": [
+   [
+    186,
+    [
+     1
+    ]
+   ]
+  ],
+  "isEnergy": [
+   [
+    122,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "isEntityAppropriateForAttribute": [
+   [
+    52,
+    [
+     3
+    ]
+   ]
+  ],
+  "isFacePattern": [
+   [
+    52,
+    [
+     1
+    ]
+   ]
+  ],
+  "isFeaturePattern": [
+   [
+    23,
+    [
+     1
+    ]
+   ]
+  ],
+  "isForce": [
+   [
+    122,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "isFrameCapFace": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "isFrameCompositeSegment": [
+   [
+    132,
+    [
+     2
+    ]
+   ]
+  ],
+  "isFrequency": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "isIdForSketch": [
+   [
+    40,
+    [
+     2
+    ]
+   ]
+  ],
+  "isIn": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "isInFeaturePattern": [
+   [
+    74,
+    [
+     1
+    ]
+   ]
+  ],
+  "isInSheetMetalFeature": [
+   [
+    78,
+    [
+     1
+    ]
+   ]
+  ],
+  "isInstersectingClashType": [
+   [
+    163,
+    [
+     1
+    ]
+   ]
+  ],
+  "isInteger": [
+   [
+    0,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "isInternalCapFace": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "isLength": [
+   [
+    0,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "isLengthVector": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "isLookupTableViolated": [
+   [
+    22,
+    [
+     2
+    ]
+   ],
+   [
+    47,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "isMirror": [
+   [
+    54,
+    [
+     1
+    ]
+   ]
+  ],
+  "isMoment": [
+   [
+    122,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "isNonNegativeInteger": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "isOffsetGroup": [
+   [
+    25,
+    [
+     1
+    ]
+   ]
+  ],
+  "isOppositeDirection": [
+   [
+    142,
+    [
+     1
+    ]
+   ]
+  ],
+  "isPartPattern": [
+   [
+    52,
+    [
+     1
+    ]
+   ]
+  ],
+  "isPointOnLine": [
+   [
+    84,
+    [
+     2
+    ]
+   ]
+  ],
+  "isPointOnPlane": [
+   [
+    58,
+    [
+     2
+    ]
+   ]
+  ],
+  "isPositiveInteger": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "isPressure": [
+   [
+    122,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "isQueryEmpty": [
+   [
+    115,
+    [
+     2
+    ]
+   ]
+  ],
+  "isQueryPairArray": [
+   [
+    185,
+    [
+     1
+    ]
+   ]
+  ],
+  "isReal": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "isSeedOnSameFace": [
+   [
+    21,
+    [
+     2
+    ]
+   ]
+  ],
+  "isSheetMetalModelActive": [
+   [
+    34,
+    [
+     2
+    ]
+   ]
+  ],
+  "isSquare": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "isStartFace": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "isSweptFace": [
+   [
+    126,
+    [
+     2
+    ]
+   ]
+  ],
+  "isSymmetricExtrude": [
+   [
+    115,
+    [
+     1
+    ]
+   ]
+  ],
+  "isTableValue": [
+   [
+    97,
+    [
+     1
+    ]
+   ]
+  ],
+  "isToleranceInfoOrUndefined": [
+   [
+    141,
+    [
+     1
+    ]
+   ]
+  ],
+  "isToleranceSet": [
+   [
+    141,
+    [
+     1
+    ]
+   ]
+  ],
+  "isTopLevelId": [
+   [
+    16,
+    [
+     1
+    ]
+   ]
+  ],
+  "isUndefinedOrEmptyString": [
+   [
+    109,
+    [
+     1
+    ]
+   ]
+  ],
+  "isUnitless": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "isUnitlessVector": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "isUvVector": [
+   [
+    159,
+    [
+     1
+    ]
+   ]
+  ],
+  "isV3": [
+   [
+    195,
+    [
+     1
+    ]
+   ]
+  ],
+  "isValueIn": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "isVolume": [
+   [
+    122,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "isWrapCone": [
+   [
+    178,
+    [
+     2
+    ]
+   ]
+  ],
+  "isWrapCylinder": [
+   [
+    84,
+    [
+     2
+    ]
+   ]
+  ],
+  "isWrapPlane": [
+   [
+    84,
+    [
+     2
+    ]
+   ]
+  ],
+  "jogPolygon": [
+   [
+    188,
+    [
+     8
+    ]
+   ]
+  ],
+  "join": [
+   [
+    173,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "joinSurfaceBodies": [
+   [
+    43,
+    [
+     4
+    ]
+   ],
+   [
+    47,
+    [
+     5
+    ]
+   ]
+  ],
+  "joinSurfaceBodiesWithAutoMatching": [
+   [
+    88,
+    [
+     5
+    ]
+   ],
+   [
+    191,
+    [
+     4,
+     5
+    ]
+   ]
+  ],
+  "keys": [
+   [
+    38,
+    [
+     1
+    ]
+   ]
+  ],
+  "knotArray": [
+   [
+    87,
+    [
+     1
+    ]
+   ]
+  ],
+  "knotArrayIsCorrectSize": [
+   [
+    87,
+    [
+     3
+    ]
+   ]
+  ],
+  "last": [
+   [
+    129,
+    [
+     1
+    ]
+   ]
+  ],
+  "lastModifyingOperationId": [
+   [
+    19,
+    [
+     2
+    ]
+   ]
+  ],
+  "length": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "libraryLanguageVersion": [
+   [
+    12,
+    [
+     0
+    ]
+   ]
+  ],
+  "libraryVerify": [
+   [
+    200,
+    [
+     3
+    ]
+   ]
+  ],
+  "line": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "lineFromBuiltin": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "linearManipulator": [
+   [
+    0,
+    [
+     3
+    ]
+   ],
+   [
+    2,
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    12,
+    [
+     3,
+     4,
+     5
+    ]
+   ],
+   [
+    16,
+    [
+     1,
+     3,
+     4,
+     5
+    ]
+   ]
+  ],
+  "linearManipulatorWithSources": [
+   [
+    0,
+    [
+     4
+    ]
+   ]
+  ],
+  "linearPattern": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "linearPatternPointChange": [
+   [
+    164,
+    [
+     3
+    ]
+   ]
+  ],
+  "loftEditLogic": [
+   [
+    22,
+    [
+     6
+    ]
+   ],
+   [
+    108,
+    [
+     7
+    ]
+   ]
+  ],
+  "loftLinearManipulator": [
+   [
+    192,
+    [
+     6
+    ]
+   ]
+  ],
+  "loftManipulator": [
+   [
+    108,
+    [
+     3
+    ]
+   ]
+  ],
+  "log": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "log10": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "lookupTableEvaluate": [
+   [
+    22,
+    [
+     1
+    ]
+   ]
+  ],
+  "lookupTableFixExpression": [
+   [
+    22,
+    [
+     1
+    ]
+   ]
+  ],
+  "lookupTableGetValue": [
+   [
+    22,
+    [
+     1
+    ]
+   ]
+  ],
+  "lookupTablePath": [
+   [
+    22,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeApproximationTarget": [
+   [
+    175,
+    [
+     4
+    ]
+   ]
+  ],
+  "makeArray": [
+   [
+    0,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "makeCBoreHoleAttribute": [
+   [
+    33,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeCSinkHoleAttribute": [
+   [
+    33,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeDefinitionEntityCache": [
+   [
+    163,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeFaceSweptDataCache": [
+   [
+    159,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeHoleAttribute": [
+   [
+    33,
+    [
+     2
+    ]
+   ],
+   [
+    121,
+    [
+     3
+    ]
+   ]
+  ],
+  "makeId": [
+   [
+    5,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeIsEntityPlanarCache": [
+   [
+    163,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeJointEditLogic": [
+   [
+    40,
+    [
+     7
+    ]
+   ]
+  ],
+  "makeLookupFunction": [
+   [
+    9,
+    [
+     2
+    ]
+   ]
+  ],
+  "makeNewJointAttributeIfNeeded": [
+   [
+    52,
+    [
+     3
+    ]
+   ]
+  ],
+  "makeQuery": [
+   [
+    4,
+    [
+     1,
+     4
+    ]
+   ]
+  ],
+  "makeRobustQueriesBatched": [
+   [
+    79,
+    [
+     2
+    ]
+   ],
+   [
+    200,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "makeRobustQuery": [
+   [
+    79,
+    [
+     2
+    ]
+   ]
+  ],
+  "makeRollCylinder": [
+   [
+    73,
+    [
+     1,
+     3,
+     4
+    ]
+   ]
+  ],
+  "makeRollPlane": [
+   [
+    73,
+    [
+     1,
+     3,
+     4
+    ]
+   ]
+  ],
+  "makeSMAssociationAttribute": [
+   [
+    32,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeSMCornerAttribute": [
+   [
+    38,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeSMCornerBreak": [
+   [
+    43,
+    [
+     3
+    ]
+   ]
+  ],
+  "makeSMJointAttribute": [
+   [
+    29,
+    [
+     2
+    ]
+   ],
+   [
+    32,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeSMModelAttribute": [
+   [
+    29,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeSMWallAttribute": [
+   [
+    29,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeSimpleHoleAttribute": [
+   [
+    33,
+    [
+     1
+    ]
+   ]
+  ],
+  "makeUniformKnotArray": [
+   [
+    87,
+    [
+     3
+    ]
+   ]
+  ],
+  "makeWrapCone": [
+   [
+    178,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "makeWrapCylinder": [
+   [
+    84,
+    [
+     1,
+     3,
+     4
+    ]
+   ]
+  ],
+  "makeWrapPlane": [
+   [
+    84,
+    [
+     1,
+     3,
+     4
+    ]
+   ]
+  ],
+  "makeWrapSurface": [
+   [
+    84,
+    [
+     2,
+     4
+    ]
+   ]
+  ],
+  "manipulatorChange": [
+   [
+    136,
+    [
+     3
+    ]
+   ]
+  ],
+  "manipulatorChanged": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "mapArray": [
+   [
+    17,
+    [
+     2
+    ]
+   ]
+  ],
+  "mapArrayIndices": [
+   [
+    141,
+    [
+     2
+    ]
+   ]
+  ],
+  "mapLookup": [
+   [
+    4,
+    [
+     2
+    ]
+   ]
+  ],
+  "mapValue": [
+   [
+    141,
+    [
+     2
+    ]
+   ]
+  ],
+  "markSMModelsInactive": [
+   [
+    165,
+    [
+     4
+    ]
+   ]
+  ],
+  "match": [
+   [
+    22,
+    [
+     2
+    ]
+   ]
+  ],
+  "matchedHoleProfile": [
+   [
+    116,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "matchesMetadataValueType": [
+   [
+    111,
+    [
+     2
+    ]
+   ]
+  ],
+  "mateConnector": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "matePoint": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "material": [
+   [
+    56,
+    [
+     2
+    ]
+   ]
+  ],
+  "matrix": [
+   [
+    87,
+    [
+     1
+    ]
+   ]
+  ],
+  "matrixSize": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "max": [
+   [
+    0,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "measureDiameter": [
+   [
+    135,
+    [
+     2
+    ]
+   ]
+  ],
+  "measureDistance": [
+   [
+    135,
+    [
+     2
+    ]
+   ]
+  ],
+  "memoizeFunction": [
+   [
+    159,
+    [
+     1
+    ]
+   ]
+  ],
+  "mergeMaps": [
+   [
+    0,
+    [
+     2
+    ]
+   ],
+   [
+    141,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "mergeSheetMetal": [
+   [
+    77,
+    [
+     3
+    ]
+   ]
+  ],
+  "meshFaceParameter": [
+   [
+    128,
+    [
+     1
+    ]
+   ]
+  ],
+  "min": [
+   [
+    0,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "mirror": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "mirrorAcross": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "mirrorEditLogic": [
+   [
+    22,
+    [
+     6
+    ]
+   ]
+  ],
+  "modifyFace": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "modifyFillet": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "modifyFilletLogic": [
+   [
+    19,
+    [
+     5
+    ]
+   ]
+  ],
+  "moveFace": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "moveFaceEditingLogic": [
+   [
+    41,
+    [
+     6
+    ]
+   ],
+   [
+    47,
+    [
+     5
+    ]
+   ]
+  ],
+  "moveFaceManipulatorChange": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "mutualTrimEditLogic": [
+   [
+    141,
+    [
+     7
+    ]
+   ]
+  ],
+  "mutualTrimMaipulatorChange": [
+   [
+    141,
+    [
+     3
+    ]
+   ]
+  ],
+  "mutualTrimManipulatorChange": [
+   [
+    200,
+    [
+     3
+    ]
+   ]
+  ],
+  "newContext": [
+   [
+    0,
+    [
+     0
+    ]
+   ]
+  ],
+  "newContextWithDefaults": [
+   [
+    0,
+    [
+     0,
+     1
+    ]
+   ]
+  ],
+  "newId": [
+   [
+    0,
+    [
+     0
+    ]
+   ]
+  ],
+  "newInstantiator": [
+   [
+    57,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "newSketch": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "newSketchOnPlane": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "norm": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "normalize": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "notFoundErrorKey": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "offsetCurveOnFaceManipulators": [
+   [
+    159,
+    [
+     3
+    ]
+   ]
+  ],
+  "offsetSurfaceManipulatorChange": [
+   [
+    43,
+    [
+     3
+    ]
+   ]
+  ],
+  "onBendChange": [
+   [
+    160,
+    [
+     6
+    ]
+   ]
+  ],
+  "onDecalFeatureChange": [
+   [
+    159,
+    [
+     7
+    ]
+   ]
+  ],
+  "onDecalManipulatorChange": [
+   [
+    159,
+    [
+     3
+    ]
+   ]
+  ],
+  "onEditCurveManipulatorChange": [
+   [
+    173,
+    [
+     3
+    ]
+   ]
+  ],
+  "onFeatureChange": [
+   [
+    43,
+    [
+     4
+    ]
+   ]
+  ],
+  "onFilletControlManipulatorChange": [
+   [
+    173,
+    [
+     5
+    ]
+   ]
+  ],
+  "onJogChange": [
+   [
+    200,
+    [
+     7
+    ]
+   ]
+  ],
+  "onManipulatorChange": [
+   [
+    43,
+    [
+     3
+    ]
+   ]
+  ],
+  "opBendAtEdgeInternal": [
+   [
+    27,
+    [
+     3
+    ]
+   ]
+  ],
+  "opBoolean": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opBooleanedPattern": [
+   [
+    59,
+    [
+     3
+    ]
+   ]
+  ],
+  "opChamfer": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opCreateBSplineCurve": [
+   [
+    43,
+    [
+     3
+    ]
+   ]
+  ],
+  "opCreateBSplineSurface": [
+   [
+    87,
+    [
+     3
+    ]
+   ]
+  ],
+  "opCreateCompositePart": [
+   [
+    83,
+    [
+     3
+    ]
+   ]
+  ],
+  "opCreateCurvesOnFace": [
+   [
+    101,
+    [
+     3
+    ]
+   ]
+  ],
+  "opCreateOutline": [
+   [
+    36,
+    [
+     3
+    ]
+   ]
+  ],
+  "opDeleteBodies": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opDeleteFace": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opDraft": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opEdgeChange": [
+   [
+    56,
+    [
+     3
+    ]
+   ]
+  ],
+  "opEnclose": [
+   [
+    46,
+    [
+     3
+    ]
+   ]
+  ],
+  "opExtendSheetBody": [
+   [
+    27,
+    [
+     3
+    ]
+   ]
+  ],
+  "opExtractSurface": [
+   [
+    27,
+    [
+     3
+    ]
+   ]
+  ],
+  "opExtractWires": [
+   [
+    44,
+    [
+     3
+    ]
+   ]
+  ],
+  "opExtrude": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opFillSurface": [
+   [
+    47,
+    [
+     3
+    ]
+   ]
+  ],
+  "opFillet": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opFitSpline": [
+   [
+    17,
+    [
+     3
+    ]
+   ]
+  ],
+  "opFlattenInternal": [
+   [
+    27,
+    [
+     3
+    ]
+   ]
+  ],
+  "opFoldInternal": [
+   [
+    27,
+    [
+     3
+    ]
+   ]
+  ],
+  "opFullRoundFillet": [
+   [
+    113,
+    [
+     3
+    ]
+   ]
+  ],
+  "opHelix": [
+   [
+    1,
+    [
+     3
+    ]
+   ]
+  ],
+  "opImportForeign": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opLoft": [
+   [
+    10,
+    [
+     3
+    ]
+   ]
+  ],
+  "opMateConnector": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opMergeContexts": [
+   [
+    17,
+    [
+     3
+    ]
+   ]
+  ],
+  "opModifyCompositePart": [
+   [
+    88,
+    [
+     3
+    ]
+   ]
+  ],
+  "opModifyFillet": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opMoveFace": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opNameEntity": [
+   [
+    45,
+    [
+     3
+    ]
+   ]
+  ],
+  "opOffsetFace": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opPattern": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opPlane": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opPoint": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opPrepareForBendingInternal": [
+   [
+    27,
+    [
+     3
+    ]
+   ]
+  ],
+  "opReplaceFace": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opRevolve": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opRoll": [
+   [
+    73,
+    [
+     3
+    ]
+   ]
+  ],
+  "opSMFlatOperation": [
+   [
+    55,
+    [
+     3
+    ]
+   ]
+  ],
+  "opShell": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opSphere": [
+   [
+    33,
+    [
+     3
+    ]
+   ]
+  ],
+  "opSplineThroughEdges": [
+   [
+    102,
+    [
+     3
+    ]
+   ]
+  ],
+  "opSplitByIsocline": [
+   [
+    76,
+    [
+     3
+    ]
+   ]
+  ],
+  "opSplitBySelfShadow": [
+   [
+    77,
+    [
+     3
+    ]
+   ]
+  ],
+  "opSplitFace": [
+   [
+    20,
+    [
+     3
+    ]
+   ]
+  ],
+  "opSplitPart": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opSweep": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opThicken": [
+   [
+    3,
+    [
+     3
+    ]
+   ]
+  ],
+  "opTransform": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "opWrap": [
+   [
+    84,
+    [
+     3
+    ]
+   ]
+  ],
+  "orderDisambiguation": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "origin": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "originalSetDisambiguation": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "overlapControlPoints": [
+   [
+    87,
+    [
+     2
+    ]
+   ]
+  ],
+  "ownerDisambiguation": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "padKnotArray": [
+   [
+    87,
+    [
+     4
+    ]
+   ]
+  ],
+  "parallelVectors": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "parseJson": [
+   [
+    82,
+    [
+     1
+    ]
+   ]
+  ],
+  "parseJsonWithUnits": [
+   [
+    82,
+    [
+     1
+    ]
+   ]
+  ],
+  "parsePitch": [
+   [
+    137,
+    [
+     1
+    ]
+   ],
+   [
+    164,
+    [
+     2
+    ]
+   ]
+  ],
+  "partitionSheetMetalParts": [
+   [
+    36,
+    [
+     2
+    ]
+   ]
+  ],
+  "patternTypePredicate": [
+   [
+    76,
+    [
+     1
+    ]
+   ]
+  ],
+  "pcbBendLineEndPoint": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "pcbBendLineInfo": [
+   [
+    200,
+    [
+     6
+    ]
+   ]
+  ],
+  "pcbBendLineStartPoint": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "pcbEndEditLogic": [
+   [
+    200,
+    [
+     5
+    ]
+   ]
+  ],
+  "pcbStartEditLogic": [
+   [
+    200,
+    [
+     4
+    ]
+   ]
+  ],
+  "pcbZoneStartManipulatorChange": [
+   [
+    200,
+    [
+     3
+    ]
+   ]
+  ],
+  "performTypeFlip": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "perpendicularVector": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "perpendicularVectors": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "persistentCoordSystem": [
+   [
+    159,
+    [
+     2
+    ]
+   ],
+   [
+    179,
+    [
+     3
+    ]
+   ]
+  ],
+  "plane": [
+   [
+    0,
+    [
+     2,
+     3
+    ]
+   ],
+   [
+    1,
+    [
+     1,
+     2,
+     3
+    ]
+   ]
+  ],
+  "planeFromBuiltin": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "planeToCSys": [
+   [
+    14,
+    [
+     1
+    ]
+   ]
+  ],
+  "planeToWorld": [
+   [
+    0,
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    31,
+    [
+     2
+    ]
+   ]
+  ],
+  "planeToWorld3D": [
+   [
+    31,
+    [
+     1
+    ]
+   ]
+  ],
+  "pointsManipulator": [
+   [
+    84,
+    [
+     1
+    ]
+   ]
+  ],
+  "pow": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "prepareInitialArcSketch": [
+   [
+    183,
+    [
+     4
+    ]
+   ]
+  ],
+  "print": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "printTimer": [
+   [
+    32,
+    [
+     0,
+     1
+    ]
+   ]
+  ],
+  "println": [
+   [
+    0,
+    [
+     1
+    ]
+   ],
+   [
+    143,
+    [
+     0,
+     1
+    ]
+   ]
+  ],
+  "processDefinitionDifference": [
+   [
+    0,
+    [
+     2
+    ]
+   ],
+   [
+    32,
+    [
+     3
+    ]
+   ]
+  ],
+  "processError": [
+   [
+    16,
+    [
+     3
+    ]
+   ]
+  ],
+  "processNewBodyIfNeeded": [
+   [
+    0,
+    [
+     3
+    ]
+   ],
+   [
+    16,
+    [
+     4
+    ]
+   ]
+  ],
+  "processPatternBooleansIfNeeded": [
+   [
+    17,
+    [
+     3
+    ]
+   ]
+  ],
+  "processSubfeatureStatus": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "project": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "projectCurvesEditLogic": [
+   [
+    140,
+    [
+     7
+    ]
+   ]
+  ],
+  "projectedCurveManipulatorChange": [
+   [
+    136,
+    [
+     3
+    ]
+   ]
+  ],
+  "qActiveSheetMetalFilter": [
+   [
+    78,
+    [
+     2
+    ]
+   ]
+  ],
+  "qAdjacent": [
+   [
+    77,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "qAllModifiableSolidBodies": [
+   [
+    37,
+    [
+     0
+    ]
+   ]
+  ],
+  "qAllModifiableSolidBodiesNoMesh": [
+   [
+    129,
+    [
+     0
+    ]
+   ]
+  ],
+  "qAllModifiableSolidBodiesWithMesh": [
+   [
+    128,
+    [
+     0
+    ]
+   ]
+  ],
+  "qAllNonMeshSolidBodies": [
+   [
+    34,
+    [
+     0
+    ]
+   ]
+  ],
+  "qAllSolidBodies": [
+   [
+    128,
+    [
+     0
+    ]
+   ]
+  ],
+  "qAttributeFilter": [
+   [
+    20,
+    [
+     2
+    ]
+   ]
+  ],
+  "qAttributeQuery": [
+   [
+    20,
+    [
+     1
+    ]
+   ]
+  ],
+  "qAxis": [
+   [
+    191,
+    [
+     2
+    ]
+   ]
+  ],
+  "qBodiesWithBodyPurpose": [
+   [
+    200,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "qBodiesWithFormAttribute": [
+   [
+    170,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qBodiesWithFormAttributes": [
+   [
+    170,
+    [
+     2
+    ]
+   ]
+  ],
+  "qBodySplitBy": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qBodyType": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qCapEntity": [
+   [
+    24,
+    [
+     2
+    ]
+   ],
+   [
+    62,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "qClosestTo": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qCoEdge": [
+   [
+    11,
+    [
+     2
+    ]
+   ]
+  ],
+  "qCoincidentFilter": [
+   [
+    138,
+    [
+     2
+    ]
+   ]
+  ],
+  "qCoincidesWithPlane": [
+   [
+    43,
+    [
+     2
+    ]
+   ]
+  ],
+  "qCompositePartTypeFilter": [
+   [
+    98,
+    [
+     2
+    ]
+   ]
+  ],
+  "qCompositePartsContaining": [
+   [
+    83,
+    [
+     1
+    ]
+   ],
+   [
+    98,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qCompressed": [
+   [
+    57,
+    [
+     3
+    ]
+   ]
+  ],
+  "qConcaveConnectedFaces": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "qConstructionFilter": [
+   [
+    14,
+    [
+     2
+    ]
+   ]
+  ],
+  "qConsumed": [
+   [
+    88,
+    [
+     2
+    ]
+   ]
+  ],
+  "qContainedInCompositeParts": [
+   [
+    83,
+    [
+     1
+    ]
+   ]
+  ],
+  "qContainsPoint": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qConvexConnectedFaces": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "qCorrespondingInFlat": [
+   [
+    38,
+    [
+     1
+    ]
+   ]
+  ],
+  "qCreatedBy": [
+   [
+    0,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qDefaultBodies": [
+   [
+    131,
+    [
+     0
+    ]
+   ]
+  ],
+  "qDependency": [
+   [
+    16,
+    [
+     1
+    ]
+   ]
+  ],
+  "qEdgeAdjacent": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qEdgeConvexityTypeFilter": [
+   [
+    186,
+    [
+     2
+    ]
+   ]
+  ],
+  "qEdgeTopologyFilter": [
+   [
+    43,
+    [
+     2
+    ]
+   ]
+  ],
+  "qEdgeVertex": [
+   [
+    119,
+    [
+     2
+    ]
+   ]
+  ],
+  "qEntityFilter": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qEverything": [
+   [
+    0,
+    [
+     0,
+     1
+    ]
+   ]
+  ],
+  "qFaceOrEdgeBoundedFaces": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "qFacesParallelToDirection": [
+   [
+    50,
+    [
+     2
+    ]
+   ]
+  ],
+  "qFarthestAlong": [
+   [
+    33,
+    [
+     2
+    ]
+   ]
+  ],
+  "qFilletFaces": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qFlattenedCompositeParts": [
+   [
+    88,
+    [
+     1
+    ]
+   ]
+  ],
+  "qFrameAllBodies": [
+   [
+    126,
+    [
+     0
+    ]
+   ]
+  ],
+  "qFrameAllClosedCompositeSegments": [
+   [
+    132,
+    [
+     0
+    ]
+   ]
+  ],
+  "qFrameAllFaces": [
+   [
+    126,
+    [
+     1
+    ]
+   ]
+  ],
+  "qFrameAuxiliaryParts": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "qFrameCompositeTerminusEndFace": [
+   [
+    132,
+    [
+     1
+    ]
+   ]
+  ],
+  "qFrameCompositeTerminusFace": [
+   [
+    132,
+    [
+     1
+    ]
+   ]
+  ],
+  "qFrameCompositeTerminusStartFace": [
+   [
+    132,
+    [
+     1
+    ]
+   ]
+  ],
+  "qFrameCutlist": [
+   [
+    126,
+    [
+     1
+    ]
+   ]
+  ],
+  "qFrameEndFace": [
+   [
+    126,
+    [
+     1
+    ]
+   ]
+  ],
+  "qFrameOppositeFace": [
+   [
+    126,
+    [
+     3
+    ]
+   ]
+  ],
+  "qFrameStartFace": [
+   [
+    126,
+    [
+     1
+    ]
+   ]
+  ],
+  "qFrameSweptEdge": [
+   [
+    126,
+    [
+     1
+    ]
+   ]
+  ],
+  "qFrameSweptFace": [
+   [
+    126,
+    [
+     1
+    ]
+   ]
+  ],
+  "qFrontPlane": [
+   [
+    131,
+    [
+     1
+    ]
+   ]
+  ],
+  "qGeometry": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qHasAttribute": [
+   [
+    104,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qHasAttributeWithValue": [
+   [
+    104,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "qHasAttributeWithValueMatching": [
+   [
+    104,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "qHoleFaces": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "qInFrontOfPlane": [
+   [
+    170,
+    [
+     2
+    ]
+   ]
+  ],
+  "qIntersection": [
+   [
+    0,
+    [
+     1
+    ]
+   ],
+   [
+    101,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qIntersectsLine": [
+   [
+    33,
+    [
+     2
+    ]
+   ]
+  ],
+  "qIntersectsPlane": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qLaminarDependency": [
+   [
+    44,
+    [
+     1
+    ]
+   ]
+  ],
+  "qLargest": [
+   [
+    34,
+    [
+     1
+    ]
+   ]
+  ],
+  "qLoopBoundedFaces": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "qLoopEdges": [
+   [
+    54,
+    [
+     1
+    ]
+   ]
+  ],
+  "qMatching": [
+   [
+    54,
+    [
+     1
+    ]
+   ]
+  ],
+  "qMatchingFaces": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "qMateConnectorsOfParts": [
+   [
+    13,
+    [
+     1
+    ]
+   ]
+  ],
+  "qMeshGeometryFilter": [
+   [
+    34,
+    [
+     2
+    ]
+   ]
+  ],
+  "qModifiableEntityFilter": [
+   [
+    37,
+    [
+     1
+    ]
+   ]
+  ],
+  "qModifiableSurface": [
+   [
+    89,
+    [
+     1
+    ]
+   ]
+  ],
+  "qNamed": [
+   [
+    45,
+    [
+     1
+    ]
+   ]
+  ],
+  "qNonCapEntity": [
+   [
+    62,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qNothing": [
+   [
+    0,
+    [
+     0
+    ]
+   ]
+  ],
+  "qNthElement": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qOpHoleFace": [
+   [
+    116,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qOpHoleProfile": [
+   [
+    116,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qOrigin": [
+   [
+    131,
+    [
+     1
+    ]
+   ]
+  ],
+  "qOwnedByBody": [
+   [
+    19,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qOwnedByPart": [
+   [
+    0,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qOwnerBody": [
+   [
+    19,
+    [
+     1
+    ]
+   ]
+  ],
+  "qOwnerPart": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "qParallelEdges": [
+   [
+    54,
+    [
+     1
+    ]
+   ],
+   [
+    97,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qParallelPlanes": [
+   [
+    33,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "qPartsAttachedTo": [
+   [
+    60,
+    [
+     1
+    ]
+   ]
+  ],
+  "qPatternInstances": [
+   [
+    84,
+    [
+     3
+    ]
+   ]
+  ],
+  "qPlanarNormal": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qPlanesParallelToDirection": [
+   [
+    49,
+    [
+     2
+    ]
+   ]
+  ],
+  "qRightPlane": [
+   [
+    131,
+    [
+     1
+    ]
+   ]
+  ],
+  "qRoutingCurveStartVertex": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "qRoutingCurveWithTable": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "qSMApplicationTypeFilter": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "qSMCorrespondingInPart": [
+   [
+    50,
+    [
+     3
+    ]
+   ]
+  ],
+  "qSMDefinitionEntityFilter": [
+   [
+    185,
+    [
+     2
+    ]
+   ]
+  ],
+  "qSMFlatFilter": [
+   [
+    59,
+    [
+     2
+    ]
+   ]
+  ],
+  "qSheetMetalFlatFilter": [
+   [
+    78,
+    [
+     2
+    ]
+   ]
+  ],
+  "qSheetMetalFormFilter": [
+   [
+    177,
+    [
+     2
+    ]
+   ]
+  ],
+  "qSketchFilter": [
+   [
+    43,
+    [
+     2
+    ]
+   ]
+  ],
+  "qSketchRegion": [
+   [
+    0,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qSmallest": [
+   [
+    34,
+    [
+     1
+    ]
+   ]
+  ],
+  "qSourceMesh": [
+   [
+    32,
+    [
+     1
+    ]
+   ],
+   [
+    128,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qSplitBy": [
+   [
+    16,
+    [
+     3
+    ]
+   ]
+  ],
+  "qSubtraction": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qSymmetricDifference": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qTangentConnectedEdges": [
+   [
+    54,
+    [
+     1
+    ]
+   ]
+  ],
+  "qTangentConnectedFaces": [
+   [
+    0,
+    [
+     1
+    ]
+   ],
+   [
+    143,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qToleranceFilter": [
+   [
+    123,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "qTopPlane": [
+   [
+    131,
+    [
+     1
+    ]
+   ]
+  ],
+  "qTransient": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "qUnion": [
+   [
+    0,
+    [
+     1
+    ]
+   ],
+   [
+    101,
+    [
+     1,
+     2,
+     3,
+     4
+    ]
+   ]
+  ],
+  "qUniqueVertices": [
+   [
+    82,
+    [
+     1
+    ]
+   ]
+  ],
+  "qVertexAdjacent": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "qWithinRadius": [
+   [
+    33,
+    [
+     3
+    ]
+   ]
+  ],
+  "query": [
+   [
+    0,
+    [
+     1,
+     4
+    ]
+   ]
+  ],
+  "queryContainsActiveSheetMetal": [
+   [
+    37,
+    [
+     2
+    ]
+   ]
+  ],
+  "queryContainsFlattenedSheetMetal": [
+   [
+    56,
+    [
+     2
+    ]
+   ]
+  ],
+  "queryContainsNonSheetMetal": [
+   [
+    52,
+    [
+     2
+    ]
+   ]
+  ],
+  "queryContainsSheetMetal": [
+   [
+    36,
+    [
+     2
+    ]
+   ]
+  ],
+  "radiansToDegrees": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "radiusIsCircular": [
+   [
+    192,
+    [
+     1
+    ]
+   ]
+  ],
+  "range": [
+   [
+    0,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "reciprocal": [
+   [
+    75,
+    [
+     1
+    ]
+   ]
+  ],
+  "recordParameters": [
+   [
+    27,
+    [
+     3
+    ]
+   ]
+  ],
+  "recordQueries": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "regenError": [
+   [
+    16,
+    [
+     1,
+     2,
+     3
+    ]
+   ]
+  ],
+  "registerEntitiesForThinFeature": [
+   [
+    180,
+    [
+     6
+    ]
+   ],
+   [
+    185,
+    [
+     5
+    ]
+   ]
+  ],
+  "registerThinWallSketchDimensions": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "remapCornerBreaks": [
+   [
+    55,
+    [
+     2
+    ]
+   ]
+  ],
+  "removeAttributes": [
+   [
+    20,
+    [
+     2
+    ]
+   ]
+  ],
+  "removeCornerBreaksAtEdgeVertices": [
+   [
+    44,
+    [
+     2
+    ]
+   ]
+  ],
+  "removeElementAt": [
+   [
+    129,
+    [
+     2
+    ]
+   ]
+  ],
+  "removeJointAttributesFromOneSidedEdges": [
+   [
+    56,
+    [
+     2
+    ]
+   ]
+  ],
+  "removeKnots": [
+   [
+    173,
+    [
+     3
+    ]
+   ]
+  ],
+  "repeatString": [
+   [
+    164,
+    [
+     2
+    ]
+   ]
+  ],
+  "replace": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "replaceEndSketchFacesWithWireEdges": [
+   [
+    161,
+    [
+     2
+    ]
+   ]
+  ],
+  "replaceFace": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "replaceFaceEditLogic": [
+   [
+    22,
+    [
+     7
+    ]
+   ]
+  ],
+  "replaceFaceManipulatorChange": [
+   [
+    11,
+    [
+     3
+    ]
+   ]
+  ],
+  "replaceSMAttribute": [
+   [
+    33,
+    [
+     4
+    ]
+   ],
+   [
+    38,
+    [
+     3
+    ]
+   ]
+  ],
+  "replaceWireQueriesWithDependencies": [
+   [
+    161,
+    [
+     3
+    ]
+   ]
+  ],
+  "reportFeatureError": [
+   [
+    0,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "reportFeatureInfo": [
+   [
+    0,
+    [
+     3
+    ]
+   ],
+   [
+    38,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "reportFeatureStatus": [
+   [
+    33,
+    [
+     3
+    ]
+   ]
+  ],
+  "reportFeatureWarning": [
+   [
+    0,
+    [
+     3
+    ]
+   ],
+   [
+    164,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "resize": [
+   [
+    0,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "reverse": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "revertLibraryDrivenParameters": [
+   [
+    200,
+    [
+     3
+    ]
+   ]
+  ],
+  "revolve": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "revolveEditLogic": [
+   [
+    22,
+    [
+     6
+    ]
+   ]
+  ],
+  "revolveManipulatorChange": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "ribEditLogic": [
+   [
+    33,
+    [
+     7
+    ]
+   ],
+   [
+    34,
+    [
+     6
+    ]
+   ]
+  ],
+  "rotate": [
+   [
+    159,
+    [
+     1
+    ]
+   ]
+  ],
+  "rotateArray": [
+   [
+    141,
+    [
+     2
+    ]
+   ]
+  ],
+  "rotationAround": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "rotationMatrix3d": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "round": [
+   [
+    2,
+    [
+     1
+    ]
+   ],
+   [
+    62,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "roundToPrecision": [
+   [
+    68,
+    [
+     2
+    ]
+   ]
+  ],
+  "roundWithinTolerance": [
+   [
+    22,
+    [
+     1
+    ]
+   ]
+  ],
+  "routingCurveEditLogic": [
+   [
+    179,
+    [
+     8
+    ]
+   ]
+  ],
+  "routingCurveManipulator": [
+   [
+    179,
+    [
+     3
+    ]
+   ]
+  ],
+  "routingCurveTableAttribute": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "ruledSurfaceEditingLogic": [
+   [
+    119,
+    [
+     6
+    ]
+   ]
+  ],
+  "ruledSurfaceManipulator": [
+   [
+    119,
+    [
+     3
+    ]
+   ]
+  ],
+  "samePoint": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "sanitizeControllingInformation": [
+   [
+    52,
+    [
+     3
+    ]
+   ]
+  ],
+  "scConcatenate2DataFields": [
+   [
+    42,
+    [
+     5
+    ]
+   ]
+  ],
+  "scGetDefaultDataValue": [
+   [
+    42,
+    [
+     3
+    ]
+   ]
+  ],
+  "scGetDefaultValue": [
+   [
+    42,
+    [
+     1
+    ]
+   ]
+  ],
+  "scGetFieldValuesFromTable": [
+   [
+    42,
+    [
+     4
+    ]
+   ]
+  ],
+  "scGetParameterDefaultDataValue": [
+   [
+    42,
+    [
+     4
+    ]
+   ]
+  ],
+  "scGetParameterDefaultFilterValue": [
+   [
+    42,
+    [
+     2
+    ]
+   ]
+  ],
+  "scMakeFilterArray": [
+   [
+    42,
+    [
+     1
+    ]
+   ]
+  ],
+  "scPrettyPrint": [
+   [
+    42,
+    [
+     1
+    ]
+   ]
+  ],
+  "scSetDefaultValue": [
+   [
+    42,
+    [
+     2
+    ]
+   ]
+  ],
+  "scStaticParameterValues": [
+   [
+    42,
+    [
+     1
+    ]
+   ]
+  ],
+  "scStringToValueWithUnits": [
+   [
+    42,
+    [
+     2
+    ]
+   ]
+  ],
+  "scalar": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "scalarTripleProduct": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "scaleNonuniformly": [
+   [
+    66,
+    [
+     3
+    ]
+   ],
+   [
+    83,
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    159,
+    [
+     2,
+     3,
+     4
+    ]
+   ]
+  ],
+  "scaleUniformly": [
+   [
+    32,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "scaleUniformlyUV": [
+   [
+    159,
+    [
+     1
+    ]
+   ]
+  ],
+  "sectionPart": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "sectionTarget": [
+   [
+    88,
+    [
+     3
+    ]
+   ]
+  ],
+  "selectDistanceComponent": [
+   [
+    135,
+    [
+     2
+    ]
+   ]
+  ],
+  "separateByModelVersion": [
+   [
+    170,
+    [
+     3
+    ]
+   ]
+  ],
+  "separatePointsAndWeights": [
+   [
+    173,
+    [
+     1
+    ]
+   ]
+  ],
+  "separateSheetMetalQueries": [
+   [
+    37,
+    [
+     3
+    ]
+   ],
+   [
+    39,
+    [
+     2
+    ]
+   ]
+  ],
+  "setAttribute": [
+   [
+    20,
+    [
+     2
+    ]
+   ]
+  ],
+  "setBodyPurposeAttribute": [
+   [
+    200,
+    [
+     4
+    ]
+   ]
+  ],
+  "setBooleanErrorEntities": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "setCustomFrameAlignmentPointAttribute": [
+   [
+    138,
+    [
+     2
+    ]
+   ]
+  ],
+  "setCutlistAttribute": [
+   [
+    126,
+    [
+     3
+    ]
+   ]
+  ],
+  "setCylindricalBendAttribute": [
+   [
+    56,
+    [
+     5
+    ]
+   ]
+  ],
+  "setDimensionedEntities": [
+   [
+    171,
+    [
+     2
+    ]
+   ]
+  ],
+  "setErrorEntities": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "setExternalDisambiguation": [
+   [
+    40,
+    [
+     3
+    ]
+   ]
+  ],
+  "setExtrudeSecondDirectionFlip": [
+   [
+    59,
+    [
+     2
+    ]
+   ]
+  ],
+  "setFeatureComputedParameter": [
+   [
+    17,
+    [
+     3
+    ]
+   ]
+  ],
+  "setFeatureHiddenParameters": [
+   [
+    176,
+    [
+     3
+    ]
+   ]
+  ],
+  "setFeaturePatternInstanceData": [
+   [
+    20,
+    [
+     3
+    ]
+   ]
+  ],
+  "setFormAttribute": [
+   [
+    170,
+    [
+     3
+    ]
+   ]
+  ],
+  "setFrameAttributes": [
+   [
+    126,
+    [
+     4
+    ]
+   ]
+  ],
+  "setFrameAuxiliaryPartAttribute": [
+   [
+    200,
+    [
+     3
+    ]
+   ]
+  ],
+  "setFrameProfileAttribute": [
+   [
+    126,
+    [
+     3
+    ]
+   ]
+  ],
+  "setFrameTerminusAttributes": [
+   [
+    126,
+    [
+     3
+    ]
+   ]
+  ],
+  "setFrameTopologyAttribute": [
+   [
+    126,
+    [
+     3
+    ]
+   ]
+  ],
+  "setHighlightedEntities": [
+   [
+    138,
+    [
+     2
+    ]
+   ]
+  ],
+  "setPatternData": [
+   [
+    143,
+    [
+     4
+    ]
+   ]
+  ],
+  "setPcbBendLinesAttribute": [
+   [
+    200,
+    [
+     3
+    ]
+   ]
+  ],
+  "setPcbUpDirectionAttribute": [
+   [
+    200,
+    [
+     3
+    ]
+   ]
+  ],
+  "setProperty": [
+   [
+    56,
+    [
+     2
+    ]
+   ]
+  ],
+  "setQueryVariable": [
+   [
+    187,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "setRoutingCurveStartVertex": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "setRoutingCurveTableAttribute": [
+   [
+    200,
+    [
+     3
+    ]
+   ]
+  ],
+  "setThinWallOneSided": [
+   [
+    200,
+    [
+     2
+    ]
+   ]
+  ],
+  "setVariable": [
+   [
+    22,
+    [
+     3
+    ]
+   ],
+   [
+    126,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "sheetMetalApplyInFlat": [
+   [
+    170,
+    [
+     3
+    ]
+   ]
+  ],
+  "sheetMetalBendBottomPredicate": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "sheetMetalBendTopPredicate": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "sheetMetalDeripCall": [
+   [
+    198,
+    [
+     3
+    ]
+   ]
+  ],
+  "sheetMetalEdgeChangeCall": [
+   [
+    56,
+    [
+     4
+    ]
+   ]
+  ],
+  "sheetMetalExtendSheetBodyCall": [
+   [
+    44,
+    [
+     3
+    ]
+   ]
+  ],
+  "sheetMetalJointEditLogic": [
+   [
+    60,
+    [
+     7
+    ]
+   ]
+  ],
+  "sheetMetalModelParameters": [
+   [
+    179,
+    [
+     1
+    ]
+   ]
+  ],
+  "sheetMetalStartEditLogic": [
+   [
+    38,
+    [
+     6
+    ]
+   ]
+  ],
+  "sheetMetalStartManipulatorChange": [
+   [
+    38,
+    [
+     3
+    ]
+   ]
+  ],
+  "sheetMetalTabEditingLogic": [
+   [
+    48,
+    [
+     6
+    ]
+   ]
+  ],
+  "shell": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "sin": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "sinh": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "size": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "skArc": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "skBezier": [
+   [
+    133,
+    [
+     3
+    ]
+   ]
+  ],
+  "skCircle": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "skConicSegment": [
+   [
+    42,
+    [
+     3
+    ]
+   ]
+  ],
+  "skConstraint": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "skEllipse": [
+   [
+    9,
+    [
+     3
+    ]
+   ]
+  ],
+  "skEllipticalArc": [
+   [
+    9,
+    [
+     3
+    ]
+   ]
+  ],
+  "skFitSpline": [
+   [
+    18,
+    [
+     3
+    ]
+   ]
+  ],
+  "skImage": [
+   [
+    16,
+    [
+     3
+    ]
+   ]
+  ],
+  "skInterpolatedSpline": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "skInterpolatedSplineSegment": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "skLineSegment": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "skPoint": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "skPolyline": [
+   [
+    24,
+    [
+     3
+    ]
+   ]
+  ],
+  "skRectangle": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "skRegularPolygon": [
+   [
+    24,
+    [
+     3
+    ]
+   ]
+  ],
+  "skSetInitialGuess": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "skSolve": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "skSpline": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "skSplineSegment": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "skText": [
+   [
+    10,
+    [
+     3
+    ]
+   ]
+  ],
+  "sketchEntityQuery": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "skipOrderDisambiguation": [
+   [
+    57,
+    [
+     2
+    ]
+   ]
+  ],
+  "smEdgeBlendManipulatorChange": [
+   [
+    173,
+    [
+     3
+    ]
+   ]
+  ],
+  "smEnclosureManipulatorChange": [
+   [
+    31,
+    [
+     3
+    ]
+   ]
+  ],
+  "smExtrudeParameters": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "smFlangeFunction": [
+   [
+    31,
+    [
+     4
+    ]
+   ]
+  ],
+  "smGeneralParameters": [
+   [
+    200,
+    [
+     1
+    ]
+   ]
+  ],
+  "smStartManipulatorChange": [
+   [
+    33,
+    [
+     3
+    ]
+   ]
+  ],
+  "sort": [
+   [
+    16,
+    [
+     2
+    ]
+   ]
+  ],
+  "sphere": [
+   [
+    0,
+    [
+     3
+    ]
+   ],
+   [
+    1,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "sphereFromBuiltin": [
+   [
+    1,
+    [
+     1
+    ]
+   ]
+  ],
+  "splitByRegexp": [
+   [
+    164,
+    [
+     2
+    ]
+   ]
+  ],
+  "splitEditLogic": [
+   [
+    57,
+    [
+     6
+    ]
+   ]
+  ],
+  "splitIntoCharacters": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "splitManipulatorChange": [
+   [
+    124,
+    [
+     3
+    ]
+   ]
+  ],
+  "splitPart": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "splitPartEditLogic": [
+   [
+    39,
+    [
+     6
+    ]
+   ]
+  ],
+  "sqrt": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "squaredNorm": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "startFeature": [
+   [
+    0,
+    [
+     3
+    ]
+   ],
+   [
+    23,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "startSheetMetalFeature": [
+   [
+    32,
+    [
+     2
+    ]
+   ]
+  ],
+  "startTimer": [
+   [
+    32,
+    [
+     0,
+     1
+    ]
+   ]
+  ],
+  "startTracking": [
+   [
+    24,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "startTrackingIdentity": [
+   [
+    61,
+    [
+     2
+    ]
+   ]
+  ],
+  "startTrackingIdentityBatched": [
+   [
+    68,
+    [
+     2
+    ]
+   ]
+  ],
+  "startsWith": [
+   [
+    164,
+    [
+     2
+    ]
+   ]
+  ],
+  "stringToNumber": [
+   [
+    22,
+    [
+     1
+    ]
+   ]
+  ],
+  "stringToUnit": [
+   [
+    22,
+    [
+     1
+    ]
+   ]
+  ],
+  "stringToleranceComponent": [
+   [
+    132,
+    [
+     1
+    ]
+   ]
+  ],
+  "stringWithTolerances": [
+   [
+    132,
+    [
+     1
+    ]
+   ]
+  ],
+  "stripUnits": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "subArray": [
+   [
+    50,
+    [
+     3
+    ]
+   ],
+   [
+    164,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "substring": [
+   [
+    164,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "sum": [
+   [
+    141,
+    [
+     1
+    ]
+   ]
+  ],
+  "surfaceBooleanFunction": [
+   [
+    31,
+    [
+     3
+    ]
+   ]
+  ],
+  "surfaceJoinStepScopePredicate": [
+   [
+    49,
+    [
+     1
+    ]
+   ]
+  ],
+  "surfaceOperationTypeEditLogic": [
+   [
+    43,
+    [
+     5
+    ]
+   ],
+   [
+    49,
+    [
+     6
+    ]
+   ]
+  ],
+  "surfaceOperationTypePredicate": [
+   [
+    43,
+    [
+     1
+    ]
+   ]
+  ],
+  "svd": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "sweep": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "sweepEditLogic": [
+   [
+    22,
+    [
+     6
+    ]
+   ],
+   [
+    200,
+    [
+     7
+    ]
+   ]
+  ],
+  "sweptAlong": [
+   [
+    69,
+    [
+     3,
+     4
+    ]
+   ]
+  ],
+  "syntaxError": [
+   [
+    36,
+    [
+     0
+    ]
+   ]
+  ],
+  "table": [
+   [
+    97,
+    [
+     3,
+     4
+    ]
+   ],
+   [
+    200,
+    [
+     3,
+     4,
+     5
+    ]
+   ]
+  ],
+  "tableArray": [
+   [
+    97,
+    [
+     1
+    ]
+   ]
+  ],
+  "tableCellError": [
+   [
+    97,
+    [
+     2
+    ]
+   ]
+  ],
+  "tableCellWithInfo": [
+   [
+    176,
+    [
+     2
+    ]
+   ]
+  ],
+  "tableColumnDefinition": [
+   [
+    97,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "tableRow": [
+   [
+    97,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "tan": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "tanh": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "templateString": [
+   [
+    97,
+    [
+     1
+    ]
+   ]
+  ],
+  "tessLoftEditLogic": [
+   [
+    194,
+    [
+     7
+    ]
+   ]
+  ],
+  "tessLoftManipulator": [
+   [
+    194,
+    [
+     3
+    ]
+   ]
+  ],
+  "thicken": [
+   [
+    3,
+    [
+     3
+    ]
+   ]
+  ],
+  "thickenEditLogic": [
+   [
+    22,
+    [
+     6
+    ]
+   ],
+   [
+    78,
+    [
+     5
+    ]
+   ]
+  ],
+  "tightestBounds": [
+   [
+    16,
+    [
+     1
+    ]
+   ]
+  ],
+  "toAttributeId": [
+   [
+    29,
+    [
+     1
+    ]
+   ]
+  ],
+  "toString": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "toWorld": [
+   [
+    1,
+    [
+     1
+    ]
+   ],
+   [
+    19,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "togglePointsManipulator": [
+   [
+    164,
+    [
+     1
+    ]
+   ]
+  ],
+  "toleranceFitInfo": [
+   [
+    157,
+    [
+     1
+    ]
+   ]
+  ],
+  "toleranceInfo": [
+   [
+    141,
+    [
+     1
+    ]
+   ]
+  ],
+  "tolerancedValueToString": [
+   [
+    141,
+    [
+     3
+    ]
+   ]
+  ],
+  "tolerantCoLinear": [
+   [
+    31,
+    [
+     2
+    ]
+   ]
+  ],
+  "tolerantEquals": [
+   [
+    20,
+    [
+     2
+    ]
+   ],
+   [
+    142,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "tolerantEqualsZero": [
+   [
+    142,
+    [
+     1
+    ]
+   ]
+  ],
+  "tolerantGreaterThan": [
+   [
+    142,
+    [
+     2
+    ]
+   ]
+  ],
+  "tolerantGreaterThanOrEqual": [
+   [
+    142,
+    [
+     2
+    ]
+   ],
+   [
+    193,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "tolerantLessThan": [
+   [
+    142,
+    [
+     2
+    ]
+   ]
+  ],
+  "tolerantLessThanOrEqual": [
+   [
+    142,
+    [
+     2
+    ]
+   ]
+  ],
+  "tolerantParallel": [
+   [
+    31,
+    [
+     2
+    ]
+   ]
+  ],
+  "tolerantSort": [
+   [
+    112,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "tolerantWithinExclusive": [
+   [
+    142,
+    [
+     3
+    ]
+   ]
+  ],
+  "tolerantWithinInclusive": [
+   [
+    142,
+    [
+     3
+    ]
+   ]
+  ],
+  "tooFewPatternInstances": [
+   [
+    84,
+    [
+     2
+    ]
+   ]
+  ],
+  "topologyDisambiguation": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "topologyDisambiguationEdgeConnected": [
+   [
+    35,
+    [
+     1
+    ]
+   ]
+  ],
+  "torus": [
+   [
+    1,
+    [
+     3
+    ]
+   ]
+  ],
+  "torusFromBuiltin": [
+   [
+    1,
+    [
+     1
+    ]
+   ]
+  ],
+  "transform": [
+   [
+    0,
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    2,
+    [
+     1,
+     2,
+     3
+    ]
+   ]
+  ],
+  "transformBendReference": [
+   [
+    200,
+    [
+     5
+    ]
+   ]
+  ],
+  "transformBodies": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "transformBox3d": [
+   [
+    72,
+    [
+     2
+    ]
+   ]
+  ],
+  "transformCopy": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "transformExtrudeDefinitionForOpExtrude": [
+   [
+    59,
+    [
+     5
+    ]
+   ],
+   [
+    142,
+    [
+     5,
+     6
+    ]
+   ]
+  ],
+  "transformFromBuiltin": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "transformManipulatorChange": [
+   [
+    3,
+    [
+     3
+    ]
+   ]
+  ],
+  "transformResultIfNecessary": [
+   [
+    23,
+    [
+     3
+    ]
+   ]
+  ],
+  "transformUV": [
+   [
+    159,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "transientQueriesToStrings": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "transpose": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "triadManipulator": [
+   [
+    4,
+    [
+     3
+    ]
+   ],
+   [
+    84,
+    [
+     1,
+     3
+    ]
+   ]
+  ],
+  "trueDependencyDisambiguation": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "unfoldEditLogic": [
+   [
+    200,
+    [
+     5
+    ]
+   ]
+  ],
+  "unitProduct": [
+   [
+    75,
+    [
+     2
+    ]
+   ]
+  ],
+  "unsetFeaturePatternInstanceData": [
+   [
+    21,
+    [
+     2
+    ]
+   ]
+  ],
+  "unstableIdComponent": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "upToBoundaryFlip": [
+   [
+    0,
+    [
+     3
+    ]
+   ]
+  ],
+  "updateConnections": [
+   [
+    192,
+    [
+     2
+    ]
+   ]
+  ],
+  "updateCornerAttribute": [
+   [
+    44,
+    [
+     3
+    ]
+   ]
+  ],
+  "updateFitToleranceFields": [
+   [
+    157,
+    [
+     4
+    ]
+   ]
+  ],
+  "updateHoleDefinitionWithStandard": [
+   [
+    22,
+    [
+     2
+    ]
+   ]
+  ],
+  "updateJointAngle": [
+   [
+    38,
+    [
+     2
+    ]
+   ],
+   [
+    52,
+    [
+     3
+    ]
+   ]
+  ],
+  "updateSheetMetalGeometry": [
+   [
+    33,
+    [
+     3
+    ]
+   ]
+  ],
+  "validate": [
+   [
+    163,
+    [
+     1
+    ]
+   ],
+   [
+    200,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "valueWithUnitsAndPrecision": [
+   [
+    137,
+    [
+     2
+    ]
+   ]
+  ],
+  "values": [
+   [
+    38,
+    [
+     1
+    ]
+   ]
+  ],
+  "valuesSortedById": [
+   [
+    22,
+    [
+     2
+    ]
+   ]
+  ],
+  "variableEditLogic": [
+   [
+    49,
+    [
+     5
+    ]
+   ]
+  ],
+  "variableStudioAssignVariable": [
+   [
+    173,
+    [
+     3
+    ]
+   ]
+  ],
+  "vector": [
+   [
+    0,
+    [
+     1,
+     2,
+     3
+    ]
+   ]
+  ],
+  "vectorInPlanePerpendicularToZ": [
+   [
+    159,
+    [
+     1
+    ]
+   ]
+  ],
+  "verify": [
+   [
+    126,
+    [
+     2,
+     3
+    ]
+   ]
+  ],
+  "verifyNoMesh": [
+   [
+    128,
+    [
+     3
+    ]
+   ]
+  ],
+  "verifyNoMeshInBody": [
+   [
+    161,
+    [
+     3
+    ]
+   ]
+  ],
+  "verifyNoSheetMetalFlatQuery": [
+   [
+    64,
+    [
+     4
+    ]
+   ]
+  ],
+  "verifyNonemptyArray": [
+   [
+    94,
+    [
+     4
+    ]
+   ]
+  ],
+  "verifyNonemptyQuery": [
+   [
+    45,
+    [
+     4
+    ]
+   ]
+  ],
+  "verifyPatternSize": [
+   [
+    17,
+    [
+     3
+    ]
+   ]
+  ],
+  "verifyVariableName": [
+   [
+    24,
+    [
+     1
+    ]
+   ],
+   [
+    108,
+    [
+     2
+    ]
+   ],
+   [
+    186,
+    [
+     3
+    ]
+   ]
+  ],
+  "verifyVariableNameIsValid": [
+   [
+    187,
+    [
+     2
+    ]
+   ]
+  ],
+  "versionedCoplanarPlanes": [
+   [
+    77,
+    [
+     3
+    ]
+   ]
+  ],
+  "worldToPlane": [
+   [
+    0,
+    [
+     1,
+     2
+    ]
+   ],
+   [
+    31,
+    [
+     2
+    ]
+   ]
+  ],
+  "worldToPlane3D": [
+   [
+    31,
+    [
+     1,
+     2
+    ]
+   ]
+  ],
+  "worldToSketch": [
+   [
+    11,
+    [
+     2
+    ]
+   ]
+  ],
+  "wrapEditLogic": [
+   [
+    84,
+    [
+     5
+    ]
+   ]
+  ],
+  "wrapManipulatorChange": [
+   [
+    84,
+    [
+     3
+    ]
+   ]
+  ],
+  "wrapSubqueriesInConstructionFilter": [
+   [
+    14,
+    [
+     2
+    ]
+   ],
+   [
+    82,
+    [
+     3
+    ]
+   ]
+  ],
+  "yAxis": [
+   [
+    14,
+    [
+     1
+    ]
+   ]
+  ],
+  "zeroMatrix": [
+   [
+    0,
+    [
+     2
+    ]
+   ]
+  ],
+  "zeroVector": [
+   [
+    0,
+    [
+     1
+    ]
+   ]
+  ],
+  "zip": [
+   [
+    141,
+    [
+     1,
+     2
+    ]
+   ]
+  ]
+ },
+ "fields": {
+  "addExtrudeManipulator": [
+   [
+    59,
+    [
+     "depth",
+     "hasSecondDirection",
+     "secondDirectionDepth"
+    ]
+   ],
+   [
+    115,
+    [
+     "depth",
+     "hasSecondDirection",
+     "secondDirectionDepth",
+     "symmetric"
+    ]
+   ],
+   [
+    142,
+    [
+     "depth",
+     "distanceForManipulator",
+     "hasSecondDirection",
+     "secondDirectionDepth",
+     "startOffset",
+     "symmetric"
+    ]
+   ]
+  ],
+  "addFilletControlManipulator": [
+   [
+    173,
+    [
+     "blendControlType",
+     "radius",
+     "width"
+    ]
+   ]
+  ],
+  "addFlipDirectionUpManipulator": [
+   [
+    193,
+    [
+     "flipDirectionUp"
+    ]
+   ]
+  ],
+  "addInstance": [
+   [
+    57,
+    [
+     "configuration",
+     "identity",
+     "mateConnector",
+     "name",
+     "transform"
+    ]
+   ],
+   [
+    66,
+    [
+     "configuration",
+     "configurationOverride",
+     "identity",
+     "mateConnector",
+     "name",
+     "partQuery",
+     "transform"
+    ]
+   ],
+   [
+    160,
+    [
+     "configuration",
+     "configurationOverride",
+     "identity",
+     "mateConnector",
+     "mateConnectorIndex",
+     "mateConnectorReset",
+     "name",
+     "partQuery",
+     "transform"
+    ]
+   ],
+   [
+    166,
+    [
+     "configuration",
+     "configurationOverride",
+     "identity",
+     "mateConnector",
+     "mateConnectorId",
+     "mateConnectorIndex",
+     "name",
+     "partQuery",
+     "transform"
+    ]
+   ],
+   [
+    171,
+    [
+     "configuration",
+     "configurationOverride",
+     "identity",
+     "loadedContext",
+     "mateConnector",
+     "mateConnectorId",
+     "mateConnectorIndex",
+     "name",
+     "partQuery",
+     "transform"
+    ]
+   ]
+  ],
+  "adjustExtrudeDirectionForBlind": [
+   [
+    59,
+    [
+     "depth",
+     "hasSecondDirection",
+     "secondDirectionDepth"
+    ]
+   ]
+  ],
+  "adjustPatternDefinitionEntities": [
+   [
+    50,
+    [
+     "entities",
+     "faces",
+     "patternType"
+    ]
+   ]
+  ],
+  "angularManipulator": [
+   [
+    8,
+    [
+     "angle",
+     "axisDirection",
+     "axisOrigin",
+     "maxValue",
+     "minValue",
+     "rotationOrigin",
+     "sources"
+    ]
+   ],
+   [
+    84,
+    [
+     "angle",
+     "axisDirection",
+     "axisOrigin",
+     "maxValue",
+     "minValue",
+     "primaryParameterId",
+     "rotationOrigin",
+     "sources",
+     "style"
+    ]
+   ],
+   [
+    118,
+    [
+     "angle",
+     "axisDirection",
+     "axisOrigin",
+     "disableMinimumOffset",
+     "maxValue",
+     "minValue",
+     "primaryParameterId",
+     "rotationOrigin",
+     "sources",
+     "style"
+    ]
+   ],
+   [
+    146,
+    [
+     "angle",
+     "axisDirection",
+     "axisOrigin",
+     "disableMinimumOffset",
+     "maxValue",
+     "minValue",
+     "primaryParameterId",
+     "rotationOrigin",
+     "sources",
+     "style",
+     "updateClientGraphicsOnFlip"
+    ]
+   ]
+  ],
+  "annotateSmSurfaceBodies": [
+   [
+    32,
+    [
+     "bendEdges",
+     "controllsThickness",
+     "defaultRadius",
+     "specialRadiiBends",
+     "surfaceBodies",
+     "thickness"
+    ]
+   ],
+   [
+    33,
+    [
+     "bendEdges",
+     "controlsThickness",
+     "defaultRadius",
+     "kFactor",
+     "specialRadiiBends",
+     "surfaceBodies",
+     "thickness"
+    ]
+   ],
+   [
+    36,
+    [
+     "bendEdges",
+     "controlsThickness",
+     "defaultRadius",
+     "kFactor",
+     "minimalClearance",
+     "specialRadiiBends",
+     "surfaceBodies",
+     "thickness"
+    ]
+   ],
+   [
+    38,
+    [
+     "bendEdges",
+     "controlsThickness",
+     "defaultBendReliefScale",
+     "defaultBendReliefStyle",
+     "defaultCornerReliefScale",
+     "defaultRadius",
+     "defaultThreeCornerStyle",
+     "defaultTwoCornerStyle",
+     "kFactor",
+     "minimalClearance",
+     "specialRadiiBends",
+     "surfaceBodies",
+     "thickness"
+    ]
+   ],
+   [
+    39,
+    [
+     "bendEdges",
+     "controlsThickness",
+     "defaultBendReliefDepthScale",
+     "defaultBendReliefScale",
+     "defaultBendReliefStyle",
+     "defaultCornerReliefScale",
+     "defaultRadius",
+     "defaultThreeCornerStyle",
+     "defaultTwoCornerStyle",
+     "kFactor",
+     "minimalClearance",
+     "specialRadiiBends",
+     "surfaceBodies",
+     "thickness"
+    ]
+   ],
+   [
+    48,
+    [
+     "bendEdges",
+     "controlsThickness",
+     "defaultBendReliefDepthScale",
+     "defaultBendReliefScale",
+     "defaultBendReliefStyle",
+     "defaultCornerReliefScale",
+     "defaultRadius",
+     "defaultThreeCornerStyle",
+     "defaultTwoCornerStyle",
+     "kFactor",
+     "minimalClearance",
+     "specialRadiiBends",
+     "surfaceBodies",
+     "thickness",
+     "thicknessDirection"
+    ]
+   ],
+   [
+    50,
+    [
+     "bendEdges",
+     "controlsThickness",
+     "defaultBendReliefDepthScale",
+     "defaultBendReliefScale",
+     "defaultBendReliefStyle",
+     "defaultCornerReliefScale",
+     "defaultRadius",
+     "defaultRoundReliefDiameter",
+     "defaultSquareReliefWidth",
+     "defaultThreeCornerStyle",
+     "defaultTwoCornerStyle",
+     "kFactor",
+     "minimalClearance",
+     "specialRadiiBends",
+     "surfaceBodies",
+     "thickness",
+     "thicknessDirection"
+    ]
+   ],
+   [
+    52,
+    [
+     "bendEdgesAndFaces",
+     "controlsThickness",
+     "defaultBendReliefDepthScale",
+     "defaultBendReliefScale",
+     "defaultBendReliefStyle",
+     "defaultCornerReliefScale",
+     "defaultRadius",
+     "defaultRoundReliefDiameter",
+     "defaultSquareReliefWidth",
+     "defaultThreeCornerStyle",
+     "defaultTwoCornerStyle",
+     "kFactor",
+     "kFactorRolled",
+     "minimalClearance",
+     "specialRadiiBends",
+     "surfaceBodies",
+     "thickness",
+     "thicknessDirection"
+    ]
+   ],
+   [
+    118,
+    [
+     "bendEdgesAndFaces",
+     "controlsThickness",
+     "defaultBendReliefDepthScale",
+     "defaultBendReliefScale",
+     "defaultBendReliefStyle",
+     "defaultCornerReliefScale",
+     "defaultRadius",
+     "defaultRoundReliefDiameter",
+     "defaultSquareReliefWidth",
+     "defaultThreeCornerStyle",
+     "defaultTwoCornerStyle",
+     "flipDirectionUp",
+     "kFactor",
+     "kFactorRolled",
+     "minimalClearance",
+     "specialRadiiBends",
+     "surfaceBodies",
+     "thickness",
+     "thicknessDirection"
+    ]
+   ],
+   [
+    156,
+    [
+     "bendCalculationType",
+     "bendEdgesAndFaces",
+     "controlsThickness",
+     "defaultBendReliefDepthScale",
+     "defaultBendReliefScale",
+     "defaultBendReliefStyle",
+     "defaultCornerReliefScale",
+     "defaultRadius",
+     "defaultRoundReliefDiameter",
+     "defaultSquareReliefWidth",
+     "defaultThreeCornerStyle",
+     "defaultTwoCornerStyle",
+     "flipDirectionUp",
+     "kFactor",
+     "kFactorRolled",
+     "minimalClearance",
+     "specialRadiiBends",
+     "surfaceBodies",
+     "thickness",
+     "thicknessDirection"
+    ]
+   ],
+   [
+    192,
+    [
+     "bendEdgesAndFaces",
+     "defaultRadius",
+     "defaultThreeCornerStyle",
+     "defaultTwoCornerStyle",
+     "specialRadiiBends",
+     "surfaceBodies"
+    ]
+   ]
+  ],
+  "applyPattern": [
+   [
+    23,
+    [
+     "instanceFunction",
+     "instanceNames",
+     "patternType",
+     "transforms"
+    ]
+   ],
+   [
+    61,
+    [
+     "fullFeaturePattern",
+     "instanceFunction",
+     "instanceNames",
+     "patternType",
+     "transforms"
+    ]
+   ],
+   [
+    157,
+    [
+     "fullFeaturePattern",
+     "instanceFunction",
+     "instanceNames",
+     "patternType",
+     "sketchPatternInfo",
+     "transforms"
+    ]
+   ]
+  ],
+  "approximateResults": [
+   [
+    175,
+    [
+     "approximationShowDeviation"
+    ]
+   ]
+  ],
+  "asymmetricFilletOption": [
+   [
+    173,
+    [
+     "blendControlType",
+     "flipAsymmetric",
+     "isAsymmetric",
+     "otherRadius"
+    ]
+   ]
+  ],
+  "bSplineCurve": [
+   [
+    87,
+    [
+     "controlPoints",
+     "degree",
+     "isPeriodic",
+     "knots",
+     "weights"
+    ]
+   ]
+  ],
+  "bSplineCurveFromBuiltin": [
+   [
+    125,
+    [
+     "controlPoints",
+     "curveType",
+     "knots"
+    ]
+   ],
+   [
+    126,
+    [
+     "controlPoints",
+     "curveType",
+     "dimension",
+     "knots"
+    ]
+   ]
+  ],
+  "bSplineSurface": [
+   [
+    87,
+    [
+     "controlPoints",
+     "isUPeriodic",
+     "isVPeriodic",
+     "uDegree",
+     "uKnots",
+     "vDegree",
+     "vKnots",
+     "weights"
+    ]
+   ]
+  ],
+  "bSplineSurfaceFromBuiltin": [
+   [
+    125,
+    [
+     "controlPoints",
+     "isRational",
+     "surfaceType",
+     "uKnots",
+     "vKnots",
+     "weights"
+    ]
+   ]
+  ],
+  "bodyDraftEditLogic": [
+   [
+    161,
+    [
+     "bodies",
+     "faces",
+     "partingObject",
+     "preselection",
+     "pullDirection",
+     "selectionType",
+     "topEdges"
+    ]
+   ]
+  ],
+  "bodyDraftManipulatorChange": [
+   [
+    161,
+    [
+     "flipPullDirection"
+    ]
+   ]
+  ],
+  "booleanEditLogic": [
+   [
+    39,
+    [
+     "keepTools",
+     "tools"
+    ]
+   ]
+  ],
+  "booleanStepEditLogic": [
+   [
+    22,
+    [
+     "booleanScope",
+     "operationType",
+     "oppositeDirection"
+    ]
+   ],
+   [
+    78,
+    [
+     "operationType",
+     "oppositeDirection"
+    ]
+   ],
+   [
+    200,
+    [
+     "extendToFullPath",
+     "operationType",
+     "oppositeDirection"
+    ]
+   ]
+  ],
+  "booleanStepEditLogicAnalysis": [
+   [
+    78,
+    [
+     "booleanScope",
+     "operationType"
+    ]
+   ]
+  ],
+  "bridgingCurveEditingLogic": [
+   [
+    122,
+    [
+     "preselectedEntities",
+     "side1",
+     "side2"
+    ]
+   ],
+   [
+    140,
+    [
+     "side1",
+     "side1HasVertex",
+     "side2",
+     "side2HasVertex"
+    ]
+   ],
+   [
+    146,
+    [
+     "side1",
+     "side1HasFace",
+     "side1HasVertex",
+     "side2",
+     "side2HasFace",
+     "side2HasVertex"
+    ]
+   ]
+  ],
+  "bridgingCurveManipulator": [
+   [
+    122,
+    [
+     "bias",
+     "magnitude",
+     "match1",
+     "match2",
+     "side1",
+     "side2"
+    ]
+   ],
+   [
+    125,
+    [
+     "bias",
+     "flip1",
+     "flip2",
+     "magnitude",
+     "match1",
+     "match2",
+     "side1",
+     "side1Magnitude",
+     "side2",
+     "side2Magnitude"
+    ]
+   ],
+   [
+    140,
+    [
+     "bias",
+     "endAngle",
+     "magnitude",
+     "match1",
+     "match2",
+     "side1",
+     "side1Magnitude",
+     "side2",
+     "side2Magnitude",
+     "startAngle"
+    ]
+   ]
+  ],
+  "cPlaneLogic": [
+   [
+    19,
+    [
+     "cplaneType",
+     "entities"
+    ]
+   ]
+  ],
+  "canSetBooleanFlip": [
+   [
+    22,
+    [
+     "operationType"
+    ]
+   ]
+  ],
+  "canSetExtrudeFlips": [
+   [
+    59,
+    [
+     "endBound",
+     "hasSecondDirection"
+    ]
+   ],
+   [
+    115,
+    [
+     "hasSecondDirection"
+    ]
+   ]
+  ],
+  "chamferCommonOptions": [
+   [
+    173,
+    [
+     "angle",
+     "chamferMethod",
+     "chamferType",
+     "oppositeDirection",
+     "width",
+     "width1",
+     "width2"
+    ]
+   ]
+  ],
+  "checkApproximationParameters": [
+   [
+    175,
+    [
+     "approximationDegree",
+     "approximationMaxCPs",
+     "keepEndDerivative",
+     "keepStartDerivative"
+    ]
+   ]
+  ],
+  "checkForNotJoinableSurfacesInScope": [
+   [
+    49,
+    [
+     "booleanSurfaceScope",
+     "defaultSurfaceScope"
+    ]
+   ]
+  ],
+  "checkInput": [
+   [
+    17,
+    [
+     "entities",
+     "isFacePattern"
+    ]
+   ],
+   [
+    23,
+    [
+     "entities",
+     "instanceFunction",
+     "patternType"
+    ]
+   ]
+  ],
+  "checkInputs": [
+   [
+    200,
+    [
+     "angleControlType",
+     "bendAngle",
+     "bendAngleReadOnly",
+     "bendAngleSetProgrammatically",
+     "bendOffsetAnchor",
+     "bendReference",
+     "offsetType"
+    ]
+   ]
+  ],
+  "checkKFactorModificationForPcb": [
+   [
+    200,
+    [
+     "useDefaultKFactor"
+    ]
+   ]
+  ],
+  "circleFromBuiltin": [
+   [
+    4,
+    [
+     "coordSystem",
+     "radius"
+    ]
+   ]
+  ],
+  "circularPatternPointChange": [
+   [
+    164,
+    [
+     "instanceCount",
+     "isCentered",
+     "skippedInstances"
+    ]
+   ]
+  ],
+  "cleanupTemporaryBoundaryPlanes": [
+   [
+    76,
+    [
+     "mateConnectorPlaneId",
+     "secondMateConnectorPlaneId",
+     "secondVertexPlaneId",
+     "vertexPlaneId"
+    ]
+   ]
+  ],
+  "cleanupVertexBoundaryPlane": [
+   [
+    59,
+    [
+     "secondVertexPlaneId",
+     "vertexPlaneId"
+    ]
+   ]
+  ],
+  "cone": [
+   [
+    0,
+    [
+     "bottomCenter",
+     "bottomRadius",
+     "topCenter",
+     "topRadius"
+    ]
+   ]
+  ],
+  "coneFromBuiltin": [
+   [
+    4,
+    [
+     "coordSystem",
+     "halfAngle"
+    ]
+   ]
+  ],
+  "connectorEditLogic": [
+   [
+    22,
+    [
+     "originAdditionalQuery",
+     "originQuery",
+     "ownerPart",
+     "primaryAxisQuery",
+     "secondaryAxisQuery"
+    ]
+   ],
+   [
+    200,
+    [
+     "allowOwnerEntity",
+     "originAdditionalQuery",
+     "originQuery",
+     "ownerPart",
+     "primaryAxisQuery",
+     "requireOwnerPart",
+     "secondaryAxisQuery"
+    ]
+   ]
+  ],
+  "constraintFace": [
+   [
+    0,
+    [
+     "anchorFace",
+     "constraintFaceType",
+     "constraintFaces",
+     "offset",
+     "oppositeDirection"
+    ]
+   ]
+  ],
+  "constructPaths": [
+   [
+    197,
+    [
+     "onlyCheckFacesPerBody"
+    ]
+   ]
+  ],
+  "convertExistingPart": [
+   [
+    179,
+    [
+     "bends",
+     "facesToExclude",
+     "partToConvert",
+     "remindToSelectBends",
+     "supportRolled"
+    ]
+   ]
+  ],
+  "copyPart": [
+   [
+    0,
+    [
+     "entities"
+    ]
+   ]
+  ],
+  "createTopologyMatchesForSurfaceJoin": [
+   [
+    49,
+    [
+     "booleanSurfaceScope",
+     "defaultSurfaceScope"
+    ]
+   ]
+  ],
+  "cube": [
+   [
+    0,
+    [
+     "sideLength"
+    ]
+   ]
+  ],
+  "cuboid": [
+   [
+    0,
+    [
+     "corner1",
+     "corner2"
+    ]
+   ]
+  ],
+  "curveApproximationPredicate": [
+   [
+    175,
+    [
+     "approximate",
+     "approximationDegree",
+     "approximationMaxCPs",
+     "approximationShowDeviation",
+     "approximationTolerance",
+     "keepEndDerivative",
+     "keepStartDerivative",
+     "maxDeviation"
+    ]
+   ]
+  ],
+  "curvePatternPointChange": [
+   [
+    164,
+    [
+     "skippedInstances"
+    ]
+   ]
+  ],
+  "cutlistEditLogic": [
+   [
+    126,
+    [
+     "columnOverrides"
+    ]
+   ]
+  ],
+  "cylinder": [
+   [
+    0,
+    [
+     "bottomCenter",
+     "radius",
+     "topCenter"
+    ]
+   ]
+  ],
+  "cylinderCast": [
+   [
+    29,
+    [
+     "cSys",
+     "diameter",
+     "distance",
+     "findClosest",
+     "isFront",
+     "scope"
+    ]
+   ]
+  ],
+  "cylinderCastBiDirectional": [
+   [
+    29,
+    [
+     "cSys",
+     "diameter",
+     "needBack",
+     "needFront",
+     "scope"
+    ]
+   ]
+  ],
+  "cylinderFromBuiltin": [
+   [
+    4,
+    [
+     "coordSystem",
+     "radius"
+    ]
+   ]
+  ],
+  "defineFeature": [
+   [
+    21,
+    [
+     "asVersion"
+    ]
+   ],
+   [
+    24,
+    [
+     "lock"
+    ]
+   ]
+  ],
+  "deleteFace": [
+   [
+    0,
+    [
+     "capVoid",
+     "deleteFaces",
+     "includeFillet"
+    ]
+   ]
+  ],
+  "deleteFaceEditLogic": [
+   [
+    101,
+    [
+     "deleteFaces",
+     "healType"
+    ]
+   ]
+  ],
+  "deletePartEditLogic": [
+   [
+    88,
+    [
+     "entities",
+     "nonCompositeEntities"
+    ]
+   ]
+  ],
+  "deripEdges": [
+   [
+    49,
+    [
+     "moveFaces"
+    ]
+   ]
+  ],
+  "deripEdgesLegacy": [
+   [
+    56,
+    [
+     "moveFaces"
+    ]
+   ]
+  ],
+  "deviationParameters": [
+   [
+    179,
+    [
+     "computeDeviation",
+     "deviationType",
+     "limit",
+     "maxDeviation",
+     "showDeviation"
+    ]
+   ]
+  ],
+  "doSheetMetalBend": [
+   [
+    200,
+    [
+     "bendReference",
+     "oppositeAngle"
+    ]
+   ]
+  ],
+  "draftEditLogic": [
+   [
+    62,
+    [
+     "draftFeatureType",
+     "hintFaces"
+    ]
+   ]
+  ],
+  "draftManipulatorChange": [
+   [
+    62,
+    [
+     "alongPull",
+     "angle",
+     "draftFeatureType",
+     "partingLineSides",
+     "pullDirection",
+     "secondAngle",
+     "secondPullDirection"
+    ]
+   ],
+   [
+    63,
+    [
+     "alongPull",
+     "angle",
+     "draftFeatureType",
+     "pullDirection",
+     "secondAngle",
+     "secondPullDirection"
+    ]
+   ]
+  ],
+  "dropCurveManipulatorChange": [
+   [
+    135,
+    [
+     "oppositeDirection"
+    ]
+   ]
+  ],
+  "edgeFilletCommonOptions": [
+   [
+    173,
+    [
+     "blendControlType",
+     "crossSection",
+     "magnitude",
+     "radius",
+     "rho"
+    ]
+   ],
+   [
+    192,
+    [
+     "crossSection",
+     "magnitude",
+     "rho"
+    ]
+   ]
+  ],
+  "editCurveEditLogic": [
+   [
+    173,
+    [
+     "controlPointEdits",
+     "editControlPoints",
+     "selectedIndex"
+    ]
+   ],
+   [
+    196,
+    [
+     "controlPointEdits",
+     "editControlPoints",
+     "editPointMode",
+     "selectedIndex",
+     "selectedIndices"
+    ]
+   ],
+   [
+    197,
+    [
+     "controlPointEdits",
+     "editControlPoints"
+    ]
+   ]
+  ],
+  "editFeatureLogicExternalThread": [
+   [
+    138,
+    [
+     "addChamfer",
+     "addUndercut",
+     "branchOfStandard",
+     "chamferWidth",
+     "entities",
+     "undercutDiameter",
+     "undercutLength"
+    ]
+   ]
+  ],
+  "ellipseFromBuiltin": [
+   [
+    18,
+    [
+     "coordSystem",
+     "majorRadius",
+     "minorRadius"
+    ]
+   ]
+  ],
+  "ellipsoid": [
+   [
+    0,
+    [
+     "center",
+     "radius"
+    ]
+   ]
+  ],
+  "evApproximateBSplineCurve": [
+   [
+    125,
+    [
+     "edge",
+     "forceCubic",
+     "forceNonRational",
+     "tolerance"
+    ]
+   ]
+  ],
+  "evApproximateBSplineSurface": [
+   [
+    126,
+    [
+     "face",
+     "forceCubic",
+     "forceNonRational",
+     "tolerance"
+    ]
+   ]
+  ],
+  "evApproximateCentroid": [
+   [
+    31,
+    [
+     "entities"
+    ]
+   ]
+  ],
+  "evApproximateMassProperties": [
+   [
+    75,
+    [
+     "density",
+     "entities",
+     "referenceFrame"
+    ]
+   ]
+  ],
+  "evArea": [
+   [
+    0,
+    [
+     "entities"
+    ]
+   ]
+  ],
+  "evAxis": [
+   [
+    0,
+    [
+     "axis"
+    ]
+   ]
+  ],
+  "evBox3d": [
+   [
+    0,
+    [
+     "cSys",
+     "topology"
+    ]
+   ],
+   [
+    32,
+    [
+     "cSys",
+     "tight",
+     "topology"
+    ]
+   ]
+  ],
+  "evCollision": [
+   [
+    0,
+    [
+     "passOwners",
+     "targets",
+     "tools"
+    ]
+   ]
+  ],
+  "evCornerType": [
+   [
+    40,
+    [
+     "vertex"
+    ]
+   ]
+  ],
+  "evCurveDefinition": [
+   [
+    18,
+    [
+     "edge"
+    ]
+   ],
+   [
+    125,
+    [
+     "edge",
+     "returnBSplinesAsOther"
+    ]
+   ]
+  ],
+  "evEdgeConvexity": [
+   [
+    16,
+    [
+     "edge"
+    ]
+   ]
+  ],
+  "evEdgeCurvature": [
+   [
+    43,
+    [
+     "edge",
+     "parameters"
+    ]
+   ],
+   [
+    64,
+    [
+     "parameter",
+     "parameters"
+    ]
+   ]
+  ],
+  "evEdgeCurvatureDerivative": [
+   [
+    164,
+    [
+     "arcLengthParameterization",
+     "edge",
+     "parameter"
+    ]
+   ]
+  ],
+  "evEdgeCurvatures": [
+   [
+    64,
+    [
+     "edge",
+     "parameters"
+    ]
+   ]
+  ],
+  "evEdgeTangentLine": [
+   [
+    0,
+    [
+     "parameter",
+     "parameters"
+    ]
+   ]
+  ],
+  "evEdgeTangentLines": [
+   [
+    0,
+    [
+     "arcLengthParameterization",
+     "edge",
+     "parameters"
+    ]
+   ]
+  ],
+  "evFaceCurvature": [
+   [
+    64,
+    [
+     "parameter",
+     "parameters"
+    ]
+   ]
+  ],
+  "evFaceCurvatureDerivative": [
+   [
+    164,
+    [
+     "direction",
+     "face",
+     "parameter"
+    ]
+   ]
+  ],
+  "evFaceCurvatures": [
+   [
+    64,
+    [
+     "face",
+     "parameters"
+    ]
+   ]
+  ],
+  "evFaceNormalAtEdge": [
+   [
+    29,
+    [
+     "edge",
+     "face",
+     "parameter"
+    ]
+   ]
+  ],
+  "evFacePeriodicity": [
+   [
+    99,
+    [
+     "face",
+     "trimmed"
+    ]
+   ]
+  ],
+  "evFaceTangentPlane": [
+   [
+    0,
+    [
+     "parameter",
+     "parameters"
+    ]
+   ],
+   [
+    171,
+    [
+     "face",
+     "parameter"
+    ]
+   ]
+  ],
+  "evFaceTangentPlaneAtEdge": [
+   [
+    52,
+    [
+     "edge",
+     "face",
+     "parameter"
+    ]
+   ],
+   [
+    62,
+    [
+     "edge",
+     "face",
+     "parameter",
+     "usingFaceOrientation"
+    ]
+   ],
+   [
+    70,
+    [
+     "arcLengthParameterization",
+     "edge",
+     "face",
+     "parameter",
+     "usingFaceOrientation"
+    ]
+   ]
+  ],
+  "evFaceTangentPlanes": [
+   [
+    0,
+    [
+     "face",
+     "parameters"
+    ]
+   ],
+   [
+    171,
+    [
+     "face",
+     "parameters",
+     "returnUndefinedOutsideFace"
+    ]
+   ]
+  ],
+  "evFaceTangentPlanesAtEdge": [
+   [
+    120,
+    [
+     "arcLengthParameterization",
+     "edge",
+     "face",
+     "parameters",
+     "usingFaceOrientation"
+    ]
+   ]
+  ],
+  "evFaults": [
+   [
+    123,
+    [
+     "entities"
+    ]
+   ]
+  ],
+  "evFilletRadius": [
+   [
+    19,
+    [
+     "face"
+    ]
+   ]
+  ],
+  "evLength": [
+   [
+    0,
+    [
+     "entities"
+    ]
+   ]
+  ],
+  "evLine": [
+   [
+    0,
+    [
+     "edge"
+    ]
+   ]
+  ],
+  "evMaxPathDeviation": [
+   [
+    175,
+    [
+     "showDeviation",
+     "side1",
+     "side2"
+    ]
+   ]
+  ],
+  "evOffsetDetection": [
+   [
+    25,
+    [
+     "bodies",
+     "offsetTolerance"
+    ]
+   ]
+  ],
+  "evOwnerSketchPlane": [
+   [
+    0,
+    [
+     "entity"
+    ]
+   ],
+   [
+    164,
+    [
+     "checkAllEntities",
+     "entity"
+    ]
+   ]
+  ],
+  "evPlanarEdge": [
+   [
+    142,
+    [
+     "edge"
+    ]
+   ]
+  ],
+  "evPlanarEdges": [
+   [
+    166,
+    [
+     "edges"
+    ]
+   ]
+  ],
+  "evPlane": [
+   [
+    0,
+    [
+     "face"
+    ]
+   ]
+  ],
+  "evProjectPointOnCurve": [
+   [
+    0,
+    [
+     "edge",
+     "vertex"
+    ]
+   ]
+  ],
+  "evProjectPointOnFace": [
+   [
+    16,
+    [
+     "face",
+     "point"
+    ]
+   ]
+  ],
+  "evRaycast": [
+   [
+    76,
+    [
+     "closest",
+     "entities",
+     "ray"
+    ]
+   ],
+   [
+    115,
+    [
+     "closest",
+     "entities",
+     "includeIntersectionsBehind",
+     "ray"
+    ]
+   ]
+  ],
+  "evSheetMetalBendUp": [
+   [
+    200,
+    [
+     "wireBody"
+    ]
+   ]
+  ],
+  "evSheetMetalFlatTransformation": [
+   [
+    200,
+    [
+     "face"
+    ]
+   ]
+  ],
+  "evSheetMetalFormToolBodies": [
+   [
+    170,
+    [
+     "sheetMetalFormFaces"
+    ]
+   ]
+  ],
+  "evSheetMetalHoleToolBodies": [
+   [
+    155,
+    [
+     "sheetMetalHoleFaces"
+    ]
+   ]
+  ],
+  "evSurfaceDefinition": [
+   [
+    1,
+    [
+     "face"
+    ]
+   ],
+   [
+    125,
+    [
+     "face",
+     "returnBSplinesAsOther"
+    ]
+   ]
+  ],
+  "evVertexPoint": [
+   [
+    0,
+    [
+     "vertex"
+    ]
+   ]
+  ],
+  "evVolume": [
+   [
+    0,
+    [
+     "entities"
+    ]
+   ],
+   [
+    128,
+    [
+     "accuracy",
+     "entities"
+    ]
+   ]
+  ],
+  "evaluateSpline": [
+   [
+    200,
+    [
+     "parameters",
+     "spline"
+    ]
+   ]
+  ],
+  "extendCurveManipulatorChange": [
+   [
+    178,
+    [
+     "extensionDistance"
+    ]
+   ]
+  ],
+  "extendManipulatorChange": [
+   [
+    82,
+    [
+     "extendDistance",
+     "oppositeDirection"
+    ]
+   ]
+  ],
+  "extrudeBoundParametersPredicate": [
+   [
+    59,
+    [
+     "depth",
+     "endBound",
+     "endBoundEntityBody",
+     "endBoundEntityFace",
+     "endBoundEntityVertex",
+     "hasOffset",
+     "offsetDistance",
+     "offsetOppositeDirection"
+    ]
+   ]
+  ],
+  "extrudeEditLogic": [
+   [
+    22,
+    [
+     "endBound",
+     "hasSecondDirection",
+     "oppositeDirection",
+     "secondDirectionOppositeDirection"
+    ]
+   ],
+   [
+    43,
+    [
+     "bodyType",
+     "endBound",
+     "hasSecondDirection",
+     "oppositeDirection",
+     "secondDirectionOppositeDirection",
+     "surfaceEntities"
+    ]
+   ],
+   [
+    59,
+    [
+     "bodyType",
+     "hasSecondDirection",
+     "oppositeDirection",
+     "surfaceEntities"
+    ]
+   ],
+   [
+    63,
+    [
+     "bodyType",
+     "domain",
+     "entities",
+     "hasSecondDirection",
+     "oppositeDirection",
+     "surfaceEntities"
+    ]
+   ],
+   [
+    80,
+    [
+     "bodyType",
+     "domain",
+     "entities",
+     "hasSecondDirection",
+     "oppositeDirection",
+     "surfaceEntities",
+     "surfaceOperationType"
+    ]
+   ]
+  ],
+  "extrudeManipulatorChange": [
+   [
+    16,
+    [
+     "depth",
+     "endBound",
+     "hasSecondDirection",
+     "oppositeDirection",
+     "secondDirectionBound",
+     "secondDirectionDepth",
+     "secondDirectionOppositeDirection"
+    ]
+   ],
+   [
+    59,
+    [
+     "depth",
+     "hasSecondDirection",
+     "secondDirectionDepth"
+    ]
+   ]
+  ],
+  "extrudeSecondDirectionBoundParametersPredicate": [
+   [
+    59,
+    [
+     "hasSecondDirectionOffset",
+     "secondDirectionBound",
+     "secondDirectionBoundEntityBody",
+     "secondDirectionBoundEntityFace",
+     "secondDirectionBoundEntityVertex",
+     "secondDirectionDepth",
+     "secondDirectionOffsetDistance",
+     "secondDirectionOffsetOppositeDirection"
+    ]
+   ]
+  ],
+  "extrudeUpToBoundaryFlipCommon": [
+   [
+    59,
+    [
+     "endBound",
+     "endBoundEntityBody",
+     "endBoundEntityFace",
+     "endBoundEntityVertex"
+    ]
+   ]
+  ],
+  "faceBlendManipulatorChanges": [
+   [
+    146,
+    [
+     "caps",
+     "flipSide1",
+     "flipSide2",
+     "limitPlane1Flip",
+     "limitPlane2Flip"
+    ]
+   ]
+  ],
+  "facesToSurfaceFunction": [
+   [
+    31,
+    [
+     "faces",
+     "offset",
+     "oppositeDirection",
+     "tangentPropagation"
+    ]
+   ]
+  ],
+  "fillEditLogic": [
+   [
+    47,
+    [
+     "edges",
+     "preselectedEntities"
+    ]
+   ]
+  ],
+  "filletEditLogic": [
+   [
+    50,
+    [
+     "defaultsChanged",
+     "magnitude",
+     "radius",
+     "rho"
+    ]
+   ],
+   [
+    139,
+    [
+     "defaultsChanged",
+     "isPartial",
+     "magnitude",
+     "otherRadius",
+     "partialFirstEdgeTotalParameter",
+     "partialSecondEdgeTotalParameter",
+     "radius",
+     "rho",
+     "secondBound"
+    ]
+   ],
+   [
+    143,
+    [
+     "defaultsChanged",
+     "isVariable",
+     "magnitude",
+     "otherRadius",
+     "radius",
+     "rho"
+    ]
+   ],
+   [
+    192,
+    [
+     "defaultsChanged",
+     "isVariable",
+     "magnitude",
+     "nonCircularRadius",
+     "otherRadius",
+     "radius",
+     "rho"
+    ]
+   ]
+  ],
+  "filletManipulatorChange": [
+   [
+    16,
+    [
+     "radius"
+    ]
+   ],
+   [
+    122,
+    [
+     "blendControlType",
+     "radius",
+     "width"
+    ]
+   ],
+   [
+    124,
+    [
+     "blendControlType",
+     "pointOnEdgeSettings",
+     "radius",
+     "width"
+    ]
+   ],
+   [
+    139,
+    [
+     "blendControlType",
+     "entities",
+     "partialFirstEdgeTotalParameter",
+     "partialOppositeParameter",
+     "partialSecondEdgeTotalParameter",
+     "pointOnEdgeSettings",
+     "radius",
+     "tangentPropagation",
+     "width"
+    ]
+   ],
+   [
+    172,
+    [
+     "blendControlType",
+     "endPartialOffset",
+     "endPartialType",
+     "entities",
+     "partialOppositeParameter",
+     "pointOnEdgeSettings",
+     "radius",
+     "startPartialOffset",
+     "startPartialType",
+     "tangentPropagation",
+     "width"
+    ]
+   ],
+   [
+    173,
+    [
+     "endPartialOffset",
+     "endPartialType",
+     "entities",
+     "partialOppositeParameter",
+     "pointOnEdgeSettings",
+     "startPartialOffset",
+     "startPartialType",
+     "tangentPropagation"
+    ]
+   ]
+  ],
+  "fitSplineEditLogic": [
+   [
+    53,
+    [
+     "endDirection",
+     "hasEndDirection",
+     "hasStartDirection",
+     "startDirection"
+    ]
+   ],
+   [
+    102,
+    [
+     "edges",
+     "endDirection",
+     "fitType",
+     "hasEndDirection",
+     "hasStartDirection",
+     "initEntities",
+     "startDirection",
+     "vertices"
+    ]
+   ]
+  ],
+  "fitSplineManipulatorChange": [
+   [
+    44,
+    [
+     "endMagnitude",
+     "startMagnitude",
+     "vertices"
+    ]
+   ],
+   [
+    76,
+    [
+     "endMagnitude",
+     "oppositeDirectionEnd",
+     "oppositeDirectionStart",
+     "startMagnitude",
+     "vertices"
+    ]
+   ],
+   [
+    102,
+    [
+     "endMagnitude",
+     "fitType",
+     "oppositeDirectionEnd",
+     "oppositeDirectionStart",
+     "startMagnitude",
+     "vertices"
+    ]
+   ]
+  ],
+  "flangeEditLogic": [
+   [
+    36,
+    [
+     "bendRadius",
+     "edges",
+     "offset",
+     "useDefaultRadius"
+    ]
+   ],
+   [
+    37,
+    [
+     "bendRadius",
+     "edges",
+     "limitEntity",
+     "offset",
+     "oppositeDirection",
+     "useDefaultRadius"
+    ]
+   ],
+   [
+    183,
+    [
+     "bendRadius",
+     "edges",
+     "flangeAlignment",
+     "limitEntity",
+     "offset",
+     "oppositeDirection",
+     "useDefaultRadius"
+    ]
+   ]
+  ],
+  "flangeManipulatorChange": [
+   [
+    29,
+    [
+     "bendAngle",
+     "height",
+     "oppositeDirection"
+    ]
+   ],
+   [
+    140,
+    [
+     "firstBoundOffset",
+     "firstBoundingEntityOffset",
+     "secondBoundOffset",
+     "secondBoundingEntityOffset"
+    ]
+   ]
+  ],
+  "flipManipulator": [
+   [
+    82,
+    [
+     "base",
+     "direction",
+     "flipped",
+     "sources"
+    ]
+   ],
+   [
+    84,
+    [
+     "base",
+     "direction",
+     "flipped",
+     "sources",
+     "style"
+    ]
+   ],
+   [
+    103,
+    [
+     "base",
+     "direction",
+     "flipped",
+     "otherDirection",
+     "sources",
+     "style"
+    ]
+   ],
+   [
+    146,
+    [
+     "base",
+     "direction",
+     "flipped",
+     "otherDirection",
+     "sources",
+     "style",
+     "updateClientGraphicsOnFlip"
+    ]
+   ]
+  ],
+  "formedEditLogic": [
+   [
+    177,
+    [
+     "locations",
+     "targetFaces"
+    ]
+   ]
+  ],
+  "frameManipulators": [
+   [
+    126,
+    [
+     "angle",
+     "cornerOverrides",
+     "index"
+    ]
+   ]
+  ],
+  "frameTrimManipulatorChange": [
+   [
+    126,
+    [
+     "flipTrim"
+    ]
+   ]
+  ],
+  "fullTriadManipulator": [
+   [
+    165,
+    [
+     "base",
+     "transform"
+    ]
+   ],
+   [
+    177,
+    [
+     "base",
+     "displayEditView",
+     "transform"
+    ]
+   ],
+   [
+    179,
+    [
+     "base",
+     "displayEditView",
+     "dragType",
+     "transform"
+    ]
+   ]
+  ],
+  "getAllAttributes": [
+   [
+    167,
+    [
+     "entity"
+    ]
+   ]
+  ],
+  "getAttribute": [
+   [
+    104,
+    [
+     "entity",
+     "name"
+    ]
+   ]
+  ],
+  "getAttributes": [
+   [
+    20,
+    [
+     "entities"
+    ]
+   ]
+  ],
+  "getFilletControlManipulatorId": [
+   [
+    173,
+    [
+     "blendControlType"
+    ]
+   ]
+  ],
+  "getJointData": [
+   [
+    29,
+    [
+     "entity",
+     "thickness"
+    ]
+   ]
+  ],
+  "getParameterToleranceInfo": [
+   [
+    194,
+    [
+     "isAngle",
+     "parameterId"
+    ]
+   ]
+  ],
+  "getProperty": [
+   [
+    92,
+    [
+     "customPropertyId",
+     "entity",
+     "propertyType"
+    ]
+   ]
+  ],
+  "getReferencesForRemainderTransform": [
+   [
+    61,
+    [
+     "entities",
+     "faces",
+     "fullFeaturePattern",
+     "instanceFunction",
+     "patternType"
+    ]
+   ]
+  ],
+  "getReferencesForStartPoint": [
+   [
+    164,
+    [
+     "entities",
+     "faces",
+     "instanceFunction",
+     "patternType"
+    ]
+   ]
+  ],
+  "getRemainderPatternTransform": [
+   [
+    20,
+    [
+     "references"
+    ]
+   ]
+  ],
+  "getSMDefinitionEdgesForFlangeTypeFeature": [
+   [
+    77,
+    [
+     "edges",
+     "errorForEdgesNextToCylinderBend",
+     "errorForInternal",
+     "errorForNoEdges",
+     "errorForNonLinearEdges",
+     "improveConsistency"
+    ]
+   ]
+  ],
+  "getSheetMetalModelAttributeArgsFromDialogParams": [
+   [
+    192,
+    [
+     "bendCalculationType",
+     "defaultBendReliefDepthScale",
+     "defaultBendReliefScale",
+     "defaultCornerReliefScale",
+     "defaultRoundReliefDiameter",
+     "defaultSquareReliefWidth",
+     "flipDirectionUp",
+     "kFactor",
+     "kFactorRolled",
+     "minimalClearance",
+     "radius",
+     "thickness"
+    ]
+   ],
+   [
+    200,
+    [
+     "bendCalculationType",
+     "defaultBendReliefDepthScale",
+     "defaultBendReliefScale",
+     "defaultCornerReliefScale",
+     "defaultRoundReliefDiameter",
+     "defaultSquareReliefWidth",
+     "flipDirectionUp",
+     "kFactor",
+     "kFactorRolled",
+     "minimalClearance",
+     "radius",
+     "smApplicationType",
+     "thickness"
+    ]
+   ]
+  ],
+  "getSheetMetalModelAttributeFromParams": [
+   [
+    192,
+    [
+     "bendCalculationType",
+     "controlsThickness",
+     "defaultBendReliefDepthScale",
+     "defaultBendReliefScale",
+     "defaultBendReliefStyle",
+     "defaultCornerReliefScale",
+     "defaultRadius",
+     "defaultRoundReliefDiameter",
+     "defaultSquareReliefWidth",
+     "defaultThreeCornerStyle",
+     "defaultTwoCornerStyle",
+     "flipDirectionUp",
+     "kFactor",
+     "kFactorRolled",
+     "minimalClearance",
+     "thickness",
+     "thicknessDirection"
+    ]
+   ],
+   [
+    200,
+    [
+     "bendCalculationType",
+     "controlsThickness",
+     "defaultBendReliefDepthScale",
+     "defaultBendReliefScale",
+     "defaultBendReliefStyle",
+     "defaultCornerReliefScale",
+     "defaultRadius",
+     "defaultRoundReliefDiameter",
+     "defaultSquareReliefWidth",
+     "defaultThreeCornerStyle",
+     "defaultTwoCornerStyle",
+     "flipDirectionUp",
+     "kFactor",
+     "kFactorRolled",
+     "minimalClearance",
+     "smApplicationType",
+     "thickness",
+     "thicknessDirection"
+    ]
+   ]
+  ],
+  "getThinWallRegions": [
+   [
+    146,
+    [
+     "commonDirection",
+     "entities",
+     "flipWall",
+     "thickness1",
+     "thickness2"
+    ]
+   ],
+   [
+    153,
+    [
+     "revolveData"
+    ]
+   ]
+  ],
+  "gussetEditLogic": [
+   [
+    136,
+    [
+     "baseSweptFaces",
+     "edges"
+    ]
+   ]
+  ],
+  "gussetManipulatorChange": [
+   [
+    136,
+    [
+     "offset",
+     "shouldFlipOffset",
+     "size",
+     "thickness"
+    ]
+   ],
+   [
+    138,
+    [
+     "length",
+     "offset",
+     "shouldFlipOffset",
+     "thickness"
+    ]
+   ],
+   [
+    139,
+    [
+     "length",
+     "offset",
+     "shouldFlipOffset"
+    ]
+   ]
+  ],
+  "helixEditingLogic": [
+   [
+    146,
+    [
+     "axis",
+     "axisType",
+     "edge",
+     "entities",
+     "initEntities"
+    ]
+   ]
+  ],
+  "helixLogic": [
+   [
+    32,
+    [
+     "edge",
+     "entities",
+     "helixType",
+     "initEntities"
+    ]
+   ]
+  ],
+  "helixManipulatorChange": [
+   [
+    31,
+    [
+     "height",
+     "oppositeDirection"
+    ]
+   ]
+  ],
+  "hemEditLogic": [
+   [
+    69,
+    [
+     "innerDiameter",
+     "innerRadius",
+     "tipGap"
+    ]
+   ],
+   [
+    70,
+    [
+     "innerRadius",
+     "tipGap"
+    ]
+   ],
+   [
+    77,
+    [
+     "hemType",
+     "innerRadius",
+     "tipGap",
+     "useMinimalGapForTipGap"
+    ]
+   ],
+   [
+    183,
+    [
+     "edges",
+     "hemAlignment",
+     "hemType",
+     "innerRadius",
+     "tipGap",
+     "useMinimalGapForTipGap"
+    ]
+   ]
+  ],
+  "holeDefinitionSetMajorDiameter": [
+   [
+    41,
+    [
+     "majorDiameter"
+    ]
+   ]
+  ],
+  "holeEditLogic": [
+   [
+    19,
+    [
+     "locations"
+    ]
+   ],
+   [
+    22,
+    [
+     "endStyle",
+     "locations",
+     "standardBlindInLast",
+     "standardTappedOrClearance"
+    ]
+   ],
+   [
+    148,
+    [
+     "endStyle",
+     "initEntities",
+     "locations",
+     "standardBlindInLast",
+     "standardTappedOrClearance"
+    ]
+   ],
+   [
+    149,
+    [
+     "endStyle",
+     "initEntities",
+     "isMultiple",
+     "locations",
+     "standardBlindInLast",
+     "standardTappedOrClearance"
+    ]
+   ],
+   [
+    155,
+    [
+     "endStyle",
+     "featureName",
+     "initEntities",
+     "isMultiple",
+     "locations",
+     "standardBlindInLast",
+     "standardTappedOrClearance"
+    ]
+   ],
+   [
+    162,
+    [
+     "endStyle",
+     "featureName",
+     "holeDiameter",
+     "holeDiameterV2",
+     "initEntities",
+     "isMultiple",
+     "isV2",
+     "locations",
+     "standardBlindInLast",
+     "standardTappedOrClearance",
+     "tapDrillDiameter",
+     "tapDrillDiameterV2"
+    ]
+   ],
+   [
+    195,
+    [
+     "cBoreDepth",
+     "cBoreDepthV3",
+     "cBoreDiameter",
+     "cBoreDiameterV3",
+     "cSinkAngle",
+     "cSinkAngleV3",
+     "cSinkDiameter",
+     "cSinkDiameterV3",
+     "endStyle",
+     "featureName",
+     "holeDepth",
+     "holeDepthV3",
+     "holeDiameter",
+     "holeDiameterV2",
+     "holeDiameterV3",
+     "initEntities",
+     "isMultiple",
+     "isV2",
+     "locations",
+     "standardBlindInLast",
+     "standardTappedOrClearance",
+     "tapDrillDiameter",
+     "tapDrillDiameterV2",
+     "tapDrillDiameterV3",
+     "tappedDepth",
+     "tappedDepthV3"
+    ]
+   ]
+  ],
+  "holeScopeFlipHeuristicsCall": [
+   [
+    115,
+    [
+     "locations",
+     "oppositeDirection",
+     "scope"
+    ]
+   ],
+   [
+    155,
+    [
+     "locations",
+     "oppositeDirection",
+     "scope",
+     "startBoundEntity",
+     "startStyle"
+    ]
+   ],
+   [
+    200,
+    [
+     "locationSignatures",
+     "locations",
+     "oppositeDirection",
+     "scope",
+     "startBoundEntity",
+     "startStyle"
+    ]
+   ]
+  ],
+  "initialQueryPredicate": [
+   [
+    187,
+    [
+     "boundedFacesBounds",
+     "createdByFeatures",
+     "edgeConvexityType",
+     "entityType",
+     "filletCompareType",
+     "filterConstruction",
+     "seedBodies",
+     "seedEdges",
+     "seedEdgesOrFaces",
+     "seedFaces",
+     "seedType",
+     "selectionQuery",
+     "selectionType"
+    ]
+   ],
+   [
+    190,
+    [
+     "boundedFacesBounds",
+     "createdByBodyType",
+     "createdByFeatures",
+     "edgeConvexityType",
+     "entityType",
+     "filletCompareType",
+     "filterByBodyType",
+     "filterConstruction",
+     "seedBodies",
+     "seedEdges",
+     "seedEdgesOrFaces",
+     "seedFaces",
+     "seedType",
+     "selectionQuery",
+     "selectionType"
+    ]
+   ],
+   [
+    200,
+    [
+     "adjacencyType",
+     "boundedFacesBounds",
+     "createdByBodyType",
+     "createdByFeatures",
+     "edgeAdjacentEntityType",
+     "edgeConvexityType",
+     "entityType",
+     "filletCompareType",
+     "filterByBodyType",
+     "filterConstruction",
+     "seedBodies",
+     "seedEdges",
+     "seedEdgesOrFaces",
+     "seedFaces",
+     "seedQuery",
+     "seedType",
+     "selectionQuery",
+     "selectionType",
+     "vertexAdjacentEntityType"
+    ]
+   ]
+  ],
+  "isAtVersionOrLater": [
+   [
+    3,
+    [
+     "asVersion"
+    ]
+   ]
+  ],
+  "isSymmetricExtrude": [
+   [
+    115,
+    [
+     "endBound",
+     "symmetric"
+    ]
+   ]
+  ],
+  "isV3": [
+   [
+    195,
+    [
+     "holeVersion"
+    ]
+   ]
+  ],
+  "joinSurfaceBodiesWithAutoMatching": [
+   [
+    88,
+    [
+     "booleanSurfaceScope",
+     "defaultSurfaceScope"
+    ]
+   ],
+   [
+    89,
+    [
+     "booleanSurfaceScope",
+     "defaultSurfaceScope",
+     "seed"
+    ]
+   ],
+   [
+    191,
+    [
+     "booleanSurfaceScope",
+     "defaultSurfaceScope",
+     "eraseImprintedEdges",
+     "makeSolid",
+     "seed"
+    ]
+   ]
+  ],
+  "lineFromBuiltin": [
+   [
+    4,
+    [
+     "direction",
+     "origin"
+    ]
+   ]
+  ],
+  "linearManipulator": [
+   [
+    16,
+    [
+     "base",
+     "direction",
+     "maxValue",
+     "minValue",
+     "offset",
+     "sources"
+    ]
+   ],
+   [
+    84,
+    [
+     "base",
+     "direction",
+     "maxValue",
+     "minValue",
+     "offset",
+     "primaryParameterId",
+     "sources",
+     "style"
+    ]
+   ],
+   [
+    146,
+    [
+     "base",
+     "direction",
+     "maxValue",
+     "minValue",
+     "offset",
+     "primaryParameterId",
+     "sources",
+     "style",
+     "updateClientGraphicsOnFlip"
+    ]
+   ]
+  ],
+  "linearPatternPointChange": [
+   [
+    164,
+    [
+     "hasSecondDir",
+     "instanceCount",
+     "instanceCountTwo",
+     "isCentered",
+     "isCenteredTwo",
+     "skippedInstances"
+    ]
+   ]
+  ],
+  "loftEditLogic": [
+   [
+    43,
+    [
+     "bodyType"
+    ]
+   ],
+   [
+    108,
+    [
+     "bodyType",
+     "connections",
+     "matchConnections"
+    ]
+   ]
+  ],
+  "loftLinearManipulator": [
+   [
+    192,
+    [
+     "connections"
+    ]
+   ]
+  ],
+  "loftManipulator": [
+   [
+    108,
+    [
+     "connections"
+    ]
+   ]
+  ],
+  "makeJointEditLogic": [
+   [
+    40,
+    [
+     "entities",
+     "radius",
+     "useDefaultRadius"
+    ]
+   ]
+  ],
+  "manipulatorChange": [
+   [
+    136,
+    [
+     "internalShiftDistance",
+     "offsetDirection",
+     "offsetDistance",
+     "thickness",
+     "thicknessDirection"
+    ]
+   ]
+  ],
+  "measureDiameter": [
+   [
+    135,
+    [
+     "entity",
+     "radius"
+    ]
+   ]
+  ],
+  "measureDistance": [
+   [
+    135,
+    [
+     "customDirection",
+     "entities",
+     "extendEntities",
+     "maximum",
+     "measureFromAxis"
+    ]
+   ]
+  ],
+  "mergeSheetMetal": [
+   [
+    77,
+    [
+     "accuracy",
+     "attributeIdCounter",
+     "bendRadius",
+     "error",
+     "errorParameters",
+     "legacyId",
+     "matches",
+     "originalSurfaces",
+     "surfacesToAdd",
+     "topLevelId",
+     "trackingBendEdges"
+    ]
+   ],
+   [
+    131,
+    [
+     "accuracy",
+     "attributeIdCounter",
+     "bendRadius",
+     "error",
+     "errorParameters",
+     "holdBendAdjacentEdges",
+     "legacyId",
+     "matches",
+     "originalSurfaces",
+     "surfacesToAdd",
+     "topLevelId",
+     "trackingBendEdges"
+    ]
+   ]
+  ],
+  "modifyFace": [
+   [
+    0,
+    [
+     "anchorEntity",
+     "angle",
+     "diameter",
+     "distance",
+     "measureEntity",
+     "modifyFaceType",
+     "modifyFaces",
+     "oppositeDirection",
+     "reFillet"
+    ]
+   ]
+  ],
+  "modifyFillet": [
+   [
+    0,
+    [
+     "faces",
+     "modifyFilletType",
+     "radius",
+     "reFillet"
+    ]
+   ]
+  ],
+  "modifyFilletLogic": [
+   [
+    19,
+    [
+     "faces",
+     "modifyFilletType",
+     "radius"
+    ]
+   ]
+  ],
+  "moveFace": [
+   [
+    0,
+    [
+     "angle",
+     "axis",
+     "direction",
+     "moveFaceType",
+     "moveFaces",
+     "offsetDistance",
+     "oppositeDirection",
+     "reFillet",
+     "translationDistance"
+    ]
+   ]
+  ],
+  "moveFaceEditingLogic": [
+   [
+    41,
+    [
+     "direction",
+     "limitEntity",
+     "limitQuery",
+     "moveFaceType",
+     "moveFaces",
+     "offset"
+    ]
+   ]
+  ],
+  "mutualTrimEditLogic": [
+   [
+    141,
+    [
+     "displayFlips"
+    ]
+   ]
+  ],
+  "mutualTrimMaipulatorChange": [
+   [
+    141,
+    [
+     "keepOtherSide1",
+     "keepOtherSide2"
+    ]
+   ]
+  ],
+  "mutualTrimManipulatorChange": [
+   [
+    200,
+    [
+     "keepOtherSide1",
+     "keepOtherSide2"
+    ]
+   ]
+  ],
+  "offsetCurveOnFaceManipulators": [
+   [
+    159,
+    [
+     "endTrim",
+     "startTrim"
+    ]
+   ]
+  ],
+  "offsetSurfaceManipulatorChange": [
+   [
+    43,
+    [
+     "offset",
+     "oppositeDirection"
+    ]
+   ]
+  ],
+  "onBendChange": [
+   [
+    160,
+    [
+     "bendReference",
+     "face"
+    ]
+   ]
+  ],
+  "onDecalFeatureChange": [
+   [
+    159,
+    [
+     "height",
+     "width"
+    ]
+   ]
+  ],
+  "onDecalManipulatorChange": [
+   [
+    159,
+    [
+     "angle",
+     "angleOppositeDirection",
+     "height",
+     "imageOriginIndex",
+     "uShift",
+     "vShift",
+     "width"
+    ]
+   ]
+  ],
+  "onEditCurveManipulatorChange": [
+   [
+    173,
+    [
+     "controlPointEdits",
+     "editControlPoints",
+     "selectedIndex"
+    ]
+   ],
+   [
+    196,
+    [
+     "editControlPoints",
+     "editPointMode",
+     "selectedIndex",
+     "selectedIndices"
+    ]
+   ]
+  ],
+  "onFeatureChange": [
+   [
+    43,
+    [
+     "preselectedEntities",
+     "side1",
+     "side2"
+    ]
+   ]
+  ],
+  "onFilletControlManipulatorChange": [
+   [
+    173,
+    [
+     "blendControlType",
+     "radius"
+    ]
+   ],
+   [
+    192,
+    [
+     "blendControlType",
+     "nonCircularRadius",
+     "radius"
+    ]
+   ]
+  ],
+  "onJogChange": [
+   [
+    200,
+    [
+     "angleControlType",
+     "bendAngleSetProgrammatically",
+     "bendReference",
+     "face",
+     "offsetType"
+    ]
+   ]
+  ],
+  "onManipulatorChange": [
+   [
+    43,
+    [
+     "bias",
+     "magnitude",
+     "match1",
+     "match2",
+     "side1",
+     "side2"
+    ]
+   ],
+   [
+    166,
+    [
+     "location",
+     "mateConnectorId",
+     "mateConnectorIndex",
+     "mateConnectorIndexInFeature",
+     "partStudio"
+    ]
+   ],
+   [
+    171,
+    [
+     "location",
+     "mateConnectorId",
+     "mateConnectorIndex",
+     "mateConnectorIndexInFeature",
+     "partStudio",
+     "preserveActiveSheetMetal"
+    ]
+   ]
+  ],
+  "opCreateBSplineCurve": [
+   [
+    43,
+    [
+     "bSplineCurve"
+    ]
+   ]
+  ],
+  "patternTypePredicate": [
+   [
+    76,
+    [
+     "entities",
+     "faces",
+     "instanceFunction",
+     "patternType"
+    ]
+   ]
+  ],
+  "pcbEndEditLogic": [
+   [
+    200,
+    [
+     "entitiesToUnfold",
+     "holdEntity",
+     "initEntities",
+     "pcbPart",
+     "unfoldType"
+    ]
+   ]
+  ],
+  "pcbStartEditLogic": [
+   [
+    200,
+    [
+     "initEntities",
+     "partToConvert",
+     "process",
+     "regions",
+     "sketchCurves"
+    ]
+   ]
+  ],
+  "pcbZoneStartManipulatorChange": [
+   [
+    200,
+    [
+     "flipDirectionUp"
+    ]
+   ]
+  ],
+  "planeFromBuiltin": [
+   [
+    4,
+    [
+     "normal",
+     "origin",
+     "x"
+    ]
+   ]
+  ],
+  "pointsManipulator": [
+   [
+    84,
+    [
+     "index",
+     "points"
+    ]
+   ],
+   [
+    200,
+    [
+     "highlightCloseNeighbors",
+     "index",
+     "omittedPoint",
+     "points"
+    ]
+   ]
+  ],
+  "processNewBodyIfNeeded": [
+   [
+    0,
+    [
+     "booleanScope",
+     "defaultScope",
+     "operationType"
+    ]
+   ],
+   [
+    12,
+    [
+     "operationType"
+    ]
+   ],
+   [
+    47,
+    [
+     "eraseImprintedEdges",
+     "operationType"
+    ]
+   ],
+   [
+    62,
+    [
+     "allowSheets",
+     "eraseImprintedEdges",
+     "operationType"
+    ]
+   ]
+  ],
+  "processPatternBooleansIfNeeded": [
+   [
+    17,
+    [
+     "entities",
+     "isFacePattern"
+    ]
+   ],
+   [
+    23,
+    [
+     "isFaceMirror",
+     "patternType"
+    ]
+   ],
+   [
+    25,
+    [
+     "patternType"
+    ]
+   ],
+   [
+    43,
+    [
+     "patternType",
+     "surfaceJoinMatches"
+    ]
+   ],
+   [
+    89,
+    [
+     "booleanScope",
+     "booleanSurfaceScope",
+     "defaultScope",
+     "defaultSurfaceScope",
+     "operationType",
+     "patternType",
+     "seed",
+     "surfaceJoinMatches"
+    ]
+   ],
+   [
+    90,
+    [
+     "booleanScope",
+     "defaultScope",
+     "operationType",
+     "patternType",
+     "seed"
+    ]
+   ]
+  ],
+  "processSubfeatureStatus": [
+   [
+    33,
+    [
+     "featureParameterMap",
+     "propagateErrorDisplay",
+     "subfeatureId"
+    ]
+   ],
+   [
+    64,
+    [
+     "featureParameterMap",
+     "featureParameterMappingFunction",
+     "propagateErrorDisplay",
+     "subfeatureId"
+    ]
+   ]
+  ],
+  "projectCurvesEditLogic": [
+   [
+    140,
+    [
+     "curveProjectionType",
+     "dropTools",
+     "oppositeDirection",
+     "preselectedEntities",
+     "sketchEdges1"
+    ]
+   ]
+  ],
+  "projectedCurveManipulatorChange": [
+   [
+    136,
+    [
+     "oppositeDirection"
+    ]
+   ]
+  ],
+  "radiusIsCircular": [
+   [
+    192,
+    [
+     "blendControlType",
+     "crossSection"
+    ]
+   ]
+  ],
+  "registerThinWallSketchDimensions": [
+   [
+    200,
+    [
+     "midplane",
+     "thickness1",
+     "thickness2"
+    ]
+   ]
+  ],
+  "replaceFace": [
+   [
+    0,
+    [
+     "offset",
+     "oppositeDirection",
+     "oppositeSense",
+     "replaceFaces",
+     "templateFace"
+    ]
+   ]
+  ],
+  "replaceFaceEditLogic": [
+   [
+    22,
+    [
+     "oppositeSense",
+     "replaceFaces",
+     "templateFace"
+    ]
+   ],
+   [
+    182,
+    [
+     "oppositeSense",
+     "replaceFaces",
+     "showFlip",
+     "templateFace"
+    ]
+   ]
+  ],
+  "revolveEditLogic": [
+   [
+    22,
+    [
+     "oppositeDirection",
+     "revolveType"
+    ]
+   ],
+   [
+    43,
+    [
+     "bodyType",
+     "oppositeDirection",
+     "revolveType",
+     "surfaceEntities"
+    ]
+   ],
+   [
+    80,
+    [
+     "bodyType",
+     "oppositeDirection",
+     "revolveType",
+     "surfaceEntities",
+     "surfaceOperationType"
+    ]
+   ],
+   [
+    193,
+    [
+     "bodyType",
+     "fullRevolve",
+     "oppositeDirection",
+     "surfaceEntities",
+     "surfaceOperationType",
+     "symmetric"
+    ]
+   ]
+  ],
+  "ribEditLogic": [
+   [
+    33,
+    [
+     "oppositeDirection",
+     "parts",
+     "profiles"
+    ]
+   ]
+  ],
+  "routingCurveEditLogic": [
+   [
+    179,
+    [
+     "pointIndex",
+     "points",
+     "segmentEditType",
+     "segmentIndex",
+     "solutionIndex",
+     "step"
+    ]
+   ],
+   [
+    180,
+    [
+     "curveBaseCSys",
+     "curveType",
+     "hiddenReferences",
+     "pointIndex",
+     "points",
+     "segmentEditType",
+     "segmentIndex",
+     "solutionIndex",
+     "step"
+    ]
+   ],
+   [
+    198,
+    [
+     "curveBaseCSys",
+     "curveType",
+     "hiddenReferences",
+     "multiDx",
+     "multiDy",
+     "multiDz",
+     "multiEditReference",
+     "multiRotationMatrix",
+     "pointIndex",
+     "points",
+     "pointsEditType",
+     "segmentEditType",
+     "segmentIndex",
+     "solutionIndex",
+     "step"
+    ]
+   ],
+   [
+    200,
+    [
+     "curveBaseCSys",
+     "curveType",
+     "hasTargetLength",
+     "hiddenReferences",
+     "multiDx",
+     "multiDy",
+     "multiDz",
+     "multiEditReference",
+     "multiRotationMatrix",
+     "pointIndex",
+     "points",
+     "pointsEditType",
+     "segmentEditType",
+     "segmentIndex",
+     "solutionIndex",
+     "step",
+     "targetLength"
+    ]
+   ]
+  ],
+  "routingCurveManipulator": [
+   [
+    198,
+    [
+     "selectedIndices"
+    ]
+   ]
+  ],
+  "ruledSurfaceEditingLogic": [
+   [
+    119,
+    [
+     "edges",
+     "if",
+     "referenceFaces",
+     "ruledType",
+     "vertexOverrides"
+    ]
+   ]
+  ],
+  "setAttribute": [
+   [
+    20,
+    [
+     "attribute",
+     "entities"
+    ]
+   ],
+   [
+    104,
+    [
+     "attribute",
+     "entities",
+     "name"
+    ]
+   ]
+  ],
+  "setDimensionedEntities": [
+   [
+    171,
+    [
+     "dimensionType",
+     "parameterId",
+     "queries"
+    ]
+   ],
+   [
+    180,
+    [
+     "dimensionType",
+     "measuresSolidAngle",
+     "parameterId",
+     "queries"
+    ]
+   ],
+   [
+    182,
+    [
+     "dimensionType",
+     "measurementDirection",
+     "measuresSolidAngle",
+     "parameterId",
+     "queries"
+    ]
+   ],
+   [
+    185,
+    [
+     "dimensionType",
+     "facePairs",
+     "measurementDirection",
+     "measuresSolidAngle",
+     "parameterId",
+     "queries"
+    ]
+   ],
+   [
+    188,
+    [
+     "dimensionType",
+     "facePairs",
+     "measurementDirection",
+     "measuresSolidAngle",
+     "parameterId",
+     "queries",
+     "schemaClass"
+    ]
+   ],
+   [
+    194,
+    [
+     "dimensionType",
+     "facePairs",
+     "measurementDirection",
+     "measuresSolidAngle",
+     "nominal",
+     "parameterId",
+     "queries",
+     "schemaClass",
+     "tolerances"
+    ]
+   ],
+   [
+    196,
+    [
+     "dimensionType",
+     "facePairs",
+     "measurementDirection",
+     "measurementReferenceType",
+     "measuresSolidAngle",
+     "nominal",
+     "parameterId",
+     "queries",
+     "schemaClass",
+     "tolerances"
+    ]
+   ]
+  ],
+  "setExtrudeSecondDirectionFlip": [
+   [
+    59,
+    [
+     "hasSecondDirection"
+    ]
+   ]
+  ],
+  "setHighlightedEntities": [
+   [
+    138,
+    [
+     "entities"
+    ]
+   ]
+  ],
+  "setProperty": [
+   [
+    56,
+    [
+     "entities",
+     "propertyType",
+     "value"
+    ]
+   ],
+   [
+    69,
+    [
+     "customPropertyId",
+     "entities",
+     "propertyType",
+     "value"
+    ]
+   ]
+  ],
+  "sheetMetalBendBottomPredicate": [
+   [
+    200,
+    [
+     "bendRadius",
+     "kFactor",
+     "useDefaultKFactor",
+     "useDefaultRadius"
+    ]
+   ]
+  ],
+  "sheetMetalBendTopPredicate": [
+   [
+    200,
+    [
+     "angleControlType",
+     "bendAlignment",
+     "bendReference",
+     "face",
+     "holdOtherSide",
+     "oppositeAngle"
+    ]
+   ]
+  ],
+  "sheetMetalExtendSheetBodyCall": [
+   [
+    44,
+    [
+     "entities"
+    ]
+   ]
+  ],
+  "sheetMetalJointEditLogic": [
+   [
+    60,
+    [
+     "entity",
+     "hasStyle"
+    ]
+   ],
+   [
+    200,
+    [
+     "entity",
+     "hasStyle",
+     "jointType"
+    ]
+   ]
+  ],
+  "sheetMetalModelParameters": [
+   [
+    179,
+    [
+     "bendCalculationType",
+     "defaultBendReliefDepthScale",
+     "defaultBendReliefScale",
+     "defaultBendReliefStyle",
+     "defaultCornerReliefScale",
+     "defaultCornerStyle",
+     "defaultRoundReliefDiameter",
+     "defaultSquareReliefWidth",
+     "flipDirectionUp",
+     "kFactor",
+     "kFactorRolled",
+     "minimalClearance",
+     "oppositeDirection",
+     "radius",
+     "thickness"
+    ]
+   ],
+   [
+    200,
+    [
+     "bendCalculationType",
+     "defaultBendReliefDepthScale",
+     "defaultBendReliefScale",
+     "defaultBendReliefStyle",
+     "defaultCornerReliefScale",
+     "defaultCornerStyle",
+     "defaultRoundReliefDiameter",
+     "defaultSquareReliefWidth",
+     "kFactor",
+     "kFactorRolled",
+     "minimalClearance"
+    ]
+   ]
+  ],
+  "sheetMetalStartEditLogic": [
+   [
+    38,
+    [
+     "initEntities",
+     "partToConvert",
+     "process",
+     "regions",
+     "sketchCurves"
+    ]
+   ]
+  ],
+  "sheetMetalStartManipulatorChange": [
+   [
+    38,
+    [
+     "depth",
+     "endBound",
+     "oppositeExtrudeDirection"
+    ]
+   ],
+   [
+    118,
+    [
+     "flipDirectionUp"
+    ]
+   ]
+  ],
+  "sheetMetalTabEditingLogic": [
+   [
+    48,
+    [
+     "booleanOffset",
+     "booleanSubtractScope",
+     "booleanUnionScope",
+     "faces"
+    ]
+   ],
+   [
+    50,
+    [
+     "booleanOffset",
+     "booleanSubtractScope",
+     "booleanUnionScope",
+     "tabFaces"
+    ]
+   ]
+  ],
+  "smEnclosureManipulatorChange": [
+   [
+    31,
+    [
+     "height",
+     "width"
+    ]
+   ]
+  ],
+  "smExtrudeParameters": [
+   [
+    200,
+    [
+     "bendArcs",
+     "endBound",
+     "hasSecondDirection",
+     "oppositeExtrudeDirection",
+     "secondDirectionBound",
+     "secondDirectionOppositeExtrudeDirection",
+     "sketchCurves",
+     "symmetric"
+    ]
+   ]
+  ],
+  "smGeneralParameters": [
+   [
+    200,
+    [
+     "flipDirectionUp",
+     "oppositeDirection",
+     "radius",
+     "thickness"
+    ]
+   ]
+  ],
+  "smStartManipulatorChange": [
+   [
+    33,
+    [
+     "depth",
+     "endBound",
+     "height",
+     "oppositeExtrudeDirection",
+     "width"
+    ]
+   ]
+  ],
+  "sphere": [
+   [
+    0,
+    [
+     "center",
+     "radius"
+    ]
+   ]
+  ],
+  "sphereFromBuiltin": [
+   [
+    4,
+    [
+     "coordSystem",
+     "radius"
+    ]
+   ]
+  ],
+  "splitEditLogic": [
+   [
+    57,
+    [
+     "keepTools",
+     "tool"
+    ]
+   ],
+   [
+    137,
+    [
+     "faceTools",
+     "keepTools",
+     "projectionType",
+     "splitType",
+     "tool",
+     "useSketchPlaneDirection"
+    ]
+   ]
+  ],
+  "splitManipulatorChange": [
+   [
+    124,
+    [
+     "keepFront"
+    ]
+   ]
+  ],
+  "splitPartEditLogic": [
+   [
+    39,
+    [
+     "keepTools",
+     "tool"
+    ]
+   ]
+  ],
+  "startTracking": [
+   [
+    24,
+    [
+     "secondarySubquery",
+     "subquery"
+    ]
+   ]
+  ],
+  "surfaceBooleanFunction": [
+   [
+    31,
+    [
+     "keepTools",
+     "makeSolid",
+     "operationType",
+     "targets",
+     "tools"
+    ]
+   ]
+  ],
+  "surfaceJoinStepScopePredicate": [
+   [
+    49,
+    [
+     "booleanSurfaceScope",
+     "defaultSurfaceScope",
+     "surfaceOperationType"
+    ]
+   ]
+  ],
+  "surfaceOperationTypeEditLogic": [
+   [
+    43,
+    [
+     "surfaceOperationType"
+    ]
+   ]
+  ],
+  "sweepEditLogic": [
+   [
+    43,
+    [
+     "bodyType",
+     "surfaceProfiles"
+    ]
+   ]
+  ],
+  "tessLoftEditLogic": [
+   [
+    194,
+    [
+     "booleanScope",
+     "connections",
+     "defaultCornerReliefScale",
+     "defaultCornerStyle",
+     "matchConnections",
+     "profile1",
+     "profile2",
+     "surfaceOperationType"
+    ]
+   ]
+  ],
+  "tessLoftManipulator": [
+   [
+    194,
+    [
+     "flipDirectionUp"
+    ]
+   ]
+  ],
+  "thickenEditLogic": [
+   [
+    22,
+    [
+     "oppositeDirection",
+     "thickness2"
+    ]
+   ],
+   [
+    78,
+    [
+     "booleanScope",
+     "entities",
+     "operationType",
+     "oppositeDirection"
+    ]
+   ]
+  ],
+  "togglePointsManipulator": [
+   [
+    164,
+    [
+     "points",
+     "selectedIndices",
+     "suppressedIndices"
+    ]
+   ]
+  ],
+  "torusFromBuiltin": [
+   [
+    4,
+    [
+     "coordSystem",
+     "minorRadius",
+     "radius"
+    ]
+   ]
+  ],
+  "transform": [
+   [
+    2,
+    [
+     "angle",
+     "distance",
+     "dx",
+     "dy",
+     "dz",
+     "entities",
+     "makeCopy",
+     "oppositeDirection",
+     "oppositeDirectionEntity",
+     "oppositeX",
+     "oppositeY",
+     "oppositeZ",
+     "transformAxis",
+     "transformDirection",
+     "transformLine",
+     "transformType"
+    ]
+   ],
+   [
+    8,
+    [
+     "angle",
+     "distance",
+     "dx",
+     "dy",
+     "dz",
+     "entities",
+     "makeCopy",
+     "oppositeDirection",
+     "oppositeDirectionEntity",
+     "transformAxis",
+     "transformDirection",
+     "transformLine",
+     "transformType"
+    ]
+   ],
+   [
+    9,
+    [
+     "angle",
+     "distance",
+     "dx",
+     "dy",
+     "dz",
+     "entities",
+     "makeCopy",
+     "oppositeDirection",
+     "oppositeDirectionEntity",
+     "scale",
+     "scalePoint",
+     "transformAxis",
+     "transformDirection",
+     "transformLine",
+     "transformType"
+    ]
+   ]
+  ],
+  "transformBendReference": [
+   [
+    200,
+    [
+     "bendRadius",
+     "bendReference",
+     "useDefaultRadius"
+    ]
+   ]
+  ],
+  "transformCopy": [
+   [
+    0,
+    [
+     "angle",
+     "distance",
+     "entities",
+     "makeCopy",
+     "oppositeDirection",
+     "transformDefinition",
+     "transformType"
+    ]
+   ]
+  ],
+  "transformExtrudeDefinitionForOpExtrude": [
+   [
+    59,
+    [
+     "depth",
+     "direction",
+     "endBound",
+     "endBoundEntity",
+     "endBoundEntityBody",
+     "endBoundEntityFace",
+     "endBoundEntityVertex",
+     "endDepth",
+     "endTranslationalOffset",
+     "entities",
+     "hasOffset",
+     "hasSecondDirection",
+     "hasSecondDirectionOffset",
+     "isStartBoundOpposite",
+     "offsetDistance",
+     "offsetOppositeDirection",
+     "secondDirectionBound",
+     "secondDirectionBoundEntity",
+     "secondDirectionBoundEntityBody",
+     "secondDirectionBoundEntityFace",
+     "secondDirectionBoundEntityVertex",
+     "secondDirectionDepth",
+     "secondDirectionOffsetDistance",
+     "secondDirectionOffsetOppositeDirection",
+     "secondVertexPlaneId",
+     "startBound",
+     "startBoundEntity",
+     "startDepth",
+     "startTranslationalOffset",
+     "vertexPlaneId"
+    ]
+   ],
+   [
+    76,
+    [
+     "depth",
+     "direction",
+     "endBound",
+     "endBoundEntity",
+     "endBoundEntityBody",
+     "endBoundEntityFace",
+     "endBoundEntityVertex",
+     "endDepth",
+     "endTranslationalOffset",
+     "entities",
+     "hasOffset",
+     "hasSecondDirection",
+     "hasSecondDirectionOffset",
+     "isStartBoundOpposite",
+     "mateConnectorPlaneId",
+     "offsetDistance",
+     "offsetOppositeDirection",
+     "secondDirectionBound",
+     "secondDirectionBoundEntity",
+     "secondDirectionBoundEntityBody",
+     "secondDirectionBoundEntityFace",
+     "secondDirectionBoundEntityVertex",
+     "secondDirectionDepth",
+     "secondDirectionOffsetDistance",
+     "secondDirectionOffsetOppositeDirection",
+     "secondMateConnectorPlaneId",
+     "secondVertexPlaneId",
+     "startBound",
+     "startBoundEntity",
+     "startDepth",
+     "startTranslationalOffset",
+     "vertexPlaneId"
+    ]
+   ]
+  ],
+  "transformFromBuiltin": [
+   [
+    4,
+    [
+     "linear",
+     "translation"
+    ]
+   ]
+  ],
+  "triadManipulator": [
+   [
+    84,
+    [
+     "base",
+     "offset",
+     "sources"
+    ]
+   ]
+  ],
+  "unfoldEditLogic": [
+   [
+    200,
+    [
+     "entitiesToUnfold",
+     "holdEntity",
+     "partToUnfold",
+     "unfoldAll"
+    ]
+   ]
+  ],
+  "updateHoleDefinitionWithStandard": [
+   [
+    22,
+    [
+     "cBoreDiameter",
+     "cSinkDiameter",
+     "holeDiameter",
+     "tapDrillDiameter"
+    ]
+   ],
+   [
+    132,
+    [
+     "cBoreDiameter",
+     "cSinkDiameter",
+     "holeDiameter",
+     "tapClearance",
+     "tapDrillDiameter",
+     "tappedAngle"
+    ]
+   ]
+  ],
+  "updateSheetMetalGeometry": [
+   [
+    44,
+    [
+     "entities"
+    ]
+   ]
+  ],
+  "variableEditLogic": [
+   [
+    49,
+    [
+     "value",
+     "variableType"
+    ]
+   ],
+   [
+    135,
+    [
+     "mode",
+     "value",
+     "variableType"
+    ]
+   ],
+   [
+    141,
+    [
+     "diameterEntity",
+     "entityCouple",
+     "initEntities",
+     "lengthEntities",
+     "measurementMode",
+     "mode",
+     "value",
+     "variableType"
+    ]
+   ]
+  ],
+  "variableStudioAssignVariable": [
+   [
+    173,
+    [
+     "angleValue",
+     "anyValue",
+     "description",
+     "lengthValue",
+     "name",
+     "numberValue",
+     "variableType"
+    ]
+   ]
+  ],
+  "wrapEditLogic": [
+   [
+    84,
+    [
+     "booleanScope",
+     "customAnchors",
+     "destination",
+     "operationType",
+     "oppositeDirection"
+    ]
+   ]
+  ],
+  "wrapManipulatorChange": [
+   [
+    84,
+    [
+     "angle",
+     "angleOppositeDirection",
+     "uShift",
+     "uShiftOppositeDirection",
+     "vShift",
+     "vShiftOppositeDirection"
+    ]
+   ],
+   [
+    178,
+    [
+     "angle",
+     "angleOppositeDirection",
+     "destination",
+     "uShift",
+     "uShiftOppositeDirection",
+     "vShift",
+     "vShiftOppositeDirection"
+    ]
    ]
   ]
  }

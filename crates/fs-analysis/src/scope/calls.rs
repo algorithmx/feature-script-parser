@@ -88,6 +88,19 @@ impl Resolver<'_, '_> {
         }
         let arity_ok: Vec<_> = sigs.iter().filter(|(p, _)| p.len() == n).collect();
         if arity_ok.is_empty() {
+            // The std at the file's version may have had an overload of this
+            // arity: the std copy the linter reads is a later one, and a file
+            // written against the older std is not wrong (the std's history
+            // says so: `createBendAttribute` took six arguments at 975 and
+            // takes seven now).
+            //
+            // The history is the mirror's, not Onshape's: where the mirror has
+            // no record of the name, the finding stands.
+            if (!std.is_empty() || !source.is_empty())
+                && self.model.file_version.is_some_and(|v| crate::history::arities_at(name, v).is_some_and(|arities| arities.contains(&n)))
+            {
+                return;
+            }
             let mut arities: Vec<usize> = sigs.iter().map(|(p, _)| p.len()).collect();
             arities.sort();
             arities.dedup();
@@ -200,6 +213,14 @@ impl Resolver<'_, '_> {
                 present.insert(k.clone());
                 match doc_fields.iter().find(|f| f.name == k) {
                     None if facts.is_some_and(|ff| ff.known.contains(&k)) => {}
+                    // The std at the file's version may have read this field:
+                    // the std copy the linter reads is a later one, and a file
+                    // written against the older std is not wrong (the std's
+                    // history says so: `annotateSmSurfaceBodies` read
+                    // `thicknessDirection` at 1403 and does not now).
+                    None if self.model.file_version.is_some_and(|v| {
+                        crate::history::fields_at(&sym.name, v).is_some_and(|fields| fields.iter().any(|f| f == k.as_str()))
+                    }) => {}
                     None => {
                         // Did-you-mean against documented and std-source fields.
                         let mut cands: Vec<&str> = doc_fields.iter().map(|f| f.name.as_str()).collect();

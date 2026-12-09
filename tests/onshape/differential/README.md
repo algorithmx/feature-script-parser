@@ -21,7 +21,7 @@ raw captures are under `runs/onshape/captures/` (`p2a-observe.json`, `p2b-mutant
 | | count | outcome |
 |---|---:|---|
 | Onshape markers the linter does not report (2a) | 0 of 1 warning, 0 of 11 infos | — |
-| Linter findings Onshape does not mark statically (2a) | 33 | all classified, below |
+| Linter findings Onshape does not mark statically (2a) | 26 | all classified, below (33 before the hardening round: the std's history removed 7) |
 | Mutants Onshape reports (2b) | 72 of 82 observable | the linter reports 72 (on another line for 5) |
 | Mutants Onshape does not report (2b) | 6, and 4 controls | the linter reports 4 beyond Onshape static; 2 and the 4 controls are infos or nothing, as Onshape is silent |
 | Mutants of a base Onshape could not analyse (2b) | 8 | left out (a red error in the base suppresses every semantic marker) |
@@ -36,12 +36,12 @@ changed (`runs/mutation-p2b-v8`; again after the second session and the memory f
 `runs/mutation-p2b-v13`, `-v14`; after the 2026-12-08 audit: `-v15`, 0 statuses and 0 field
 changes).
 
-## The 33 linter-only findings of 2a, by class
+## The 26 linter-only findings of 2a, by class
 
 | class | findings | what follows |
 |---|---:|---|
 | import pins a microversion the corpus lacks | 16 | two studios at header 608 import a microversion of `Spur gear Feature Studio` older than the one pulled (another workspace, header 1576); the enum members were renamed since, and Onshape loads the pinned one. A limit of the import map (one microversion per element), not of the rules |
-| std copy version gap | 8 | the std at the file's header had that field or signature (`sheetMetalStart` at 1403, `clusterVertexQueries` with 3 arguments at 347, `createBendAttribute` at 975); the linter has one std copy — a known limitation |
+| std copy version gap | 1 | the std at the file's header had that signature (`clusterVertexQueries` with 3 arguments at 347); the linter has one std copy. The std's own history — the arities and the definition fields of its exported functions (`data/std_name_history.json`, from the mirror's git log) — removes the other seven (`sheetMetalStart` at 1403, `createBendAttribute` at 975): the copy the linter reads is a later one. The one that remains is the mirror's fidelity: at 347 the mirror has `clusterVertexQueries` as a private function of two arguments, so the history cannot confirm the overload Onshape's std had |
 | beyond Onshape static, true at run time | 4 | a misspelt `archLengthParameterization` (twice), `plane(Plane)`, `return undefined;` of a typed function |
 | beyond Onshape static, doc-derived | 4 | `missing-conditional-definition-field` (3), the default of an `isAnything` parameter (1) |
 | documentation inaccuracy | 1 | `holeDefinition.faceNames` (GRAMMAR_AUDIT D10) |

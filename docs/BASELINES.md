@@ -21,15 +21,15 @@ Six reports per run: the models against the mirror, against the snapshot and wit
 std copy; the std snapshot against itself and against the mirror; the mirror against
 itself.
 
-| report | unmapped (`v16`) | mapped (`v16map`) |
+| report | unmapped (`v19`) | mapped (`v19map`) |
 |---|---|---|
-| `models_mirror` | `0e851bbec08b927cc72ebd783ca31c053aa3293af7046b04ad86adb3d616f4f5` | `4c97eec423117cb10b0cc46a118d0a81143c57b727fa5108590c78e9a230ad6a` |
-| `models_snap` | `7557c8061508db29a71f3f35e0da60fa089807dfe155561af200613b8e050076` | `7bc090679ce114bf0cbcd67fb36569b93dd171ba01ed1a3eff3ca18d7b78a66f` |
-| `models_nostd` | `c5559e7a37e07cdb1afe1319f28c3c0d946deadf061f6a12ac7e143251970bcb` | `3c67d437ebcc426ca2664403ee5b3b57f6bb86f204d9c81b34ddb0d72c3194e0` |
-| `snap_self` | `ba00f776a160dd5c0817c1ef31abc2b94c3761687e57fbce784796c79a4fc518` | `ba00f776a160dd5c0817c1ef31abc2b94c3761687e57fbce784796c79a4fc518` |
-| `snap_mirror` | `bca8a6f2ad9aed1248dcfdba57546d8ff2f16ec18b3557546496a0f977e80c22` | `bca8a6f2ad9aed1248dcfdba57546d8ff2f16ec18b3557546496a0f977e80c22` |
 | `mirror_self` | `2dc97a582a010a5617386c3c34174ace41f8d1d1de2013806916ff7576e9fa97` | `2dc97a582a010a5617386c3c34174ace41f8d1d1de2013806916ff7576e9fa97` |
-| **all** | `da660dc81d1bc415cb83e7acf2ad7d76b40fabaf88f38d0a02cb74afaa268419` | `827bb8e48b9d168df8b43ef9eb5df12b4c76e057b0c653cae60bfd48decae637` |
+| `models_mirror` | `db5b184a54bbb1a61998746844f467e17303811992a9f1348c3878e1d42ff16b` | `2b41829d1d8f55b9ef14e35eac6ab9e9f238df68aac5ab12eab63d4f7d438461` |
+| `models_nostd` | `f0d1991ddd31c1621c2c06493639d19faf0b6391aad229581b2422767b8e9265` | `bddbe81cb01e7d5b7ed3d42de154755393ad066dbf2fa9995efa59e05078a087` |
+| `models_snap` | `1a1210b5ad6c2bfa03e45ec72b27ad2e8d9c85c709c23892d2574819ad1d8e32` | `4769775642ff963d0063f408e5779ef8f4b5f5af67060b31edea7f2f8df09e21` |
+| `snap_mirror` | `2e3653aaae48ebe706df883efbba66086d12cfd2d532d43d88f499ec1ac9611c` | `2e3653aaae48ebe706df883efbba66086d12cfd2d532d43d88f499ec1ac9611c` |
+| `snap_self` | `ba00f776a160dd5c0817c1ef31abc2b94c3761687e57fbce784796c79a4fc518` | `ba00f776a160dd5c0817c1ef31abc2b94c3761687e57fbce784796c79a4fc518` |
+| **all** | `8ddc785dc22ad9532be08a6841d6f3cb1628d9014e38f85a6d35b2d56705358b` | `61bb3cc733b076348306aa548987048900857833b1b4156c6728868cd2c0fb57` |
 
 The last three reports are the std copy and the snapshot, which the import map does not
 touch; the first three are the models, where the map resolves the element ids the
@@ -48,13 +48,21 @@ the whole `results.json`, every mutant's diagnostics and its detection flags.
 | `mutation-v6p4map` | `f2ec485526230ddcec3ebcdb3bb0d4ba380b34bc5b63c1ffaa49fe798c200599` |
 | `mutation-p2b` | `28c212f6ec429499996f60072bcb5b0b72764d49da66a0fe789f619b6db91f13` |
 
-The `-v18` tag is the current one: the order of two findings of the same rule at the
-same place is decided by their message now, so that the order does not depend on the
-order the passes ran in (the hardening round). 101 records moved, and every one of
-them only in that order: no finding changed. The `-v17` tag is the state before it, and
-`-v16` the state before `increment-operator` became an error (the session of
-2026-12-08: Onshape refuses `++` and `--`), which moved the 40 + 40 + 3 records of that
+The `-v18` tag is the current one for the mutation suites: the order of two findings of
+the same rule at the same place is decided by their message now, so that the order does
+not depend on the order the passes ran in (the hardening round). 101 records moved, and
+every one of them only in that order: no finding changed. The `-v17` tag is the state
+before it, and `-v16` the state before `increment-operator` became an error (the session
+of 2026-12-08: Onshape refuses `++` and `--`), which moved the 40 + 40 + 3 records of that
 class.
+
+The corpus moved to `-v19` when the linter learned the history of the Standard Library
+(the arities and the definition fields of its exported functions): a file written against
+an older std is no longer reported for a signature the std had then. Seven findings left
+the corpus reports (one `call-arity` and six `unknown-definition-field`), and none
+appeared. The differential against Onshape (49 studios) counted 33 findings Onshape does
+not mark statically; it is 26 now, the eight of the "std copy version gap" class down to
+one (the one the std mirror cannot settle).
 
 
 ## Peak memory

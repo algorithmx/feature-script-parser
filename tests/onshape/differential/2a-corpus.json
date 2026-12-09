@@ -3,18 +3,14 @@
  "capture": "runs/onshape/captures/p2a-observe.json",
  "date": "2026-12-07",
  "linted_with": {
-  "binary": "/home/dabajabaza/Documents/Workspace/feature-script-parser/target/release/fscript",
-  "sha256_16": "a371b17d1d9ea8bb",
+  "binary": "/opt/cargo2/release/fscript",
+  "sha256_16": "646dd06b096f323d",
   "import_map": true
  },
  "per_rule": {
   "unknown-enum-member": {
    "both": 0,
    "linter_only": 12
-  },
-  "unknown-definition-field": {
-   "both": 0,
-   "linter_only": 8
   },
   "parameter-default-type": {
    "both": 0,
@@ -24,7 +20,7 @@
    "both": 0,
    "linter_only": 3
   },
-  "call-arity": {
+  "unknown-definition-field": {
    "both": 0,
    "linter_only": 2
   },
@@ -35,6 +31,10 @@
   "expected-type-declaration": {
    "both": 1,
    "linter_only": 0
+  },
+  "call-arity": {
+   "both": 0,
+   "linter_only": 1
   },
   "return-type-mismatch": {
    "both": 0,
@@ -298,7 +298,7 @@
    "did": "576e01dbe4b0cc2e7f46a55d",
    "eid": "887d6e2324589bfd2058c3e1",
    "category": "U",
-   "header": null,
+   "header": 3070,
    "lines": 644,
    "sha256": "36b8b993c5b688c080a7859b0c46dfb057cfc25cff3f47f24af0475e53547ef3",
    "onshape": {
@@ -321,7 +321,7 @@
    "did": "573b8871e4b0fddafb4e953e",
    "eid": "c10801c84389495172077c92",
    "category": "W",
-   "header": null,
+   "header": 336,
    "lines": 595,
    "sha256": "8b1df9a7336eaa14ab9486af1126d2300447555f63d59877d5874eadf59a680b",
    "onshape": {
@@ -702,7 +702,7 @@
    "did": "578ceef1e4b01a7c3b1f353f",
    "eid": "8470e5bb970b1c33a73bd5a9",
    "category": "C",
-   "header": null,
+   "header": 336,
    "lines": 66,
    "sha256": "f6933afeb7aac618a1bdfdc9512a332c514563b30c8d11671f47cefee1ce5ec0",
    "onshape": {
@@ -992,7 +992,7 @@
    "did": "77baa8153589a7fc5f289829",
    "eid": "181cb871f3008e6b885df46a",
    "category": "U",
-   "header": null,
+   "header": 1389,
    "lines": 569,
    "sha256": "8a7399dd355fcb11068b4dc8d4e148dc7982055dae2e2453816823f27365409d",
    "onshape": {
@@ -1018,7 +1018,7 @@
    "did": "ae242486af63d55695d994a6",
    "eid": "29d9d90c9bbc99f664e94d53",
    "category": "W",
-   "header": null,
+   "header": 369,
    "lines": 183,
    "sha256": "4c1ca1108d403257d5b0ab78704bfdfe6ed96199dbc2dc3e59178ebe2f0f1214",
    "onshape": {
@@ -1139,20 +1139,10 @@
     "info": 0
    },
    "linter": {
-    "info": 4,
-    "warning": 1
+    "info": 4
    },
    "both": 0,
-   "linter_only": [
-    {
-     "line": 515,
-     "col": 29,
-     "severity": "warning",
-     "rule": "call-arity",
-     "message": "Function createBendAttribute with 6 argument(s) not found (overloads take 7) (std-source: sheetMetalUtils.fs)",
-     "classification": "std copy version gap"
-    }
-   ],
+   "linter_only": [],
    "onshape_only": [],
    "onshape_infos_without_linter": [],
    "linter_infos": {
@@ -1176,60 +1166,10 @@
     "info": 0
    },
    "linter": {
-    "info": 5,
-    "warning": 6
+    "info": 5
    },
    "both": 0,
-   "linter_only": [
-    {
-     "line": 530,
-     "col": 21,
-     "severity": "warning",
-     "rule": "unknown-definition-field",
-     "message": "`thicknessDirection` is neither a documented field of `args` for `annotateSmSurfaceBodies` (https://cad.onshape.com/FsDoc/library.html#annotateSmSurfaceBodies-Context-Id-map-number) nor one the std source uses (std-source: sheetMetalUtils.fs)",
-     "classification": "std copy version gap"
-    },
-    {
-     "line": 531,
-     "col": 21,
-     "severity": "warning",
-     "rule": "unknown-definition-field",
-     "message": "`minimalClearance` is neither a documented field of `args` for `annotateSmSurfaceBodies` (https://cad.onshape.com/FsDoc/library.html#annotateSmSurfaceBodies-Context-Id-map-number) nor one the std source uses (std-source: sheetMetalUtils.fs)",
-     "classification": "std copy version gap"
-    },
-    {
-     "line": 532,
-     "col": 21,
-     "severity": "warning",
-     "rule": "unknown-definition-field",
-     "message": "`kFactor` is neither a documented field of `args` for `annotateSmSurfaceBodies` (https://cad.onshape.com/FsDoc/library.html#annotateSmSurfaceBodies-Context-Id-map-number) nor one the std source uses (std-source: sheetMetalUtils.fs)",
-     "classification": "std copy version gap"
-    },
-    {
-     "line": 533,
-     "col": 21,
-     "severity": "warning",
-     "rule": "unknown-definition-field",
-     "message": "`kFactorRolled` is neither a documented field of `args` for `annotateSmSurfaceBodies` (https://cad.onshape.com/FsDoc/library.html#annotateSmSurfaceBodies-Context-Id-map-number) nor one the std source uses (std-source: sheetMetalUtils.fs)",
-     "classification": "std copy version gap"
-    },
-    {
-     "line": 536,
-     "col": 21,
-     "severity": "warning",
-     "rule": "unknown-definition-field",
-     "message": "`defaultBendReliefStyle` is not a field of `args` for `annotateSmSurfaceBodies`; did you mean `defaultBendReliefScale`? (https://cad.onshape.com/FsDoc/library.html#annotateSmSurfaceBodies-Context-Id-map-number)",
-     "classification": "std copy version gap"
-    },
-    {
-     "line": 540,
-     "col": 21,
-     "severity": "warning",
-     "rule": "unknown-definition-field",
-     "message": "`defaultBendReliefDepthScale` is neither a documented field of `args` for `annotateSmSurfaceBodies` (https://cad.onshape.com/FsDoc/library.html#annotateSmSurfaceBodies-Context-Id-map-number) nor one the std source uses (std-source: sheetMetalUtils.fs)",
-     "classification": "std copy version gap"
-    }
-   ],
+   "linter_only": [],
    "onshape_only": [],
    "onshape_infos_without_linter": [],
    "linter_infos": {
@@ -1324,7 +1264,7 @@
    "did": "5738c1f6e4b06c68b35e66aa",
    "eid": "18be14589a1396e62b7b06e2",
    "category": "U",
-   "header": null,
+   "header": 336,
    "lines": 318,
    "sha256": "99776e0df0e9892b1b7f90df68bf18435c74a250ae27e1d162de4616ed2c931c",
    "onshape": {
@@ -1499,7 +1439,7 @@
    "did": "5720a838e4b0c6d25c8c1ff1",
    "eid": "a501bce950220541db2e2ce8",
    "category": "I",
-   "header": null,
+   "header": 336,
    "lines": 144,
    "sha256": "09179b067b6120c3fbce6076561974332627b4e21efccc8cab48453ca59b61e0",
    "onshape": {

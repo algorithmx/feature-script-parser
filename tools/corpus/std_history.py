@@ -31,14 +31,22 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import paths  # noqa: E402
 
 OUT = os.path.join(ROOT, 'crates', 'fs-analysis', 'data', 'std_name_history.json')
-DOC = ('At which FeatureScript versions each exported Standard Library name existed: derived from the std '
-       "mirror's git history (one commit per version) and from the std snapshot that follows it, by "
-       'tools/corpus/std_history.py; do not edit. Read by crates/fs-analysis/src/history.rs. `names` maps a '
-       'name to the ranges [first, last] of indices into `versions` at which some std module exported it '
-       '(functions, predicates, constants, enums, types, operators, and `Enum.MEMBER`); a name that is not '
-       'listed was never exported by the std.')
+DOC = ('At which FeatureScript versions each exported Standard Library name existed, and what it looked '
+       'like: derived from the std mirror\'s git history (one commit per version) and from the std snapshot that '
+       'follows it, by tools/corpus/std_history.py; do not edit. Read by crates/fs-analysis/src/history.rs. '
+       '`names` maps a name to the ranges [first, last] of indices into `versions` at which some std module '
+       'exported it (functions, predicates, constants, enums, types, operators, and `Enum.MEMBER`); a name that '
+       'is not listed was never exported by the std. `arities` maps an exported function or predicate to the '
+       'change points of its parameter counts, and `fields` maps an exported function to the change points of '
+       'the definition-map fields its body reads (`args.x`): each entry is [index into `versions`, the value], '
+       'and the value stands until the next entry.')
 
 DECL = re.compile(r'^\s*export\s+(?:function|predicate|const|enum|type)\s+([A-Za-z_]\w*)', re.M)
+# The declaration of an exported function or predicate: its name and its
+# parameter list.
+CALLABLE = re.compile(r'^\s*export\s+(?:function|predicate)\s+([A-Za-z_]\w*)\s*\(', re.M)
+# A read of a definition-map field: `args.x`, `definition.x`, `arg.x`.
+FIELD_READ = re.compile(r'\b(?:args|definition|arg)\s*\.\s*([A-Za-z_]\w*)')
 OPERATOR = re.compile(r'^\s*export\s+operator\s+([^\s(]+)', re.M)
 ENUM_HEAD = re.compile(r'^\s*export\s+enum\s+([A-Za-z_]\w*)\s*\{', re.M)
 IDENT = re.compile(r'[A-Za-z_]\w*')
@@ -107,6 +115,71 @@ def names_of(text):
     return names
 
 
+
+def _param_list(text, open_at):
+    """The parameter list of a declaration whose '(' is at `open_at`."""
+    depth = 0
+    for i in range(open_at, len(text)):
+        c = text[i]
+        if c == '(':
+            depth += 1
+        elif c == ')':
+            depth -= 1
+            if depth == 0:
+                return text[open_at + 1:i]
+    return ''
+
+
+def _arity(params):
+    """The number of parameters of a parameter list."""
+    depth, n, any_param = 0, 0, False
+    for c in params:
+        if c in '([{':
+            depth += 1
+        elif c in ')]}':
+            depth -= 1
+        if c == ',' and depth == 0:
+            n += 1
+        if not c.isspace():
+            any_param = True
+    return n + 1 if any_param else 0
+
+
+def _block(text, after):
+    """The block of a declaration: the braces after its signature."""
+    start = text.find('{', after)
+    if start < 0:
+        return ''
+    depth = 0
+    for i in range(start, len(text)):
+        if text[i] == '{':
+            depth += 1
+        elif text[i] == '}':
+            depth -= 1
+            if depth == 0:
+                return text[start + 1:i]
+    return text[start + 1:]
+
+
+def signatures_of(text):
+    """(the arities of the exported functions and predicates, the definition fields
+    their bodies read).
+
+    The fields are the reads of a `map` parameter of the function itself, the way
+    the linter reads them from the std copy it has (crates/fs-analysis/src/stdgraph.rs)."""
+    arities, fields = {}, {}
+    for m in CALLABLE.finditer(text):
+        name = m.group(1)
+        params = _param_list(text, m.end() - 1)
+        arities.setdefault(name, set()).add(_arity(params))
+        body = _block(text, m.end())
+        if body:
+            read = set(FIELD_READ.findall(body))
+            if read:
+                fields.setdefault(name, set()).update(read)
+    return arities, fields
+
+
 def git(repo, *args, inp=None):
     r = subprocess.run(['git', '-C', repo] + list(args), input=inp, capture_output=True)
     if r.returncode:
@@ -141,6 +214,39 @@ def names_at(mirror, commit, cache):
     return names
 
 
+def signatures_at(mirror, commit, cache):
+    """(the arities of the exported callables of the std at `commit`, the definition
+    fields their bodies read), reading each blob once."""
+    arities, fields = {}, {}
+    for line in git(mirror, 'ls-tree', '-r', commit).decode().splitlines():
+        meta, _, path = line.partition('\t')
+        if not path.endswith('.fs'):
+            continue
+        blob = meta.split()[2]
+        if blob not in cache:
+            cache[blob] = signatures_of(git(mirror, 'cat-file', 'blob', blob).decode('utf-8', 'replace'))
+        a, f = cache[blob]
+        for name, arity in a.items():
+            arities.setdefault(name, set()).update(arity)
+        for name, read in f.items():
+            fields.setdefault(name, set()).update(read)
+    return arities, fields
+
+
+def change_points(series):
+    """The change points of each name: `series` is one mapping per version, and the
+    result maps a name to the [[index, value], ...] at which its value changed.
+
+    Only the changes are kept: a name that never changed has one entry."""
+    out, last = {}, {}
+    for i, per_version in enumerate(series):
+        for name, value in per_version.items():
+            if name not in last or last[name] != value:
+                out.setdefault(name, []).append([i, value])
+                last[name] = value
+    return out
+
+
 def snapshot_names(snapshot):
     """(the exported names of the snapshot, its FeatureScript version: the highest module header)."""
     names, version = set(), 0
@@ -157,10 +263,14 @@ def snapshot_names(snapshot):
 
 def build(mirror, snapshot):
     versions, present = [], []
-    cache = {}
+    arity_series, field_series = [], []
+    cache, sig_cache = {}, {}
     for v, commit in mirror_versions(mirror):
         versions.append(v)
         present.append(names_at(mirror, commit, cache))
+        a, f = signatures_at(mirror, commit, sig_cache)
+        arity_series.append({n: sorted(v) for n, v in a.items()})
+        field_series.append({n: sorted(v) for n, v in f.items()})
     note = 'std mirror %s: %d versions %d..%d' % (os.path.basename(mirror), len(versions), versions[0], versions[-1])
     if os.path.isdir(snapshot):
         snap_names, snap_header = snapshot_names(snapshot)
@@ -168,6 +278,18 @@ def build(mirror, snapshot):
             versions.append(snap_header)
             present.append(snap_names)
             note += '; std snapshot %s at %d' % (os.path.basename(snapshot), snap_header)
+            snap_arities, snap_fields = {}, {}
+            for f in sorted(os.listdir(snapshot)):
+                if not f.endswith('.fs'):
+                    continue
+                with open(os.path.join(snapshot, f), encoding='utf-8', errors='replace') as fh:
+                    a, fl = signatures_of(fh.read())
+                for name, arity in a.items():
+                    snap_arities.setdefault(name, set()).update(arity)
+                for name, read in fl.items():
+                    snap_fields.setdefault(name, set()).update(read)
+            arity_series.append({n: sorted(v) for n, v in snap_arities.items()})
+            field_series.append({n: sorted(v) for n, v in snap_fields.items()})
     names = {}
     for i, s in enumerate(present):
         for n in s:
@@ -176,7 +298,21 @@ def build(mirror, snapshot):
                 ranges[-1][1] = i
             else:
                 ranges.append([i, i])
-    return {'_doc': DOC, 'source': note, 'versions': versions, 'names': {n: names[n] for n in sorted(names)}}
+    arities = change_points(arity_series)
+    fields = change_points(field_series)
+    return {
+        '_doc': DOC,
+        'source': note,
+        'versions': versions,
+        'names': {n: names[n] for n in sorted(names)},
+        'arities': {n: arities[n] for n in sorted(arities)},
+        'fields': {n: fields[n] for n in sorted(fields)},
+    }
+
+
+# The file is read into the binary (`include_str!`), so it cannot grow without
+# bound: the guard is generous (the file is about 0.7 MB now).
+MAX_BYTES = 4 * 1024 * 1024
 
 
 def main():
@@ -190,6 +326,8 @@ def main():
         sys.exit('no std mirror with a git history at %s' % a.mirror)
     data = build(a.mirror, a.snapshot)
     text = json.dumps(data, indent=1, ensure_ascii=False) + '\n'
+    if len(text) > MAX_BYTES:
+        sys.exit('the history would be %d bytes, above the limit of %d' % (len(text), MAX_BYTES))
     if a.check:
         old = open(a.out, encoding='utf-8').read() if os.path.exists(a.out) else ''
         if old != text:

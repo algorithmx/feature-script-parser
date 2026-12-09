@@ -11,7 +11,7 @@ import(path : "onshape/std/geometry.fs", version : "3132.0");
 // DECISION: CONFIRMED silent: under `export import` of the tab its enum is in the export closure, and Onshape shows
 //           no marker (the plain import: check 46).
 
-export import(path : "8770b48d11b4d96b689411cf", version : "31a68ce87febbccad76e67e9");   // [A]
+export import(path : "496837450ae53b0b1f5abc67", version : "01109f44d50273e22eacc247");   // [A]
 
 annotation { "Feature Type Name" : "ZZ chk46d" }
 export const chk46d = defineFeature(function(context is Context, id is Id, definition is map)

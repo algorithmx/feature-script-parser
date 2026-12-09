@@ -49,5 +49,47 @@ removed. Consumers should ignore unknown fields.
 
 Diagnostics are sorted by file, then by position.
 
-Exit status: `0` when there are no `error`-severity diagnostics; `1` when there are any,
-or on a usage error.
+Exit status: `0` when there are no `error`-severity diagnostics; `1` when there are any;
+`2` on a usage error.
+
+# `fscript check --format json`: output schema `fs-check/1`
+
+The syntax checker's own report. The schema is stable: within `fs-check/1`, fields are only
+ever added, never renamed or removed. Consumers should ignore unknown fields.
+
+```json
+{
+  "schema": "fs-check/1",
+  "files": 1,
+  "diagnostics": [
+    {
+      "file": "feature.fs",
+      "rule": "missing-version-header",
+      "severity": "error",
+      "message": "Missing FeatureScript version",
+      "line": 1, "column": 1,
+      "end_line": 1, "end_column": 1,
+      "byte_start": 0, "byte_end": 0
+    }
+  ],
+  "summary": { "error": 1, "files_with_errors": 1 }
+}
+```
+
+| field | type | meaning |
+|---|---|---|
+| `schema` | string | always `"fs-check/1"` for this version |
+| `files` | integer | number of `.fs` files checked |
+| `diagnostics[].file` | string | path as given on the command line (directories are expanded) |
+| `diagnostics[].rule` | string | rule id; see `docs/RULES.md` |
+| `diagnostics[].severity` | `"error"` | `check` reports the error-severity diagnostics only |
+| `diagnostics[].message` | string | human-readable text |
+| `line`, `column` | integer, 1-based | start position (columns count bytes) |
+| `end_line`, `end_column` | integer, 1-based | end position (exclusive) |
+| `byte_start`, `byte_end` | integer | byte offsets into the file |
+| `summary.error` | integer | number of diagnostics |
+| `summary.files_with_errors` | integer | number of files with at least one |
+
+The diagnostics are sorted by file, then by position.
+
+Exit status: `0` when no file has an error; `1` when one has; `2` on a usage error.

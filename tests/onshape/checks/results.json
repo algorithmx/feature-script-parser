@@ -7333,7 +7333,7 @@
    "id": "21",
    "file": "21-sketch-coverage.fs",
    "title": "the documented sketch API — a valid call for every symbol of sketch.fs and the sketch queries that the",
-   "header_version": null,
+   "header_version": 2960,
    "expect": [],
    "verdict": null,
    "runs": [
@@ -7605,7 +7605,7 @@
    "id": "21b",
    "file": "21b-sketch-api-errors.fs",
    "title": "companion of 21 — one wrong call per error kind (tests/fixtures/fail/sketch_api_errors.fs, as it is)",
-   "header_version": null,
+   "header_version": 2960,
    "expect": [
     {
      "line": 24,
@@ -7941,7 +7941,7 @@
    "id": "22",
    "file": "22-exported-enum-parameter.fs",
    "title": "the positive control of 17 — tests/fixtures/pass/exported_enum_parameter.fs as it is (header 2960)",
-   "header_version": null,
+   "header_version": 2960,
    "expect": [],
    "verdict": null,
    "runs": [
@@ -26450,7 +26450,7 @@
    "id": "44",
    "file": "44-lookup-table-valid-form.fs",
    "title": "the valid lookup-table form of the documentation (tests/fixtures/pass/soda_lookup_table.fs as it is: header 2960)",
-   "header_version": null,
+   "header_version": 2960,
    "expect": [],
    "verdict": null,
    "runs": [
@@ -26928,9 +26928,9 @@
    "verdict": null,
    "runs": [
     {
-     "date": "2026-12-07T14:45:41.983Z",
+     "date": "2026-12-08T23:25:26.028Z",
      "method": "harness",
-     "sha256": "4d24db944224d0c27bb1bbaa79c61331ab3f1d6dd8491b1c08904c6a56e67c09",
+     "sha256": "8a0e8601f4c7da36002d79f8c42bdf3ab9487b01f2e90d291b04caa04d18cef2",
      "header_version": 3132,
      "completion": "settled",
      "roundtrip": true,
@@ -26951,65 +26951,65 @@
        "message": "definition.choice: Enum used as parameter type must be exported"
       }
      ],
-     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nNonconforming feature function 'chk46': precondition analysis failed\n\n\t\t32:14   \t\nFeature Studio 1\n\t\n\t\ndefinition.choice: Enum used as parameter type must be exported\n\n\t\t35:30   \t\nFeature Studio 1\n\n\t\t   \t\nFeature Studio 1\n  Feature Studio 2\n\t\n\t\nUnused declaration: scratchHidden\n\n\t\t24:7   \t\nFeature Studio 2\nMonitor\n  Part Studio 1",
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nNonconforming feature function 'chk46': precondition analysis failed\n\n\t\t32:14   \t\nFeature Studio 1\n\t\n\t\ndefinition.choice: Enum used as parameter type must be exported\n\n\t\t35:30   \t\nFeature Studio 1\n\n\t\t   \t\nFeature Studio 1\n  Feature Studio 2\n\t\n\t\nUnused declaration: scratchHidden\n\n\t\t25:7   \t\nFeature Studio 2\nMonitor\n  Part Studio 1",
      "timing": {
-      "elapsed": 3103,
-      "endAfterMs": 2363,
+      "elapsed": 2686,
+      "endAfterMs": 866,
       "errorBubble": null,
       "frames": {
        "in": [
         [
-         415,
-         263
+         180,
+         414
         ],
         [
-         419,
-         257
+         183,
+         408
         ],
         [
-         811,
+         692,
+         59
+        ],
+        [
+         692,
          12
         ],
         [
-         813,
-         57
+         693,
+         2760
         ],
         [
-         817,
-         2815
-        ],
-        [
-         817,
+         693,
          64
         ],
         [
-         1022,
-         255
-        ],
-        [
-         1783,
+         861,
          49
         ],
         [
-         2196,
-         195351
+         863,
+         1041
         ],
         [
-         2356,
-         692
+         866,
+         485
         ],
         [
-         2363,
+         866,
          148
         ],
         [
-         2363,
+         866,
          18
+        ],
+        [
+         872,
+         406
         ]
        ],
        "out": [
         [
-         4,
+         3,
          90
         ],
         [
@@ -27017,11 +27017,11 @@
          84
         ],
         [
-         603,
+         512,
          2844
         ],
         [
-         816,
+         693,
          82
         ]
        ]
@@ -27030,8 +27030,8 @@
       "outFrames": 4,
       "phase": "settled",
       "replies": 10,
-      "requestAfterMs": 603,
-      "sinceEndMs": 740
+      "requestAfterMs": 512,
+      "sinceEndMs": 1819
      }
     }
    ]
@@ -27074,9 +27074,9 @@
    "verdict": null,
    "runs": [
     {
-     "date": "2026-12-07T14:45:45.502Z",
+     "date": "2026-12-08T23:25:28.728Z",
      "method": "harness",
-     "sha256": "64caf5a35572a7ef275c021f8e660ff2269d03cfae234df5d8593588b7a7c505",
+     "sha256": "9d586bc4b8c622dd26625590bb19fd2eaa4ffd36e0d6d75869fb3d981c2690b2",
      "header_version": 3132,
      "completion": "settled",
      "roundtrip": true,
@@ -27111,69 +27111,69 @@
        "message": "Invalid enum access: ScratchEnum.GAMMA"
       }
      ],
-     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nVariable scratchHidden not found.\n\n\t\t24:19   \t\nFeature Studio 1\n\t\n\t\nVariable noSuchName46 not found.\n\n\t\t25:19   \t\nFeature Studio 1\n\t\n\t\nFunction scratchFunction with 2 argument(s) not found\n\n\t\t26:19   \t\nFeature Studio 1\n\t\n\t\nInvalid enum access: ScratchEnum.GAMMA\n\n\t\t27:19   \t\nFeature Studio 1\n  Feature Studio 2\n\t\n\t\nUnused declaration: scratchHidden\n\n\t\t24:7   \t\nFeature Studio 2\nMonitor\n  Part Studio 1",
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nVariable scratchHidden not found.\n\n\t\t24:19   \t\nFeature Studio 1\n\t\n\t\nVariable noSuchName46 not found.\n\n\t\t25:19   \t\nFeature Studio 1\n\t\n\t\nFunction scratchFunction with 2 argument(s) not found\n\n\t\t26:19   \t\nFeature Studio 1\n\t\n\t\nInvalid enum access: ScratchEnum.GAMMA\n\n\t\t27:19   \t\nFeature Studio 1\n  Feature Studio 2\n\t\n\t\nUnused declaration: scratchHidden\n\n\t\t25:7   \t\nFeature Studio 2\nMonitor\n  Part Studio 1",
      "timing": {
-      "elapsed": 2676,
-      "endAfterMs": 734,
+      "elapsed": 2689,
+      "endAfterMs": 696,
       "errorBubble": null,
       "frames": {
        "in": [
         [
-         205,
-         263
+         182,
+         414
         ],
         [
-         208,
-         257
+         186,
+         408
         ],
         [
-         290,
-         58
-        ],
-        [
-         291,
-         1886
-        ],
-        [
-         291,
-         64
-        ],
-        [
-         708,
+         494,
          12
         ],
         [
-         710,
-         255
+         495,
+         60
         ],
         [
-         710,
+         496,
+         1886
+        ],
+        [
+         496,
+         64
+        ],
+        [
+         677,
+         406
+        ],
+        [
+         686,
          49
         ],
         [
-         711,
+         687,
          771
         ],
         [
-         712,
+         690,
          913
         ],
         [
-         734,
+         696,
          148
         ],
         [
-         734,
+         696,
          18
         ],
         [
-         1289,
+         1408,
          18
         ]
        ],
        "out": [
         [
-         2,
+         3,
          90
         ],
         [
@@ -27181,15 +27181,15 @@
          84
         ],
         [
-         82,
+         314,
          1972
         ],
         [
-         290,
+         495,
          82
         ],
         [
-         1082,
+         1230,
          26
         ]
        ]
@@ -27197,9 +27197,9 @@
       "inFrames": 13,
       "outFrames": 5,
       "phase": "settled",
-      "replies": 13,
-      "requestAfterMs": 82,
-      "sinceEndMs": 1942
+      "replies": 11,
+      "requestAfterMs": 314,
+      "sinceEndMs": 1993
      }
     }
    ]
@@ -27209,13 +27209,35 @@
    "file": "46c-namespaced-import-another-tab.fs",
    "title": "the namespaced import of another tab of this document that exists and is committed",
    "header_version": 3132,
-   "expect": [],
+   "expect": [
+    {
+     "line": 29,
+     "col": 27,
+     "severity": "error",
+     "rule": "unknown-identifier",
+     "text": "Variable T46::scratchHidden not found."
+    },
+    {
+     "line": 30,
+     "col": 28,
+     "severity": "error",
+     "rule": "unknown-identifier",
+     "text": "Variable T46::noSuchMember46 not found."
+    },
+    {
+     "line": 31,
+     "col": 26,
+     "severity": "error",
+     "rule": "call-arity",
+     "text": "Function T46::scratchFunction with 2 argument(s) not found"
+    }
+   ],
    "verdict": null,
    "runs": [
     {
-     "date": "2026-12-07T14:45:48.594Z",
+     "date": "2026-12-08T23:24:12.374Z",
      "method": "harness",
-     "sha256": "4a4df3a8668cab201c1ccfd6410aa5c8261954b2e54ecf41394878f3866cd35d",
+     "sha256": "e7fa48a671693eb30fac85e764b206f9da448265e46d9f9cc9e402f8e7d1cb74",
      "header_version": 3132,
      "completion": "settled",
      "roundtrip": true,
@@ -27224,106 +27246,110 @@
       {
        "stage": "editor",
        "severity": "error",
-       "line": 26,
+       "line": 29,
        "col": 27,
        "message": "Variable T46::scratchHidden not found."
       },
       {
        "stage": "editor",
        "severity": "error",
-       "line": 27,
+       "line": 30,
        "col": 28,
        "message": "Variable T46::noSuchMember46 not found."
       },
       {
        "stage": "editor",
        "severity": "error",
-       "line": 28,
+       "line": 31,
        "col": 26,
        "message": "Function T46::scratchFunction with 2 argument(s) not found"
       }
      ],
-     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nVariable T46::scratchHidden not found.\n\n\t\t26:27   \t\nFeature Studio 1\n\t\n\t\nVariable T46::noSuchMember46 not found.\n\n\t\t27:28   \t\nFeature Studio 1\n\t\n\t\nFunction T46::scratchFunction with 2 argument(s) not found\n\n\t\t28:26   \t\nFeature Studio 1\n  Feature Studio 2\n\t\n\t\nUnused declaration: scratchHidden\n\n\t\t24:7   \t\nFeature Studio 2\nMonitor\n  Part Studio 1",
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nVariable T46::scratchHidden not found.\n\n\t\t29:27   \t\nFeature Studio 1\n\t\n\t\nVariable T46::noSuchMember46 not found.\n\n\t\t30:28   \t\nFeature Studio 1\n\t\n\t\nFunction T46::scratchFunction with 2 argument(s) not found\n\n\t\t31:26   \t\nFeature Studio 1\n  Feature Studio 2\n\t\n\t\nUnused declaration: scratchHidden\n\n\t\t25:7   \t\nFeature Studio 2\nMonitor\n  Part Studio 1",
      "timing": {
-      "elapsed": 2676,
-      "endAfterMs": 1605,
+      "elapsed": 2689,
+      "endAfterMs": 911,
       "errorBubble": null,
       "frames": {
        "in": [
         [
-         207,
-         263
+         181,
+         414
         ],
         [
-         209,
-         257
+         184,
+         408
         ],
         [
-         1195,
-         59
+         701,
+         57
         ],
         [
-         1195,
+         706,
+         3239
+        ],
+        [
+         707,
          12
         ],
         [
-         1385,
-         2869
-        ],
-        [
-         1387,
+         707,
          64
         ],
         [
-         1397,
+         877,
          49
         ],
         [
-         1397,
-         1172
+         906,
+         195489
         ],
         [
-         1600,
-         620
+         910,
+         827
         ],
         [
-         1605,
+         910,
          168
         ],
         [
-         1605,
+         911,
          18
         ],
         [
-         1606,
-         255
+         911,
+         406
         ]
        ],
        "out": [
         [
-         2,
+         4,
          90
         ],
         [
-         3,
+         4,
          84
         ],
         [
-         990,
-         2955
+         521,
+         3268
         ],
         [
-         1385,
+         705,
          82
+        ],
+        [
+         2591,
+         26
         ]
        ]
       },
       "inFrames": 12,
-      "outFrames": 4,
+      "outFrames": 5,
       "phase": "settled",
       "replies": 10,
-      "requestAfterMs": 990,
-      "sinceEndMs": 1071
+      "requestAfterMs": 521,
+      "sinceEndMs": 1778
      }
     }
    ]
@@ -27337,77 +27363,73 @@
    "verdict": null,
    "runs": [
     {
-     "date": "2026-12-07T14:45:51.687Z",
+     "date": "2026-12-08T23:25:31.415Z",
      "method": "harness",
-     "sha256": "6819d91eafe1b272f51ab1ee3db0db354a9304965fbaecda571810f30f2327f1",
+     "sha256": "f942f8d3a5a06a1a96d4ef3e217f50fb48a49a430e2c473879a6e3912894ea55",
      "header_version": 3132,
      "completion": "settled",
      "roundtrip": true,
      "parser_version": 3132,
      "notices": [],
-     "raw": "FeatureScript notices\n  Feature Studio 2\n\t\n\t\nUnused declaration: scratchHidden\n\n\t\t24:7   \t\nFeature Studio 2\nMonitor\n  Part Studio 1",
+     "raw": "FeatureScript notices\n  Feature Studio 2\n\t\n\t\nUnused declaration: scratchHidden\n\n\t\t25:7   \t\nFeature Studio 2\nMonitor\n  Part Studio 1",
      "timing": {
-      "elapsed": 2676,
-      "endAfterMs": 1514,
+      "elapsed": 2681,
+      "endAfterMs": 871,
       "errorBubble": null,
       "frames": {
        "in": [
         [
-         102,
-         18
+         178,
+         414
         ],
         [
-         209,
-         257
+         181,
+         408
         ],
         [
-         459,
-         263
+         690,
+         61
         ],
         [
-         1283,
-         60
-        ],
-        [
-         1284,
-         1251
-        ],
-        [
-         1284,
+         690,
          12
         ],
         [
-         1284,
+         691,
+         1251
+        ],
+        [
+         691,
          64
         ],
         [
-         1308,
+         867,
+         406
+        ],
+        [
+         870,
          49
         ],
         [
-         1309,
+         870,
          695
         ],
         [
-         1511,
+         871,
          355
         ],
         [
-         1514,
+         871,
          148
         ],
         [
-         1514,
+         871,
          18
-        ],
-        [
-         1515,
-         255
         ]
        ],
        "out": [
         [
-         1,
+         2,
          90
         ],
         [
@@ -27415,21 +27437,21 @@
          84
         ],
         [
-         898,
+         512,
          1337
         ],
         [
-         1284,
+         691,
          82
         ]
        ]
       },
-      "inFrames": 13,
+      "inFrames": 12,
       "outFrames": 4,
       "phase": "settled",
       "replies": 10,
-      "requestAfterMs": 898,
-      "sinceEndMs": 1162
+      "requestAfterMs": 512,
+      "sinceEndMs": 1809
      }
     }
    ]
@@ -27439,13 +27461,35 @@
    "file": "46e-namespaced-enum-parameter.fs",
    "title": "the tab's exported enum as a parameter type through the namespaced import (`is NS::Enum`)",
    "header_version": 3132,
-   "expect": [],
+   "expect": [
+    {
+     "line": 24,
+     "col": 14,
+     "severity": "error",
+     "rule": "precondition-analysis-failed",
+     "text": "Nonconforming feature function 'chk46e': precondition analysis failed"
+    },
+    {
+     "line": 27,
+     "col": 30,
+     "severity": "error",
+     "rule": "enum-parameter-not-exported",
+     "text": "definition.choice: Enum used as parameter type must be exported"
+    },
+    {
+     "line": 30,
+     "col": 62,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "text": "Invalid enum access: T46::ScratchEnum.GAMMA"
+    }
+   ],
    "verdict": null,
    "runs": [
     {
-     "date": "2026-12-07T14:47:58.562Z",
+     "date": "2026-12-08T23:24:15.081Z",
      "method": "harness",
-     "sha256": "3d4782173d0c7d0ed1e0a7aeba00cc05b5d68c65bd02ef2531bb7b3affca03a3",
+     "sha256": "27f18696bdbe148282be20ca9e696d222fbb9ffe22f19d6d5933dea8978afb05",
      "header_version": 3132,
      "completion": "settled",
      "roundtrip": true,
@@ -27454,82 +27498,493 @@
       {
        "stage": "editor",
        "severity": "warning",
-       "line": 22,
+       "line": 24,
        "col": 14,
        "message": "Nonconforming feature function 'chk46e': precondition analysis failed"
       },
       {
        "stage": "editor",
        "severity": "warning",
-       "line": 25,
+       "line": 27,
        "col": 30,
        "message": "definition.choice: Enum used as parameter type must be exported"
       },
       {
        "stage": "editor",
        "severity": "warning",
-       "line": 28,
+       "line": 30,
        "col": 62,
        "message": "Invalid enum access: T46::ScratchEnum.GAMMA"
       }
      ],
-     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nNonconforming feature function 'chk46e': precondition analysis failed\n\n\t\t22:14   \t\nFeature Studio 1\n\t\n\t\ndefinition.choice: Enum used as parameter type must be exported\n\n\t\t25:30   \t\nFeature Studio 1\n\n\t\t   \t\nFeature Studio 1\n\t\n\t\nInvalid enum access: T46::ScratchEnum.GAMMA\n\n\t\t28:62   \t\nFeature Studio 1\n  Feature Studio 2\n\t\n\t\nUnused declaration: scratchHidden\n\n\t\t24:7   \t\nFeature Studio 2\nMonitor\n  Part Studio 1",
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nNonconforming feature function 'chk46e': precondition analysis failed\n\n\t\t24:14   \t\nFeature Studio 1\n\t\n\t\ndefinition.choice: Enum used as parameter type must be exported\n\n\t\t27:30   \t\nFeature Studio 1\n\n\t\t   \t\nFeature Studio 1\n\t\n\t\nInvalid enum access: T46::ScratchEnum.GAMMA\n\n\t\t30:62   \t\nFeature Studio 1\n  Feature Studio 2\n\t\n\t\nUnused declaration: scratchHidden\n\n\t\t25:7   \t\nFeature Studio 2\nMonitor\n  Part Studio 1",
      "timing": {
-      "elapsed": 2882,
-      "endAfterMs": 2028,
+      "elapsed": 2696,
+      "endAfterMs": 697,
       "errorBubble": null,
       "frames": {
        "in": [
         [
-         213,
-         257
+         67,
+         18
         ],
+        [
+         181,
+         414
+        ],
+        [
+         184,
+         408
+        ],
+        [
+         500,
+         58
+        ],
+        [
+         500,
+         12
+        ],
+        [
+         501,
+         2144
+        ],
+        [
+         506,
+         64
+        ],
+        [
+         688,
+         406
+        ],
+        [
+         692,
+         715
+        ],
+        [
+         695,
+         49
+        ],
+        [
+         696,
+         641
+        ],
+        [
+         696,
+         148
+        ],
+        [
+         697,
+         18
+        ]
+       ],
+       "out": [
+        [
+         2,
+         90
+        ],
+        [
+         3,
+         84
+        ],
+        [
+         320,
+         2228
+        ],
+        [
+         501,
+         82
+        ]
+       ]
+      },
+      "inFrames": 13,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 320,
+      "sinceEndMs": 1999
+     }
+    }
+   ]
+  },
+  {
+   "id": "47",
+   "file": "47-type-declaration-brackets.fs",
+   "title": "the bracketed form of a type declaration (`type X [...]`)",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 19,
+     "col": 11,
+     "severity": "error",
+     "rule": "syntax-error",
+     "text": "missing NUMBER at ']'",
+     "linter_text": "expected a number, found `]`"
+    },
+    {
+     "line": 23,
+     "col": 11,
+     "severity": "error",
+     "rule": "syntax-error",
+     "text": "mismatched input 'x' expecting NUMBER",
+     "linter_text": "expected a number, found identifier `x`"
+    }
+   ],
+   "verdict": null,
+   "runs": [
+    {
+     "date": "2026-12-08T14:41:35.543Z",
+     "method": "harness",
+     "sha256": "11f1da3b7ccad5ca21772629c4b7c9e30a9f09ebfc4a6f13ee3168b33efb6cb6",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3132,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 19,
+       "col": 11,
+       "message": "missing NUMBER at ']'"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 23,
+       "col": 11,
+       "message": "mismatched input 'x' expecting NUMBER"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nmissing NUMBER at ']'\n\n\t\t19:11   \t\nFeature Studio 1\n\t\n\t\nmismatched input 'x' expecting NUMBER\n\n\t\t23:11   \t\nFeature Studio 1\nMonitor\n  Part Studio 1",
+     "timing": {
+      "elapsed": 2784,
+      "endAfterMs": 1959,
+      "errorBubble": null,
+      "frames": {
+       "in": [
         [
          215,
          263
         ],
         [
-         225,
+         219,
+         257
+        ],
+        [
+         257,
          18
         ],
         [
-         1638,
-         64
+         705,
+         57
         ],
         [
-         1638,
+         710,
          12
         ],
         [
-         1639,
-         1899
+         887,
+         2434
         ],
         [
-         1639,
+         893,
          64
         ],
         [
-         1639,
+         1080,
+         255
+        ],
+        [
+         1363,
          49
         ],
         [
-         2025,
-         195007
+         1957,
+         1108095
         ],
         [
-         2028,
-         641
+         1959,
+         316
         ],
         [
-         2028,
-         148
+         1959,
+         83
         ],
         [
-         2028,
+         1959,
+         18
+        ]
+       ],
+       "out": [
+        [
+         5,
+         90
+        ],
+        [
+         6,
+         84
+        ],
+        [
+         70,
+         26
+        ],
+        [
+         520,
+         2463
+        ],
+        [
+         887,
+         82
+        ]
+       ]
+      },
+      "inFrames": 13,
+      "outFrames": 5,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 520,
+      "sinceEndMs": 825
+     }
+    }
+   ]
+  },
+  {
+   "id": "48",
+   "file": "48-export-annotation-order.fs",
+   "title": "the order of `export` and `annotation` on a declaration",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 16,
+     "col": 8,
+     "severity": "error",
+     "rule": "syntax-error",
+     "text": "mismatched input 'annotation' expecting {'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}",
+     "linter_text": "expected a declaration, found `annotation`"
+    }
+   ],
+   "verdict": null,
+   "runs": [
+    {
+     "date": "2026-12-08T14:41:38.124Z",
+     "method": "harness",
+     "sha256": "cf94291a9090546f1f339bbd842b8cceb787708e551a71a9179f5412d6bccd36",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3132,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 16,
+       "col": 8,
+       "message": "mismatched input 'annotation' expecting {'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nmismatched input 'annotation' expecting {'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}\n\n\t\t16:8   \t\nFeature Studio 1\nMonitor\n  Part Studio 1",
+     "timing": {
+      "elapsed": 2571,
+      "endAfterMs": 1535,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         189,
+         263
+        ],
+        [
+         192,
+         257
+        ],
+        [
+         412,
+         58
+        ],
+        [
+         413,
+         1254
+        ],
+        [
+         413,
+         64
+        ],
+        [
+         413,
+         12
+        ],
+        [
+         420,
+         49
+        ],
+        [
+         1533,
+         1108095
+        ],
+        [
+         1534,
+         294
+        ],
+        [
+         1535,
+         83
+        ],
+        [
+         1535,
          18
         ],
         [
-         2028,
+         1535,
+         255
+        ],
+        [
+         2469,
+         18
+        ]
+       ],
+       "out": [
+        [
+         2,
+         90
+        ],
+        [
+         3,
+         84
+        ],
+        [
+         225,
+         1329
+        ],
+        [
+         413,
+         82
+        ],
+        [
+         2283,
+         26
+        ]
+       ]
+      },
+      "inFrames": 13,
+      "outFrames": 5,
+      "phase": "settled",
+      "replies": 11,
+      "requestAfterMs": 225,
+      "sinceEndMs": 1037
+     }
+    }
+   ]
+  },
+  {
+   "id": "49",
+   "file": "49-switch-statement-form.fs",
+   "title": "the statement form of `switch` (arms separated by `;`)",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 16,
+     "col": 35,
+     "severity": "error",
+     "rule": "syntax-error",
+     "text": "mismatched input ';' expecting {',', '}'}",
+     "linter_text": "expected `}`, found `;`"
+    },
+    {
+     "line": 16,
+     "col": 39,
+     "severity": "error",
+     "rule": "syntax-error",
+     "text": "no viable alternative at input '2 :'",
+     "linter_text": "expected `;`, found `:`"
+    },
+    {
+     "line": 16,
+     "col": 49,
+     "severity": "error",
+     "rule": "syntax-error",
+     "text": "expected a declaration, found `;`",
+     "linter_only": "the parser recovers by skipping the rest of the statement and reports its end as well; Onshape stops at the two errors of the switch"
+    }
+   ],
+   "verdict": null,
+   "runs": [
+    {
+     "date": "2026-12-08T14:41:40.815Z",
+     "method": "harness",
+     "sha256": "7b9e57bb70fed8b617079b318c94c3e32eaa4f44252ee17d8de83c6df1d6d11b",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3132,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 16,
+       "col": 35,
+       "message": "mismatched input ';' expecting {',', '}'}"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 16,
+       "col": 39,
+       "message": "no viable alternative at input '2 :'"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nmismatched input ';' expecting {',', '}'}\n\n\t\t16:35   \t\nFeature Studio 1\n\t\n\t\nno viable alternative at input '2 :'\n\n\t\t16:39   \t\nFeature Studio 1\nMonitor\n  Part Studio 1",
+     "timing": {
+      "elapsed": 2682,
+      "endAfterMs": 1409,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         287,
+         263
+        ],
+        [
+         289,
+         257
+        ],
+        [
+         705,
+         59
+        ],
+        [
+         705,
+         12
+        ],
+        [
+         707,
+         1162
+        ],
+        [
+         712,
+         64
+        ],
+        [
+         715,
+         49
+        ],
+        [
+         1407,
+         1108095
+        ],
+        [
+         1408,
+         335
+        ],
+        [
+         1409,
+         83
+        ],
+        [
+         1409,
+         18
+        ],
+        [
+         1409,
          255
         ]
        ],
@@ -27539,29 +27994,426 @@
          90
         ],
         [
-         2,
+         3,
          84
         ],
         [
-         23,
-         26
+         518,
+         1237
         ],
         [
-         1023,
-         1928
-        ],
-        [
-         1639,
+         707,
          82
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 518,
+      "sinceEndMs": 1273
+     }
+    }
+   ]
+  },
+  {
+   "id": "50",
+   "file": "50-typeconvert-keyword.fs",
+   "title": "the `typeconvert` keyword",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 15,
+     "col": 13,
+     "severity": "error",
+     "rule": "syntax-error",
+     "text": "extraneous input 'typeconvert' expecting TOP_SEMI",
+     "linter_text": "expected expression, found `typeconvert`"
+    }
+   ],
+   "verdict": null,
+   "runs": [
+    {
+     "date": "2026-12-08T14:41:43.506Z",
+     "method": "harness",
+     "sha256": "6ef4daf2c39b647ddca327ca98be40da05e4b7dc79d6e4ed5a1612ef36e37fa9",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3132,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 15,
+       "col": 13,
+       "message": "extraneous input 'typeconvert' expecting TOP_SEMI"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nextraneous input 'typeconvert' expecting TOP_SEMI\n\n\t\t15:13   \t\nFeature Studio 1\nMonitor\n  Part Studio 1",
+     "timing": {
+      "elapsed": 2683,
+      "endAfterMs": 1186,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         189,
+         263
+        ],
+        [
+         193,
+         257
+        ],
+        [
+         690,
+         60
+        ],
+        [
+         690,
+         12
+        ],
+        [
+         691,
+         1104
+        ],
+        [
+         691,
+         64
+        ],
+        [
+         691,
+         49
+        ],
+        [
+         1181,
+         1108095
+        ],
+        [
+         1182,
+         216
+        ],
+        [
+         1182,
+         83
+        ],
+        [
+         1186,
+         18
+        ],
+        [
+         1186,
+         255
+        ],
+        [
+         2189,
+         18
+        ]
+       ],
+       "out": [
+        [
+         3,
+         90
+        ],
+        [
+         3,
+         84
+        ],
+        [
+         322,
+         1178
+        ],
+        [
+         691,
+         82
+        ],
+        [
+         2004,
+         26
         ]
        ]
       },
       "inFrames": 13,
       "outFrames": 5,
       "phase": "settled",
+      "replies": 11,
+      "requestAfterMs": 322,
+      "sinceEndMs": 1497
+     }
+    }
+   ]
+  },
+  {
+   "id": "51",
+   "file": "51-unicode-escape-surrogate-pair.fs",
+   "title": "a `\\\\u` escape that is half of a surrogate pair",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 15,
+     "col": 10,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: f51"
+    },
+    {
+     "line": 19,
+     "col": 17,
+     "severity": "warning",
+     "rule": "call-argument-type",
+     "text": "No matching function for size(string); closest overload size(array): argument 1 is `string`, expected `is array` (documented at https://cad.onshape.com/FsDoc/library.html#size-array)",
+     "linter_only": "the argument type is checked at run time; Onshape reports it only there (beyond Onshape static)"
+    },
+    {
+     "line": 19,
+     "col": 33,
+     "severity": "warning",
+     "rule": "call-argument-type",
+     "text": "No matching function for size(string); closest overload size(array): argument 1 is `string`, expected `is array` (documented at https://cad.onshape.com/FsDoc/library.html#size-array)",
+     "linter_only": "the argument type is checked at run time; Onshape reports it only there (beyond Onshape static)"
+    }
+   ],
+   "verdict": null,
+   "runs": [
+    {
+     "date": "2026-12-08T14:41:46.821Z",
+     "method": "harness",
+     "sha256": "ca487332c0489b1cc9d86a7db59c217b11b4e947307082458b2c3f7f396f840a",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3132,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 15,
+       "col": 10,
+       "message": "Unused declaration: f51"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nUnused declaration: f51\n\n\t\t15:10   \t\nFeature Studio 1\nMonitor\n  Part Studio 1",
+     "timing": {
+      "elapsed": 3305,
+      "endAfterMs": 2450,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         451,
+         263
+        ],
+        [
+         454,
+         257
+        ],
+        [
+         864,
+         61
+        ],
+        [
+         864,
+         12
+        ],
+        [
+         864,
+         1359
+        ],
+        [
+         865,
+         64
+        ],
+        [
+         1332,
+         255
+        ],
+        [
+         2421,
+         49
+        ],
+        [
+         2447,
+         194199
+        ],
+        [
+         2449,
+         210
+        ],
+        [
+         2450,
+         83
+        ],
+        [
+         2450,
+         18
+        ]
+       ],
+       "out": [
+        [
+         3,
+         90
+        ],
+        [
+         3,
+         84
+        ],
+        [
+         516,
+         1434
+        ],
+        [
+         864,
+         82
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
       "replies": 10,
-      "requestAfterMs": 1023,
-      "sinceEndMs": 854
+      "requestAfterMs": 516,
+      "sinceEndMs": 856
+     }
+    }
+   ]
+  },
+  {
+   "id": "52",
+   "file": "52-postfix-increment-operand.fs",
+   "title": "the postfix `++` on an operand that cannot be assigned to",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 19,
+     "col": null,
+     "severity": "error",
+     "rule": "increment-operator",
+     "text": "Autoincrement operators (++ and --) are not allowed"
+    },
+    {
+     "line": 20,
+     "col": null,
+     "severity": "error",
+     "rule": "increment-operator",
+     "text": "Autoincrement operators (++ and --) are not allowed"
+    }
+   ],
+   "verdict": null,
+   "runs": [
+    {
+     "date": "2026-12-08T14:41:49.338Z",
+     "method": "harness",
+     "sha256": "053b5d1831429f6bf20636f385279f9c7f6eab7009fd7b00b65dbe412bcdc57b",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3132,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 19,
+       "col": 5,
+       "message": "Autoincrement operators (++ and --) are not allowed"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 20,
+       "col": 5,
+       "message": "Autoincrement operators (++ and --) are not allowed"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nAutoincrement operators (++ and --) are not allowed\n\n\t\t19:5   \t\nFeature Studio 1\n\t\n\t\nAutoincrement operators (++ and --) are not allowed\n\n\t\t20:5   \t\nFeature Studio 1\nMonitor\n  Part Studio 1",
+     "timing": {
+      "elapsed": 2508,
+      "endAfterMs": 1471,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         188,
+         263
+        ],
+        [
+         192,
+         257
+        ],
+        [
+         700,
+         62
+        ],
+        [
+         701,
+         1388
+        ],
+        [
+         714,
+         64
+        ],
+        [
+         714,
+         12
+        ],
+        [
+         719,
+         49
+        ],
+        [
+         1470,
+         1108095
+        ],
+        [
+         1471,
+         308
+        ],
+        [
+         1471,
+         83
+        ],
+        [
+         1471,
+         18
+        ],
+        [
+         1472,
+         255
+        ],
+        [
+         1472,
+         18
+        ]
+       ],
+       "out": [
+        [
+         2,
+         90
+        ],
+        [
+         3,
+         84
+        ],
+        [
+         504,
+         1466
+        ],
+        [
+         700,
+         82
+        ],
+        [
+         1001,
+         26
+        ]
+       ]
+      },
+      "inFrames": 13,
+      "outFrames": 5,
+      "phase": "settled",
+      "replies": 11,
+      "requestAfterMs": 504,
+      "sinceEndMs": 1037
      }
     }
    ]

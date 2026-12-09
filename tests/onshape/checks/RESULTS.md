@@ -2389,7 +2389,7 @@ Monitor
 
 </details>
 
-## 21 the documented sketch API — a valid call for every symbol of sketch.fs and the sketch queries that the (header None)
+## 21 the documented sketch API — a valid call for every symbol of sketch.fs and the sketch queries that the (header 2960)
 
 `21-sketch-coverage.fs`
 
@@ -2437,7 +2437,7 @@ Monitor
 
 </details>
 
-## 21b companion of 21 — one wrong call per error kind (tests/fixtures/fail/sketch_api_errors.fs, as it is) (header None)
+## 21b companion of 21 — one wrong call per error kind (tests/fixtures/fail/sketch_api_errors.fs, as it is) (header 2960)
 
 `21b-sketch-api-errors.fs`
 
@@ -2519,7 +2519,7 @@ Monitor
 
 </details>
 
-## 22 the positive control of 17 — tests/fixtures/pass/exported_enum_parameter.fs as it is (header 2960) (header None)
+## 22 the positive control of 17 — tests/fixtures/pass/exported_enum_parameter.fs as it is (header 2960) (header 2960)
 
 `22-exported-enum-parameter.fs`
 
@@ -11802,7 +11802,7 @@ Monitor
 
 </details>
 
-## 44 the valid lookup-table form of the documentation (tests/fixtures/pass/soda_lookup_table.fs as it is: header 2960) (header None)
+## 44 the valid lookup-table form of the documentation (tests/fixtures/pass/soda_lookup_table.fs as it is: header 2960) (header 2960)
 
 `44-lookup-table-valid-form.fs`
 
@@ -11933,7 +11933,7 @@ Monitor
 
 `46-import-another-tab.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
+| stage | line:col | Onshape | notice | harness 2026-12-08 |
 |---|---|---|---|---|
 | editor | 32:14 | warning | Nonconforming feature function 'chk46': precondition analysis failed | ● |
 | editor | 35:30 | warning | definition.choice: Enum used as parameter type must be exported | ● |
@@ -11945,9 +11945,9 @@ The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly thes
 | 1 | error | `precondition-analysis-failed` | 32:14 | Nonconforming feature function 'chk46': precondition analysis failed |  |
 | 2 | error | `enum-parameter-not-exported` | 35:30 | definition.choice: Enum used as parameter type must be exported |  |
 
-### harness run 2026-12-07 (parser 3132)
+### harness run 2026-12-08 (parser 3132)
 
-completion `settled`, buffer round-trip exact, sha256 `4d24db944224…`.
+completion `settled`, buffer round-trip exact, sha256 `8a0e8601f4c7…`.
 
 <details><summary>notices panel, raw text</summary>
 
@@ -11974,7 +11974,7 @@ Feature Studio 1
 	
 Unused declaration: scratchHidden
 
-		24:7   	
+		25:7   	
 Feature Studio 2
 Monitor
   Part Studio 1
@@ -11986,7 +11986,7 @@ Monitor
 
 `46b-import-another-tab-errors.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
+| stage | line:col | Onshape | notice | harness 2026-12-08 |
 |---|---|---|---|---|
 | editor | 24:19 | warning | Variable scratchHidden not found. | ● |
 | editor | 25:19 | warning | Variable noSuchName46 not found. | ● |
@@ -12002,9 +12002,9 @@ The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly thes
 | 3 | warning | `call-arity` | 26:19 | Function scratchFunction with 2 argument(s) not found |  |
 | 4 | warning | `unknown-enum-member` | 27:19 | Invalid enum access: ScratchEnum.GAMMA |  |
 
-### harness run 2026-12-07 (parser 3132)
+### harness run 2026-12-08 (parser 3132)
 
-completion `settled`, buffer round-trip exact, sha256 `64caf5a35572…`.
+completion `settled`, buffer round-trip exact, sha256 `9d586bc4b8c6…`.
 
 <details><summary>notices panel, raw text</summary>
 
@@ -12040,7 +12040,7 @@ Feature Studio 1
 	
 Unused declaration: scratchHidden
 
-		24:7   	
+		25:7   	
 Feature Studio 2
 Monitor
   Part Studio 1
@@ -12052,15 +12052,23 @@ Monitor
 
 `46c-namespaced-import-another-tab.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
+| stage | line:col | Onshape | notice | harness 2026-12-08 |
 |---|---|---|---|---|
-| editor | 26:27 | error | Variable T46::scratchHidden not found. | ● |
-| editor | 27:28 | error | Variable T46::noSuchMember46 not found. | ● |
-| editor | 28:26 | error | Function T46::scratchFunction with 2 argument(s) not found | ● |
+| editor | 29:27 | error | Variable T46::scratchHidden not found. | ● |
+| editor | 30:28 | error | Variable T46::noSuchMember46 not found. | ● |
+| editor | 31:26 | error | Function T46::scratchFunction with 2 argument(s) not found | ● |
 
-### harness run 2026-12-07 (parser 3132)
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
-completion `settled`, buffer round-trip exact, sha256 `4a4df3a8668c…`.
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `unknown-identifier` | 29:27 | Variable T46::scratchHidden not found. |  |
+| 2 | error | `unknown-identifier` | 30:28 | Variable T46::noSuchMember46 not found. |  |
+| 3 | error | `call-arity` | 31:26 | Function T46::scratchFunction with 2 argument(s) not found |  |
+
+### harness run 2026-12-08 (parser 3132)
+
+completion `settled`, buffer round-trip exact, sha256 `e7fa48a67169…`.
 
 <details><summary>notices panel, raw text</summary>
 
@@ -12071,26 +12079,26 @@ FeatureScript notices
 	
 Variable T46::scratchHidden not found.
 
-		26:27   	
+		29:27   	
 Feature Studio 1
 	
 	
 Variable T46::noSuchMember46 not found.
 
-		27:28   	
+		30:28   	
 Feature Studio 1
 	
 	
 Function T46::scratchFunction with 2 argument(s) not found
 
-		28:26   	
+		31:26   	
 Feature Studio 1
   Feature Studio 2
 	
 	
 Unused declaration: scratchHidden
 
-		24:7   	
+		25:7   	
 Feature Studio 2
 Monitor
   Part Studio 1
@@ -12104,9 +12112,9 @@ Monitor
 
 No notices in any run (clean in Onshape).
 
-### harness run 2026-12-07 (parser 3132)
+### harness run 2026-12-08 (parser 3132)
 
-completion `settled`, buffer round-trip exact, sha256 `6819d91eafe1…`.
+completion `settled`, buffer round-trip exact, sha256 `f942f8d3a5a0…`.
 
 <details><summary>notices panel, raw text</summary>
 
@@ -12117,7 +12125,7 @@ FeatureScript notices
 	
 Unused declaration: scratchHidden
 
-		24:7   	
+		25:7   	
 Feature Studio 2
 Monitor
   Part Studio 1
@@ -12129,15 +12137,23 @@ Monitor
 
 `46e-namespaced-enum-parameter.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
+| stage | line:col | Onshape | notice | harness 2026-12-08 |
 |---|---|---|---|---|
-| editor | 22:14 | warning | Nonconforming feature function 'chk46e': precondition analysis failed | ● |
-| editor | 25:30 | warning | definition.choice: Enum used as parameter type must be exported | ● |
-| editor | 28:62 | warning | Invalid enum access: T46::ScratchEnum.GAMMA | ● |
+| editor | 24:14 | warning | Nonconforming feature function 'chk46e': precondition analysis failed | ● |
+| editor | 27:30 | warning | definition.choice: Enum used as parameter type must be exported | ● |
+| editor | 30:62 | warning | Invalid enum access: T46::ScratchEnum.GAMMA | ● |
 
-### harness run 2026-12-07 (parser 3132)
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
-completion `settled`, buffer round-trip exact, sha256 `3d4782173d0c…`.
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `precondition-analysis-failed` | 24:14 | Nonconforming feature function 'chk46e': precondition analysis failed |  |
+| 2 | error | `enum-parameter-not-exported` | 27:30 | definition.choice: Enum used as parameter type must be exported |  |
+| 3 | warning | `unknown-enum-member` | 30:62 | Invalid enum access: T46::ScratchEnum.GAMMA |  |
+
+### harness run 2026-12-08 (parser 3132)
+
+completion `settled`, buffer round-trip exact, sha256 `27f18696bdbe…`.
 
 <details><summary>notices panel, raw text</summary>
 
@@ -12148,13 +12164,13 @@ FeatureScript notices
 	
 Nonconforming feature function 'chk46e': precondition analysis failed
 
-		22:14   	
+		24:14   	
 Feature Studio 1
 	
 	
 definition.choice: Enum used as parameter type must be exported
 
-		25:30   	
+		27:30   	
 Feature Studio 1
 
 		   	
@@ -12163,15 +12179,252 @@ Feature Studio 1
 	
 Invalid enum access: T46::ScratchEnum.GAMMA
 
-		28:62   	
+		30:62   	
 Feature Studio 1
   Feature Studio 2
 	
 	
 Unused declaration: scratchHidden
 
-		24:7   	
+		25:7   	
 Feature Studio 2
+Monitor
+  Part Studio 1
+```
+
+</details>
+
+## 47 the bracketed form of a type declaration (`type X [...]`) (3132)
+
+`47-type-declaration-brackets.fs`
+
+| stage | line:col | Onshape | notice | harness 2026-12-08 |
+|---|---|---|---|---|
+| editor | 19:11 | error | missing NUMBER at ']' | ● |
+| editor | 23:11 | error | mismatched input 'x' expecting NUMBER | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `syntax-error` | 19:11 | missing NUMBER at ']' | linter wording: `expected a number, found `]`` … |
+| 2 | error | `syntax-error` | 23:11 | mismatched input 'x' expecting NUMBER | linter wording: `expected a number, found identifier `x`` … |
+
+### harness run 2026-12-08 (parser 3132)
+
+completion `settled`, buffer round-trip exact, sha256 `11f1da3b7cca…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+missing NUMBER at ']'
+
+		19:11   	
+Feature Studio 1
+	
+	
+mismatched input 'x' expecting NUMBER
+
+		23:11   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+```
+
+</details>
+
+## 48 the order of `export` and `annotation` on a declaration (3132)
+
+`48-export-annotation-order.fs`
+
+| stage | line:col | Onshape | notice | harness 2026-12-08 |
+|---|---|---|---|---|
+| editor | 16:8 | error | mismatched input 'annotation' expecting {'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `syntax-error` | 16:8 | mismatched input 'annotation' expecting {'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} | linter wording: `expected a declaration, found `annotation`` … |
+
+### harness run 2026-12-08 (parser 3132)
+
+completion `settled`, buffer round-trip exact, sha256 `cf94291a9090…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+mismatched input 'annotation' expecting {'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}
+
+		16:8   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+```
+
+</details>
+
+## 49 the statement form of `switch` (arms separated by `;`) (3132)
+
+`49-switch-statement-form.fs`
+
+| stage | line:col | Onshape | notice | harness 2026-12-08 |
+|---|---|---|---|---|
+| editor | 16:35 | error | mismatched input ';' expecting {',', '}'} | ● |
+| editor | 16:39 | error | no viable alternative at input '2 :' | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `syntax-error` | 16:35 | mismatched input ';' expecting {',', '}'} | linter wording: `expected `}`, found `;`` … |
+| 2 | error | `syntax-error` | 16:39 | no viable alternative at input '2 :' | linter wording: `expected `;`, found `:`` … |
+| 3 | error | `syntax-error` | 16:49 | expected a declaration, found `;` … | **linter-only**: the parser recovers by skipping the rest of the statement and reports its end as well; Onshape stops at the two errors of the switch |
+
+### harness run 2026-12-08 (parser 3132)
+
+completion `settled`, buffer round-trip exact, sha256 `7b9e57bb70fe…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+mismatched input ';' expecting {',', '}'}
+
+		16:35   	
+Feature Studio 1
+	
+	
+no viable alternative at input '2 :'
+
+		16:39   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+```
+
+</details>
+
+## 50 the `typeconvert` keyword (3132)
+
+`50-typeconvert-keyword.fs`
+
+| stage | line:col | Onshape | notice | harness 2026-12-08 |
+|---|---|---|---|---|
+| editor | 15:13 | error | extraneous input 'typeconvert' expecting TOP_SEMI | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `syntax-error` | 15:13 | extraneous input 'typeconvert' expecting TOP_SEMI | linter wording: `expected expression, found `typeconvert`` … |
+
+### harness run 2026-12-08 (parser 3132)
+
+completion `settled`, buffer round-trip exact, sha256 `6ef4daf2c39b…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+extraneous input 'typeconvert' expecting TOP_SEMI
+
+		15:13   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+```
+
+</details>
+
+## 51 a `\\u` escape that is half of a surrogate pair (3132)
+
+`51-unicode-escape-surrogate-pair.fs`
+
+| stage | line:col | Onshape | notice | harness 2026-12-08 |
+|---|---|---|---|---|
+| editor | 15:10 | warning | Unused declaration: f51 | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | warning | `unused-declaration` | 15:10 | Unused declaration: f51 |  |
+| 2 | warning | `call-argument-type` | 19:17 | No matching function for size(string); closest overload size(array): argument 1 is `string`, expected `is array` (documented at https://cad.onshape.com/FsDoc/library.html#size-array) … | **linter-only**: the argument type is checked at run time; Onshape reports it only there (beyond Onshape static) |
+| 3 | warning | `call-argument-type` | 19:33 | No matching function for size(string); closest overload size(array): argument 1 is `string`, expected `is array` (documented at https://cad.onshape.com/FsDoc/library.html#size-array) … | **linter-only**: the argument type is checked at run time; Onshape reports it only there (beyond Onshape static) |
+
+### harness run 2026-12-08 (parser 3132)
+
+completion `settled`, buffer round-trip exact, sha256 `ca487332c048…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Unused declaration: f51
+
+		15:10   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+```
+
+</details>
+
+## 52 the postfix `++` on an operand that cannot be assigned to (3132)
+
+`52-postfix-increment-operand.fs`
+
+| stage | line:col | Onshape | notice | harness 2026-12-08 |
+|---|---|---|---|---|
+| editor | 19:5 | error | Autoincrement operators (++ and --) are not allowed | ● |
+| editor | 20:5 | error | Autoincrement operators (++ and --) are not allowed | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `increment-operator` | 19 | Autoincrement operators (++ and --) are not allowed | column not compared |
+| 2 | error | `increment-operator` | 20 | Autoincrement operators (++ and --) are not allowed | column not compared |
+
+### harness run 2026-12-08 (parser 3132)
+
+completion `settled`, buffer round-trip exact, sha256 `053b5d183142…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Autoincrement operators (++ and --) are not allowed
+
+		19:5   	
+Feature Studio 1
+	
+	
+Autoincrement operators (++ and --) are not allowed
+
+		20:5   	
+Feature Studio 1
 Monitor
   Part Studio 1
 ```

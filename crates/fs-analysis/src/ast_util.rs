@@ -85,8 +85,8 @@ pub fn has_feature_type_name(ann: Option<&Annotation>) -> bool {
 /// feature pass checks. Through `defineFeature` with or without an annotation;
 /// through any other function only when the constant has a "Feature Type
 /// Name", for Onshape 3132 analyses that precondition as a feature
-/// precondition too and reports the call (check 16g [G]); without that key it
-/// analyses nothing (check 16g [H], [L]).
+/// precondition too and reports the call (check 16g \[G]); without that key it
+/// analyses nothing (check 16g \[H], \[L]).
 pub fn features(module: &Module) -> impl Iterator<Item = (&Item, &VarDecl, &FunctionSig, Option<&Expr>)> {
     module.items.iter().filter_map(|item| {
         let ItemKind::Const(v) = &item.kind else { return None };

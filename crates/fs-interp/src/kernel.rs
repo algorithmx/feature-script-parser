@@ -154,7 +154,7 @@ impl Kernel for StubKernel {
         // Truncate at a char boundary so multibyte text never panics.
         let mut end = text.len().min(remaining);
         while end > 0 && !text.is_char_boundary(end) {
-            end -= 1;
+            end = end.saturating_sub(1);
         }
         out.push_str(&text[..end]);
     }

@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Golden diagnostics from Onshape FeatureScript 3132. The expectations live in
 //! `tests/onshape/checks/results.json` (the one record of every check: what Onshape showed, every
 //! run of it, and `expect`, the mapping to the linter), which `tools/onshape/check.py verify`

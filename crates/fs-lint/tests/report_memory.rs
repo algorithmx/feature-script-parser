@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Guardian for the M13 fix (`docs/MEMORY_AUDIT.md`): `Diagnostic`'s constant
 //! fields (`rule`, `category`, `basis`, `doc`) are interned `&'static str`
 //! borrows of the rule registry, not per-diagnostic heap copies.

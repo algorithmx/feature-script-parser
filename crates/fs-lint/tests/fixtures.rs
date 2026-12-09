@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Regression fixtures at the workspace root:
 //!
 //! * `tests/fixtures/{pass,fail}/*.fs` run twice: without a std-library copy
@@ -7,7 +11,7 @@
 //!
 //! Each fixture starts with `// fixture: doc-derived` or `// fixture: Onshape-confirmed
 //! (FS 3132), onshape-cases NN` (every expectation matches a marker, or the absence of
-//! one, observed in Onshape FeatureScript 3132; see `../onshape-cases/results`) and a
+//! one, observed in Onshape FeatureScript 3132; see `tests/onshape/cases/results.csv`) and a
 //! `// source:` line citing the official documentation. Doc-derived fixtures that were
 //! partly calibrated carry a `// onshape:` line naming the cases and what Onshape did.
 //! `tools/update_fixture_expectations.py` regenerates expectation lines for review. Fail fixtures list
@@ -34,10 +38,22 @@ fn fixtures(kind: &str) -> Vec<PathBuf> {
         .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
         .map(|e| e.unwrap().path())
         .filter(|p| p.extension().is_some_and(|e| e == "fs"))
+        // A file named by an element id is the text of an imported tab, resolved
+        // by `import(path : "<element id>", ...)`, not a fixture of its own (the
+        // same convention as the Onshape check files).
+        .filter(|p| !is_element_id(p))
         .collect();
     v.sort();
     assert!(!v.is_empty(), "no fixtures in {}", dir.display());
     v
+}
+
+/// The file name (without the extension) is an element id: 24 hex digits.
+fn is_element_id(path: &Path) -> bool {
+    path.file_stem().is_some_and(|s| {
+        let s = s.to_string_lossy();
+        s.len() == 24 && s.bytes().all(|b| b.is_ascii_hexdigit() && !b.is_ascii_uppercase())
+    })
 }
 
 fn header_ok(src: &str, path: &Path) {

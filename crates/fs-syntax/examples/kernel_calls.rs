@@ -31,11 +31,13 @@ impl Visitor<'_> for KernelCalls {
         };
         if let ExprKind::Call { callee, .. } = &e.kind {
             if let ExprKind::Ident(name) = &callee.kind {
+                let rest = name.get(2..).unwrap_or("");
                 let is_kernel = name.starts_with('@')
-                    || (name.starts_with("op") && name[2..].starts_with(char::is_uppercase))
-                    || (name.starts_with("ev") && name[2..].starts_with(char::is_uppercase));
+                    || (name.starts_with("op") && rest.starts_with(char::is_uppercase))
+                    || (name.starts_with("ev") && rest.starts_with(char::is_uppercase));
                 if is_kernel {
-                    *self.counts.entry(name.clone()).or_default() += 1;
+                    let count = self.counts.entry(name.clone()).or_default();
+                    *count = count.saturating_add(1);
                     self.first_seen.entry(name.clone()).or_insert(e.span.start);
                 }
             }
@@ -45,8 +47,17 @@ impl Visitor<'_> for KernelCalls {
 }
 
 fn main() {
-    let path = std::env::args().nth(1).expect("usage: kernel_calls <file.fs>");
-    let src = std::fs::read_to_string(&path).expect("read file");
+    let Some(path) = std::env::args().nth(1) else {
+        eprintln!("usage: kernel_calls <file.fs>");
+        std::process::exit(2);
+    };
+    let src = match std::fs::read_to_string(&path) {
+        Ok(src) => src,
+        Err(e) => {
+            eprintln!("{path}: {e}");
+            std::process::exit(2);
+        }
+    };
     let module = match parse_module(&src) {
         Ok(m) => m,
         Err(e) => {
@@ -59,6 +70,7 @@ fn main() {
     v.visit_module(&module);
     println!("{:<40} {:>5}  first use", "call", "count");
     for (name, n) in &v.counts {
-        println!("{name:<40} {n:>5}  line {}", index.line_col(v.first_seen[name]).line);
+        let at = v.first_seen.get(name).copied().unwrap_or(0);
+        println!("{name:<40} {n:>5}  line {}", index.line_col(at).line);
     }
 }

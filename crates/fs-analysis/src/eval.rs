@@ -8,7 +8,7 @@
 //!   directory (the library is not bundled: pass `--std <dir>`), and
 //!   [`check_typechecks`] runs, for every `expr as T` where `T` is a
 //!   documented std type, the typecheck predicate the docs name for `T`
-//!   ("Typecheck for T", https://cad.onshape.com/FsDoc/library.html). A
+//!   ("Typecheck for T", <https://cad.onshape.com/FsDoc/library.html)>. A
 //!   `false` result is reported as `typecheck-failed`. This generalises to
 //!   every documented custom type, not just bound specs.
 
@@ -77,7 +77,9 @@ impl Evaluator {
         let has_std = m.items.iter().any(|i| matches!(i.kind, ItemKind::Import(_)));
         if !has_std {
             let import = fs_syntax::parse_module("import(path : \"onshape/std/geometry.fs\", version : \"\");").ok()?;
-            m.items.insert(0, import.items[0].clone());
+            if let Some(item) = import.items.first() {
+                m.items.insert(0, item.clone());
+            }
         }
         let loader = MemoryLoader { modules: HashMap::new(), fallback: Some(Box::new(DirLoader { root: std_dir.to_path_buf() })) };
         let mut interp = Interp::new(Box::new(StubKernel::new()), Box::new(loader));
@@ -148,7 +150,7 @@ pub fn check_typechecks(module: &Module, model: &ModuleModel, std_dir: &Path, ou
         if contains_call(inner) {
             continue;
         }
-        let pred = std.typecheck_predicate(&ty.name).unwrap();
+        let Some(pred) = std.typecheck_predicate(&ty.name) else { continue };
         let src = format!("{pred}({})", print_expr(inner));
         // Any other outcome (true, or not evaluable statically): nothing to report.
         if let Ok(Value::Bool(false)) = ev.eval_src(&src) {

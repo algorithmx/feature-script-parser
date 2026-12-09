@@ -8,13 +8,28 @@ use crate::value::Value;
 
 type M = Vec<Vec<f64>>;
 
+/// The element of a matrix at `row`, `col`. The callers check the shape
+/// first, so the element is there; 0 stands in for one that is not.
+fn at(m: &M, row: usize, col: usize) -> f64 {
+    m.get(row).and_then(|r| r.get(col)).copied().unwrap_or(0.0)
+}
+
+/// The element of a row at `col`.
+fn in_row(row: &[f64], col: usize) -> f64 {
+    row.get(col).copied().unwrap_or(0.0)
+}
+
 pub fn call(name: &str, args: &[Value]) -> Option<EvalResult<Value>> {
     let r = match name {
         "@isMatrix" => Ok(Value::Bool(args.first().is_some_and(|v| to_matrix(v).is_ok()))),
         "@matrixIdentity" => (|| {
-            let n = arg_num(args, 0)? as usize;
+            let n = crate::value::as_size(arg_num(args, 0)?);
             // An n×n matrix holds n² elements; refuse a size no normal code asks for.
-            if n > 0 && n > crate::intrinsics::MAX_ALLOC_ELEMENTS / n {
+            let too_big = match crate::intrinsics::MAX_ALLOC_ELEMENTS.checked_div(n) {
+                Some(max) => n > max,
+                None => false,
+            };
+            if too_big {
                 return Err(Error::runtime(format!(
                     "@matrixIdentity: refusing to create more than {} elements ({n}×{n})",
                     crate::intrinsics::MAX_ALLOC_ELEMENTS
@@ -38,7 +53,7 @@ pub fn call(name: &str, args: &[Value]) -> Option<EvalResult<Value>> {
 }
 
 fn arg_num(args: &[Value], i: usize) -> EvalResult<f64> {
-    args.get(i).and_then(|v| v.as_number()).ok_or_else(|| Error::type_error(format!("argument {} must be a number", i + 1)))
+    args.get(i).and_then(|v| v.as_number()).ok_or_else(|| Error::type_error(format!("argument {} must be a number", i.saturating_add(1))))
 }
 
 fn to_vector(v: &Value) -> EvalResult<Vec<f64>> {
@@ -73,7 +88,8 @@ fn transpose(m: &M) -> M {
     if m.is_empty() {
         return Vec::new();
     }
-    (0..m[0].len()).map(|j| m.iter().map(|r| r[j]).collect()).collect()
+    let cols = m.first().map_or(0, |r| r.len());
+    (0..cols).map(|j| m.iter().map(|r| in_row(r, j)).collect()).collect()
 }
 
 fn elementwise(args: &[Value], f: fn(f64, f64) -> f64) -> EvalResult<Value> {
@@ -113,7 +129,7 @@ fn multiply(args: &[Value]) -> EvalResult<Value> {
         return Err(Error::runtime("matrix size mismatch"));
     }
     let cols = n.first().map(|r| r.len()).unwrap_or(0);
-    Ok(from_matrix(m.iter().map(|r| (0..cols).map(|j| (0..inner).map(|k| r[k] * n[k][j]).sum()).collect()).collect()))
+    Ok(from_matrix(m.iter().map(|r| (0..cols).map(|j| (0..inner).map(|k| in_row(r, k) * at(&n, k, j)).sum()).collect()).collect()))
 }
 
 fn determinant(m: &M) -> EvalResult<f64> {
@@ -125,19 +141,23 @@ fn determinant(m: &M) -> EvalResult<f64> {
     let mut a = m.clone();
     let mut det = 1.0;
     for i in 0..n {
-        let p = (i..n).max_by(|&x, &y| a[x][i].abs().partial_cmp(&a[y][i].abs()).unwrap()).unwrap();
-        if a[p][i] == 0.0 {
+        let p =
+            (i..n).max_by(|&x, &y| at(&a, x, i).abs().partial_cmp(&at(&a, y, i).abs()).unwrap_or(std::cmp::Ordering::Equal)).unwrap_or(i);
+        if at(&a, p, i) == 0.0 {
             return Ok(0.0);
         }
         if p != i {
             a.swap(p, i);
             det = -det;
         }
-        det *= a[i][i];
-        for r in i + 1..n {
-            let f = a[r][i] / a[i][i];
+        det *= at(&a, i, i);
+        for r in i.saturating_add(1)..n {
+            let f = at(&a, r, i) / at(&a, i, i);
             for c in i..n {
-                a[r][c] -= f * a[i][c];
+                let pivot = at(&a, i, c);
+                if let Some(cell) = a.get_mut(r).and_then(|row| row.get_mut(c)) {
+                    *cell -= f * pivot;
+                }
             }
         }
     }
@@ -161,22 +181,28 @@ fn inverse(m: &M) -> EvalResult<M> {
         })
         .collect();
     for i in 0..n {
-        let p = (i..n).max_by(|&x, &y| a[x][i].abs().partial_cmp(&a[y][i].abs()).unwrap()).unwrap();
+        let p =
+            (i..n).max_by(|&x, &y| at(&a, x, i).abs().partial_cmp(&at(&a, y, i).abs()).unwrap_or(std::cmp::Ordering::Equal)).unwrap_or(i);
         a.swap(p, i);
-        let pivot = a[i][i];
-        for c in 0..2 * n {
-            a[i][c] /= pivot;
+        let pivot = at(&a, i, i);
+        for c in 0..n.saturating_mul(2) {
+            if let Some(cell) = a.get_mut(i).and_then(|row| row.get_mut(c)) {
+                *cell /= pivot;
+            }
         }
         for r in 0..n {
             if r != i {
-                let f = a[r][i];
-                for c in 0..2 * n {
-                    a[r][c] -= f * a[i][c];
+                let f = at(&a, r, i);
+                for c in 0..n.saturating_mul(2) {
+                    let pivot = at(&a, i, c);
+                    if let Some(cell) = a.get_mut(r).and_then(|row| row.get_mut(c)) {
+                        *cell -= f * pivot;
+                    }
                 }
             }
         }
     }
-    Ok(a.into_iter().map(|r| r[n..].to_vec()).collect())
+    Ok(a.into_iter().map(|r| r.get(n..).unwrap_or(&[]).to_vec()).collect())
 }
 
 /// `@matrixRotation3d(axis, angleRadians)` — Rodrigues' rotation matrix.
@@ -190,7 +216,8 @@ fn rotation3d(args: &[Value]) -> EvalResult<Value> {
     if len == 0.0 {
         return Err(Error::runtime("rotation axis must be non-zero"));
     }
-    let (x, y, z) = (axis[0] / len, axis[1] / len, axis[2] / len);
+    let (x, y, z) =
+        (axis.first().copied().unwrap_or(0.0) / len, axis.get(1).copied().unwrap_or(0.0) / len, axis.get(2).copied().unwrap_or(0.0) / len);
     let (s, c) = angle.sin_cos();
     let t = 1.0 - c;
     Ok(from_matrix(vec![

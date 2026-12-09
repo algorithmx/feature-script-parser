@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Guardians for the interpreter-backed evaluation budget (M04) and the
 //! element caps on the size-taking builtins: a hostile or pathological
 //! linted file must be refused (no diagnostic, no hang, no growth), never
@@ -67,7 +71,7 @@ fn loop_in_forced_constant_is_refused() {
 #[test]
 fn oversized_builtin_allocation_is_refused() {
     let _std = MockStd::new("cap");
-    let n = 2 * fs_interp::intrinsics::MAX_ALLOC_ELEMENTS as u64;
+    let n = 2 * u64::try_from(fs_interp::intrinsics::MAX_ALLOC_ELEMENTS).unwrap_or(u64::MAX);
     let src = format!("{STD}const R = @range(0, 1, {n});\nexport const B = R as LengthBoundSpec;\n");
     let r = rules_with(&src, &_std.opts());
     assert!(!r.iter().any(|x| x == "typecheck-failed"), "{r:?}");

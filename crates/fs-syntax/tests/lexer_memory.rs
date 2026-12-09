@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Memory-bounds guards for the lexer (docs/MEMORY_AUDIT.md, M05).
 //!
 //! One undocumented escape used to mean one diagnostic embedding the WHOLE

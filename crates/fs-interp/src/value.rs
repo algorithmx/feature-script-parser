@@ -15,11 +15,53 @@ use fs_syntax::ast::FunctionSig;
 use indexmap::IndexMap;
 use std::any::Any;
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::fmt;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
 use crate::env::{Env, ModuleEnv};
+
+/// A whole number as an array index: `None` when it is not one, or too large
+/// for an index. The number is read from its bits, so that nothing is
+/// truncated silently.
+pub fn whole_index(n: f64) -> Option<usize> {
+    if !n.is_finite() || n.fract() != 0.0 || n < 0.0 {
+        return None;
+    }
+    if n == 0.0 {
+        return Some(0);
+    }
+    // Below 2^53 a whole number is exact, and its bits are the number.
+    if n >= 9_007_199_254_740_992.0 {
+        return None;
+    }
+    let bits = n.to_bits();
+    let exponent = i32::try_from((bits >> 52) & 0x7FF).unwrap_or(0).saturating_sub(1023);
+    let mantissa = bits & ((1u64 << 52) - 1);
+    let scaled = mantissa | (1u64 << 52);
+    let shift = u32::try_from(52i32.saturating_sub(exponent)).unwrap_or(0);
+    let value = scaled.checked_shr(shift)?;
+    usize::try_from(value).ok()
+}
+
+/// A count as a number.
+pub fn count_of(n: usize) -> f64 {
+    f64::from(u32::try_from(n).unwrap_or(u32::MAX))
+}
+
+/// A number as a size: its whole part, or 0 when it is not a number, and the
+/// largest size when it is too large. A float that is converted to an integer
+/// is truncated the same way.
+pub fn as_size(n: f64) -> usize {
+    if !n.is_finite() || n <= 0.0 {
+        return 0;
+    }
+    if n >= 9_007_199_254_740_992.0 {
+        return usize::MAX;
+    }
+    whole_index(n.trunc()).unwrap_or(0)
+}
 
 pub type Map = IndexMap<Value, Value>;
 pub type Array = Vec<Value>;
@@ -54,7 +96,7 @@ pub trait NativeValue: Any + fmt::Debug {
     fn as_any(&self) -> &dyn Any;
     /// Identity-based equality by default; override for value-like handles.
     fn eq_native(&self, other: &dyn NativeValue) -> bool {
-        std::ptr::eq(self.as_any() as *const _ as *const u8, other.as_any() as *const _ as *const u8)
+        std::ptr::eq(self.as_any(), other.as_any())
     }
 }
 
@@ -74,7 +116,7 @@ pub struct EnumValue {
 
 impl EnumValue {
     pub fn name(&self) -> &str {
-        &self.def.members[self.index]
+        self.def.members.get(self.index).map_or("", String::as_str)
     }
 }
 
@@ -223,7 +265,9 @@ impl Value {
             Value::EnumType(e) => format!("enum {}", e.name),
             Value::Type(t) => format!("type {}", t.name),
             Value::Native(n) => n.type_name().to_string(),
-            Value::Tagged(..) => unreachable!(),
+            // `untagged` never returns a tag; the arm keeps the match
+            // exhaustive and names the value the tag carries.
+            Value::Tagged(_, inner) => inner.type_name(),
         }
     }
 
@@ -236,7 +280,8 @@ impl Value {
                 if i.fract() != 0.0 || i < 0.0 {
                     return None;
                 }
-                a.get(i as usize).cloned()
+                let index = whole_index(i)?;
+                a.get(index).cloned()
             }
             _ => None,
         }
@@ -265,29 +310,96 @@ fn canonical_bits(n: f64) -> u64 {
 impl PartialEq for Value {
     /// Structural equality. Type tags are ignored, matching FeatureScript,
     /// where `[1, 2] == vector(1, 2)` is true.
+    ///
+    /// The two values are compared with an explicit stack of pairs, so a value
+    /// that is deep by nesting does not recurse once per level
+    /// (docs/MEMORY_AUDIT.md, R3).
     fn eq(&self, other: &Value) -> bool {
         use Value::*;
-        match (self.untagged(), other.untagged()) {
-            (Undefined, Undefined) => true,
-            (Bool(a), Bool(b)) => a == b,
-            (Number(a), Number(b)) => a == b,
-            (Str(a), Str(b)) => a == b,
-            (Array(a), Array(b)) => a == b,
-            (Map(a), Map(b)) => a.len() == b.len() && a.iter().all(|(k, v)| b.get(k) == Some(v)),
-            (Box(a), Box(b)) => Rc::ptr_eq(a, b),
-            (Function(a), Function(b)) => Rc::ptr_eq(a, b),
-            (Enum(a), Enum(b)) => Rc::ptr_eq(&a.def, &b.def) && a.index == b.index,
-            (EnumType(a), EnumType(b)) => Rc::ptr_eq(a, b),
-            (Type(a), Type(b)) => Rc::ptr_eq(a, b),
-            (Native(a), Native(b)) => a.eq_native(&**b),
-            _ => false,
+        let mut pending: Vec<(&Value, &Value)> = Vec::new();
+        pending.push((self, other));
+        while let Some((x, y)) = pending.pop() {
+            match (x.untagged(), y.untagged()) {
+                (Undefined, Undefined) => {}
+                (Bool(a), Bool(b)) => {
+                    if a != b {
+                        return false;
+                    }
+                }
+                (Number(a), Number(b)) => {
+                    if a != b {
+                        return false;
+                    }
+                }
+                (Str(a), Str(b)) => {
+                    if a != b {
+                        return false;
+                    }
+                }
+                (Array(a), Array(b)) => {
+                    if a.len() != b.len() {
+                        return false;
+                    }
+                    for (x, y) in a.iter().zip(b.iter()) {
+                        pending.push((x, y));
+                    }
+                }
+                (Map(a), Map(b)) => {
+                    if a.len() != b.len() {
+                        return false;
+                    }
+                    for (k, v) in a.iter() {
+                        match b.get(k) {
+                            Some(other) => pending.push((v, other)),
+                            None => return false,
+                        }
+                    }
+                }
+                (Box(a), Box(b)) => {
+                    if !Rc::ptr_eq(a, b) {
+                        return false;
+                    }
+                }
+                (Function(a), Function(b)) => {
+                    if !Rc::ptr_eq(a, b) {
+                        return false;
+                    }
+                }
+                (Enum(a), Enum(b)) => {
+                    if !Rc::ptr_eq(&a.def, &b.def) || a.index != b.index {
+                        return false;
+                    }
+                }
+                (EnumType(a), EnumType(b)) => {
+                    if !Rc::ptr_eq(a, b) {
+                        return false;
+                    }
+                }
+                (Type(a), Type(b)) => {
+                    if !Rc::ptr_eq(a, b) {
+                        return false;
+                    }
+                }
+                (Native(a), Native(b)) => {
+                    if !a.eq_native(&**b) {
+                        return false;
+                    }
+                }
+                _ => return false,
+            }
         }
+        true
     }
 }
 
 impl Eq for Value {}
 
 impl Hash for Value {
+    /// The hash of a value. A container is written from an explicit stack, so a
+    /// value that is deep by nesting does not recurse once per level
+    /// (docs/MEMORY_AUDIT.md, R3). The bytes are the same as the ones a
+    /// recursive walk would write: a map's contribution is the sum of the
+    /// hashes of its entries, which does not depend on their order.
     fn hash<H: Hasher>(&self, state: &mut H) {
         use Value::*;
         match self.untagged() {
@@ -304,36 +416,193 @@ impl Hash for Value {
                 3u8.hash(state);
                 s.hash(state)
             }
+            Box(b) => Rc::as_ptr(b).addr().hash(state),
+            Function(f) => Rc::as_ptr(f).addr().hash(state),
+            Enum(e) => {
+                6u8.hash(state);
+                Rc::as_ptr(&e.def).addr().hash(state);
+                e.index.hash(state)
+            }
+            EnumType(e) => Rc::as_ptr(e).addr().hash(state),
+            Type(t) => Rc::as_ptr(t).addr().hash(state),
+            Native(n) => Rc::as_ptr(n).addr().hash(state),
+            Array(_) | Map(_) => {
+                let accs = map_accs(self);
+                write_hash(self, state, &accs);
+            }
+            // `untagged` never returns a tag; the arm keeps the match
+            // exhaustive and writes the value the tag carries.
+            Value::Tagged(_, inner) => write_hash(inner, state, &HashMap::new()),
+        }
+    }
+}
+
+/// The accumulated hash of every map in the value, by the map's address. A
+/// map's own hash is the sum of the hashes of its entries, each of which is
+/// computed over the bytes of its key and its value; a map nested in an entry
+/// therefore needs its sum before the enclosing map's, so the maps are
+/// collected first and their sums computed from the deepest one up.
+fn map_accs(v: &Value) -> HashMap<usize, u64> {
+    let mut maps: Vec<(&Rc<Map>, u32)> = Vec::new();
+    collect_maps(v, 0, &mut maps);
+    let mut accs = HashMap::new();
+    if maps.is_empty() {
+        return accs;
+    }
+    maps.sort_by_key(|(_, depth)| std::cmp::Reverse(*depth));
+    for (m, _) in maps {
+        let acc = map_acc(m, &accs);
+        accs.insert(Rc::as_ptr(m).addr(), acc);
+    }
+    accs
+}
+
+/// Every map in the value, with the depth it was found at.
+fn collect_maps<'a>(v: &'a Value, depth: u32, out: &mut Vec<(&'a Rc<Map>, u32)>) {
+    let mut stack: Vec<(&'a Value, u32)> = Vec::new();
+    stack.push((v, depth));
+    while let Some((x, d)) = stack.pop() {
+        match x.untagged() {
+            Value::Array(a) => {
+                for item in a.iter() {
+                    stack.push((item, d.saturating_add(1)));
+                }
+            }
+            Value::Map(m) => {
+                out.push((m, d));
+                for (k, item) in m.iter() {
+                    stack.push((k, d.saturating_add(1)));
+                    stack.push((item, d.saturating_add(1)));
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The sum of the hashes of the entries of a map.
+fn map_acc(m: &Rc<Map>, accs: &HashMap<usize, u64>) -> u64 {
+    let mut acc: u64 = 0;
+    for (k, v) in m.iter() {
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        write_hash(k, &mut h, accs);
+        write_hash(v, &mut h, accs);
+        acc = acc.wrapping_add(h.finish());
+    }
+    acc
+}
+
+/// The bytes of a value, written from an explicit stack: the same bytes a
+/// recursive walk would write, in the same order.
+fn write_hash<H: Hasher>(v: &Value, state: &mut H, accs: &HashMap<usize, u64>) {
+    use Value::*;
+    let mut stack: Vec<&Value> = Vec::new();
+    stack.push(v);
+    while let Some(x) = stack.pop() {
+        match x.untagged() {
+            Undefined => 0u8.hash(state),
+            Bool(b) => {
+                1u8.hash(state);
+                b.hash(state)
+            }
+            Number(n) => {
+                2u8.hash(state);
+                canonical_bits(*n).hash(state)
+            }
+            Str(s) => {
+                3u8.hash(state);
+                s.hash(state)
+            }
             Array(a) => {
                 4u8.hash(state);
-                for v in a.iter() {
-                    v.hash(state)
+                // Reversed, so that the elements are written in order.
+                for item in a.iter().rev() {
+                    stack.push(item);
                 }
             }
             Map(m) => {
                 5u8.hash(state);
-                // Order-independent.
-                let mut acc: u64 = 0;
-                for (k, v) in m.iter() {
-                    let mut h = std::collections::hash_map::DefaultHasher::new();
-                    k.hash(&mut h);
-                    v.hash(&mut h);
-                    acc = acc.wrapping_add(h.finish());
-                }
-                acc.hash(state)
+                let acc = accs.get(&Rc::as_ptr(m).addr()).copied().unwrap_or(0);
+                acc.hash(state);
             }
-            Box(b) => (Rc::as_ptr(b) as usize).hash(state),
-            Function(f) => (Rc::as_ptr(f) as usize).hash(state),
+            Box(b) => Rc::as_ptr(b).addr().hash(state),
+            Function(f) => Rc::as_ptr(f).addr().hash(state),
             Enum(e) => {
                 6u8.hash(state);
-                (Rc::as_ptr(&e.def) as usize).hash(state);
+                Rc::as_ptr(&e.def).addr().hash(state);
                 e.index.hash(state)
             }
-            EnumType(e) => (Rc::as_ptr(e) as usize).hash(state),
-            Type(t) => (Rc::as_ptr(t) as usize).hash(state),
-            Native(n) => (Rc::as_ptr(n) as *const u8 as usize).hash(state),
-            Tagged(..) => unreachable!(),
+            EnumType(e) => Rc::as_ptr(e).addr().hash(state),
+            Type(t) => Rc::as_ptr(t).addr().hash(state),
+            Native(n) => Rc::as_ptr(n).addr().hash(state),
+            // `untagged` never returns a tag; the arm keeps the match
+            // exhaustive and writes the value the tag carries.
+            Value::Tagged(_, inner) => write_hash(inner, state, &HashMap::new()),
         }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Drop
+//
+// A value can be deep by nesting: a loop that builds `a = [a]` leaves a chain
+// of arrays thousands of levels deep, and the derived drop glue would recurse
+// once per level and overflow the stack (docs/MEMORY_AUDIT.md, R3). The
+// children of a container are therefore taken out and dropped from a
+// worklist.
+// ---------------------------------------------------------------------------
+
+impl Drop for Value {
+    fn drop(&mut self) {
+        let mut pending: Vec<Value> = Vec::new();
+        take_children(self, &mut pending);
+        while let Some(mut v) = pending.pop() {
+            take_children(&mut v, &mut pending);
+            // `v` is dropped here: its children were taken out, so this drop
+            // cannot recurse into a container.
+        }
+    }
+}
+
+/// Move the children of `v` into `out`. Only the sole owner of a container
+/// drops its contents, so the children are there only then; a shared container
+/// keeps them and its last owner takes them.
+fn take_children(v: &mut Value, out: &mut Vec<Value>) {
+    match v {
+        Value::Array(a) => {
+            if let Some(items) = Rc::get_mut(a) {
+                // Reversed, so that the children are dropped in order.
+                for item in items.drain(..).rev() {
+                    out.push(item);
+                }
+            }
+        }
+        Value::Map(m) => {
+            if let Some(entries) = Rc::get_mut(m) {
+                let taken = std::mem::take(entries);
+                for (k, item) in taken.into_iter().rev() {
+                    out.push(item);
+                    out.push(k);
+                }
+            }
+        }
+        Value::Box(cell) => {
+            if let Some(content) = Rc::get_mut(cell) {
+                // The content of a box is a reference: it is taken out only
+                // when this value is the last owner of the box.
+                if let Ok(mut inner) = content.try_borrow_mut() {
+                    let taken = std::mem::replace(&mut *inner, Value::Undefined);
+                    out.push(taken);
+                }
+            }
+        }
+        Value::Tagged(_, inner) => {
+            if let Some(value) = Rc::get_mut(inner) {
+                let taken = std::mem::replace(value, Value::Undefined);
+                out.push(taken);
+            }
+        }
+        _ => {}
     }
 }
 
@@ -343,7 +612,8 @@ impl Hash for Value {
 // Writing a value recurses into arrays, maps and boxes. Values built by a
 // loop can be deeper than the native stack allows, and a box can contain
 // itself; the latter is handled here (a box on the path being written is a
-// cycle), the former is recorded as R3 in docs/MEMORY_AUDIT.md.
+// cycle), the former is written from an explicit stack of the containers
+// being written (docs/MEMORY_AUDIT.md, R3).
 // ---------------------------------------------------------------------------
 
 pub fn format_number(n: f64) -> String {
@@ -356,7 +626,12 @@ pub fn format_number(n: f64) -> String {
             "-inf".into()
         }
     } else if n.fract() == 0.0 && n.abs() < 1e15 {
-        format!("{}", n as i64)
+        // An integer, printed without a fraction (`-0` is `0`).
+        if n == 0.0 {
+            "0".to_string()
+        } else {
+            format!("{n}")
+        }
     } else {
         format!("{n}")
     }
@@ -381,18 +656,16 @@ impl Path {
     }
 }
 
-/// A value being written inside a container.
-struct Inside<'a> {
-    v: &'a Value,
-    /// Set where strings are quoted: inside an array, a map or a box.
-    nested: bool,
-    path: &'a Path,
-}
-
-impl fmt::Display for Inside<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write_value(f, self.v, self.nested, self.path)
-    }
+/// A container being written, with the position in it. The containers are
+/// held behind `Rc`, so that the value being written can be an owned copy
+/// without borrowing from the stack.
+enum Frame {
+    /// The next element of an array.
+    Array { items: Rc<Array>, next: usize },
+    /// The next key or value of a map.
+    Map { entries: Rc<Map>, next: usize, value: bool },
+    /// The content of a box.
+    Box,
 }
 
 /// Writes `v` as FeatureScript's `toString` does. A box is followed only when
@@ -401,60 +674,144 @@ impl fmt::Display for Inside<'_> {
 /// time, so a cyclic value has a finite representation. A box that is merely
 /// shared, not cyclic, is written in full each time it appears
 /// (docs/MEMORY_AUDIT.md, R1).
+///
+/// The containers are written from an explicit stack, so a value that is deep
+/// by nesting does not recurse once per level (docs/MEMORY_AUDIT.md, R3).
 fn write_value(f: &mut fmt::Formatter<'_>, v: &Value, nested: bool, path: &Path) -> fmt::Result {
     use Value::*;
-    match v {
-        Undefined => write!(f, "undefined"),
-        Bool(b) => write!(f, "{b}"),
-        Number(n) => write!(f, "{}", format_number(*n)),
-        Str(s) => {
-            if nested {
-                write!(f, "\"{s}\"")
-            } else {
-                write!(f, "{s}")
-            }
-        }
-        Array(a) => {
-            write!(f, "[")?;
-            for (i, item) in a.iter().enumerate() {
-                if i > 0 {
-                    write!(f, ",")?;
+    let mut stack: Vec<Frame> = Vec::new();
+    let mut current = (v.clone(), nested);
+    loop {
+        let (val, nested) = current;
+        match &val {
+            Undefined => write!(f, "undefined")?,
+            Bool(b) => write!(f, "{b}")?,
+            Number(n) => write!(f, "{}", format_number(*n))?,
+            Str(s) => {
+                if nested {
+                    write!(f, "\"{s}\"")?;
+                } else {
+                    write!(f, "{s}")?;
                 }
-                write!(f, " {} ", Inside { v: item, nested: true, path })?;
             }
-            write!(f, "]")
-        }
-        Map(m) => {
-            write!(f, "{{")?;
-            for (i, (k, item)) in m.iter().enumerate() {
-                if i > 0 {
-                    write!(f, ",")?;
+            Array(a) => {
+                write!(f, "[")?;
+                if let Some(first) = a.first() {
+                    stack.push(Frame::Array { items: a.clone(), next: 0 });
+                    write!(f, " ")?;
+                    current = (first.clone(), true);
+                    continue;
                 }
-                write!(f, " {} ", Inside { v: k, nested: true, path })?;
-                write!(f, ": {} ", Inside { v: item, nested: true, path })?;
+                write!(f, "]")?;
             }
-            write!(f, "}}")
+            Map(m) => {
+                write!(f, "{{")?;
+                if let Some((key, _)) = m.get_index(0) {
+                    stack.push(Frame::Map { entries: m.clone(), next: 0, value: false });
+                    write!(f, " ")?;
+                    current = (key.clone(), true);
+                    continue;
+                }
+                write!(f, "}}")?;
+            }
+            Box(cell) => {
+                if path.contains(cell) {
+                    write!(f, "box(…)")?;
+                } else {
+                    path.boxes.borrow_mut().push(Rc::as_ptr(cell));
+                    stack.push(Frame::Box);
+                    write!(f, "box(")?;
+                    current = (cell.borrow().clone(), true);
+                    continue;
+                }
+            }
+            Function(func) => write!(f, "function {}", func.name)?,
+            Enum(e) => write!(f, "{}", e.name())?,
+            EnumType(e) => write!(f, "{}", e.name)?,
+            Type(t) => write!(f, "{}", t.name)?,
+            Tagged(t, inner) => match &**inner {
+                // Tagged containers print with their type name, like Onshape.
+                Map(_) | Array(_) => {
+                    write!(f, "{} ", t.name)?;
+                    current = ((**inner).clone(), false);
+                    continue;
+                }
+                other => {
+                    current = (other.clone(), nested);
+                    continue;
+                }
+            },
+            Native(n) => write!(f, "<{}>", n.type_name())?,
         }
-        Box(cell) => {
-            if path.contains(cell) {
-                write!(f, "box(…)")
-            } else {
-                path.boxes.borrow_mut().push(Rc::as_ptr(cell));
-                let written = write!(f, "box({})", Inside { v: &cell.borrow(), nested: true, path });
-                path.boxes.borrow_mut().pop();
-                written
+        // The value is written: the enclosing containers continue.
+        loop {
+            let Some(frame) = stack.last_mut() else { return Ok(()) };
+            match frame {
+                Frame::Array { items, next } => {
+                    *next = next.saturating_add(1);
+                    // The space that follows the item that was written.
+                    write!(f, " ")?;
+                    match items.get(*next) {
+                        Some(item) => {
+                            write!(f, ",")?;
+                            write!(f, " ")?;
+                            current = (item.clone(), true);
+                            break;
+                        }
+                        None => {
+                            write!(f, "]")?;
+                            stack.pop();
+                        }
+                    }
+                }
+                Frame::Map { entries, next, value } => {
+                    if !*value {
+                        // The key is written: its value follows.
+                        *value = true;
+                        let item = entries.get_index(*next).map(|(_, v)| v.clone());
+                        match item {
+                            Some(item) => {
+                                write!(f, " ")?;
+                                write!(f, ":")?;
+                                write!(f, " ")?;
+                                current = (item, true);
+                                break;
+                            }
+                            None => {
+                                write!(f, " ")?;
+                                write!(f, "}}")?;
+                                stack.pop();
+                            }
+                        }
+                    } else {
+                        // The value is written: the next entry follows, or the
+                        // map ends.
+                        *value = false;
+                        *next = next.saturating_add(1);
+                        // The space that follows the value that was written.
+                        write!(f, " ")?;
+                        let key = entries.get_index(*next).map(|(k, _)| k.clone());
+                        match key {
+                            Some(key) => {
+                                write!(f, ",")?;
+                                write!(f, " ")?;
+                                current = (key, true);
+                                break;
+                            }
+                            None => {
+                                write!(f, "}}")?;
+                                stack.pop();
+                            }
+                        }
+                    }
+                }
+                Frame::Box => {
+                    write!(f, ")")?;
+                    path.boxes.borrow_mut().pop();
+                    stack.pop();
+                }
             }
         }
-        Function(func) => write!(f, "function {}", func.name),
-        Enum(e) => write!(f, "{}", e.name()),
-        EnumType(e) => write!(f, "{}", e.name),
-        Type(t) => write!(f, "{}", t.name),
-        Tagged(t, inner) => match &**inner {
-            // Tagged containers print with their type name, like Onshape.
-            Map(_) | Array(_) => write!(f, "{} {}", t.name, Inside { v: inner, nested: false, path }),
-            other => write_value(f, other, nested, path),
-        },
-        Native(n) => write!(f, "<{}>", n.type_name()),
     }
 }
 

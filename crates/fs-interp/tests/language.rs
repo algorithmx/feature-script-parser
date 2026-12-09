@@ -1,3 +1,4 @@
+#![cfg(test)]
 //! Language-core tests using in-memory modules (no standard library needed).
 
 use fs_interp::{Interp, MemoryLoader, StubKernel, Value};

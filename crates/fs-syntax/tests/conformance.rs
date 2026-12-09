@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Grammar additions and doc-conformance diagnostics (see docs/GRAMMAR_AUDIT.md).
 //! Every case cites the official page it is derived from.
 
@@ -137,9 +141,9 @@ fn onshape_3132_parse_rules() {
     assert_eq!(c, vec![codes::RESERVED_WORD, codes::RESERVED_WORD]);
     let c = codes_of(&format!("{H}function f(m) {{ return m.case; }}"));
     assert_eq!(c, vec![codes::RESERVED_WORD]);
-    // `y++;` is accepted (info only); `2--2` is a syntax error.
+    // `y++;` is refused (check 52); `2--2` is a syntax error.
     let out = parse_module_recovering(&format!("{H}function f() {{ var y = 1; y++; y--; return y; }}"));
-    assert!(out.diagnostics.iter().all(|d| d.code == codes::INCREMENT_OPERATOR && d.severity == Severity::Info), "{:?}", out.diagnostics);
+    assert!(out.diagnostics.iter().all(|d| d.code == codes::INCREMENT_OPERATOR && d.severity == Severity::Error), "{:?}", out.diagnostics);
     assert_eq!(out.diagnostics.len(), 2);
     let out = parse_module_recovering(&format!("{H}function f() {{ var y = 2--2; return y; }}"));
     assert!(out.diagnostics.iter().any(|d| d.is_hard_error()));

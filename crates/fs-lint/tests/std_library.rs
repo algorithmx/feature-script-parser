@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Lint the whole std-library copy (located by tests/support/std_dir.rs: `$FS_STD_DIR` /
 //! `$FS_STD_CORPUS`, a copy inside the repository, or one beside it). The library is real,
 //! compiling Onshape code, so every diagnostic it gets is either a linter false positive or a

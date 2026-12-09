@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 use fs_lint::{lint_files, lint_source, Config, Level, SCHEMA};
 use fs_syntax::Severity;
 

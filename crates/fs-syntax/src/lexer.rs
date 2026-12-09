@@ -82,10 +82,10 @@ impl<'a> Lexer<'a> {
                     // Guarantee progress, then skip the rest of a malformed word.
                     if self.pos <= start {
                         let ch = self.src[start..].chars().next().map_or(1, |c| c.len_utf8());
-                        self.pos = start + ch;
+                        self.pos = start.saturating_add(ch);
                     }
                     while self.peek().is_ascii_alphanumeric() || self.peek() == b'_' {
-                        self.pos += 1;
+                        self.pos = self.pos.saturating_add(1);
                     }
                 }
             }
@@ -95,7 +95,12 @@ impl<'a> Lexer<'a> {
 
     fn diag(&mut self, code: &'static str, severity: Severity, start: usize, end: usize, msg: impl Into<String>) {
         if self.diags.len() < MAX_DIAGNOSTICS {
-            self.diags.push(SyntaxDiagnostic::new(code, severity, Span::new(start as u32, end as u32), msg));
+            self.diags.push(SyntaxDiagnostic::new(
+                code,
+                severity,
+                Span::new(u32::try_from(start).unwrap_or(u32::MAX), u32::try_from(end).unwrap_or(u32::MAX)),
+                msg,
+            ));
         }
     }
 
@@ -103,12 +108,37 @@ impl<'a> Lexer<'a> {
         self.bytes.get(self.pos).copied().unwrap_or(0)
     }
 
+    /// The character a high surrogate and the low surrogate behind it name, if
+    /// the text has one: `\uD83D\uDE00` is one character, as in JavaScript.
+    /// The low surrogate is consumed when it is there.
+    fn low_surrogate(&mut self, high: u32) -> Option<u32> {
+        if !(0xD800..=0xDBFF).contains(&high) {
+            return None;
+        }
+        let rest = self.src.get(self.pos..)?;
+        let hex = rest.strip_prefix("\\u")?;
+        let low = u32::from_str_radix(hex.get(0..4)?, 16).ok()?;
+        if !(0xDC00..=0xDFFF).contains(&low) {
+            return None;
+        }
+        // The escape behind it: `\uXXXX` is six characters.
+        self.pos = self.pos.saturating_add(6);
+        let high_part = high.saturating_sub(0xD800).saturating_mul(0x400);
+        Some(0x10000u32.saturating_add(high_part).saturating_add(low.saturating_sub(0xDC00)))
+    }
+
+    /// The character at `pos`, or the replacement character when the text
+    /// ends there (which the caller has ruled out).
+    fn char_at(&self, pos: usize) -> char {
+        self.src.get(pos..).and_then(|s| s.chars().next()).unwrap_or('\u{FFFD}')
+    }
+
     fn peek_at(&self, n: usize) -> u8 {
-        self.bytes.get(self.pos + n).copied().unwrap_or(0)
+        self.bytes.get(self.pos.saturating_add(n)).copied().unwrap_or(0)
     }
 
     fn span_from(&self, start: usize) -> Span {
-        Span::new(start as u32, self.pos as u32)
+        Span::new(u32::try_from(start).unwrap_or(u32::MAX), u32::try_from(self.pos).unwrap_or(u32::MAX))
     }
 
     fn err<T>(&self, start: usize, msg: impl Into<String>) -> ParseResult<T> {
@@ -120,29 +150,29 @@ impl<'a> Lexer<'a> {
     fn skip_trivia(&mut self) -> ParseResult<Option<Token>> {
         loop {
             match self.peek() {
-                b' ' | b'\t' | b'\r' | b'\n' | 0x0c => self.pos += 1,
+                b' ' | b'\t' | b'\r' | b'\n' | 0x0c => self.pos = self.pos.saturating_add(1),
                 b'/' if self.peek_at(1) == b'/' => {
                     while self.pos < self.bytes.len() && self.peek() != b'\n' {
-                        self.pos += 1;
+                        self.pos = self.pos.saturating_add(1);
                     }
                 }
                 b'/' if self.peek_at(1) == b'*' => {
                     let start = self.pos;
                     // `/**/` is an empty block comment, not a doc comment.
                     let is_doc = self.peek_at(2) == b'*' && self.peek_at(3) != b'/';
-                    self.pos += 2;
+                    self.pos = self.pos.saturating_add(2);
                     loop {
                         if self.pos >= self.bytes.len() {
                             return self.err(start, "unterminated block comment");
                         }
                         if self.peek() == b'*' && self.peek_at(1) == b'/' {
-                            self.pos += 2;
+                            self.pos = self.pos.saturating_add(2);
                             break;
                         }
-                        self.pos += 1;
+                        self.pos = self.pos.saturating_add(1);
                     }
                     if is_doc && self.keep_doc_comments {
-                        let text = &self.src[start + 3..self.pos - 2];
+                        let text = self.src.get(start.saturating_add(3)..self.pos.saturating_sub(2)).unwrap_or("");
                         return Ok(Some(Token { kind: TokenKind::DocComment(text.to_string()), span: self.span_from(start) }));
                     }
                 }
@@ -164,15 +194,15 @@ impl<'a> Lexer<'a> {
         // Identifiers, keywords, @builtins.
         if c.is_ascii_alphabetic() || c == b'_' || c == b'@' {
             if c == b'@' {
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
                 if !(self.peek().is_ascii_alphabetic() || self.peek() == b'_') {
                     return self.err(start, "expected identifier after `@`");
                 }
             }
             while self.peek().is_ascii_alphanumeric() || self.peek() == b'_' {
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
             }
-            let text = &self.src[start..self.pos];
+            let text = self.src.get(start..self.pos).unwrap_or("");
             let kind = if c == b'@' {
                 TokenKind::Ident(text.to_string())
             } else {
@@ -194,7 +224,7 @@ impl<'a> Lexer<'a> {
 
         // ✨ (U+2728) = E2 9C A8
         if c == 0xE2 && self.peek_at(1) == 0x9C && self.peek_at(2) == 0xA8 {
-            self.pos += 3;
+            self.pos = self.pos.saturating_add(3);
             // Onshape 3132 (onshape-cases 03): red "Character '✨' (\u2728) is not
             // a valid token (only US-ASCII allowed outside comments and strings)".
             self.diag(
@@ -283,8 +313,8 @@ impl<'a> Lexer<'a> {
                 b'<' => Lt,
                 b'>' => Gt,
                 _ => {
-                    let ch = self.src[start..].chars().next().unwrap();
-                    self.pos += ch.len_utf8();
+                    let ch = self.char_at(start);
+                    self.pos = self.pos.saturating_add(ch.len_utf8());
                     if !ch.is_ascii() {
                         // https://cad.onshape.com/FsDoc/tokens.html
                         return self.err(
@@ -292,7 +322,7 @@ impl<'a> Lexer<'a> {
                             // Onshape 3132 wording (onshape-cases 03, 21 [J]).
                             format!(
                                 "Character '{ch}' (\\u{:04x}) is not a valid token (only US-ASCII allowed outside comments and strings)",
-                                ch as u32
+                                u32::from(ch)
                             ),
                         );
                     }
@@ -301,14 +331,14 @@ impl<'a> Lexer<'a> {
             };
             (k, 1)
         };
-        self.pos += len;
+        self.pos = self.pos.saturating_add(len);
         Ok(Token { kind, span: self.span_from(start) })
     }
 
     fn number(&mut self, start: usize) -> ParseResult<Token> {
         // Integer part.
         while self.peek().is_ascii_digit() {
-            self.pos += 1;
+            self.pos = self.pos.saturating_add(1);
         }
         // Fraction: `1.5`, `1.`, `.5`. A `.` followed by an identifier char
         // is member access on a number (never seen in practice, but be safe).
@@ -316,21 +346,21 @@ impl<'a> Lexer<'a> {
         let exponent_follows = matches!(next, b'e' | b'E')
             && (self.peek_at(2).is_ascii_digit() || (matches!(self.peek_at(2), b'+' | b'-') && self.peek_at(3).is_ascii_digit()));
         if self.peek() == b'.' && (exponent_follows || !(next.is_ascii_alphabetic() || next == b'_')) {
-            self.pos += 1;
+            self.pos = self.pos.saturating_add(1);
             while self.peek().is_ascii_digit() {
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
             }
         }
         // Exponent.
         if matches!(self.peek(), b'e' | b'E') {
             let save = self.pos;
-            self.pos += 1;
+            self.pos = self.pos.saturating_add(1);
             if matches!(self.peek(), b'+' | b'-') {
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
             }
             if self.peek().is_ascii_digit() {
                 while self.peek().is_ascii_digit() {
-                    self.pos += 1;
+                    self.pos = self.pos.saturating_add(1);
                 }
             } else {
                 // Not an exponent after all (e.g. `2e` followed by nothing useful).
@@ -340,7 +370,7 @@ impl<'a> Lexer<'a> {
         if self.peek().is_ascii_alphanumeric() || self.peek() == b'_' {
             return self.err(start, "invalid numeric literal");
         }
-        let text = self.src[start..self.pos].to_string();
+        let text = self.src.get(start..self.pos).unwrap_or("").to_string();
         Ok(Token { kind: TokenKind::Number(text), span: self.span_from(start) })
     }
 
@@ -355,7 +385,7 @@ impl<'a> Lexer<'a> {
         if self.bad_escapes.is_empty() {
             return;
         }
-        let text = &self.src[start..self.pos];
+        let text = self.src.get(start..self.pos).unwrap_or("");
         // Embed the whole token like Onshape does, but only up to a generous
         // threshold: above it the excerpt keeps the message size bounded no
         // matter how many escapes or how long the literal (a literal of L
@@ -368,7 +398,7 @@ impl<'a> Lexer<'a> {
         } else {
             text.to_string()
         };
-        let first = text.chars().next().unwrap_or('"') as u32;
+        let first = u32::from(text.chars().next().unwrap_or('"'));
         for (at, len) in std::mem::take(&mut self.bad_escapes) {
             if self.diags.len() >= MAX_DIAGNOSTICS {
                 break;
@@ -377,14 +407,14 @@ impl<'a> Lexer<'a> {
                 codes::UNDOCUMENTED_ESCAPE,
                 Severity::Error,
                 at,
-                at + len,
+                at.saturating_add(len),
                 format!("String '{lit}' (\\u{first:04x}) is not a valid token"),
             );
         }
     }
 
     fn string(&mut self, start: usize, quote: u8) -> ParseResult<Token> {
-        self.pos += 1;
+        self.pos = self.pos.saturating_add(1);
         let mut out = String::new();
         loop {
             if self.pos >= self.bytes.len() {
@@ -392,13 +422,13 @@ impl<'a> Lexer<'a> {
             }
             let c = self.peek();
             if c == quote {
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
                 break;
             }
             if c == b'\\' {
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
                 let e = self.peek();
-                self.pos += 1;
+                self.pos = self.pos.saturating_add(1);
                 match e {
                     b'b' => out.push('\u{8}'),
                     b'f' => out.push('\u{c}'),
@@ -406,7 +436,7 @@ impl<'a> Lexer<'a> {
                     b't' => out.push('\t'),
                     b'r' => out.push('\r'),
                     b'0' => {
-                        self.undocumented_escape(self.pos - 2, "\\0");
+                        self.undocumented_escape(self.pos.saturating_sub(2), "\\0");
                         out.push('\0')
                     }
                     // Not listed on tokens.html but needed for every regex;
@@ -414,40 +444,48 @@ impl<'a> Lexer<'a> {
                     b'\\' => out.push('\\'),
                     // Either quote may be escaped inside either kind of string:
                     // Onshape 3132 accepts "\'" and '\"' silently (case 18 [D] [E]).
-                    b'"' | b'\'' => out.push(e as char),
+                    b'"' | b'\'' => out.push(char::from(e)),
                     b'/' => {
-                        self.undocumented_escape(self.pos - 2, "\\/");
+                        self.undocumented_escape(self.pos.saturating_sub(2), "\\/");
                         out.push('/')
                     }
                     b'u' => {
                         let hex_start = self.pos;
-                        while self.pos < hex_start + 4 && self.peek().is_ascii_hexdigit() {
-                            self.pos += 1;
+                        while self.pos < hex_start.saturating_add(4) && self.peek().is_ascii_hexdigit() {
+                            self.pos = self.pos.saturating_add(1);
                         }
-                        if self.pos != hex_start + 4 {
-                            return self.err(hex_start - 2, "invalid \\u escape");
+                        if self.pos != hex_start.saturating_add(4) {
+                            return self.err(hex_start.saturating_sub(2), "invalid \\u escape");
                         }
-                        let code = u32::from_str_radix(&self.src[hex_start..self.pos], 16).unwrap();
+                        let hex = self.src.get(hex_start..self.pos).unwrap_or("");
+                        let code = u32::from_str_radix(hex, 16).unwrap_or(0);
+                        // A high surrogate and the low surrogate behind it name
+                        // one character (tokens.html: "\u followed by 4 hex
+                        // characters, the same as in Java or JavaScript").
+                        let code = match self.low_surrogate(code) {
+                            Some(low) => low,
+                            None => code,
+                        };
                         out.push(char::from_u32(code).unwrap_or('\u{FFFD}'));
                     }
                     0 => return self.err(start, "unterminated string literal"),
                     _ => {
                         // Unknown escape: keep it verbatim (FeatureScript regexes
                         // are written with `\\` so this rarely matters).
-                        let esc = format!("\\{}", self.src[self.pos - 1..].chars().next().unwrap());
-                        self.undocumented_escape(self.pos - 2, &esc);
+                        let esc = format!("\\{}", self.char_at(self.pos.saturating_sub(1)));
+                        self.undocumented_escape(self.pos.saturating_sub(2), &esc);
                         out.push('\\');
-                        let ch = self.src[self.pos - 1..].chars().next().unwrap();
+                        let ch = self.char_at(self.pos.saturating_sub(1));
                         out.push(ch);
-                        self.pos += ch.len_utf8() - 1;
+                        self.pos = self.pos.saturating_add(ch.len_utf8().saturating_sub(1));
                     }
                 }
                 continue;
             }
             // Copy one UTF-8 char.
-            let ch = self.src[self.pos..].chars().next().unwrap();
+            let ch = self.char_at(self.pos);
             out.push(ch);
-            self.pos += ch.len_utf8();
+            self.pos = self.pos.saturating_add(ch.len_utf8());
         }
         self.flush_bad_escapes(start);
         Ok(Token { kind: TokenKind::Str(out), span: self.span_from(start) })
@@ -478,6 +516,15 @@ mod tests {
         assert_eq!(k[6], Colon);
         assert_eq!(k[7], Str("onshape/std/geometry.fs".into()));
         assert_eq!(k[11], Str("✨".into()));
+    }
+
+    #[test]
+    fn a_surrogate_pair_is_one_character() {
+        // tokens.html: "\u followed by 4 hex characters, the same as in Java
+        // or JavaScript", where a pair of surrogates names one character.
+        let k = kinds("\"\\uD83D\\uDE00\" \"\\u00E9\" \"\\uD83D\"");
+        let strings: Vec<_> = k.iter().filter_map(|t| if let Str(s) = t { Some(s.as_str()) } else { None }).collect();
+        assert_eq!(strings, ["\u{1F600}", "\u{E9}", "\u{FFFD}"]);
     }
 
     #[test]

@@ -47,9 +47,9 @@ pub enum TokenKind {
     Arrow,
     /// `=>`
     FatArrow,
-    /// `::` (namespace qualifier, https://cad.onshape.com/FsDoc/imports.html)
+    /// `::` (namespace qualifier, <https://cad.onshape.com/FsDoc/imports.html)>
     ColonColon,
-    /// `?[` (safe index / safe box access, https://cad.onshape.com/FsDoc/type-tags.html (section "Containers"))
+    /// `?[` (safe index / safe box access, <https://cad.onshape.com/FsDoc/type-tags.html> (section "Containers"))
     QuestionBracket,
 
     // ---- operators ----
@@ -127,7 +127,7 @@ pub enum Keyword {
     True,
     False,
     Undefined,
-    /// `inf` — keyword literal (https://cad.onshape.com/FsDoc/tokens.html).
+    /// `inf` — keyword literal (<https://cad.onshape.com/FsDoc/tokens.html)>.
     Inf,
     /// `typeconvert` — listed keyword with no documented grammar.
     Typeconvert,

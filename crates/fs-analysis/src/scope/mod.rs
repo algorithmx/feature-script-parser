@@ -1,10 +1,10 @@
 //! Scope resolution and the AST rules that depend on it.
 //!
-//! Scoping follows https://cad.onshape.com/FsDoc/variables.html (Statement
+//! Scoping follows <https://cad.onshape.com/FsDoc/variables.html> (Statement
 //! blocks): "A statement block defines a variable scope. Variables and
 //! constants are only visible inside the scope where they are defined."
 //! Top-level declarations are visible throughout the module
-//! (https://cad.onshape.com/FsDoc/top-level.html); std-library symbols are
+//! (<https://cad.onshape.com/FsDoc/top-level.html)>; std-library symbols are
 //! visible when an `onshape/std/...` module is imported. Because the docs do
 //! not say which module re-exports what, any std import makes every
 //! documented std symbol visible (documented limitation).
@@ -48,7 +48,7 @@ struct Scope {
 
 /// The first character at `span`'s start.
 fn at(span: Span) -> Span {
-    Span::new(span.start, span.start + 1)
+    Span::new(span.start, span.start.saturating_add(1))
 }
 
 /// Why a name may be unknown in doc-index-only mode (no std source loaded).
@@ -65,9 +65,9 @@ pub struct Resolver<'m, 'a> {
     /// feature precondition).
     feature_sigs: HashSet<(u32, u32)>,
     /// Inside a C-style `for (init; cond; step)` header: Onshape 3132 does not
-    /// apply the predicate declaration/assignment restriction there (onshape-cases 04 [C]).
+    /// apply the predicate declaration/assignment restriction there (onshape-cases 04 \[C]).
     for_header: usize,
-    /// Top-level names referenced anywhere (for unused-private-symbol).
+    /// Top-level names referenced anywhere (for unused-declaration).
     pub used_globals: HashSet<String>,
     /// Locals hidden while resolving an annotation value.
     annotation_hidden: HashSet<String>,
@@ -84,7 +84,7 @@ pub struct Resolver<'m, 'a> {
     callee_arity: Option<usize>,
     /// Where the callee being resolved is reported: the start of the whole pipe
     /// expression for `x->f(1)` (Onshape 3132 puts both markers there,
-    /// check 24b [F]).
+    /// check 24b \[F]).
     callee_span: Option<Span>,
     /// Non-zero inside a function body, a lambda body or a precondition block.
     /// Onshape 3132 shows an unknown type there as a warning, and as an error
@@ -103,9 +103,9 @@ pub struct Resolver<'m, 'a> {
 /// Where predicate semantics apply, and which restrictions Onshape 3132 enforces there.
 #[derive(Clone, Copy, PartialEq)]
 enum PredCtx {
-    /// A `predicate` body: `var`/`const` and assignments are red errors (onshape-cases 04 [A] [B]).
+    /// A `predicate` body: `var`/`const` and assignments are red errors (onshape-cases 04 \[A] \[B]).
     Predicate,
-    /// A function precondition: `const` is accepted and works (check 03 [A]);
+    /// A function precondition: `const` is accepted and works (check 03 \[A]);
     /// `var` and assignments are reported as in predicates [unverified].
     FunctionPrecondition,
     /// A `defineFeature` precondition: declarations and assignments are reported
@@ -261,7 +261,7 @@ impl Resolver<'_, '_> {
     }
 
     fn declare(&mut self, id: &Ident, is_const: bool, silent: bool, ty: Option<String>) {
-        let scope = self.scopes.last_mut().expect("scope");
+        let Some(scope) = self.scopes.last_mut() else { return };
         scope.pending.remove(&id.name);
         if let Some(prev) = scope.vars.get(&id.name) {
             if !prev.silent || !silent {
@@ -270,7 +270,7 @@ impl Resolver<'_, '_> {
                 self.out.push(Finding::new("redeclared-variable", id.span, msg));
             }
         }
-        let scope = self.scopes.last_mut().unwrap();
+        let Some(scope) = self.scopes.last_mut() else { return };
         scope.vars.insert(id.name.clone(), Local { span: id.span, is_const, used: false, silent, ty });
     }
 
@@ -467,7 +467,10 @@ impl Resolver<'_, '_> {
             Some(k) => format!("Function {ns}::{name} with {k} argument(s) not found"),
             None => format!("Variable {ns}::{name} not found."),
         };
-        let f = Finding::new(rule, span, text).version_sensitive_if(std).with_severity(self.by_context(rule, self.eager));
+        let f = Finding::new(rule, span, text)
+            .about(&format!("{ns}::{name}"))
+            .version_sensitive_if(std)
+            .with_severity(self.by_context(rule, self.eager));
         self.out.push(f);
     }
 
@@ -594,7 +597,7 @@ impl Resolver<'_, '_> {
     fn enter_body(&mut self) -> (bool, usize, usize) {
         let saved = (self.eager, self.body_depth, self.loop_depth);
         self.eager = false;
-        self.body_depth += 1;
+        self.body_depth = self.body_depth.saturating_add(1);
         self.loop_depth = 0;
         saved
     }
@@ -676,7 +679,7 @@ impl Resolver<'_, '_> {
 
     // ---------------- statements ----------------
 
-    /// A block: a scope, shown at its `{` (check 28b [C] [D] [K] [N] [P] [R]).
+    /// A block: a scope, shown at its `{` (check 28b \[C] \[D] \[K] \[N] \[P] \[R]).
     fn block(&mut self, b: &Block) {
         self.block_at(b, at(b.span));
     }
@@ -687,7 +690,9 @@ impl Resolver<'_, '_> {
         // Record names declared directly in this block, for use-before-declaration.
         for s in &b.stmts {
             if let StmtKind::Var(v) | StmtKind::Const(v) = &s.kind {
-                self.scopes.last_mut().unwrap().pending.entry(v.name.name.clone()).or_insert(v.name.span);
+                if let Some(scope) = self.scopes.last_mut() {
+                    scope.pending.entry(v.name.name.clone()).or_insert(v.name.span);
+                }
             }
         }
         let mut terminated = false;
@@ -783,7 +788,7 @@ impl Resolver<'_, '_> {
             // The loop is one scope, shown at `for` (check 28b [G] [U]).
             StmtKind::For { init, cond, step, body } => {
                 self.push_at(at(s.span));
-                self.loop_depth += 1;
+                self.loop_depth = self.loop_depth.saturating_add(1);
                 match init.as_deref() {
                     Some(ForInit::Var(v)) => {
                         if let Some(e) = &v.init {
@@ -795,9 +800,9 @@ impl Resolver<'_, '_> {
                         self.declare(&v.name, false, false, None);
                     }
                     Some(ForInit::Expr(e)) => {
-                        self.for_header += 1;
+                        self.for_header = self.for_header.saturating_add(1);
                         self.expr(e, true);
-                        self.for_header -= 1;
+                        self.for_header = self.for_header.saturating_sub(1);
                     }
                     None => {}
                 }
@@ -814,18 +819,18 @@ impl Resolver<'_, '_> {
                             format!("no viable alternative at input '{text})' (the for-loop step must be a call or an assignment)"),
                         );
                     }
-                    self.for_header += 1;
+                    self.for_header = self.for_header.saturating_add(1);
                     self.expr(st, true);
-                    self.for_header -= 1;
+                    self.for_header = self.for_header.saturating_sub(1);
                 }
                 self.sub_stmt_at(body, at(s.span));
-                self.loop_depth -= 1;
+                self.loop_depth = self.loop_depth.saturating_sub(1);
                 self.pop();
             }
             StmtKind::ForIn { declared, key, value, iter, body } => {
                 self.expr(iter, false);
                 self.push_at(at(s.span));
-                self.loop_depth += 1;
+                self.loop_depth = self.loop_depth.saturating_add(1);
                 if *declared {
                     if let Some(k) = key {
                         self.declare(k, false, true, None);
@@ -859,14 +864,14 @@ impl Resolver<'_, '_> {
                     }
                 }
                 self.sub_stmt_at(body, at(s.span));
-                self.loop_depth -= 1;
+                self.loop_depth = self.loop_depth.saturating_sub(1);
                 self.pop();
             }
             StmtKind::While { cond, body } => {
                 self.cond(cond);
-                self.loop_depth += 1;
+                self.loop_depth = self.loop_depth.saturating_add(1);
                 self.sub_stmt(body);
-                self.loop_depth -= 1;
+                self.loop_depth = self.loop_depth.saturating_sub(1);
             }
             StmtKind::Return(e) => {
                 if let Some(e) = e {
@@ -907,7 +912,7 @@ impl Resolver<'_, '_> {
 
     /// A statement in a nested position (if/loop body): its own scope, shown at
     /// the statement itself -- the `{` of a block -- unless `report` says else
-    /// (a loop body, with its loop: check 28b [G]).
+    /// (a loop body, with its loop: check 28b \[G]).
     fn sub_stmt(&mut self, s: &Stmt) {
         self.sub_stmt_at(s, at(s.span));
     }
@@ -1110,6 +1115,13 @@ impl Resolver<'_, '_> {
                 Some(NsKind::Std) if !self.model.ns_has(&namespace.name, &name.name) => {
                     self.unknown_qualified("unknown-std-symbol", namespace.span, &namespace.name, &name.name, true)
                 }
+                // A namespaced import of another tab of the document that resolves: the
+                // tab's exported names are known, so a member it does not export is an
+                // unknown name (check 46c: "Variable T46::scratchHidden not found.",
+                // "Function T46::scratchFunction with 2 argument(s) not found").
+                Some(NsKind::Local) if !self.model.ns_has(&namespace.name, &name.name) => {
+                    self.unknown_qualified("unknown-identifier", namespace.span, &namespace.name, &name.name, false)
+                }
                 _ => {}
             },
             K::Array(items) => {
@@ -1212,6 +1224,20 @@ impl Resolver<'_, '_> {
                                 }
                                 self.out.push(f);
                             }
+                        }
+                    }
+                }
+                // `NS::Enum.MEMBER`: the enum of a namespaced import of another tab
+                // of the document (check 46e: "Invalid enum access:
+                // T46::ScratchEnum.GAMMA").
+                if let K::Qualified { namespace, name: enum_name } = &object.kind {
+                    if let Some(members) = self.model.ns_enum_members(&namespace.name, &enum_name.name) {
+                        if !members.iter().any(|m| m == &name.name) {
+                            let text = format!("Invalid enum access: {}::{}.{}", namespace.name, enum_name.name, name.name);
+                            let f = Finding::new("unknown-enum-member", e.span, text)
+                                .about(&format!("{}::{}.{}", namespace.name, enum_name.name, name.name))
+                                .with_severity(self.by_context("unknown-enum-member", self.eager));
+                            self.out.push(f);
                         }
                     }
                 }

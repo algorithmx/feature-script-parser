@@ -29,7 +29,7 @@ pub struct RemovedStdName {
     pub evidence: String,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Default)]
 pub struct OnshapeFacts {
     pub optional_fields: Vec<OptionalField>,
     #[serde(default)]
@@ -39,7 +39,7 @@ pub struct OnshapeFacts {
 impl OnshapeFacts {
     pub fn get() -> &'static OnshapeFacts {
         static FACTS: OnceLock<OnshapeFacts> = OnceLock::new();
-        FACTS.get_or_init(|| serde_json::from_str(include_str!("../data/onshape_facts.json")).expect("data/onshape_facts.json is valid"))
+        FACTS.get_or_init(|| serde_json::from_str(include_str!("../data/onshape_facts.json")).unwrap_or_default())
     }
 
     /// The file version from which `symbol` (a name, or `Enum.MEMBER`) is

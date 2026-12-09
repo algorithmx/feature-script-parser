@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! The Standard Library copy must be present. Without it the std-dependent tests skip
 //! and still report `ok`, so a green run would say nothing about them; this test turns
 //! that case into a failure.

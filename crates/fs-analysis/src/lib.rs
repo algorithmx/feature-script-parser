@@ -48,7 +48,7 @@ pub struct Finding {
     /// The finding may not hold for a file written against an older
     /// FeatureScript version (a std name, enum member, type or module that may
     /// have existed then, or a form Onshape accepted then); see the registry's
-    /// `when_older` and [`apply_version_policy`].
+    /// `when_older` and the version policy of [`analyze`].
     pub version_sensitive: bool,
     /// The file version from which this finding holds, where one was recorded
     /// for its subject (a std name with a known removal version,
@@ -126,7 +126,7 @@ fn drop_explained(out: &mut Vec<Finding>) {
     };
     let keep: Vec<bool> = out.iter().map(|f| !out.iter().any(|by| explains(f, by))).collect();
     let mut keep = keep.into_iter();
-    out.retain(|_| keep.next().unwrap());
+    out.retain(|_| keep.next().unwrap_or(false));
 }
 
 pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {

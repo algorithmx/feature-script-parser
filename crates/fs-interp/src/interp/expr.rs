@@ -127,7 +127,8 @@ impl Interp {
                     AssignOp::Or => BinaryOp::Or,
                     AssignOp::And => BinaryOp::And,
                     AssignOp::Coalesce => BinaryOp::Coalesce,
-                    AssignOp::Assign => unreachable!(),
+                    // `=` is not a binary operator; it is handled above.
+                    AssignOp::Assign => return Err(Error::runtime("assignment is not an operator")),
                 };
                 self.binary_values(bin, current, rhs, env)
             }
@@ -371,10 +372,11 @@ impl Interp {
         match obj.untagged() {
             Value::Array(a) => {
                 let i = idx.as_number().ok_or_else(|| Error::type_error("array index must be a number"))?;
-                if i.fract() != 0.0 || i < 0.0 || i as usize >= a.len() {
+                let index = crate::value::whole_index(i).filter(|index| *index < a.len());
+                let Some(index) = index else {
                     return Err(Error::runtime(format!("array index {} out of bounds (length {})", i, a.len())));
-                }
-                Ok(a[i as usize].clone())
+                };
+                Ok(a.get(index).cloned().unwrap_or(Value::Undefined))
             }
             Value::Map(m) => Ok(m.get(idx).cloned().unwrap_or(Value::Undefined)),
             // `SomeEnum["NAME"]` looks a member up by name; undefined if absent.
@@ -547,17 +549,14 @@ impl Interp {
             Gt => ("operator<", vec![r, l], false),
             Le => ("operator<", vec![r, l], true),
             Ge => ("operator<", vec![l, r], true),
-            _ => unreachable!(),
+            // The other operators are not comparisons.
+            _ => return Err(Error::runtime(format!("`{}` is not a comparison", op.symbol()))),
         };
         let overloads = self.overloads(env, name);
         let binary: Vec<_> = overloads.iter().filter(|o| o.sig.params.len() == 2).cloned().collect();
         if binary.is_empty() {
-            return Err(Error::type_error(format!(
-                "`{}` is not defined for {} and {}",
-                op.symbol(),
-                args[0].type_name(),
-                args[1].type_name()
-            )));
+            let types = (args.first().map(Value::type_name).unwrap_or_default(), args.get(1).map(Value::type_name).unwrap_or_default());
+            return Err(Error::type_error(format!("`{}` is not defined for {} and {}", op.symbol(), types.0, types.1)));
         }
         let result = self.call_operator(name, &binary, args, op);
         match (negate, result) {
@@ -573,7 +572,10 @@ impl Interp {
     /// Calls the overloads of an operator; a type error raised by choosing
     /// among them means the operator is not defined for these operands.
     fn call_operator(&mut self, name: &str, binary: &[Rc<crate::value::Overload>], args: Vec<Value>, op: BinaryOp) -> EvalResult<Value> {
-        let types = (args[0].type_name(), args[1].type_name());
+        let (Some(left), Some(right)) = (args.first(), args.get(1)) else {
+            return Err(Error::type_error("an operator needs two arguments"));
+        };
+        let types = (left.type_name(), right.type_name());
         self.call_overloads(name, binary, args, None).map_err(|err| match err.kind {
             crate::error::ErrorKind::Type(_) if err.trace.is_empty() => {
                 Error::type_error(format!("`{}` is not defined for {} and {}", op.symbol(), types.0, types.1))
@@ -599,7 +601,8 @@ fn number_result(op: BinaryOp, a: f64, b: f64) -> EvalResult<Value> {
         Le => Value::Bool(a <= b),
         Gt => Value::Bool(a > b),
         Ge => Value::Bool(a >= b),
-        _ => unreachable!(),
+        // The other operators are not comparisons.
+        _ => return Err(Error::runtime(format!("`{}` is not a comparison", op.symbol()))),
     };
     // Onshape 3132 throws "Invalid number (NaN)" for `-4 ^ 0.5`
     // (onshape-cases P15.04) instead of producing NaN.
@@ -613,25 +616,30 @@ fn number_result(op: BinaryOp, a: f64, b: f64) -> EvalResult<Value> {
 /// Arrays accept in-range integer indices only.
 fn set_key(container: Value, key: Value, value: Value) -> EvalResult<Value> {
     let tags = container.clone();
-    match container.untagged().clone() {
-        Value::Map(mut m) => {
+    // The container is cloned out of the borrowed value, so that it can be
+    // mutated in place when it is shared.
+    let mut inner = container.untagged().clone();
+    match &mut inner {
+        Value::Map(m) => {
             // Assigning `undefined` to a key removes it (`m.x = undefined`).
             if value.is_undefined() {
-                Rc::make_mut(&mut m).shift_remove(&key);
+                Rc::make_mut(m).shift_remove(&key);
             } else {
-                Rc::make_mut(&mut m).insert(key, value);
+                Rc::make_mut(m).insert(key, value);
             }
-            Ok(tags.retag(Value::Map(m)))
         }
-        Value::Array(mut a) => {
+        Value::Array(a) => {
             let i = key.as_number().ok_or_else(|| Error::type_error("array index must be a number"))?;
-            if i.fract() != 0.0 || i < 0.0 || i as usize >= a.len() {
+            let index = crate::value::whole_index(i).filter(|index| *index < a.len());
+            let Some(index) = index else {
                 return Err(Error::runtime(format!("array index {} out of bounds (length {})", i, a.len())));
+            };
+            if let Some(slot) = Rc::make_mut(a).get_mut(index) {
+                *slot = value;
             }
-            Rc::make_mut(&mut a)[i as usize] = value;
-            Ok(tags.retag(Value::Array(a)))
         }
-        Value::Undefined => Err(Error::type_error("cannot set a member of undefined")),
-        other => Err(Error::type_error(format!("cannot set a member of a {}", other.type_name()))),
+        Value::Undefined => return Err(Error::type_error("cannot set a member of undefined")),
+        other => return Err(Error::type_error(format!("cannot set a member of a {}", other.type_name()))),
     }
+    Ok(tags.retag(inner))
 }

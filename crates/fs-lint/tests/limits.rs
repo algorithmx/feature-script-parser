@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Nesting limits (docs/MEMORY_AUDIT.md, R2): the deepest tree the parser
 //! accepts passes every consumer within the documented stack, in a child
 //! process on it, in debug and release builds alike. Each probe prints its
@@ -107,6 +111,21 @@ fn run(spec: &str) -> Option<usize> {
 const TAG: &str = "fs-lint-limits";
 const TEST: &str = "deepest_tree_passes_every_consumer";
 
+/// The child mode of the test below.
+const TAG_DEEP: &str = "fs-lint-limits-deep";
+const TEST_DEEP: &str = "a_value_deep_by_nesting_is_linted_not_crashed";
+
+/// A file whose constant is a value that is deep by nesting: a loop that
+/// builds `a = [a]` leaves a chain of arrays. Dropping, comparing and writing
+/// such a value recursed once per level and overflowed the stack, so linting
+/// the file aborted (docs/MEMORY_AUDIT.md, R3).
+const DEEP_VALUE: &str = concat!(
+    "import(path : \"onshape/std/common.fs\", version : \"1.0\");\n",
+    "function build(n) { var a = []; for (var i = 0; i < n; i += 1) { a = [a]; } return a; }\n",
+    "const T = build(50000);\n",
+    "export const B = T as LengthBoundSpec;\n",
+);
+
 /// `<shape>:<consumer>:<depth>` for every shape that can be `depth` deep. The
 /// `eval` probe evaluates the module's constant, so it is for the expression
 /// shapes only.
@@ -153,4 +172,25 @@ fn deepest_tree_passes_every_consumer() {
         worst.1,
         stack::DOCUMENTED_STACK / 1024
     );
+}
+
+#[test]
+fn a_value_deep_by_nesting_is_linted_not_crashed() {
+    if let Some(_p) = stack::child_probe(TAG_DEEP) {
+        // The child: lint the file on the documented stack. A value deep
+        // enough to overflow it would kill the child, which is how a
+        // regression shows up: as a failed test, once.
+        let std = MockStd::new().expect("the mock std library");
+        let cfg = Config { std_dir: Some(std.dir.clone()), ..Config::default() };
+        let diags = lint_source("t.fs", DEEP_VALUE, &cfg).0;
+        stack::result(&format!("{} {:?}", diags.len(), diags.iter().map(|d| d.rule).collect::<Vec<_>>()));
+        return;
+    }
+    let (status, lines) = stack::child(TEST_DEEP, TAG_DEEP, "deep-value").expect("the child");
+    assert!(status.success(), "{status:?} {lines:?}");
+    let line = lines.first().unwrap_or_else(|| panic!("no result {lines:?}"));
+    // The value does not satisfy the typecheck of `LengthBoundSpec`, which the
+    // mock library checks with a predicate: the finding is reported, the file
+    // is linted.
+    assert!(line.contains("typecheck-failed"), "{line}");
 }

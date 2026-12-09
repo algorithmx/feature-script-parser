@@ -8,15 +8,17 @@ import(path : "onshape/std/geometry.fs", version : "3132.0");
 // LINTER (baseline): nothing: the namespaced import is opaque for the linter, the qualified type and members
 //      included.
 // OBSERVE: per line: colour, text.
-// LINTER: nothing.
+// LINTER: three findings, the same three Onshape marks: `enum-parameter-not-exported` at [B] ("definition.choice:
+//         Enum used as parameter type must be exported"), `precondition-analysis-failed` at the feature constant, and
+//         `unknown-enum-member` at [D] ("Invalid enum access: T46::ScratchEnum.GAMMA"). The member the enum does
+//         have, at [C], is silent.
 // DECISION: a qualified type is accepted as a parameter type, and a namespaced import does not put the tab's enum
 //           into the export closure either: the check 46 pair of markers ("Nonconforming feature function 'chk46e':
 //           precondition analysis failed", "definition.choice: Enum used as parameter type must be exported"); an
-//           unknown member through the namespace is "Invalid enum access: T46::ScratchEnum.GAMMA". Three Onshape-only
-//           markers: the linter reports nothing for a resolved namespace (recorded with `enum-parameter-not-exported`
-//           and `unknown-enum-member`).
+//           unknown member through the namespace is "Invalid enum access: T46::ScratchEnum.GAMMA". The linter reports
+//           the same three, since it reads a namespaced import that resolves like a plain one.
 
-T46::import(path : "8770b48d11b4d96b689411cf", version : "31a68ce87febbccad76e67e9");    // [A]
+T46::import(path : "496837450ae53b0b1f5abc67", version : "01109f44d50273e22eacc247");    // [A]
 
 annotation { "Feature Type Name" : "ZZ chk46e" }
 export const chk46e = defineFeature(function(context is Context, id is Id, definition is map)

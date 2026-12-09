@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Memory-audit guardian tests (M09): the `StubKernel` accumulators are
 //! capped, so an embedder keeping one stub kernel across runs cannot grow
 //! `calls`/`output` without bound. Within the caps, recording is exact.

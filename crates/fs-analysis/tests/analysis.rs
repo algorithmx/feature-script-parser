@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Unit-level checks of the analysis passes on small snippets. The broader,
 //! doc-cited regression suite lives in `tests/fixtures` (run by fs-lint).
 

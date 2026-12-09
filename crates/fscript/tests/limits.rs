@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! The nesting limit through the command line (docs/MEMORY_AUDIT.md, R2):
 //! `check`, `dump` and `lint` report a tree over the limit like any other
 //! hard syntax error — with its span — exit 1, and go on with the next file;
@@ -76,8 +80,10 @@ fn check_reports_a_tree_over_the_limit_and_goes_on() {
         for (name, order) in orders {
             let (status, out) = fscript(&["check", order[0], order[1]]).unwrap();
             assert_eq!(code(&status), 1, "{shape}, {name}: {out}");
-            let expected =
-                format!("deep-{shape}.fs:{}:{}: error: nesting exceeds the implementation limit of {LIMIT} levels", at.line, at.col);
+            let expected = format!(
+                "deep-{shape}.fs:{}:{}: error[syntax-error]: nesting exceeds the implementation limit of {LIMIT} levels",
+                at.line, at.col
+            );
             assert!(out.contains(&expected), "{shape}, {name}: expected `{expected}` in\n{out}");
             assert!(out.contains("2 files, 1 ok, 1 failed"), "{shape}, {name}: {out}");
             assert!(!out.contains("good.fs"), "{shape}, {name}: the good file is not reported: {out}");

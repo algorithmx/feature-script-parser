@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! v4 policies that fixtures (rule @ line only) cannot pin: severities,
 //! message notes, per-finding basis and local import resolution.
 

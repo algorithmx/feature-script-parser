@@ -99,7 +99,7 @@ node! {
     /// `import(path : "onshape/std/geometry.fs", version : "1234.0");`
     pub struct Import {
         /// `NS::import(...)` — symbols are then reachable only as `NS::name`.
-        /// https://cad.onshape.com/FsDoc/imports.html , https://cad.onshape.com/FsDoc/top-level.html (section "Imports")
+        /// <https://cad.onshape.com/FsDoc/imports.html> , <https://cad.onshape.com/FsDoc/top-level.html> (section "Imports")
         #[cfg_attr(feature = "serde", serde(default))]
         pub namespace: Option<Ident>,
         pub args: Vec<NamedArg>,
@@ -283,7 +283,7 @@ node! {
         Break,
         Continue,
         Return(Option<Expr>),
-        /// `throw expr;` or bare `throw;` (https://cad.onshape.com/FsDoc/exceptions.html)
+        /// `throw expr;` or bare `throw;` (<https://cad.onshape.com/FsDoc/exceptions.html)>
         Throw(Option<Expr>),
         /// `try [silent] { ... } [catch [(e)] { ... }]`
         Try {
@@ -370,7 +370,7 @@ node! {
             safe: bool,
         },
         /// `object[index]`, or `object?[index]` when `safe`
-        /// (https://cad.onshape.com/FsDoc/type-tags.html (section "Containers")).
+        /// (<https://cad.onshape.com/FsDoc/type-tags.html> (section "Containers")).
         Index {
             object: Box<Expr>,
             index: Box<Expr>,
@@ -396,10 +396,10 @@ node! {
         },
         /// `boxed[]` — the contents of a `box`.
         Deref(Box<Expr>),
-        /// `boxed?[]` — safe box access (https://cad.onshape.com/FsDoc/variables.html (section "Box")).
+        /// `boxed?[]` — safe box access (<https://cad.onshape.com/FsDoc/variables.html> (section "Box")).
         SafeDeref(Box<Expr>),
         /// `NS::name` — a symbol of a namespaced import
-        /// (https://cad.onshape.com/FsDoc/imports.html).
+        /// (<https://cad.onshape.com/FsDoc/imports.html)>.
         Qualified {
             namespace: Ident,
             name: Ident,
@@ -538,7 +538,7 @@ impl Expr {
     pub fn desugar_pipe(&self) -> Expr {
         if let ExprKind::Pipe { receiver, call } = &self.kind {
             if let ExprKind::Call { callee, args } = &call.kind {
-                let mut new_args = Vec::with_capacity(args.len() + 1);
+                let mut new_args = Vec::with_capacity(args.len().saturating_add(1));
                 new_args.push((**receiver).clone());
                 new_args.extend(args.iter().cloned());
                 return Expr { kind: ExprKind::Call { callee: callee.clone(), args: new_args }, span: self.span };

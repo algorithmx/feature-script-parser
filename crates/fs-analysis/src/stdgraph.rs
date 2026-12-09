@@ -3,7 +3,7 @@
 //! Role: **symbol visibility only**. Given the `import` statements of a module,
 //! which names does it actually see? Answered by following the std sources'
 //! `export` declarations and `export import` re-exports
-//! (https://cad.onshape.com/FsDoc/imports.html, top-level.html (section "Imports")).
+//! (<https://cad.onshape.com/FsDoc/imports.html>, top-level.html (section "Imports")).
 //! Symbol existence/signatures for diagnostics still cite the documentation
 //! ([`crate::stdlib::StdIndex`]); signatures read here are used only so that an
 //! undocumented overload that really exists is not reported as an arity error.
@@ -114,7 +114,7 @@ impl StdGraph {
     pub fn load(dir: &Path) -> Option<Arc<StdGraph>> {
         static GRAPHS: OnceLock<Mutex<HashMap<PathBuf, Option<Arc<StdGraph>>>>> = OnceLock::new();
         let key = dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf());
-        let mut map = GRAPHS.get_or_init(Default::default).lock().unwrap();
+        let mut map = GRAPHS.get_or_init(Default::default).lock().ok()?;
         if let Some(g) = map.get(&key) {
             return g.clone();
         }
@@ -184,7 +184,7 @@ impl StdGraph {
     /// Everything a module importing `file` sees: its exports plus, transitively,
     /// the exports of modules it `export import`s.
     pub fn exports(&self, file: &str) -> Option<Arc<Exports>> {
-        if let Some(e) = self.cache.lock().unwrap().get(file) {
+        if let Some(e) = self.cache.lock().ok().and_then(|cache| cache.get(file).cloned()) {
             return Some(e.clone());
         }
         self.modules.get(file)?;
@@ -206,7 +206,9 @@ impl StdGraph {
             }
         }
         let out = Arc::new(out);
-        self.cache.lock().unwrap().insert(file.to_string(), out.clone());
+        if let Ok(mut cache) = self.cache.lock() {
+            cache.insert(file.to_string(), out.clone());
+        }
         Some(out)
     }
 }
@@ -230,7 +232,7 @@ mod facts {
         let mut out = Vec::new();
         for line in doc.lines() {
             if let Some(i) = line.find("@field ") {
-                let rest = &line[i + 7..];
+                let rest = line.get(i.saturating_add(7)..).unwrap_or("");
                 let name: String = rest.trim_start().chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
                 if !name.is_empty() {
                     let opt = rest.contains("@optional") || rest.contains("@requiredif");

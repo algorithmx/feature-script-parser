@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Guardian tests for the M12 memory-audit fix (docs/MEMORY_AUDIT.md, item
 //! M12): the oversized `ExprKind`/`StmtKind` variants are boxed so that common
 //! AST nodes stop paying the size of the largest variant.

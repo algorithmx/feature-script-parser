@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Runs real standard-library code through the interpreter. Needs the std copy
 //! (located by tests/support/std_dir.rs, as fs-syntax/tests/corpus.rs does).
 

@@ -244,8 +244,9 @@ pub struct Summary {
 
 fn make(file: &str, index: &LineIndex, src_len: usize, id: &'static str, sev: Severity, span: Span, message: String) -> Diagnostic {
     let info: Option<&RuleInfo> = rule(id);
-    let start = span.start.min(src_len as u32);
-    let end = span.end.min(src_len as u32).max(start);
+    let len = u32::try_from(src_len).unwrap_or(u32::MAX);
+    let start = span.start.min(len);
+    let end = span.end.min(len).max(start);
     let s = index.line_col(start);
     let e = index.line_col(end);
     Diagnostic {
@@ -315,8 +316,8 @@ pub fn lint_source(file: &str, src: &str, cfg: &Config) -> (Vec<Diagnostic>, boo
 /// the statements/items that failed to parse, so:
 /// * scope and flow findings inside a top-level item that contains a syntax
 ///   error are dropped (a declaration there may have been lost);
-/// * whole-module claims (registry `whole_module`: `unused-private-symbol`,
-///   `unused-declaration`) are dropped (a lost statement may have used it);
+/// * whole-module claims (registry `whole_module`: `unused-declaration`) are
+///   dropped (a lost statement may have used it);
 /// * `unknown-identifier` / `unknown-type` are dropped for names the source
 ///   text declares somewhere (a lost item may have declared them).
 ///
@@ -349,7 +350,9 @@ fn declared_names(src: &str) -> std::collections::HashSet<String> {
     let (tokens, _) = fs_syntax::lexer::Lexer::new(src).tokenize_with_diagnostics();
     let mut prev_decl = false;
     for t in tokens {
-        let Some(text) = src.get(t.span.start as usize..t.span.end as usize) else { continue };
+        let from = usize::try_from(t.span.start).unwrap_or(usize::MAX);
+        let to = usize::try_from(t.span.end).unwrap_or(usize::MAX);
+        let Some(text) = src.get(from..to) else { continue };
         if prev_decl && text.chars().next().is_some_and(|c| c.is_ascii_alphabetic() || c == '_') {
             out.insert(text.to_string());
         }
@@ -385,15 +388,15 @@ pub fn lint_files(files: &[PathBuf], cfg: &Config) -> std::io::Result<Report> {
         }
         let (d, recovered) = lint_source(&f.display().to_string(), &src, &file_cfg);
         if recovered {
-            summary.recovered_files += 1;
+            summary.recovered_files = summary.recovered_files.saturating_add(1);
         }
         diagnostics.extend(d);
     }
     for d in &diagnostics {
         match d.severity {
-            Severity::Error => summary.error += 1,
-            Severity::Warning => summary.warning += 1,
-            Severity::Info => summary.info += 1,
+            Severity::Error => summary.error = summary.error.saturating_add(1),
+            Severity::Warning => summary.warning = summary.warning.saturating_add(1),
+            Severity::Info => summary.info = summary.info.saturating_add(1),
         }
     }
     Ok(Report { schema: SCHEMA.into(), files: files.len(), std_dirs, std_versions, diagnostics, summary })
@@ -405,10 +408,12 @@ pub fn render_text(report: &Report, sources: &dyn Fn(&str) -> Option<String>) ->
     for d in &report.diagnostics {
         s.push_str(&format!("{}:{}:{}: {}[{}]: {}\n", d.file, d.line, d.column, d.severity.as_str(), d.rule, d.message));
         if let Some(src) = sources(&d.file) {
-            if let Some(line) = src.lines().nth(d.line as usize - 1) {
-                let width = if d.end_line == d.line { (d.end_column.saturating_sub(d.column)).max(1) } else { 1 } as usize;
-                let width = width.min(line.len().saturating_sub(d.column as usize - 1).max(1));
-                s.push_str(&format!("  {line}\n  {}{}\n", " ".repeat(d.column as usize - 1), "^".repeat(width)));
+            let line_no = usize::try_from(d.line.saturating_sub(1)).unwrap_or(usize::MAX);
+            if let Some(line) = src.lines().nth(line_no) {
+                let column = usize::try_from(d.column.saturating_sub(1)).unwrap_or(0);
+                let width = if d.end_line == d.line { d.end_column.saturating_sub(d.column).max(1) } else { 1 };
+                let width = usize::try_from(width).unwrap_or(usize::MAX).min(line.len().saturating_sub(column).max(1));
+                s.push_str(&format!("  {line}\n  {}{}\n", " ".repeat(column), "^".repeat(width)));
             }
         }
         if !d.doc.is_empty() {

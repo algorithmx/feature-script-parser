@@ -3,8 +3,12 @@ name = "fscript"
 description = "Command-line front end for the FeatureScript parser"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+# Not published to crates.io: the crates are used from this workspace (the `fscript`
+# binary), and the internal dependencies are path-only on purpose.
+publish = false
 
 
 [lints]
@@ -19,4 +23,5 @@ fs-syntax = { path = "../fs-syntax" }
 fs-interp = { path = "../fs-interp" }
 fs-lint = { path = "../fs-lint" }
 fs-analysis = { path = "../fs-analysis" }
+serde = { workspace = true }
 serde_json = { workspace = true }

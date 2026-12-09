@@ -22,12 +22,12 @@ impl Resolver<'_, '_> {
         // resolved without it (corpus: a name inside a piped lambda was
         // reported at the pipe).
         let saved = (self.callee_arity, self.callee_span);
-        self.callee_arity = Some(args.len() + usize::from(receiver.is_some()));
+        self.callee_arity = Some(args.len().saturating_add(usize::from(receiver.is_some())));
         self.callee_span = pipe.or_else(|| matches!(callee.kind, ExprKind::Ident(_) | ExprKind::Qualified { .. }).then_some(callee.span));
         let at = self.callee_span.unwrap_or(span);
-        self.callee_depth += 1;
+        self.callee_depth = self.callee_depth.saturating_add(1);
         self.expr(callee, false);
-        self.callee_depth -= 1;
+        self.callee_depth = self.callee_depth.saturating_sub(1);
         (self.callee_arity, self.callee_span) = saved;
         for a in args {
             self.expr(a, false);
@@ -37,7 +37,20 @@ impl Resolver<'_, '_> {
             ExprKind::Qualified { namespace, name } if self.model.namespaces.get(&namespace.name) == Some(&NsKind::Std) => {
                 (name.name.as_str(), Some(namespace.name.as_str()))
             }
+            // A namespaced import of another tab of the document that resolves: the
+            // tab's own declarations are checked (check 46c [I]: "Function
+            // T46::scratchFunction with 2 argument(s) not found").
+            ExprKind::Qualified { namespace, name } if self.model.namespaces.get(&namespace.name) == Some(&NsKind::Local) => {
+                (name.name.as_str(), Some(namespace.name.as_str()))
+            }
             _ => return,
+        };
+        // A tab of the document is named with its namespace, the way Onshape names
+        // it (check 46c [I]); the standard library's namespaces are not.
+        let local_ns = ns.is_some_and(|ns| self.model.namespaces.get(ns) == Some(&NsKind::Local));
+        let display = match (ns, local_ns) {
+            (Some(ns), true) => format!("{ns}::{name}"),
+            _ => name.to_string(),
         };
         let std_only = ns.is_some();
         if !std_only && self.local_visible(name) {
@@ -69,7 +82,7 @@ impl Resolver<'_, '_> {
         let n_documented = sigs.len();
         for s in &source {
             let p = s.params.clone();
-            if !sigs[..n_documented].iter().any(|(q, _)| *q == p) {
+            if !sigs.get(..n_documented).unwrap_or_default().iter().any(|(q, _)| *q == p) {
                 sigs.push((p, None));
             }
         }
@@ -80,7 +93,7 @@ impl Resolver<'_, '_> {
             arities.dedup();
             let doc = match std.first() {
                 Some(s) => format!(" (documented at {})", s.url()),
-                None if source_only => format!(" (std-source: {src_module})"),
+                None if source_only && !local_ns => format!(" (std-source: {src_module})"),
                 None => String::new(),
             };
             // Onshape 3132: yellow "Function twoArgs with 1 argument(s) not found"
@@ -91,7 +104,7 @@ impl Resolver<'_, '_> {
                 "call-arity",
                 at,
                 format!(
-                    "Function {name} with {n} argument(s) not found (overloads take {}){doc}",
+                    "Function {display} with {n} argument(s) not found (overloads take {}){doc}",
                     arities.iter().map(|a| a.to_string()).collect::<Vec<_>>().join(" or ")
                 ),
             );
@@ -99,7 +112,7 @@ impl Resolver<'_, '_> {
             // at the file's old header, and the call throws (check 11b). Red
             // at module level, yellow inside bodies (check 24d).
             let f = f.with_severity(self.by_context("call-arity", self.eager));
-            self.out.push(if source_only { f.std_source() } else { f });
+            self.out.push(if source_only && !local_ns { f.std_source() } else { f });
             return;
         }
         // The bounds of a quantity parameter in a feature precondition are
@@ -108,8 +121,10 @@ impl Resolver<'_, '_> {
         // a precondition the untagged map fails at runtime, as before.
         if self.pred_ctx == Some(PredCtx::FeaturePrecondition) && ns.is_none() && args.len() == 2 {
             if let Some(kind) = crate::bounds::bound_kind_for_predicate(name) {
-                if crate::bounds::is_spec_map(self.model, &args[1], kind) {
-                    return;
+                if let Some(second) = args.get(1) {
+                    if crate::bounds::is_spec_map(self.model, second, kind) {
+                        return;
+                    }
                 }
             }
         }
@@ -125,14 +140,14 @@ impl Resolver<'_, '_> {
             let mismatches = |params: &Vec<Option<String>>| {
                 params.iter().zip(&inferred).filter(|(p, a)| !self.compatible(a.as_deref(), p.as_deref())).count()
             };
-            let (params, sym) = *arity_ok.iter().min_by_key(|(p, _)| mismatches(p)).unwrap();
+            let Some((params, sym)) = arity_ok.iter().min_by_key(|(p, _)| mismatches(p)).copied() else { return };
             let several = arity_ok.len() > 1;
             if let Some((i, (p, a))) =
                 params.iter().zip(&inferred).enumerate().find(|(_, (p, a))| !self.compatible(a.as_deref(), p.as_deref()))
             {
                 let doc = match sym {
                     Some(s) => format!(" (documented at {})", s.url()),
-                    None if source_only => format!(" (std-source: {src_module})"),
+                    None if source_only && !local_ns => format!(" (std-source: {src_module})"),
                     None => String::new(),
                 };
                 let got = a.as_deref().map(base).unwrap_or("?");
@@ -148,19 +163,22 @@ impl Resolver<'_, '_> {
                 // With several overloads Onshape says "No matching function for
                 // regenError(ErrorStringEnum (string), string)" (check 05 [A]).
                 let head = if several {
-                    format!("No matching function for {name}({call_types}); closest overload {name}({sig_types})")
+                    format!("No matching function for {display}({call_types}); closest overload {display}({sig_types})")
                 } else {
-                    format!("Call {name}({call_types}) does not match {name}({sig_types})")
+                    format!("Call {display}({call_types}) does not match {display}({sig_types})")
                 };
-                let f = Finding::new(rule, all_args[i].span, format!("{head}: argument {} is `{got}`, expected `is {want}`{doc}", i + 1));
-                self.out.push(if source_only { f.std_source() } else { f });
+                let at = all_args.get(i).map(|a| a.span).unwrap_or_default();
+                let f = Finding::new(rule, at, format!("{head}: argument {} is `{got}`, expected `is {want}`{doc}", i.saturating_add(1)));
+                self.out.push(if source_only && !local_ns { f.std_source() } else { f });
             }
             return;
         }
         // Definition-map fields: only when exactly one documented std overload matches.
         let std_matches: Vec<&StdSymbol> = satisfied.iter().filter_map(|(_, s)| *s).collect();
         if std_matches.len() == 1 && satisfied.len() == 1 {
-            self.definition_fields(std_matches[0], &all_args);
+            if let Some(sym) = std_matches.first() {
+                self.definition_fields(sym, &all_args);
+            }
         }
     }
 
@@ -309,7 +327,7 @@ impl Resolver<'_, '_> {
     }
 
     /// Can a value whose static type is `arg` satisfy `is param`?
-    /// (https://cad.onshape.com/FsDoc/type-tags.html: one standard type plus at
+    /// (<https://cad.onshape.com/FsDoc/type-tags.html>: one standard type plus at
     /// most one tag; `is` on a standard type checks the standard type, on a
     /// custom type checks the tag.)
     pub fn compatible(&self, arg: Option<&str>, param: Option<&str>) -> bool {
@@ -371,7 +389,7 @@ impl Resolver<'_, '_> {
                 _ => return None,
             },
             K::As { ty, .. } => ty.name.clone(),
-            K::Paren(i) => return self.infer_depth(i, depth + 1),
+            K::Paren(i) => return self.infer_depth(i, depth.saturating_add(1)),
             K::Member { object, name, .. } => {
                 if let K::Ident(obj) = &object.kind {
                     if !self.local_visible(obj) {
@@ -390,7 +408,9 @@ impl Resolver<'_, '_> {
                 }
                 if let Some(g) = self.model.global(n) {
                     return match g.kind {
-                        GKind::Const => g.decl_ty.as_deref().map(declared).or_else(|| g.init.and_then(|i| self.infer_depth(i, depth + 1))),
+                        GKind::Const => {
+                            g.decl_ty.as_deref().map(declared).or_else(|| g.init.and_then(|i| self.infer_depth(i, depth.saturating_add(1))))
+                        }
                         GKind::Function | GKind::Predicate => Some("function".into()),
                         GKind::Enum => Some("map".into()),
                         _ => None,
@@ -406,7 +426,7 @@ impl Resolver<'_, '_> {
                     let std = self.model.std_overloads(n);
                     let rets: HashSet<_> = std.iter().map(|s| s.returns.clone()).collect();
                     if rets.len() == 1 {
-                        let r = rets.into_iter().next().unwrap()?;
+                        let Some(Some(r)) = rets.into_iter().next() else { return None };
                         if r.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
                             return Some(declared(&r));
                         }

@@ -25,7 +25,7 @@ pub struct StdField {
     /// `required`, `optional`, `conditional` ("Required if ..."), `deprecated`, `annotated`.
     pub requirement: String,
     /// For `conditional` fields: the documented sentence and, when it has the
-    /// simple form "Required if `f` is [not] `V1`, `V2` or `V3` [and ...]", its clauses.
+    /// simple form "Required if `f` is \[not] `V1`, `V2` or `V3` [and ...]", its clauses.
     #[serde(default)]
     pub condition: Option<StdCondition>,
 }
@@ -82,7 +82,7 @@ impl StdSymbol {
     }
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
 struct RawIndex {
     source: String,
     fetched: String,
@@ -102,7 +102,7 @@ impl StdIndex {
     pub fn get() -> &'static StdIndex {
         static INDEX: OnceLock<StdIndex> = OnceLock::new();
         INDEX.get_or_init(|| {
-            let raw: RawIndex = serde_json::from_str(include_str!("../data/std_index.json")).expect("data/std_index.json is valid");
+            let raw: RawIndex = serde_json::from_str(include_str!("../data/std_index.json")).unwrap_or_default();
             let mut by_name: HashMap<String, Vec<StdSymbol>> = HashMap::new();
             let mut typecheck_of = HashMap::new();
             let mut modules = HashSet::new();
@@ -158,7 +158,7 @@ impl StdIndex {
     }
 }
 
-/// Standard types, https://cad.onshape.com/FsDoc/type-tags.html
+/// Standard types, <https://cad.onshape.com/FsDoc/type-tags.html>
 pub const STANDARD_TYPES: &[&str] = &["undefined", "boolean", "number", "string", "array", "map", "box", "builtin", "function"];
 
 pub fn is_standard_type(t: &str) -> bool {

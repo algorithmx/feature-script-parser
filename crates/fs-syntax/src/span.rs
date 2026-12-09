@@ -20,16 +20,22 @@ impl Span {
         Span { start: self.start.min(other.start), end: self.end.max(other.end) }
     }
 
+    /// The length of the span in bytes. A span that ends before it starts
+    /// (which the parser never builds) has length 0.
     pub fn len(self) -> usize {
-        (self.end - self.start) as usize
+        usize::try_from(self.end.saturating_sub(self.start)).unwrap_or(usize::MAX)
     }
 
     pub fn is_empty(self) -> bool {
         self.start == self.end
     }
 
+    /// The text the span covers, or the empty string when the span is not a
+    /// range of `src` (which the parser never builds).
     pub fn slice(self, src: &str) -> &str {
-        &src[self.start as usize..self.end as usize]
+        let start = usize::try_from(self.start).unwrap_or(usize::MAX);
+        let end = usize::try_from(self.end).unwrap_or(usize::MAX);
+        src.get(start..end).unwrap_or("")
     }
 }
 
@@ -63,7 +69,7 @@ impl LineIndex {
         let mut line_starts = vec![0u32];
         for (i, b) in src.bytes().enumerate() {
             if b == b'\n' {
-                line_starts.push(i as u32 + 1);
+                line_starts.push(u32::try_from(i.saturating_add(1)).unwrap_or(u32::MAX));
             }
         }
         LineIndex { line_starts }
@@ -73,9 +79,10 @@ impl LineIndex {
     pub fn line_col(&self, offset: u32) -> LineCol {
         let line = match self.line_starts.binary_search(&offset) {
             Ok(i) => i,
-            Err(i) => i - 1,
+            Err(i) => i.saturating_sub(1),
         };
-        LineCol { line: line as u32 + 1, col: offset - self.line_starts[line] + 1 }
+        let start = self.line_starts.get(line).copied().unwrap_or(0);
+        LineCol { line: u32::try_from(line).unwrap_or(u32::MAX).saturating_add(1), col: offset.saturating_sub(start).saturating_add(1) }
     }
 
     pub fn line_count(&self) -> usize {

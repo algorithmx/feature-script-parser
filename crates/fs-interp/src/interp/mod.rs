@@ -14,7 +14,7 @@
 //!   together, in [`Interp::max_call_depth`], and the evaluation fails with
 //!   `call depth exceeded` once there are that many in progress. It is
 //!   deterministic, and it is what an embedder tunes;
-//! * the *native stack*: [`Interp::eval`] compares the stack pointer with
+//! * the *native stack*: the evaluator compares the stack pointer with
 //!   where the outermost evaluation started and fails with `would overflow
 //!   the stack` once more than [`DEFAULT_STACK_BUDGET`] is in use. The depth
 //!   alone cannot keep a raised limit safe, since what one call costs depends
@@ -111,7 +111,7 @@ pub struct Interp {
 /// which is what selects the number (docs/MEMORY_AUDIT.md, R1).
 pub const DEFAULT_MAX_CALL_DEPTH: usize = 64;
 
-/// Default stack budget of the probe in [`Interp::eval`]: three quarters of
+/// Default stack budget of the stack probe: three quarters of
 /// the documented stack, 2 MiB, the size Rust gives a spawned thread by
 /// default. The rest is the caller's own frames and the margin between two
 /// probes. A thread with a larger stack allows a larger budget
@@ -233,7 +233,7 @@ impl Interp {
     pub(crate) fn burn(&mut self, what: &str) -> EvalResult<()> {
         match &mut self.fuel {
             Some(fuel) if *fuel > 0 => {
-                *fuel -= 1;
+                *fuel = fuel.saturating_sub(1);
                 Ok(())
             }
             Some(_) => Err(Error::runtime(format!("evaluation step limit exceeded while {what}"))),
@@ -302,7 +302,7 @@ impl Interp {
 
     /// Load a module from an already-parsed AST under the given path.
     pub fn load_parsed(&mut self, path: &str, ast: Rc<Module>) -> EvalResult<Rc<ModuleEnv>> {
-        self.generation += 1;
+        self.generation = self.generation.saturating_add(1);
         let module = ModuleEnv::new(path);
         // Register before evaluating so circular imports resolve to this
         // (partially initialised) module instead of recursing forever.
@@ -540,7 +540,7 @@ impl Interp {
             for (p, a) in ov.sig.params.iter().zip(args) {
                 if let Some(ty) = &p.ty {
                     if self.check_type(a, &ty.name, &ov.env)? {
-                        score += 1;
+                        score = score.saturating_add(1);
                     } else {
                         ok = false;
                         break;
@@ -622,7 +622,7 @@ impl Interp {
             }
             "@getLanguageVersion" => {
                 let v = self.current_module.as_ref().and_then(|m| *m.language_version.borrow());
-                return Ok(v.map(|n| Value::Number(n as f64)).unwrap_or(Value::Undefined));
+                return Ok(v.map(|n| Value::Number(f64::from(u32::try_from(n).unwrap_or(u32::MAX)))).unwrap_or(Value::Undefined));
             }
             "@internalType" => {
                 return Ok(Value::from(args.first().map(|v| v.type_name()).unwrap_or_default()));
@@ -659,14 +659,13 @@ impl Interp {
         if BUILTIN_TYPES.contains(&type_name) {
             return Ok(value.type_name() == type_name);
         }
-        match self.lookup(scope, type_name)? {
-            Some(Value::Type(t)) => Ok(value.has_tag(&t)),
-            Some(Value::EnumType(def)) => Ok(matches!(value.untagged(), Value::Enum(e) if Rc::ptr_eq(&e.def, &def))),
+        match self.lookup(scope, type_name)?.as_ref() {
+            Some(Value::Type(t)) => Ok(value.has_tag(t)),
+            Some(Value::EnumType(def)) => Ok(matches!(value.untagged(), Value::Enum(e) if Rc::ptr_eq(&e.def, def))),
             Some(other) => Err(Error::type_error(format!("`{type_name}` is not a type (it is a {})", other.type_name()))),
             None => Err(Error::name(format!("unknown type `{type_name}`"))),
         }
     }
-
     /// `value as <type_name>`: builtin types strip tags; custom types run the
     /// typecheck predicate and add the tag.
     pub(crate) fn cast(&mut self, value: Value, type_name: &str, scope: &Rc<Env>) -> EvalResult<Value> {
@@ -677,10 +676,10 @@ impl Interp {
             }
             return Ok(inner);
         }
-        match self.lookup(scope, type_name)? {
-            Some(Value::Type(t)) => self.cast_to_type(value, &t),
+        match self.lookup(scope, type_name)?.as_ref() {
+            Some(Value::Type(t)) => self.cast_to_type(value, t),
             // `"NAME" as SomeEnum` converts a member name to the member.
-            Some(Value::EnumType(def)) => self.cast_to_enum(value, &def, type_name),
+            Some(Value::EnumType(def)) => self.cast_to_enum(value, def, type_name),
             Some(other) => Err(Error::type_error(format!("`{type_name}` is not a type (it is a {})", other.type_name()))),
             None => Err(Error::name(format!("unknown type `{type_name}`"))),
         }
@@ -781,7 +780,7 @@ impl Interp {
 impl Interp {
     fn host_cast(&mut self, value: Value, type_name: &str) -> EvalResult<Value> {
         let ty = self.host_lookup(type_name)?;
-        let Value::Type(t) = ty else {
+        let Value::Type(t) = &ty else {
             return Err(Error::type_error(format!("host: `{type_name}` is not a type")));
         };
         // Cast in the declaring module's scope so the typecheck resolves.
@@ -792,9 +791,9 @@ impl Interp {
 
     fn host_is_type(&mut self, value: &Value, type_name: &str) -> EvalResult<bool> {
         let ty = self.host_lookup(type_name)?;
-        match ty {
-            Value::Type(t) => Ok(value.has_tag(&t)),
-            Value::EnumType(def) => Ok(matches!(value.untagged(), Value::Enum(e) if Rc::ptr_eq(&e.def, &def))),
+        match &ty {
+            Value::Type(t) => Ok(value.has_tag(t)),
+            Value::EnumType(def) => Ok(matches!(value.untagged(), Value::Enum(e) if Rc::ptr_eq(&e.def, def))),
             _ => Err(Error::type_error(format!("host: `{type_name}` is not a type"))),
         }
     }

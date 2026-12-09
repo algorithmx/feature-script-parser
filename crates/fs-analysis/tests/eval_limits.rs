@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Evaluation-depth limits of the linter's interpreter-backed evaluation
 //! (docs/MEMORY_AUDIT.md, R1).
 //!

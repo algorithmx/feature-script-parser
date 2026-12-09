@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! The parser's nesting limit (docs/MEMORY_AUDIT.md, R2): both sides of the
 //! boundary, with small budgets and with the default one; where the error
 //! points; what recovery keeps; and the property the limit rests on — a tree

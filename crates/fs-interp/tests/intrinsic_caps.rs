@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Guardians for the M04 caps on the size-taking builtins
 //! (`docs/MEMORY_AUDIT.md`), added in the close-up review of that fix: the
 //! element cap alone understated `@repeatString` (its result is `n × len(s)`

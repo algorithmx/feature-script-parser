@@ -242,7 +242,8 @@ impl Interp {
                 self.loop_for(init.as_deref(), cond.as_deref(), step.as_deref(), body, env, checking)
             }
             StmtKind::ForIn { key, value, iter, body, .. } => self.loop_for_in(key.as_ref(), &value.name, iter, body, env, checking),
-            _ => unreachable!("exec_loop called on a non-loop"),
+            // The caller only sends a loop.
+            _ => Err(Error::runtime("exec_loop called on a non-loop").into()),
         }
     }
 
@@ -329,7 +330,7 @@ impl Interp {
     ) -> FlowResult<bool> {
         let container = self.eval(iter, env)?;
         let entries: Vec<(Value, Value)> = match container.untagged() {
-            Value::Array(a) => a.iter().enumerate().map(|(i, v)| (Value::Number(i as f64), v.clone())).collect(),
+            Value::Array(a) => a.iter().enumerate().map(|(i, v)| (Value::Number(crate::value::count_of(i)), v.clone())).collect(),
             Value::Map(m) => m.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
             other => return Err(Error::type_error(format!("cannot iterate over a {}", other.type_name())).at(iter.span).into()),
         };

@@ -54,7 +54,7 @@ pub fn call(name: &str, args: &[Value]) -> Option<EvalResult<Value>> {
         "@mergeMaps" => merge_maps(args),
         "@intersectMaps" => intersect_maps(args),
         // ---- strings ------------------------------------------------------
-        "@length" => str_fn(args, |s| Ok(Value::Number(s.chars().count() as f64))),
+        "@length" => str_fn(args, |s| Ok(Value::Number(crate::value::count_of(s.chars().count())))),
         "@splitIntoCharacters" => str_fn(args, |s| Ok(Value::array(s.chars().map(|c| Value::from(c.to_string())).collect()))),
         "@stringToNumber" => {
             str_fn(args, |s| s.trim().parse::<f64>().map(Value::Number).map_err(|_| Error::runtime(format!("`{s}` is not a number"))))
@@ -65,7 +65,7 @@ pub fn call(name: &str, args: &[Value]) -> Option<EvalResult<Value>> {
         "@indexOfString" => index_of_string(args),
         "@repeatString" => (|| {
             let s = arg_str(args, 0)?;
-            let n = arg_num(args, 1)?.max(0.0) as usize;
+            let n = crate::value::as_size(arg_num(args, 1)?.max(0.0));
             cap_bytes("@repeatString", s.len().saturating_mul(n))?;
             Ok(Value::from(s.repeat(n)))
         })(),
@@ -112,31 +112,31 @@ pub fn call(name: &str, args: &[Value]) -> Option<EvalResult<Value>> {
 // ---------------------------------------------------------------------------
 
 fn arg(args: &[Value], i: usize) -> EvalResult<&Value> {
-    args.get(i).ok_or_else(|| Error::runtime(format!("builtin expects at least {} arguments", i + 1)))
+    args.get(i).ok_or_else(|| Error::runtime(format!("builtin expects at least {} arguments", i.saturating_add(1))))
 }
 
 fn arg_num(args: &[Value], i: usize) -> EvalResult<f64> {
-    arg(args, i)?.as_number().ok_or_else(|| Error::type_error(format!("argument {} must be a number", i + 1)))
+    arg(args, i)?.as_number().ok_or_else(|| Error::type_error(format!("argument {} must be a number", i.saturating_add(1))))
 }
 
 fn arg_str(args: &[Value], i: usize) -> EvalResult<&str> {
-    arg(args, i)?.as_str().ok_or_else(|| Error::type_error(format!("argument {} must be a string", i + 1)))
+    arg(args, i)?.as_str().ok_or_else(|| Error::type_error(format!("argument {} must be a string", i.saturating_add(1))))
 }
 
 fn arg_array(args: &[Value], i: usize) -> EvalResult<&Rc<Vec<Value>>> {
-    arg(args, i)?.as_array().ok_or_else(|| Error::type_error(format!("argument {} must be an array", i + 1)))
+    arg(args, i)?.as_array().ok_or_else(|| Error::type_error(format!("argument {} must be an array", i.saturating_add(1))))
 }
 
 fn arg_map(args: &[Value], i: usize) -> EvalResult<&Rc<Map>> {
-    arg(args, i)?.as_map().ok_or_else(|| Error::type_error(format!("argument {} must be a map", i + 1)))
+    arg(args, i)?.as_map().ok_or_else(|| Error::type_error(format!("argument {} must be a map", i.saturating_add(1))))
 }
 
 fn arg_index(args: &[Value], i: usize) -> EvalResult<usize> {
     let n = arg_num(args, i)?;
     if n.fract() != 0.0 || n < 0.0 {
-        return Err(Error::type_error(format!("argument {} must be a non-negative integer", i + 1)));
+        return Err(Error::type_error(format!("argument {} must be a non-negative integer", i.saturating_add(1))));
     }
-    Ok(n as usize)
+    Ok(crate::value::whole_index(n).unwrap_or(usize::MAX))
 }
 
 fn math1(args: &[Value], f: fn(f64) -> f64) -> EvalResult<Value> {
@@ -162,9 +162,9 @@ fn str2(args: &[Value], f: impl FnOnce(&str, &str) -> Value) -> EvalResult<Value
 fn size(args: &[Value]) -> EvalResult<Value> {
     let v = arg(args, 0)?;
     match v.untagged() {
-        Value::Array(a) => Ok(Value::Number(a.len() as f64)),
-        Value::Map(m) => Ok(Value::Number(m.len() as f64)),
-        Value::Str(s) => Ok(Value::Number(s.chars().count() as f64)),
+        Value::Array(a) => Ok(Value::Number(crate::value::count_of(a.len()))),
+        Value::Map(m) => Ok(Value::Number(crate::value::count_of(m.len()))),
+        Value::Str(s) => Ok(Value::Number(crate::value::count_of(s.chars().count()))),
         other => Err(Error::type_error(format!("@size: expected array or map, got {}", other.type_name()))),
     }
 }
@@ -189,7 +189,7 @@ fn sub_array(args: &[Value]) -> EvalResult<Value> {
     if start > end || end > arr.len() {
         return Err(Error::runtime(format!("@subArray: range {start}..{end} out of bounds for length {}", arr.len())));
     }
-    Ok(src.retag(Value::array(arr[start..end].to_vec())))
+    Ok(src.retag(Value::array(arr.get(start..end).unwrap_or_default().to_vec())))
 }
 
 fn concatenate_arrays(args: &[Value]) -> EvalResult<Value> {
@@ -204,7 +204,9 @@ fn concatenate_arrays(args: &[Value]) -> EvalResult<Value> {
     cap_elements("@concatenateArrays", total)?;
     let mut out = Vec::with_capacity(total);
     for a in list.iter() {
-        out.extend(a.as_array().unwrap().iter().cloned());
+        if let Some(inner) = a.as_array() {
+            out.extend(inner.iter().cloned());
+        }
     }
     Ok(Value::array(out))
 }
@@ -212,7 +214,7 @@ fn concatenate_arrays(args: &[Value]) -> EvalResult<Value> {
 fn index_of(args: &[Value]) -> EvalResult<Value> {
     let arr = arg_array(args, 0)?;
     let needle = arg(args, 1)?;
-    Ok(Value::Number(arr.iter().position(|v| v == needle).map(|i| i as f64).unwrap_or(-1.0)))
+    Ok(Value::Number(arr.iter().position(|v| v == needle).map_or(-1.0, crate::value::count_of)))
 }
 
 fn reverse(args: &[Value]) -> EvalResult<Value> {
@@ -225,12 +227,14 @@ fn reverse(args: &[Value]) -> EvalResult<Value> {
 fn range(args: &[Value]) -> EvalResult<Value> {
     let start = arg_num(args, 0)?;
     let end = arg_num(args, 1)?;
-    let count = if args.len() > 2 { arg_index(args, 2)? } else { (end - start).abs() as usize + 1 };
+    let count = if args.len() > 2 { arg_index(args, 2)? } else { crate::value::as_size((end - start).abs()).saturating_add(1) };
     cap_elements("@range", count)?;
     let out = if count <= 1 {
         vec![Value::Number(start)]
     } else {
-        (0..count).map(|i| Value::Number(start + (end - start) * i as f64 / (count - 1) as f64)).collect()
+        (0..count)
+            .map(|i| Value::Number(start + (end - start) * crate::value::count_of(i) / crate::value::count_of(count.saturating_sub(1))))
+            .collect()
     };
     Ok(Value::array(out))
 }
@@ -260,13 +264,14 @@ fn tolerant_sort(args: &[Value]) -> EvalResult<Value> {
         .collect::<EvalResult<_>>()?;
     let mut idx: Vec<usize> = (0..nums.len()).collect();
     idx.sort_by(|&a, &b| {
-        if (nums[a] - nums[b]).abs() <= tol {
+        let (x, y) = (nums.get(a).copied().unwrap_or(0.0), nums.get(b).copied().unwrap_or(0.0));
+        if (x - y).abs() <= tol {
             std::cmp::Ordering::Equal
         } else {
-            nums[a].partial_cmp(&nums[b]).unwrap_or(std::cmp::Ordering::Equal)
+            x.partial_cmp(&y).unwrap_or(std::cmp::Ordering::Equal)
         }
     });
-    Ok(Value::array(idx.into_iter().map(|i| Value::Number(i as f64)).collect()))
+    Ok(Value::array(idx.into_iter().map(|i| Value::Number(crate::value::count_of(i))).collect()))
 }
 
 // ---------------------------------------------------------------------------
@@ -340,7 +345,10 @@ fn index_of_string(args: &[Value]) -> EvalResult<Value> {
     let needle = arg_str(args, 1)?;
     let start = if args.len() > 2 { arg_index(args, 2)? } else { 0 };
     let from = char_offset(s, start);
-    let found = s[from..].find(needle).map(|b| s[..from + b].chars().count() as f64).unwrap_or(-1.0);
+    let found = s
+        .get(from..)
+        .and_then(|rest| rest.find(needle))
+        .map_or(-1.0, |b| crate::value::count_of(s.get(..from.saturating_add(b)).unwrap_or("").chars().count()));
     Ok(Value::Number(found))
 }
 
@@ -381,7 +389,9 @@ fn index_of_regexp(args: &[Value]) -> EvalResult<Value> {
     let re = compile(arg_str(args, 1)?)?;
     let start = if args.len() > 2 { arg_index(args, 2)? } else { 0 };
     let from = char_offset(s, start);
-    let found = re.find(&s[from..]).map(|m| s[..from + m.start()].chars().count() as f64).unwrap_or(-1.0);
+    let found = re
+        .find(s.get(from..).unwrap_or(""))
+        .map_or(-1.0, |m| crate::value::count_of(s.get(..from.saturating_add(m.start())).unwrap_or("").chars().count()));
     Ok(Value::Number(found))
 }
 

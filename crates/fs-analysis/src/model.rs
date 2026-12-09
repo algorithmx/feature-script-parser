@@ -42,6 +42,11 @@ pub enum NsKind {
     /// silent on these (the corpus has 42 such element ids), so they are neither reported
     /// nor do they relax the file's unknown-name checks.
     Element,
+    /// The namespace of a namespaced import of another Feature Studio that resolves
+    /// (through `--import-map`, or `<element id>.fs` beside the file): its exported
+    /// names are known, so a member it does not export is reportable (check 46c:
+    /// "Variable T46::scratchHidden not found.").
+    Local,
 }
 
 #[derive(Debug, Default)]
@@ -136,7 +141,11 @@ impl<'a> ModuleModel<'a> {
                             }
                         };
                         match re {
-                            Some(names) => export_closure.as_mut().unwrap().extend(names),
+                            Some(names) => {
+                                if let Some(closure) = export_closure.as_mut() {
+                                    closure.extend(names);
+                                }
+                            }
                             None => export_closure = None,
                         }
                     }
@@ -152,17 +161,25 @@ impl<'a> ModuleModel<'a> {
                         && (path.is_empty() || resolver.and_then(|r| r.locate(&path)).is_none());
                     match &imp.namespace {
                         Some(ns) => {
+                            // A namespaced import of another Feature Studio that resolves:
+                            // its exported names are known (check 46c).
+                            let local = if std { None } else { resolver.zip(imp.path()).and_then(|(r, p)| r.exports(p)) };
                             m.namespaces.insert(
                                 ns.name.clone(),
                                 if std {
                                     NsKind::Std
                                 } else if element {
                                     NsKind::Element
+                                } else if local.is_some() {
+                                    NsKind::Local
                                 } else {
                                     NsKind::Opaque
                                 },
                             );
                             if let Some(e) = resolved {
+                                m.ns_scopes.insert(ns.name.clone(), e);
+                            }
+                            if let Some(e) = local {
                                 m.ns_scopes.insert(ns.name.clone(), e);
                             }
                         }
@@ -187,7 +204,7 @@ impl<'a> ModuleModel<'a> {
                             let local = resolver.zip(imp.path()).and_then(|(r, p)| r.exports(p));
                             match local {
                                 Some(e) => {
-                                    m.resolved_imports += 1;
+                                    m.resolved_imports = m.resolved_imports.saturating_add(1);
                                     let scope = m.std_scope.get_or_insert_with(HashMap::new);
                                     for (k, v) in e.iter() {
                                         let slot = scope.entry(k.clone()).or_default();
@@ -344,11 +361,28 @@ impl<'a> ModuleModel<'a> {
 
     /// Members of an enum named `name` (local first, then std: documented
     /// members if the docs list them, else those of the visible declaration).
+    /// A qualified name `NS::Enum` is an enum of a namespaced import: of a
+    /// resolved tab of the document (check 46e), or of the standard library.
     pub fn enum_members(&self, name: &str) -> Option<Vec<String>> {
+        if let Some((ns, inner)) = name.split_once("::") {
+            return self.ns_enum_members(ns, inner);
+        }
         if let Some(g) = self.globals.get(name) {
             return g.iter().find(|g| g.kind == GKind::Enum).map(|g| g.members.clone());
         }
         Self::std_enum_members(self.std_documented(name), self.scope_syms(name))
+    }
+
+    /// Members of the enum `inner` of the namespace `ns`, when that namespace
+    /// is a namespaced import of another Feature Studio that resolves. The
+    /// standard library's namespaces are not read here: their enums are
+    /// documented, and a qualified name of the standard library is not a
+    /// parameter kind Onshape accepts (no evidence either way).
+    pub fn ns_enum_members(&self, ns: &str, inner: &str) -> Option<Vec<String>> {
+        if self.namespaces.get(ns) != Some(&NsKind::Local) {
+            return None;
+        }
+        self.ns_scopes.get(ns)?.get(inner).and_then(|syms| syms.iter().find(|s| s.kind == GKind::Enum).map(|s| s.members.clone()))
     }
 
     fn std_enum_members(doc: Vec<&StdSymbol>, syms: &[Arc<SymInfo>]) -> Option<Vec<String>> {
@@ -402,6 +436,9 @@ impl<'a> ModuleModel<'a> {
             return match self.namespaces.get(ns) {
                 Some(NsKind::Std) if self.ns_has(ns, inner) => TypeStatus::Known,
                 Some(NsKind::Std) => TypeStatus::Unknown,
+                // A resolved tab of the document: a type it declares is known.
+                Some(NsKind::Local) if self.ns_has(ns, inner) => TypeStatus::Known,
+                Some(NsKind::Local) => TypeStatus::Unknown,
                 Some(NsKind::Opaque) => TypeStatus::Opaque,
                 Some(NsKind::Element) => TypeStatus::UnknownNamespace,
                 None => TypeStatus::UnknownNamespace,
@@ -414,11 +451,15 @@ impl<'a> ModuleModel<'a> {
         }
     }
 
-    /// `NS::name` for a namespaced std import.
+    /// `NS::name` for a namespaced import.
     pub fn ns_has(&self, ns: &str, name: &str) -> bool {
-        match self.ns_scopes.get(ns) {
-            Some(scope) => scope.contains_key(name),
-            None => StdIndex::get().contains(name),
+        match self.namespaces.get(ns) {
+            // A resolved tab of the document: only what it exports exists.
+            Some(NsKind::Local) => self.ns_scopes.get(ns).is_some_and(|scope| scope.contains_key(name)),
+            _ => match self.ns_scopes.get(ns) {
+                Some(scope) => scope.contains_key(name),
+                None => StdIndex::get().contains(name),
+            },
         }
     }
 
@@ -426,6 +467,11 @@ impl<'a> ModuleModel<'a> {
         match self.ns_scopes.get(ns) {
             Some(scope) => {
                 let syms = scope.get(name).cloned().unwrap_or_default();
+                // A resolved tab of the document: the documentation index knows
+                // nothing about it, so only its own declarations are checked.
+                if self.namespaces.get(ns) == Some(&NsKind::Local) {
+                    return (vec![], syms.into_iter().filter(|s| matches!(s.kind, GKind::Function | GKind::Predicate)).collect());
+                }
                 let doc = Self::filter_documented(StdIndex::get().lookup(name), &syms).into_iter().filter(|s| s.is_callable()).collect();
                 (doc, syms.into_iter().filter(|s| matches!(s.kind, GKind::Function | GKind::Predicate)).collect())
             }
@@ -643,11 +689,11 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
     let mut names: Vec<_> = model.globals.keys().collect();
     names.sort();
     for name in names {
-        let gs = &model.globals[name];
+        let Some(gs) = model.globals.get(name) else { continue };
         let has_fn = gs.iter().any(|g| g.kind == GKind::Function);
         let has_pred = gs.iter().any(|g| g.kind == GKind::Predicate);
         if has_fn && has_pred {
-            let sp = gs.iter().find(|g| g.kind == GKind::Predicate).unwrap().span;
+            let Some(sp) = gs.iter().find(|g| g.kind == GKind::Predicate).map(|g| g.span) else { continue };
             out.push(Finding::new("predicate-function-name-clash", sp, format!("predicate `{name}` has the same name as a function")));
         }
         let singles: Vec<_> = gs.iter().filter(|g| matches!(g.kind, GKind::Const | GKind::Var | GKind::Enum | GKind::Type)).collect();
@@ -658,7 +704,7 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
         }
         let subs: Vec<_> = gs.iter().filter(|g| matches!(g.kind, GKind::Function | GKind::Predicate | GKind::Operator)).collect();
         for (i, a) in subs.iter().enumerate() {
-            for b in &subs[i + 1..] {
+            for b in subs.get(i.saturating_add(1)..).unwrap_or_default() {
                 if a.params == b.params {
                     out.push(Finding::new(
                         "ambiguous-overload",

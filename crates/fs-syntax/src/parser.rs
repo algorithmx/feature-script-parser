@@ -49,6 +49,9 @@ use crate::lexer::Lexer;
 use crate::span::Span;
 use crate::token::{Keyword, Token, TokenKind};
 
+/// The end-of-file token, for an index past the end of the stream.
+static EOF_TOKEN: Token = Token { kind: TokenKind::Eof, span: Span { start: 0, end: 0 } };
+
 /// Result of [`parse_module_recovering`]: a (possibly partial) tree plus every
 /// diagnostic found, sorted by position.
 #[derive(Debug, Clone)]
@@ -99,11 +102,11 @@ pub fn parse_module_with_limit(src: &str, max_tree_depth: u32) -> ParseResult<Mo
 }
 
 /// Words listed as "Reserved for future use" on
-/// https://cad.onshape.com/FsDoc/tokens.html (`switch` is handled separately
+/// <https://cad.onshape.com/FsDoc/tokens.html> (`switch` is handled separately
 /// because it also has a parser rule).
 const RESERVED_WORDS: &[&str] = &["assert", "case", "default", "do", "switch"];
 
-/// Operators that may be overloaded, https://cad.onshape.com/FsDoc/top-level.html
+/// Operators that may be overloaded, <https://cad.onshape.com/FsDoc/top-level.html>
 /// ("FeatureScript supports overloading the following operators: + - * / % ^ <").
 const OVERLOADABLE_OPERATORS: &[&str] = &["+", "-", "*", "/", "%", "^", "<"];
 
@@ -294,10 +297,19 @@ impl Parser {
     // Token stream helpers
     // ------------------------------------------------------------------
 
+    /// The token at `i`. The stream always ends with an end-of-file token,
+    /// so the last one stands in for any index past it.
+    fn token_at(&self, i: usize) -> &Token {
+        match self.tokens.get(i) {
+            Some(t) => t,
+            None => self.tokens.last().unwrap_or(&EOF_TOKEN),
+        }
+    }
+
     fn skip_docs(&mut self) {
-        while let TokenKind::DocComment(text) = &self.tokens[self.pos].kind {
+        while let TokenKind::DocComment(text) = &self.token_at(self.pos).kind {
             self.pending_doc = Some(text.clone());
-            self.pos += 1;
+            self.pos = self.pos.saturating_add(1);
         }
     }
 
@@ -306,7 +318,7 @@ impl Parser {
     }
 
     fn peek(&self) -> &TokenKind {
-        &self.tokens[self.pos].kind
+        &self.token_at(self.pos).kind
     }
 
     /// Peek `n` tokens ahead, skipping doc comments.
@@ -314,40 +326,40 @@ impl Parser {
         let mut i = self.pos;
         let mut remaining = n;
         loop {
-            if let TokenKind::DocComment(_) = self.tokens[i].kind {
-                i += 1;
+            if let TokenKind::DocComment(_) = self.token_at(i).kind {
+                i = i.saturating_add(1);
                 continue;
             }
             if remaining == 0 {
-                return &self.tokens[i].kind;
+                return &self.token_at(i).kind;
             }
-            remaining -= 1;
-            if self.tokens[i].kind == TokenKind::Eof {
-                return &self.tokens[i].kind;
+            remaining = remaining.saturating_sub(1);
+            if self.token_at(i).kind == TokenKind::Eof {
+                return &self.token_at(i).kind;
             }
-            i += 1;
+            i = i.saturating_add(1);
         }
     }
 
     fn span(&self) -> Span {
-        self.tokens[self.pos].span
+        self.token_at(self.pos).span
     }
 
     fn prev_span(&self) -> Span {
         let mut i = self.pos;
         while i > 0 {
-            i -= 1;
-            if !matches!(self.tokens[i].kind, TokenKind::DocComment(_)) {
-                return self.tokens[i].span;
+            i = i.saturating_sub(1);
+            if !matches!(self.token_at(i).kind, TokenKind::DocComment(_)) {
+                return self.token_at(i).span;
             }
         }
-        self.tokens[0].span
+        self.token_at(0).span
     }
 
     fn advance(&mut self) -> Token {
-        let t = self.tokens[self.pos].clone();
+        let t = self.token_at(self.pos).clone();
         if t.kind != TokenKind::Eof {
-            self.pos += 1;
+            self.pos = self.pos.saturating_add(1);
         }
         self.pending_doc = None;
         self.skip_docs();
@@ -556,8 +568,10 @@ impl Parser {
                 return;
             }
             match self.peek() {
-                TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace | TokenKind::QuestionBracket => depth += 1,
-                TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace => depth = (depth - 1).max(0),
+                TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace | TokenKind::QuestionBracket => {
+                    depth = depth.saturating_add(1);
+                }
+                TokenKind::RParen | TokenKind::RBracket | TokenKind::RBrace => depth = depth.saturating_sub(1),
                 _ => {}
             }
             self.advance();
@@ -572,10 +586,12 @@ impl Parser {
         loop {
             match self.peek() {
                 TokenKind::Eof => return,
-                TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace | TokenKind::QuestionBracket => depth += 1,
+                TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace | TokenKind::QuestionBracket => {
+                    depth = depth.saturating_add(1);
+                }
                 TokenKind::RParen | TokenKind::RBracket => {
                     if depth > 0 {
-                        depth -= 1
+                        depth = depth.saturating_sub(1)
                     }
                 }
                 TokenKind::RBrace => {
@@ -585,7 +601,7 @@ impl Parser {
                         }
                         return;
                     }
-                    depth -= 1;
+                    depth = depth.saturating_sub(1);
                     if depth == 0 {
                         self.advance();
                         return;
@@ -608,7 +624,10 @@ impl Parser {
             TokenKind::Number(n) => {
                 self.advance();
                 let v = n.parse::<f64>().map_err(|_| ParseError::new(start, "invalid version number"))?;
-                Version::Number(v as u64)
+                // The version is a whole number: the text of the whole part is
+                // parsed again, so that nothing is converted silently.
+                let u = if v.is_nan() || v < 0.0 { 0 } else { format!("{:.0}", v.trunc()).parse::<u64>().unwrap_or(u64::MAX) };
+                Version::Number(u)
             }
             TokenKind::Sparkle => {
                 self.advance();
@@ -819,6 +838,15 @@ impl Parser {
         let start = self.span();
         self.expect_kw(Keyword::Type)?;
         let name = self.expect_ident()?;
+        // A bracketed number after the name: Onshape 3132 accepts `type X [1] typecheck Y;`
+        // (check 47). What the number means was not observed, so it is read and ignored.
+        if self.eat(&TokenKind::LBracket) {
+            if !matches!(self.peek(), TokenKind::Number(_)) {
+                return self.error(format!("expected a number, found {}", self.peek()));
+            }
+            self.advance();
+            self.expect(&TokenKind::RBracket)?;
+        }
         let typecheck = if self.eat_kw(Keyword::Typecheck) { Some(self.expect_ident()?) } else { None };
         self.expect(&TokenKind::Semi)?;
         Ok(TypeDecl { name, typecheck, span: start.to(self.prev_span()) })
@@ -971,14 +999,16 @@ impl Parser {
         loop {
             match self.peek() {
                 TokenKind::Eof => return,
-                TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace | TokenKind::QuestionBracket => depth += 1,
+                TokenKind::LParen | TokenKind::LBracket | TokenKind::LBrace | TokenKind::QuestionBracket => {
+                    depth = depth.saturating_add(1);
+                }
                 TokenKind::RParen | TokenKind::RBracket => depth = depth.saturating_sub(1),
                 TokenKind::RBrace => {
                     if depth == 0 {
                         self.advance();
                         return;
                     }
-                    depth -= 1;
+                    depth = depth.saturating_sub(1);
                 }
                 _ => {}
             }
@@ -1441,7 +1471,7 @@ impl Parser {
     }
 
     /// `object[index]`, `object?[index]`, or a box access `boxed[]` / `boxed?[]`
-    /// (https://cad.onshape.com/FsDoc/type-tags.html, section "Containers").
+    /// (<https://cad.onshape.com/FsDoc/type-tags.html>, section "Containers").
     fn index_postfix(&mut self, start: Span, e: H<Expr>, safe: bool) -> ParseResult<H<Expr>> {
         self.advance();
         if self.eat(&TokenKind::RBracket) {
@@ -1500,28 +1530,19 @@ impl Parser {
         Ok(H::new(args, h))
     }
 
-    /// Postfix `++` / `--`: absent from tokens.html, but Onshape 3132
-    /// accepts `y++;` silently and lists '++' / '--' among expected
-    /// tokens after an operand (onshape-cases 21 [M], 23). Desugared
-    /// to `y += 1` / `y -= 1` (runtime semantics unverified). On an
-    /// operand that cannot be assigned to the operator is skipped and
-    /// `e` returned as it was.
+    /// Postfix `++` / `--`: tokens.html says they are not supported, and
+    /// Onshape 3132 refuses them: "Autoincrement operators (++ and --) are
+    /// not allowed" (check 52). The operator is desugared to `x += 1` /
+    /// `x -= 1`, so that the tree stays whole; on an operand that cannot
+    /// be assigned to the operator is skipped and `e` returned as it was.
     fn increment_postfix(&mut self, start: Span, e: H<Expr>, inc: bool) -> ParseResult<H<Expr>> {
         let op_start = self.span();
         self.advance();
+        self.diag(codes::INCREMENT_OPERATOR, Severity::Error, op_start, "Autoincrement operators (++ and --) are not allowed");
         if !is_assignable(&e.node) {
-            // Onshape reports only the token that follows (`2--2`:
-            // "extraneous input '2' expecting SEMI"), so the
-            // operator itself is skipped without a diagnostic.
+            // The operator itself is refused; the operand stays as it was.
             return Ok(e);
         }
-        let sym = if inc { "++" } else { "--" };
-        self.diag(
-            codes::INCREMENT_OPERATOR,
-            Severity::Info,
-            op_start,
-            format!("`{sym}` is accepted by Onshape but not documented; `x {}= 1` is the documented form", &sym[..1]),
-        );
         let one = self.leaf(op_start, ExprKind::Number(1.0)).node;
         let h = e.h.saturating_add(1);
         let kind = ExprKind::Assign { op: if inc { AssignOp::Add } else { AssignOp::Sub }, target: Box::new(e.node), value: Box::new(one) };
@@ -1554,12 +1575,12 @@ impl Parser {
                     }
                 }
                 k if Self::ident_text(k).is_some() => {
-                    i += 1;
+                    i = i.saturating_add(1);
                     if matches!(self.peek_nth(i), TokenKind::Kw(Keyword::Is)) {
-                        i += 2; // `is Type`
+                        i = i.saturating_add(2); // `is Type`
                     }
                     match self.peek_nth(i) {
-                        TokenKind::Comma => i += 1,
+                        TokenKind::Comma => i = i.saturating_add(1),
                         TokenKind::RParen => {}
                         _ => return false,
                     }
@@ -1588,17 +1609,17 @@ impl Parser {
         loop {
             match self.peek_nth(i) {
                 Eof => return false,
-                LParen | LBracket | LBrace => depth += 1,
+                LParen | LBracket | LBrace => depth = depth.saturating_add(1),
                 RParen | RBracket | RBrace => {
                     if depth == 0 {
                         return false;
                     }
-                    depth -= 1;
+                    depth = depth.saturating_sub(1);
                 }
-                Question if depth == 0 => open_ternaries += 1,
+                Question if depth == 0 => open_ternaries = open_ternaries.saturating_add(1),
                 Colon if depth == 0 => {
                     if open_ternaries > 0 {
-                        open_ternaries -= 1;
+                        open_ternaries = open_ternaries.saturating_sub(1);
                     } else {
                         return true;
                     }
@@ -1611,7 +1632,7 @@ impl Parser {
                 }
                 _ => {}
             }
-            i += 1;
+            i = i.saturating_add(1);
         }
     }
 
@@ -1772,7 +1793,7 @@ impl Parser {
         self.expr_node(start, ExprKind::New(Box::new(inner.node)), inner.h.saturating_add(1))
     }
 
-    /// An identifier: `NS::name` (https://cad.onshape.com/FsDoc/imports.html),
+    /// An identifier: `NS::name` (<https://cad.onshape.com/FsDoc/imports.html)>,
     /// the parameter of `x => body`, or a plain name.
     fn name_expr(&mut self, start: Span) -> ParseResult<H<Expr>> {
         let name = self.expect_ident()?;

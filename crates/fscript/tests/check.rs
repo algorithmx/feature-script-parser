@@ -1,0 +1,128 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
+//! `fscript check`: the syntax checker's own surface.
+//!
+//! `check` reports every error-severity syntax diagnostic — the hard parse
+//! errors and the conformance errors (a missing header, the `✨` version
+//! placeholder, an undocumented escape, a reserved word, a bare `throw`, a
+//! `@name` without a call, a `new` of something else than a box, a
+//! parenthesized assignment target, an operator that cannot be overloaded) —
+//! and exits 1 when there is one. The exit status is 0 for a clean file, 1 for
+//! findings and 2 for a usage error.
+
+use std::path::PathBuf;
+use std::process::{Command, ExitStatus};
+
+/// A directory of files for one test.
+struct Files {
+    dir: PathBuf,
+}
+
+impl Files {
+    /// `None` if the directory cannot be created.
+    fn new(tag: &str) -> Option<Files> {
+        let dir = std::env::temp_dir().join(format!("fscript-check-{tag}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).ok()?;
+        Some(Files { dir })
+    }
+
+    /// The path fscript takes for the file.
+    fn write(&self, name: &str, src: &str) -> String {
+        let _ = std::fs::write(self.dir.join(name), src);
+        self.dir.join(name).display().to_string()
+    }
+}
+
+impl Drop for Files {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// `fscript args...`: its exit status and everything it wrote.
+fn fscript(args: &[&str]) -> (ExitStatus, String) {
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_fscript"));
+    cmd.args(args);
+    let out = cmd.output().expect("the binary runs");
+    let text = format!("{}{}", String::from_utf8_lossy(&out.stdout), String::from_utf8_lossy(&out.stderr));
+    (out.status, text)
+}
+
+fn code(status: &ExitStatus) -> i32 {
+    status.code().unwrap_or(-1)
+}
+
+/// A file with a header and nothing else: it has no error.
+const CLEAN: &str = "FeatureScript 3132;\nconst x = 1;\n";
+
+/// One file per error-severity syntax diagnostic, with the rule it must be
+/// reported under.
+const ERRORS: &[(&str, &str, &str)] = &[
+    ("missing-header.fs", "missing-version-header", "const x = 1;\n"),
+    ("placeholder.fs", "version-placeholder", "FeatureScript ✨;\nconst x = 1;\n"),
+    ("escape.fs", "undocumented-escape", "FeatureScript 3132;\nconst x = \"a\\qb\";\n"),
+    ("reserved.fs", "reserved-word", "FeatureScript 3132;\nconst case = 1;\n"),
+    ("throw.fs", "throw-without-value", "FeatureScript 3132;\nfunction f() { throw; }\n"),
+    ("builtin.fs", "builtin-without-call", "FeatureScript 3132;\nfunction f() { @size; }\n"),
+    ("new.fs", "new-non-box", "FeatureScript 3132;\nfunction f() { new map(); }\n"),
+    ("paren.fs", "parenthesized-assignment-target", "FeatureScript 3132;\nfunction f(m) { (m).x = 1; }\n"),
+    ("operator.fs", "operator-not-overloadable", "FeatureScript 3132;\noperator==(a, b) { return true; }\n"),
+    ("hard.fs", "syntax-error", "FeatureScript 3132;\nfunction f( {\n"),
+];
+
+#[test]
+fn a_clean_file_passes() {
+    let files = Files::new("clean").expect("a directory");
+    let path = files.write("clean.fs", CLEAN);
+    let (status, text) = fscript(&["check", &path]);
+    assert_eq!(code(&status), 0, "{text}");
+    assert!(text.contains("1 ok"), "{text}");
+}
+
+#[test]
+fn every_error_is_reported() {
+    let files = Files::new("errors").expect("a directory");
+    for (name, rule, src) in ERRORS {
+        let path = files.write(name, src);
+        let (status, text) = fscript(&["check", &path]);
+        assert_eq!(code(&status), 1, "{name}: {text}");
+        assert!(text.contains(rule), "{name}: {rule} is not reported: {text}");
+    }
+}
+
+#[test]
+fn the_json_report_names_the_diagnostic() {
+    let files = Files::new("json").expect("a directory");
+    let path = files.write("missing-header.fs", "const x = 1;\n");
+    let (status, text) = fscript(&["check", &path, "--format", "json"]);
+    assert_eq!(code(&status), 1, "{text}");
+    assert!(text.contains("\"schema\": \"fs-check/1\""), "{text}");
+    assert!(text.contains("\"rule\": \"missing-version-header\""), "{text}");
+    assert!(text.contains("\"files_with_errors\": 1"), "{text}");
+    assert!(text.contains("\"error\": 1"), "{text}");
+}
+
+#[test]
+fn a_usage_error_exits_two() {
+    // No paths.
+    let (status, _) = fscript(&["check"]);
+    assert_eq!(code(&status), 2, "no paths");
+    // An unknown option.
+    let (status, _) = fscript(&["check", "--nope", "x.fs"]);
+    assert_eq!(code(&status), 2, "an unknown option");
+    // An unknown command.
+    let (status, _) = fscript(&["nope"]);
+    assert_eq!(code(&status), 2, "an unknown command");
+}
+
+#[test]
+fn the_version_and_the_help_are_printed() {
+    let (status, text) = fscript(&["--version"]);
+    assert_eq!(code(&status), 0, "{text}");
+    assert!(text.starts_with("fscript "), "{text}");
+    let (status, text) = fscript(&["check", "--help"]);
+    assert_eq!(code(&status), 0, "{text}");
+    assert!(text.contains("fscript check"), "{text}");
+}

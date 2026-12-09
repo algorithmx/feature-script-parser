@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! How values print (docs/MEMORY_AUDIT.md, R1).
 //!
 //! A box that contains itself, directly or through other boxes, used to

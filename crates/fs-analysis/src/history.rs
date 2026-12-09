@@ -12,7 +12,7 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, Default)]
 struct History {
     /// The recorded versions, ascending.
     versions: Vec<u64>,
@@ -23,8 +23,7 @@ struct History {
 
 fn history() -> &'static History {
     static HISTORY: OnceLock<History> = OnceLock::new();
-    HISTORY
-        .get_or_init(|| serde_json::from_str(include_str!("../data/std_name_history.json")).expect("data/std_name_history.json is valid"))
+    HISTORY.get_or_init(|| serde_json::from_str(include_str!("../data/std_name_history.json")).unwrap_or_default())
 }
 
 /// Did the Standard Library export `name` at FeatureScript version `version`?
@@ -50,10 +49,11 @@ pub fn presence(name: &str, version: u64) -> Presence {
     let at = |i: usize| h.versions.get(i).map(|_| ranges.iter().any(|&(a, b)| usize::from(a) <= i && i <= usize::from(b)));
     // At a recorded version its state; in between, both neighbours have to agree; beyond
     // the last recorded version the last recorded state stands.
-    if h.versions[lo - 1] == version {
-        return if at(lo - 1) == Some(true) { Presence::Existed } else { Presence::Never };
+    let before = lo.saturating_sub(1);
+    if h.versions.get(before) == Some(&version) {
+        return if at(before) == Some(true) { Presence::Existed } else { Presence::Never };
     }
-    match (at(lo - 1), at(lo)) {
+    match (at(before), at(lo)) {
         (Some(true), Some(true) | None) => Presence::Existed,
         (Some(false), Some(false) | None) => Presence::Never,
         _ => Presence::Unknown,

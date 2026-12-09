@@ -322,11 +322,19 @@ pub fn levels_for(name: &str, depth: usize) -> Option<usize> {
         };
     }
     let s = StmtShape::from_name(name)?;
+    let per_level = s.per_level();
     let rest = depth.saturating_sub(3);
-    if depth < 3 || !rest.is_multiple_of(s.per_level()) {
+    if depth < 3 {
         return None;
     }
-    rest.checked_div(s.per_level())
+    // `rest` has to be a whole number of levels: the division alone does not say that
+    // (it rounds down), so the product is compared back. (`is_multiple_of` would say
+    // it in one step, but it needs Rust 1.87; the workspace's MSRV is 1.85.)
+    let levels = rest.checked_div(per_level)?;
+    if levels.saturating_mul(per_level) != rest {
+        return None;
+    }
+    Some(levels)
 }
 
 /// For a shape around a limit: the deepest it can be at or under `limit`,

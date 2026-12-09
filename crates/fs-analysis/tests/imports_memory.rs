@@ -1,3 +1,7 @@
+// The integration test crate: the panic-class lints of the workspace are
+// relaxed in test code (clippy.toml), and this marks the whole file as such.
+#![cfg(test)]
+
 //! Memory guardians for the import resolver export cache (M07) and the
 //! near-miss edit distance (M08).
 

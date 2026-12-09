@@ -13,7 +13,7 @@ import(path : "onshape/std/geometry.fs", version : "3132.0");
 // DECISION: CONFIRMED: through a resolved import of another tab the unknown-name rules give Onshape's texts and
 //           colour; a constant without `export` in the tab is "not found" there as here.
 
-import(path : "8770b48d11b4d96b689411cf", version : "31a68ce87febbccad76e67e9");        // [A]
+import(path : "496837450ae53b0b1f5abc67", version : "01109f44d50273e22eacc247");        // [A]
 
 annotation { "Feature Type Name" : "ZZ chk46b" }
 export const chk46b = defineFeature(function(context is Context, id is Id, definition is map)

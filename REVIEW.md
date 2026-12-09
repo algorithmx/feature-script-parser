@@ -222,7 +222,7 @@ session and after the memory fix of item 9, `-v13` and `-v14`: same statuses, sa
    recorded with their final header. The page refuses to create an element over REST, so a
    scratch Feature Studio of the verification document was created from the UI menu, filled and
    committed ("Commit"), imported by checks 46–46e, and deleted from its context menu; its text
-   is kept as `checks/8770b48d11b4d96b689411cf.fs`, so the checks resolve offline. A plain
+   is kept as `checks/496837450ae53b0b1f5abc67.fs`, so the checks resolve offline. A plain
    import resolves the tab's exported names and gives the linter's own markers with Onshape's
    texts and colour (46, 46b); an enum the tab supplies as a parameter type gets the check 11
    pair (46), and nothing under `export import` (46d). A namespaced import is silent in Onshape
@@ -381,3 +381,168 @@ Clippy: the inventory against the starting tree has 0 findings introduced and 3 
 (415 -> 412); `cargo clippy --workspace --all-targets -- -D warnings` still stops at the
 pre-existing findings of the separate lint migration (138 errors in `fs-syntax`'s library
 code, 141 before). Nothing was committed.
+
+## Namespaced imports of a resolved tab (2026-12-08)
+
+The one diagnostic gap the depth-limits round had queued: a namespaced import of another
+Feature Studio stayed opaque for the linter, even when its file resolved. Onshape marks what
+such an import does not provide (checks 46c, 46e), and the linter reported nothing.
+
+1. **A namespace that resolves is read like a plain one.** `ModuleModel` knows four kinds of
+   namespace: the standard library, an uploaded tab (`BLOB_DATA` only), a tab of the document
+   that resolves (`NsKind::Local`) and one that does not (opaque). A resolved tab contributes
+   its exported names, so `NS::x` is checked against them.
+2. **A member the tab does not export is an unknown name.** `unknown-identifier` with Onshape's
+   wording: "Variable T46::scratchHidden not found." for a value, "Function T46::scratchFunction
+   with 2 argument(s) not found" for a callee (check 46c [E] [G] [I]). The columns are the ones
+   Onshape marked: 26:27, 27:28 and 28:26.
+3. **A call is checked against the tab's own signature.** `call-arity` reads the declared
+   parameters of the tab's function, so a call with the wrong number of arguments is reported
+   with the namespace in the name, the way Onshape names it.
+4. **An enum of the tab is known.** `NS::Enum.M` is checked against the tab's enum members
+   ("Invalid enum access: T46::ScratchEnum.GAMMA", check 46e), and `definition.p is NS::Enum` is
+   an `enum-parameter-not-exported` with the `definition.<p>: ` prefix and the
+   `precondition-analysis-failed` companion (check 46e, 25:30 and 22:14).
+5. **What did not change.** A namespace that does not resolve stays opaque, an uploaded tab
+   provides `BLOB_DATA` only, and the standard library's namespaces are as before. The corpus is
+   unaffected: of its 44 namespaced imports, none resolves (42 are uploaded tabs, 2 are tabs the
+   corpus cannot read), and the six corpus reports in each map mode are byte-identical to
+   `runs/v16`.
+
+*Verification.* `crates/fs-lint/tests/fixtures.rs` (a new fixture, `fail/namespaced_import.fs`,
+with the tab it imports beside it: a file named by an element id is not a fixture of its own,
+the convention of the Onshape check files). `crates/fs-lint/tests/onshape_golden.rs` pins the
+three findings of check 46c and the three of check 46e; their `expect` lists were written from
+the recorded Onshape notices (`tools/onshape/check.py propose`/`accept`), and
+`tools/onshape/check.py verify` is green on 70 checks. The registry evidence of the five rules
+concerned was updated and `docs/RULES.md` regenerated. The corpus and the three mutation suites
+are byte-identical to `runs/v16`.
+
+## Deep values (R3, 2026-12-08)
+
+The last crash-class item of the memory audit: a value that is deep by nesting — a loop that
+builds `a = [a]` — was dropped, compared, hashed and written by recursion, and none of the bounds
+of R1 and R2 saw it (no call recurses; the tree of the program is a few nodes deep). Linting the
+audit's reproducer aborted with "thread 'main' has overflowed its stack".
+
+1. **Dropping a value does not recurse.** `Value` has a `Drop` implementation now: the children
+   of a container are taken out and dropped from a worklist. Only the sole owner of a container
+   drops its contents, so the children are there only then; a shared container keeps them and
+   its last owner takes them.
+2. **Comparing two values does not recurse.** The two are compared from a stack of pairs.
+3. **Hashing a value does not recurse.** The bytes are written from a stack. A map's hash is the
+   sum of the hashes of its entries, so the sums of the maps inside a value are collected first
+   and settled from the deepest one up; the bytes are the same as the ones a recursive walk
+   would write, in the same order.
+4. **Writing a value does not recurse.** The containers are written from a stack of frames; the
+   text is the same as before, byte for byte.
+5. **No limit is added to the nesting of a value.** An evaluation that builds a deep value still
+   builds it, and the value it builds is the same. Only the four operations changed.
+
+*Known limitation.* The bytes of a value are written from a stack, but the value itself is
+copied into the frame that writes it (a copy of the `Rc`, not of the contents). A value deep by
+nesting therefore costs a stack of frames and a copy per level — the heap, not the native
+stack.
+
+*Verification.* `crates/fs-interp/tests/deep_values.rs`: a value 50,000 levels deep, of each of
+the three kinds that nest (an array, a map, a box), is written, compared, hashed and dropped on
+the documented 2 MiB stack in a child process, in a debug build as in release;
+`crates/fs-lint/tests/limits.rs` lints the same file. Both fail on the pre-fix code — the child
+dies with SIGABRT — and pass on the final one. The ordinary representations are unchanged: the
+18 values `crates/fs-interp/tests/cyclic_values.rs` pins are byte-identical. The audit's
+reproducer (300,000 levels) now lints to a `typecheck-failed` warning instead of aborting.
+
+## The live session of 2026-12-08 (checks 47-52)
+
+Six grammar questions the linter had no answer for, asked in a signed-in Onshape FeatureScript 3132
+session (the verification document of the earlier rounds; the probe confirmed the account's parser
+is 3132, the reference version). Each question is a new check file with its record in
+`tests/onshape/checks/results.json`; `check.py verify` is green on 76 checks.
+
+1. **The bracketed form of a type declaration exists.** `type X [1] typecheck Y;` is accepted by
+   Onshape, and so is a fraction, a zero and a number beyond the parser's version — the number is
+   not a version. Empty brackets are refused ("missing NUMBER at ']'"), a name too. The parser
+   accepts the form now and reads the number without keeping it: what it means was not observed.
+2. **`export annotation { ... }` is refused by Onshape too**, with the same expected-token list the
+   linter's parse error names. The two agree.
+3. **The statement form of `switch` (arms separated by `;`) does not exist**: Onshape refuses it
+   where the linter refuses it.
+4. **`typeconvert` is a top-level declaration form**, though nobody knows which: the expected tokens
+   of check 48 name it beside `enum`, `type`, `function`, `predicate`, `operator` and `const`. As a
+   name it is refused, as the linter refuses it.
+5. **A `\\u` escape that is half of a surrogate pair is accepted.** tokens.html requires "the same
+   as in Java or JavaScript", where a pair of surrogates is one character; the lexer decoded two
+   replacement characters and now combines them.
+6. **The postfix `++` / `--` is refused by Onshape**: "Autoincrement operators (++ and --) are not
+   allowed", for an assignable operand and for one that is not. The earlier observation of silence
+   (case 21 [M]) came from a file whose parse errors suppressed Onshape's semantic pass, so the
+   linter's info was wrong. `increment-operator` is an **error** now, with Onshape's wording; the
+   tree keeps the desugared `x += 1`, so that it stays whole.
+
+*Consequence.* The severity of `increment-operator` changed, so the recorded mutation baselines
+changed with it (the class reads the default severities from the registry): the 40 + 40 + 3 records
+of the `increment-operator` class now report the finding as an error (and the linter's exit status
+with it); every other record is unchanged. The new baselines are `runs/mutation-v6p4-v17`,
+`runs/mutation-v6p4map-v17` and `runs/mutation-p2b-v17`; the corpus baselines are unchanged
+(`runs/v16`, `runs/v16map`), because none of the six constructs appears in the standard library's
+copy or in the pulled models.
+
+*The checks of the scratch tab, re-recorded.* The tab of 2026-12-07 was gone, so a new one was
+created, filled and committed (three studio writes), and the five checks that import it — 46, 46b,
+46c, 46d and 46e — were run against it and their records replaced. The new tab's id is
+`496837450ae53b0b1f5abc67` (its text is kept as `tests/onshape/checks/496837450ae53b0b1f5abc67.fs`,
+so the checks resolve offline). The two namespaced checks now show the linter's findings against
+Onshape's own markers, and the other three confirm that the linter's reading of a plain and of an
+`export import` did not change. The tab was deleted after the runs, as in the round of 2026-12-07.
+
+*What the round cost.* Deleting the tab deleted the wrong one: the context menu acts on the
+*active* tab, and the active tab was "Feature Studio 1" — the document's own studio, which the
+round had to recreate. The replacement holds the text of check 09 (what that tab held) and shows
+the same three notices as the original at the same lines, so the document behaves as before; only
+its element id changed, and `tools/onshape/session.json` names the new one.
+
+*Known limitation.* The live remainder of the v6 plan is still open: the regeneration halves of
+checks 14 and 21b and case 12 with Monitor on need a feature inserted in Part Studio 1. The
+"Add custom features" menu of a Part Studio was opened, but its "Feature Studio" entry created
+nothing (neither a DOM click nor a real one), and the console that would carry the runtime output
+is not among the Part Studio's panels — so the flow stops there, with the document unchanged.
+
+## The release gates (2026-12-08)
+
+The project's own gate was red when this round started: `cargo clippy --workspace --all-targets
+-- -D warnings` stopped on the first crate with 138 findings in `fs-syntax`'s library code alone
+(the inventory of the whole workspace was 412). The workspace's deny list (`Cargo.toml`) is the
+project's own, so it was kept as it is and every finding was closed.
+
+1. **The library code of the five crates is clean.** The findings were 79 arithmetic operations
+   that could overflow, 31 `unwrap`/`expect`, 23 silent `as` conversions and 12 indexings that
+   could panic. The arithmetic became saturating (the counters of the parser, the lexer, the
+   linter and the analysis), the conversions became `TryFrom` or a documented helper (the array
+   index of a value is read from the number's bits, so that nothing is truncated silently), the
+   indexings became `.get()` with a total fallback, and the panicking places became errors or
+   total functions.
+2. **The test code is marked as such.** The workspace's `clippy.toml` relaxes the panic-class
+   lints in test code, but the relaxation does not reach the integration test files: an
+   `#![cfg(test)]` at the top of each of them marks the whole file, and the recorded intent
+   applies. No `allow` attribute was added anywhere.
+3. **The CLI and the linter grew a few total helpers** where a conversion or an index was
+   repeated: `fs_interp::value::whole_index` (a whole number as an index), `as_size` (a number as
+   a size), `count_of` (a count as a number), `fs_syntax::error::line_index` and
+   `column_index`.
+4. **One regression was caught by the fixture harness** in the middle of the work: a rewritten
+   branch in `scope/calls.rs` returned early and swallowed the `bound-spec-kind` finding. The
+   fixture harness failed, the branch was corrected, and the corpus and the mutation suites
+   confirmed the rest.
+
+*What did not change.* Every diagnostic of every file: the corpus's six reports in each map mode
+are byte-identical to `runs/v16` and `runs/v16map`, and the recorded mutants replay identically
+(the `increment-operator` class moved with the severity change of the live session, which is
+recorded in `runs/mutation-*-v17`).
+
+*Verification* on the final tree, run directory `runs/release-final`: `cargo fmt --check` and
+`cargo build --release --locked` clean; **160 tests pass in debug and 160 in release**; the
+Python corpus tests pass; 76 Onshape check records verify unchanged; `cargo clippy --workspace
+--all-targets -- -D warnings` is clean. Peak RSS of one lint process over the 142 mapped models:
+165,384 KiB (165,252 and 165,408 before the round). The live session of 2026-12-08 (the
+re-record of the five checks of the scratch tab) left the corpus and the mutation suites
+byte-identical, and the lint process's peak RSS at 165,668 KiB. Nothing was committed.

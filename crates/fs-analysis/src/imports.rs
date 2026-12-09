@@ -158,22 +158,35 @@ pub fn edit_distance(a: &str, b: &str) -> usize {
     if m == 0 {
         return n;
     }
-    let mut prev2 = vec![0usize; m + 1];
+    let width = m.saturating_add(1);
+    let mut prev2 = vec![0usize; width];
     let mut prev: Vec<usize> = (0..=m).collect();
-    let mut cur = vec![0usize; m + 1];
+    let mut cur = vec![0usize; width];
     for i in 1..=n {
-        cur[0] = i;
+        if let Some(cell) = cur.first_mut() {
+            *cell = i;
+        }
         for j in 1..=m {
-            let c = usize::from(a[i - 1] != b[j - 1]);
-            cur[j] = (prev[j] + 1).min(cur[j - 1] + 1).min(prev[j - 1] + c);
-            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
-                cur[j] = cur[j].min(prev2[j - 2] + 1);
+            let c = usize::from(a.get(i.saturating_sub(1)) != b.get(j.saturating_sub(1)));
+            let above = prev.get(j).copied().unwrap_or(0);
+            let left = cur.get(j.saturating_sub(1)).copied().unwrap_or(0);
+            let diagonal = prev.get(j.saturating_sub(1)).copied().unwrap_or(0);
+            let mut cell = above.saturating_add(1).min(left.saturating_add(1)).min(diagonal.saturating_add(c));
+            if i > 1
+                && j > 1
+                && a.get(i.saturating_sub(1)) == b.get(j.saturating_sub(2))
+                && a.get(i.saturating_sub(2)) == b.get(j.saturating_sub(1))
+            {
+                cell = cell.min(prev2.get(j.saturating_sub(2)).copied().unwrap_or(0).saturating_add(1));
+            }
+            if let Some(slot) = cur.get_mut(j) {
+                *slot = cell;
             }
         }
         std::mem::swap(&mut prev2, &mut prev);
         std::mem::swap(&mut prev, &mut cur);
     }
-    prev[m]
+    prev.get(m).copied().unwrap_or(n)
 }
 
 /// No near-miss hint is computed at all for names longer than this: the

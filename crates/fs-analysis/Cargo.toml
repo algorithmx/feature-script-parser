@@ -3,8 +3,12 @@ name = "fs-analysis"
 description = "Static analysis (scopes, symbols, std-library schema, feature UI checks) for Onshape FeatureScript"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
+# Not published to crates.io: the crates are used from this workspace (the `fscript`
+# binary), and the internal dependencies are path-only on purpose.
+publish = false
 
 
 [lints]

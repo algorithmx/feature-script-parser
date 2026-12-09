@@ -1,9 +1,9 @@
 //! Schema validation of quantity bound specs.
 //!
-//! Source: https://cad.onshape.com/FsDoc/library.html — `LengthBoundSpec`,
+//! Source: <https://cad.onshape.com/FsDoc/library.html> — `LengthBoundSpec`,
 //! `AngleBoundSpec`, `IntegerBoundSpec`, `RealBoundSpec` (module
 //! valueBounds) and the unit constants of module `units`; and
-//! https://cad.onshape.com/FsDoc/uispec.html (Quantities). The documented
+//! <https://cad.onshape.com/FsDoc/uispec.html> (Quantities). The documented
 //! form is a map literal tagged with the spec type:
 //!
 //! ```text
@@ -18,7 +18,7 @@
 //! precondition (uispec.html, "Defining a feature dialog"), and that analysis
 //! reads the bounds argument of `isLength` / `isAngle` / `isInteger` /
 //! `isReal` whether or not it is tagged and through top-level constants. Its
-//! messages are reproduced verbatim ([`analyze`]); they were recorded by
+//! messages are reproduced verbatim ([`crate::analyze`]); they were recorded by
 //! checks 02e, 09, 09b, 16, 16b-16f, 24b and onshape-cases 34-37:
 //!
 //! | situation | message | marker |
@@ -34,7 +34,7 @@
 //! | default above max, the min side judged first | `Min should not be greater than the default` / `Max should not be less than the default` | the value |
 //! | a `(unitless)` key in a length or angle spec, the entries otherwise in order | `Nonconforming precondition: unknown units in spec:` | the key |
 //!
-//! Beyond Onshape's static analysis (end of [`analyze`]): a key of another
+//! Beyond Onshape's static analysis (end of [`crate::analyze`]): a key of another
 //! dimension (and any unit key the walk did not reach) makes the Standard
 //! Library's typecheck of the spec fail, so the call fails when the feature
 //! regenerates -- `bound-spec-unit-dimension`, a warning.
@@ -43,7 +43,7 @@
 //! `definition.<parameter>: ` when the first argument is a parameter. Each is
 //! reported once per use: a constant used as bounds at three calls gets three
 //! findings at its own position (check 16). A spec that is only a value is
-//! accepted silently (check 16 [D], cases 36 [B] [D]): reported as info.
+//! accepted silently (check 16 \[D], cases 36 \[B] \[D]): reported as info.
 //!
 //! Every spec kind is one row of [`BOUND_KINDS`]; every unit is one row of
 //! [`UNITS`]. Numbers inside a spec are evaluated with `fs-interp`
@@ -89,7 +89,7 @@ pub struct BoundKind {
     pub doc: &'static str,
 }
 
-/// https://cad.onshape.com/FsDoc/library.html#module-valueBounds.fs
+/// <https://cad.onshape.com/FsDoc/library.html#module-valueBounds.fs>
 pub const BOUND_KINDS: &[BoundKind] = &[
     BoundKind {
         ty: "LengthBoundSpec",
@@ -121,7 +121,7 @@ pub const BOUND_KINDS: &[BoundKind] = &[
     },
 ];
 
-/// Unit constants of https://cad.onshape.com/FsDoc/library.html#module-units.fs
+/// Unit constants of <https://cad.onshape.com/FsDoc/library.html#module-units.fs>
 /// ("A constant equal to 1 meter", ...). Only the dimension matters here.
 pub const UNITS: &[(&str, Dim)] = &[
     ("unitless", Dim::Unitless),
@@ -222,7 +222,7 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
         .filter(|(_, ty, _)| model.global(&ty.name).is_none() && bound_kind(&ty.name).is_some())
         .collect();
     for (site, ty, inner) in sites {
-        let kind = bound_kind(&ty.name).unwrap();
+        let Some(kind) = bound_kind(&ty.name) else { continue };
         let e = strip_paren(inner);
         let ExprKind::Map(entries) = &e.kind else { continue };
         if reported.contains(&(site.span.start, site.span.end)) {
@@ -240,7 +240,7 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
 /// Onshape's precondition analysis does not refuse as "not a map" (see
 /// `resolve`)? Not refused either: a spec tagged with another spec kind or a
 /// std constant of another kind, which Onshape 3132 fails only at runtime
-/// (onshape-cases 37 [A] [B]) and the call check reports.
+/// (onshape-cases 37 \[A] \[B]) and the call check reports.
 pub fn is_spec_map(model: &ModuleModel, arg: &Expr, kind: &BoundKind) -> bool {
     !matches!(resolve(model, arg, kind, |n| model.global(n).and_then(|g| g.init)), BoundsArg::NotMap(_) | BoundsArg::OtherKind)
 }
@@ -259,11 +259,11 @@ enum BoundsArg<'e> {
     /// (check 16e), and "Expected a range" at the call.
     NotMap(Span),
     /// Not judged: a std constant of this kind (its value is not seen here;
-    /// check 16b [E]), or a name that a source which is not available may
+    /// check 16b \[E]), or a name that a source which is not available may
     /// declare (an unresolved import, the std library without its source).
     Leave,
     /// A spec tagged with another spec kind, or a std constant of another
-    /// kind: Onshape 3132 fails only at runtime (onshape-cases 37 [A] [B]);
+    /// kind: Onshape 3132 fails only at runtime (onshape-cases 37 \[A] \[B]);
     /// the call check reports it, the bounds pass does not.
     OtherKind,
 }
@@ -345,7 +345,7 @@ struct Sink<'a> {
     /// `definition.<parameter>: ` for a bounds use, empty for a value.
     prefix: String,
     /// The spec is only a value: Onshape 3132 accepts it silently (check 16
-    /// [D]; onshape-cases 36 [B] [D]), so everything is info.
+    /// \[D]; onshape-cases 36 \[B] \[D]), so everything is info.
     value_only: bool,
 }
 
@@ -387,7 +387,11 @@ fn analyze(kind: &BoundKind, entries: &[MapEntry], call: Option<Span>, mut ev: O
         let mut vals = [0.0; 3];
         for (i, it) in items.iter().enumerate() {
             match ev.as_deref_mut().and_then(|ev| ev.number(it)) {
-                Some(v) => vals[i] = v,
+                Some(v) => {
+                    if let Some(slot) = vals.get_mut(i) {
+                        *slot = v;
+                    }
+                }
                 None => {
                     return Err(match &strip_paren(it).kind {
                         ExprKind::Str(_) | ExprKind::Bool(_) | ExprKind::Array(_) | ExprKind::Map(_) | ExprKind::Undefined => {

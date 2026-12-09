@@ -21,6 +21,11 @@ as_conversions = "deny"
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
+# The minimum supported Rust version. The code itself needs `let ... else` (1.65),
+# `Option::is_some_and` (1.70), `Option::is_none_or` (1.82) and `std::ptr::from_ref`
+# (1.76); the locked dependencies need 1.85 (`indexmap` 2.14, `hashbrown` 0.17), so
+# 1.85 is the version the tree builds with. Verified by the `msrv` job of the CI.
+rust-version = "1.85"
 license = "MIT"
 repository = "https://github.com/yepher/feature-script-parser"
 

@@ -1,7 +1,7 @@
 //! `fscript` — command-line front end for the FeatureScript parser.
 //!
 //! ```text
-//! fscript check <path>...          parse files / directories, report failures
+//! fscript check <path>... [--format text|json]   parse files / directories, report the errors
 //! fscript lint <path>... [--format text|json] [--config f.json] [--allow r] [--warn r] [--deny r] [--std dir]
 //! fscript rules [--markdown | --json]  list lint rules with their doc sources and Onshape evidence
 //! fscript dump <file> [--json]     print the AST
@@ -10,10 +10,13 @@
 //! fscript eval --std <dir> [-m module.fs] <expr>   evaluate an expression against the std library
 //! fscript std-check --std <dir> [--verbose]        load the std library, evaluate every constant
 //! ```
+//!
+//! Exit status: 0 when nothing was found, 1 when a command found something
+//! (an error-severity diagnostic), 2 for a usage or I/O error.
 
 use fs_syntax::ast::{ItemKind, Module};
 use fs_syntax::lexer::Lexer;
-use fs_syntax::parse_module;
+use fs_syntax::{parse_module, Severity};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -32,7 +35,7 @@ fn main() -> ExitCode {
         eprintln!("{USAGE}");
         return ExitCode::from(2);
     };
-    let rest = &args[1..];
+    let rest = args.get(1..).unwrap_or_default();
     let result = match cmd.as_str() {
         "check" => check(rest),
         "lint" => lint(rest),
@@ -42,13 +45,17 @@ fn main() -> ExitCode {
         "stats" => stats(rest),
         "eval" => eval(rest),
         "std-check" => std_check(rest),
+        "-V" | "--version" => {
+            println!("fscript {}", env!("CARGO_PKG_VERSION"));
+            Ok(true)
+        }
         "-h" | "--help" | "help" => {
             println!("{USAGE}");
             Ok(true)
         }
         other => {
             eprintln!("unknown command `{other}`\n{USAGE}");
-            Ok(false)
+            Err(usage(format!("unknown command `{other}`")))
         }
     };
     match result {
@@ -62,7 +69,8 @@ fn main() -> ExitCode {
 }
 
 const USAGE: &str = "usage:
-  fscript check <path>...          parse files/directories, report failures (exit 1 if any)
+  fscript check <path>... [--format text|json]
+               parse files/directories and report the errors (exit 1 if any)
   fscript lint <path>... [--format text|json] [--config <file.json>]
                [--allow <rule>] [--info <rule>] [--warn <rule>] [--deny <rule>] [--std <dir> | --no-std]
                [--import-map <map.json>]
@@ -76,7 +84,18 @@ const USAGE: &str = "usage:
   fscript eval --std <dir> [-m <module.fs>] <expr>
                                    evaluate <expr> in a std-library module's scope (default geometry.fs)
   fscript std-check --std <dir> [--verbose]
-                                   load the whole std library and evaluate every top-level constant";
+                                   load the whole std library and evaluate every top-level constant
+  fscript --version                print the version
+  fscript <command> --help         what a command does";
+
+/// What `fscript check --format json` prints. The schema is stable: within
+/// `fs-check/1`, fields are only ever added, never renamed or removed.
+const CHECK_SCHEMA: &str = "fs-check/1";
+
+/// A usage error: the exit status is 2, not 1 (which means "findings").
+fn usage(msg: impl Into<String>) -> std::io::Error {
+    std::io::Error::new(std::io::ErrorKind::InvalidInput, msg.into())
+}
 
 /// Expand files and directories into a sorted list of `.fs` files.
 fn collect_files(paths: &[String]) -> std::io::Result<Vec<PathBuf>> {
@@ -112,56 +131,157 @@ fn read(path: &Path) -> std::io::Result<String> {
     std::fs::read_to_string(path)
 }
 
-fn check(paths: &[String]) -> std::io::Result<bool> {
-    if paths.is_empty() {
-        eprintln!("check: no paths given");
-        return Ok(false);
+/// One error-severity syntax diagnostic, in the shape `fscript check
+/// --format json` prints.
+#[derive(serde::Serialize)]
+struct CheckDiagnostic {
+    file: String,
+    rule: &'static str,
+    severity: &'static str,
+    message: String,
+    line: u32,
+    column: u32,
+    end_line: u32,
+    end_column: u32,
+    byte_start: u32,
+    byte_end: u32,
+}
+
+/// The report `fscript check --format json` prints.
+#[derive(serde::Serialize)]
+struct CheckReport {
+    schema: &'static str,
+    files: usize,
+    diagnostics: Vec<CheckDiagnostic>,
+    summary: CheckSummary,
+}
+
+#[derive(serde::Serialize)]
+struct CheckSummary {
+    error: usize,
+    files_with_errors: usize,
+}
+
+/// Parse the files and report every error-severity syntax diagnostic: the
+/// hard parse errors and the conformance errors (a missing header, the `✨`
+/// version placeholder, an undocumented escape, a reserved word, a bare
+/// `throw`, a `@name` without a call, a `new` of something else than a box, a
+/// parenthesized assignment target, an operator that cannot be overloaded).
+/// The exit status is 1 when there is one.
+fn check(args: &[String]) -> std::io::Result<bool> {
+    let mut json = false;
+    let mut paths = Vec::new();
+    let mut i = 0;
+    while i < args.len() {
+        let a = args.get(i).map(String::as_str).unwrap_or_default();
+        match a {
+            "--format" => {
+                let Some(value) = args.get(i.saturating_add(1)) else { return Err(usage("check: --format needs a value")) };
+                match value.as_str() {
+                    "json" => json = true,
+                    "text" => json = false,
+                    other => return Err(usage(format!("check: --format expects text|json, got {other:?}"))),
+                }
+                i = i.saturating_add(1);
+            }
+            "--json" => json = true,
+            "-h" | "--help" => {
+                println!("{}", CHECK_USAGE);
+                return Ok(true);
+            }
+            _ if a.starts_with('-') => return Err(usage(format!("check: unknown option {a}"))),
+            _ => paths.push(a.to_string()),
+        }
+        i = i.saturating_add(1);
     }
-    let files = collect_files(paths)?;
-    let mut failed = 0usize;
+    if paths.is_empty() {
+        return Err(usage("check: no paths given"));
+    }
+    let files = collect_files(&paths)?;
+    let mut report = CheckReport {
+        schema: CHECK_SCHEMA,
+        files: files.len(),
+        diagnostics: Vec::new(),
+        summary: CheckSummary { error: 0, files_with_errors: 0 },
+    };
     let start = std::time::Instant::now();
     let mut bytes = 0usize;
+    let mut failed = 0usize;
     for file in &files {
         let src = read(file)?;
-        bytes += src.len();
-        // Recovering parse: every hard syntax error in the file is reported.
+        bytes = bytes.saturating_add(src.len());
+        let name = file.display().to_string();
+        // Recovering parse: every syntax error in the file is reported.
         let out = fs_syntax::parse_module_recovering(&src);
-        let mut any = false;
-        for d in out.diagnostics.iter().filter(|d| d.is_hard_error()) {
-            any = true;
-            eprintln!("{}", d.to_parse_error().render(&file.display().to_string(), &src));
+        let index = fs_syntax::LineIndex::new(&src);
+        let errors: Vec<_> = out.diagnostics.iter().filter(|d| d.severity == Severity::Error).collect();
+        if errors.is_empty() {
+            continue;
         }
-        if any {
-            failed += 1;
+        failed = failed.saturating_add(1);
+        report.summary.files_with_errors = report.summary.files_with_errors.saturating_add(1);
+        for d in &errors {
+            if !json {
+                eprintln!("{}", d.render(&name, &src));
+            }
+            let start_pos = index.line_col(d.span.start);
+            let end_pos = index.line_col(d.span.end);
+            report.diagnostics.push(CheckDiagnostic {
+                file: name.clone(),
+                rule: d.code,
+                severity: d.severity.as_str(),
+                message: d.message.clone(),
+                line: start_pos.line,
+                column: start_pos.col,
+                end_line: end_pos.line,
+                end_column: end_pos.col,
+                byte_start: d.span.start,
+                byte_end: d.span.end,
+            });
+            report.summary.error = report.summary.error.saturating_add(1);
         }
     }
     let elapsed = start.elapsed();
-    println!(
-        "{} files, {} ok, {} failed ({:.1} KB in {:.0} ms)",
-        files.len(),
-        files.len() - failed,
-        failed,
-        bytes as f64 / 1024.0,
-        elapsed.as_secs_f64() * 1000.0
-    );
+    if json {
+        println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+    } else {
+        println!(
+            "{} files, {} ok, {} failed ({:.1} KB in {:.0} ms)",
+            files.len(),
+            files.len().saturating_sub(failed),
+            failed,
+            f64::from(u32::try_from(bytes).unwrap_or(u32::MAX)) / 1024.0,
+            elapsed.as_secs_f64() * 1000.0
+        );
+    }
     Ok(failed == 0)
 }
 
+const CHECK_USAGE: &str = "usage: fscript check <path>... [--format text|json]
+               parse files/directories and report the errors (exit 1 if any)";
+
+const LINT_USAGE: &str = "usage: fscript lint <path>... [--format text|json] [--config <file.json>]
+               [--allow <rule>] [--info <rule>] [--warn <rule>] [--deny <rule>] [--std <dir> | --no-std]
+               [--import-map <map.json>]
+               lint files (exit 1 if any error-severity diagnostic)";
+
 fn lint(args: &[String]) -> std::io::Result<bool> {
     use fs_lint::{Config, Level};
+    if args.iter().any(|a| a == "-h" || a == "--help") {
+        println!("{}", LINT_USAGE);
+        return Ok(true);
+    }
     let mut cfg = Config::default();
     let mut json = false;
     let mut paths = Vec::new();
     let mut overrides: Vec<(String, Level)> = Vec::new();
     let mut i = 0;
-    let bad = |m: String| -> std::io::Result<bool> {
-        eprintln!("lint: {m}");
-        Ok(false)
-    };
+    // A usage error: the exit status is 2, not 1 (which means "findings").
+    let bad = |m: String| -> std::io::Result<bool> { Err(usage(format!("lint: {m}"))) };
     while i < args.len() {
-        let a = args[i].as_str();
+        let a = args.get(i).map(String::as_str).unwrap_or_default();
         let mut value = || {
-            i += 1;
+            i = i.saturating_add(1);
             args.get(i).cloned()
         };
         match a {
@@ -200,7 +320,7 @@ fn lint(args: &[String]) -> std::io::Result<bool> {
             _ if a.starts_with("--") => return bad(format!("unknown option {a}")),
             _ => paths.push(a.to_string()),
         }
-        i += 1;
+        i = i.saturating_add(1);
     }
     for (r, l) in overrides {
         if let Err(e) = cfg.set(&r, l) {
@@ -213,7 +333,7 @@ fn lint(args: &[String]) -> std::io::Result<bool> {
     let files = collect_files(&paths)?;
     let report = fs_lint::lint_files(&files, &cfg)?;
     if json {
-        println!("{}", serde_json::to_string_pretty(&report).expect("serialize"));
+        println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
     } else {
         print!("{}", fs_lint::render_text(&report, &|f| std::fs::read_to_string(f).ok()));
     }
@@ -221,6 +341,10 @@ fn lint(args: &[String]) -> std::io::Result<bool> {
 }
 
 fn rules(args: &[String]) -> std::io::Result<bool> {
+    if args.iter().any(|a| a == "-h" || a == "--help") {
+        println!("usage: fscript rules [--markdown | --json]\n               list the rule ids, their default severity, basis, doc source and Onshape evidence");
+        return Ok(true);
+    }
     if args.iter().any(|a| a == "--json") {
         // Machine-readable form of the registry, with the Onshape evidence and
         // the behaviour flags (the mutation harness reads the default severities
@@ -237,16 +361,19 @@ fn rules(args: &[String]) -> std::io::Result<bool> {
 }
 
 fn dump(args: &[String]) -> std::io::Result<bool> {
+    if args.iter().any(|a| a == "-h" || a == "--help") {
+        println!("usage: fscript dump <file> [--json]\n               print the AST (Rust Debug, or JSON with --json)");
+        return Ok(true);
+    }
     let json = args.iter().any(|a| a == "--json");
     let Some(file) = args.iter().find(|a| !a.starts_with("--")) else {
-        eprintln!("dump: expected a file");
-        return Ok(false);
+        return Err(usage("dump: expected a file"));
     };
     let src = read(Path::new(file))?;
     match parse_module(&src) {
         Ok(module) => {
             if json {
-                println!("{}", serde_json::to_string_pretty(&module).expect("serialize"));
+                println!("{}", serde_json::to_string_pretty(&module).unwrap_or_default());
             } else {
                 println!("{module:#?}");
             }
@@ -260,9 +387,12 @@ fn dump(args: &[String]) -> std::io::Result<bool> {
 }
 
 fn tokens(args: &[String]) -> std::io::Result<bool> {
+    if args.iter().any(|a| a == "-h" || a == "--help") {
+        println!("usage: fscript tokens <file>\n               print the token stream");
+        return Ok(true);
+    }
     let Some(file) = args.first() else {
-        eprintln!("tokens: expected a file");
-        return Ok(false);
+        return Err(usage("tokens: expected a file"));
     };
     let src = read(Path::new(file))?;
     let index = fs_syntax::LineIndex::new(&src);
@@ -281,6 +411,9 @@ fn tokens(args: &[String]) -> std::io::Result<bool> {
 }
 
 fn stats(paths: &[String]) -> std::io::Result<bool> {
+    if paths.is_empty() {
+        return Err(usage("stats: no paths given"));
+    }
     let files = collect_files(paths)?;
     let mut counts: BTreeMap<&'static str, usize> = BTreeMap::new();
     let mut exported = 0usize;
@@ -291,7 +424,7 @@ fn stats(paths: &[String]) -> std::io::Result<bool> {
         let module: Module = match parse_module(&src) {
             Ok(m) => m,
             Err(_) => {
-                failed += 1;
+                failed = failed.saturating_add(1);
                 continue;
             }
         };
@@ -299,7 +432,8 @@ fn stats(paths: &[String]) -> std::io::Result<bool> {
             let key = match &item.kind {
                 ItemKind::Import(i) => {
                     if let Some(p) = i.path() {
-                        *imports.entry(p.to_string()).or_default() += 1;
+                        let count = imports.entry(p.to_string()).or_default();
+                        *count = count.saturating_add(1);
                     }
                     "import"
                 }
@@ -311,9 +445,10 @@ fn stats(paths: &[String]) -> std::io::Result<bool> {
                 ItemKind::Const(_) => "const",
                 ItemKind::Var(_) => "var",
             };
-            *counts.entry(key).or_default() += 1;
+            let count = counts.entry(key).or_default();
+            *count = count.saturating_add(1);
             if item.export {
-                exported += 1;
+                exported = exported.saturating_add(1);
             }
         }
     }
@@ -338,22 +473,22 @@ fn std_args(args: &[String]) -> Result<(String, Vec<String>, Vec<String>), Strin
     let mut flags = Vec::new();
     let mut i = 0;
     while i < args.len() {
-        match args[i].as_str() {
+        match args.get(i).map(String::as_str).unwrap_or_default() {
             "--std" => {
-                std = args.get(i + 1).cloned();
-                i += 2;
+                std = args.get(i.saturating_add(1)).cloned();
+                i = i.saturating_add(2);
             }
             f if f.starts_with('-') && f != "-m" => {
                 flags.push(f.to_string());
-                i += 1;
+                i = i.saturating_add(1);
             }
             "-m" => {
-                flags.push(format!("-m={}", args.get(i + 1).cloned().unwrap_or_default()));
-                i += 2;
+                flags.push(format!("-m={}", args.get(i.saturating_add(1)).cloned().unwrap_or_default()));
+                i = i.saturating_add(2);
             }
             other => {
                 positional.push(other.to_string());
-                i += 1;
+                i = i.saturating_add(1);
             }
         }
     }
@@ -415,7 +550,7 @@ fn std_check(args: &[String]) -> std::io::Result<bool> {
     let mut total = 0usize;
     let mut by_kind: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for m in &modules {
-        total += m.globals.borrow().values().filter(|s| s.lazy.is_some()).count();
+        total = total.saturating_add(m.globals.borrow().values().filter(|s| s.lazy.is_some()).count());
         for (name, err) in interp.force_all_globals(m) {
             let kind = match &err.kind {
                 fs_interp::ErrorKind::Unimplemented(b) => format!("unimplemented {b}"),
@@ -436,7 +571,7 @@ fn std_check(args: &[String]) -> std::io::Result<bool> {
         modules.len(),
         load_time.as_secs_f64() * 1000.0,
         total,
-        total - failed,
+        total.saturating_sub(failed),
         failed
     );
     for (kind, names) in &by_kind {

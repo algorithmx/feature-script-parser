@@ -1,9 +1,9 @@
 //! Feature declarations and the feature-dialog (UI) schema.
 //!
-//! Source: https://cad.onshape.com/FsDoc/uispec.html ("Onshape creates the
+//! Source: <https://cad.onshape.com/FsDoc/uispec.html> ("Onshape creates the
 //! feature dialog by doing a static analysis (rather than an execution) of
 //! the feature declaration, primarily of the precondition"), plus
-//! https://cad.onshape.com/FsDoc/annotations.html. The parameter kinds, the
+//! <https://cad.onshape.com/FsDoc/annotations.html>. The parameter kinds, the
 //! annotation keys each kind documents, and the extra constraints are
 //! tables below so new kinds are one row each.
 
@@ -173,7 +173,7 @@ struct FeatureCx<'m, 'a> {
     def: String,
     /// Array parameters by name; `true` when "MaxNumberOfPicks" without a
     /// "Driven query" made the specification fail (its loop is then "not
-    /// defined", onshape-case 11 [C]; check 23c [A]).
+    /// defined", onshape-case 11 \[C]; check 23c \[A]).
     arrays: HashMap<String, bool>,
     /// Array-parameter spec statements, by start offset: the parameter.
     array_specs: HashMap<u32, String>,
@@ -181,7 +181,7 @@ struct FeatureCx<'m, 'a> {
     /// over them.
     array_has_loop: HashSet<String>,
     /// Depth of array-parameter loops around the statement being analysed:
-    /// an array parameter in there is refused (check 23c [F]).
+    /// an array parameter in there is refused (check 23c \[F]).
     array_loop_depth: usize,
     /// Start of the statement analysed as a parameter specification (Onshape
     /// puts some parameter messages at its start), and the root it is
@@ -206,11 +206,11 @@ struct FeatureCx<'m, 'a> {
     failed: HashSet<String>,
     /// The Query parameter being added failed the filter check: Onshape 3132
     /// then shows only that message, not a UI hint it cannot convert (check 23d
-    /// [E] against [K]).
+    /// \[E] against \[K]).
     skip_uihint: bool,
     /// The last parameter specification failed: Onshape 3132 prefixes the
     /// messages of what follows it in the precondition with that parameter
-    /// (checks 02b, 02c, onshape-case 41 [C]).
+    /// (checks 02b, 02c, onshape-case 41 \[C]).
     last_failed: bool,
     later_prefix: Vec<LaterPrefix>,
     /// Last parameter specified (Onshape prefixes statement errors with it).
@@ -444,7 +444,7 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
     // The `function` keyword: where Onshape 3132 puts the notices on the
     // function's shape (onshape-cases 40 [B] [C]; check 40b [O]).
     let fn_span = match v.init.as_ref().map(|i| &i.kind) {
-        Some(ExprKind::Call { args, .. }) => args.first().map_or(sig.span, |f| Span::new(f.span.start, f.span.start + 1)),
+        Some(ExprKind::Call { args, .. }) => args.first().map_or(sig.span, |f| Span::new(f.span.start, f.span.start.saturating_add(1))),
         _ => sig.span,
     };
     let mut nonconforming = false;
@@ -470,8 +470,8 @@ fn check_feature(item: &Item, v: &VarDecl, sig: &FunctionSig, defaults: Option<&
                 out.push(
                     Finding::new(
                         "feature-signature",
-                        sig.params[i].name.span,
-                        format!("Nonconforming feature function '{fname}': {}", must[i]),
+                        sig.params.get(i).map_or(sig.span, |p| p.name.span),
+                        must.get(i).map_or_else(String::new, |m| format!("Nonconforming feature function '{fname}': {m}")),
                     )
                     .with_severity(fs_syntax::Severity::Warning),
                 );
@@ -610,7 +610,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
         // Onshape prefixes per-parameter precondition errors with "definition.<name>: ".
         let prefix = format!("{}.{name}: ", self.def);
         let mut failed = std::mem::take(&mut self.bounds_bad);
-        for f in &mut self.out[before..] {
+        for f in self.out.get_mut(before..).unwrap_or_default() {
             if crate::rules::rule(f.rule).is_some_and(|r| r.hides_feature) && f.severity == Error {
                 failed = true;
             }
@@ -623,24 +623,24 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
         if failed {
             self.failed.insert(name.to_string());
         }
-        for lp in self.later_prefix[marks..].iter_mut() {
+        for lp in self.later_prefix.get_mut(marks..).unwrap_or_default().iter_mut() {
             lp.always |= failed || failed_before;
         }
     }
 
     /// The "definition.<p>: " prefix of the array-parameter messages that do
     /// not always carry one. Onshape 3132 shows it when the parameter's own
-    /// specification had the "MaxNumberOfPicks" problem (onshape-case 11 [C];
-    /// check 23c [A]), when a loop over the parameter follows its
-    /// specification (check 23c [E]), or when an earlier parameter of the
-    /// precondition failed (check 23c [D]); not for a plain specification that
+    /// specification had the "MaxNumberOfPicks" problem (onshape-case 11 \[C];
+    /// check 23c \[A]), when a loop over the parameter follows its
+    /// specification (check 23c \[E]), or when an earlier parameter of the
+    /// precondition failed (check 23c \[D]); not for a plain specification that
     /// lacks "Item name" and nothing else (check 23). The rule is inferred
     /// from these five observations.
     fn fix_array_prefixes(&mut self) {
         let mut keep = Vec::new();
         for lp in std::mem::take(&mut self.later_prefix) {
             if lp.always || self.array_has_loop.contains(&lp.param) {
-                let f = &mut self.out[lp.index];
+                let Some(f) = self.out.get_mut(lp.index) else { continue };
                 f.message = format!("{}.{}: {}", self.def, lp.param, f.message);
             } else {
                 keep.push(lp);
@@ -683,7 +683,8 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                     self.spec_span,
                     "Array parameter requires annotation field \"Item name\"",
                 ));
-                self.later_prefix.push(LaterPrefix { index: self.out.len() - 1, param: name.to_string(), always: picks });
+                let index = self.out.len().saturating_sub(1);
+                self.later_prefix.push(LaterPrefix { index, param: name.to_string(), always: picks });
             }
         }
         if kind == PKind::Query {
@@ -762,6 +763,20 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
     /// Silent when the closure is unknown (no std copy loaded, or an export
     /// import that cannot be resolved).
     fn enum_export_check(&mut self, en: &str, ty_span: Span) {
+        // The enum of a namespaced import of another tab of the document is never
+        // in this module's export closure: a namespaced import does not put it
+        // there (check 46e).
+        if let Some((ns, inner)) = en.split_once("::") {
+            if self.model.ns_enum_members(ns, inner).is_some() {
+                // Onshape 3132 wording (onshape-cases 39 [B]); prefixed in add_param.
+                self.out.push(Finding::new(
+                    "enum-parameter-not-exported",
+                    ty_span,
+                    format!("Enum used as parameter type must be exported (`{en}`)"),
+                ));
+            }
+            return;
+        }
         let exported = match self.model.globals.get(en).and_then(|gs| gs.iter().find(|g| g.kind == GKind::Enum)) {
             Some(g) => g.exported,
             None => match &self.model.export_closure {
@@ -999,7 +1014,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                         _ => false,
                     };
                     if is_node {
-                        self.lookup_node(node, depth + 1);
+                        self.lookup_node(node, depth.saturating_add(1));
                     }
                 }
             }
@@ -1032,7 +1047,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
             }
         }
         let Some((root, name, _)) = param_ref(e, roots) else { return CondRef::NotAParam };
-        if root == roots[0] {
+        if roots.first().map(String::as_str) == Some(root) {
             let known = self.top.iter().find(|(n, _)| n == name);
             let undefined = match known {
                 Some(_) => self.failed.contains(name),
@@ -1056,7 +1071,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
 
     /// "Condition must refer to existing parameter." for a parameter that is
     /// not defined where the condition refers to it (Onshape 3132, at the start
-    /// of the reference; onshape-case 39 [D]; check 02e [A]-[C], [F], [I]).
+    /// of the reference; onshape-case 39 \[D]; check 02e \[A]-\[C], \[F], \[I]).
     fn undefined_condition(&mut self, at: Span, root: &str, name: &str) {
         // A parameter that is not specified at all (`root` is not one of the
         // names specified): the message names where it should have been.
@@ -1073,7 +1088,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
     /// The compared-to operand of a comparison as Onshape 3132 judges it. A
     /// value that does not resolve (an unknown name) gets "Operand that is
     /// compared to must be precomputable." beside its unknown-name error (check
-    /// 02e [M], [N]). An invalid enum member access gets its own message only
+    /// 02e \[M], \[N]). An invalid enum member access gets its own message only
     /// (check 11: `definition.endBound != BoundingType.SYMMETRIC` after a failed
     /// specification): then the compared parameter is not judged either.
     fn compared_to(&self, rhs: &Expr) -> ComparedTo {
@@ -1207,7 +1222,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                 CondRef::NotAParam => *form_ok = false,
                 CondRef::Undefined => {
                     // Onshape 3132 marks the start of the reference (`if (definition.x)`: at `definition.x`).
-                    let (root, name, _) = param_ref(e, roots).unwrap();
+                    let Some((root, name, _)) = param_ref(e, roots) else { return };
                     let at = strip(e).span;
                     self.undefined_condition(at, root, name);
                 }
@@ -1221,7 +1236,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
         for (i, s) in stmts.iter().enumerate() {
             self.loop_position(s, i.checked_sub(1).and_then(|k| stmts.get(k)).copied(), roots);
             self.stmt(s, roots, top);
-            self.spec_position(s, stmts.get(i + 1).copied(), roots);
+            self.spec_position(s, stmts.get(i.saturating_add(1)).copied(), roots);
         }
     }
 
@@ -1248,7 +1263,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
     /// Before a for-in statement: a loop over an array parameter is "defined"
     /// only right after that parameter's own specification; after the
     /// "MaxNumberOfPicks" problem the parameter is never defined (Onshape 3132,
-    /// checks 23b [E3], 23c [A] [E] [F]).
+    /// checks 23b [E3], 23c \[A] \[E] \[F]).
     fn loop_position(&mut self, s: &Stmt, prev: Option<&Stmt>, roots: &[String]) {
         let StmtKind::ForIn { iter, .. } = &s.kind else { return };
         let Some((_, name, _)) = param_ref(iter, roots) else { return };
@@ -1343,10 +1358,10 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                         ));
                     }
                     if self.arrays.contains_key(name) || self.opaque {
-                        self.array_loop_depth += 1;
-                        let inner = vec![roots[0].clone(), value.name.clone()];
+                        self.array_loop_depth = self.array_loop_depth.saturating_add(1);
+                        let inner = roots.first().cloned().map(|r| vec![r, value.name.clone()]).unwrap_or_default();
                         self.stmt_inner(body, &inner);
-                        self.array_loop_depth -= 1;
+                        self.array_loop_depth = self.array_loop_depth.saturating_sub(1);
                     } else {
                         // Not a loop over an array parameter (the place of the
                         // loop relative to its array is judged in `loop_position`).
@@ -1373,7 +1388,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                     self.stmt_inner(st, roots);
                 }
             }
-            StmtKind::Expr(e) => self.spec(e, s.annotation.as_ref(), &roots[1..], false),
+            StmtKind::Expr(e) => self.spec(e, s.annotation.as_ref(), roots.get(1..).unwrap_or_default(), false),
             StmtKind::If { cond, then, else_ } => {
                 self.condition(cond, roots);
                 self.stmt_inner(then, roots);

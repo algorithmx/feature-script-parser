@@ -21,7 +21,7 @@ import(path : "onshape/std/geometry.fs", version : "3132.0");
 //           for a std enum. (The tab's own text, in its own studio: "Unused declaration: scratchHidden" at 24:7, as
 //           the linter.)
 
-import(path : "8770b48d11b4d96b689411cf", version : "31a68ce87febbccad76e67e9");        // [A]
+import(path : "496837450ae53b0b1f5abc67", version : "01109f44d50273e22eacc247");        // [A]
 
 const USES_PLAIN_46 = scratchPlain;                    // [B] an exported constant
 const USES_TEXT_46 = scratchText;                      // [C] an exported string constant

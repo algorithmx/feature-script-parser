@@ -634,3 +634,20 @@ counts 26 findings Onshape does not mark statically (33 before the round).
 The commit series is in the history: the recovered rounds of 2026-12-08 and 2026-12-09, then
 the release plumbing, the robustness work, the two precision steps, the evidence, the surface
 and this close-out.
+
+### Release candidate verification, 2026-12-09
+
+The full local gate reproduced both corpus baselines and all 2,038 mutation records.
+Peak RSS was 166,484 KiB. The reports are in `runs/gate-20261209-212019`.
+The portable gate also passed in a fresh local clone using the public std mirror at the
+pinned commit, an empty Cargo target directory and no private corpus. It checked all
+200 mirror versions, 76 editor records, six Python tests and four simulated cleanup tests.
+
+The Rust 1.85 run found a test compilation regression in both fuzz generators.
+With their token selection typed explicitly, the workspace passed on 1.85 and both
+generators passed again in debug and release on stable.
+
+Case 12 and the sketch probes still need Part Studio execution. The recorded v4
+precondition failure explains why check 14 stopped before either constraint. Two pending
+companions correct the sketch setup and isolate the calls for the next observation.
+The sources, operator steps and recording table are in [pending checks](tests/onshape/pending/README.md).

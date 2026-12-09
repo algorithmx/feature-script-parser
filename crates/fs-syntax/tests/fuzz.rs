@@ -42,8 +42,8 @@ impl Rng {
         usize::try_from(self.next().checked_rem(m).unwrap_or(0)).unwrap_or(0)
     }
 
-    fn pick<'a, T>(&mut self, items: &'a [T]) -> &'a T {
-        &items[self.below(items.len())]
+    fn token(&mut self) -> &'static str {
+        TOKENS[self.below(TOKENS.len())]
     }
 }
 
@@ -63,7 +63,7 @@ fn token_soup(rng: &mut Rng) -> String {
     let n = rng.below(200).saturating_add(1);
     let mut s = String::new();
     for _ in 0..n {
-        s.push_str(rng.pick(TOKENS));
+        s.push_str(rng.token());
         s.push(' ');
     }
     s
@@ -126,7 +126,7 @@ fn mutated(rng: &mut Rng, base: &str) -> String {
     let changes = rng.below(8).saturating_add(1);
     for _ in 0..changes {
         let at = rng.below(bytes.len());
-        bytes[at] = rng.pick(TOKENS).chars().next().unwrap_or('x');
+        bytes[at] = rng.token().chars().next().unwrap_or('x');
     }
     bytes.into_iter().collect()
 }

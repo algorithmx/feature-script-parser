@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""update_baselines.py [--check] -- write docs/BASELINES.md from docs/baselines.json
+
+The digests live in the JSON (the machine-readable form the gate compares against); this
+script renders the Markdown table from it, so the two cannot drift.
+
+    python3 tools/update_baselines.py           # rewrite docs/BASELINES.md
+    python3 tools/update_baselines.py --check   # exit 1 when the Markdown is stale
+"""
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(ROOT, 'docs', 'baselines.json')
+DOC = os.path.join(ROOT, 'docs', 'BASELINES.md')
+
+HEADER = """# Baselines
+
+The digests the linter's output is compared against. A digest is computed over the
+normalized diagnostics of a report - the file (relative to the corpus root), the byte
+offset, the rule, the severity, the message and the basis - sorted, so it is the same on
+every machine and holds no third-party source.
+
+    python3 tools/corpus/same.py --digest <run>            the six reports of a run
+    python3 tools/corpus/same.py --digest-file <file>       one JSON file (a mutation suite)
+
+`tools/gate.sh` reproduces the runs and compares them against `docs/baselines.json`. The
+runs themselves are **not** in the repository: the corpus is third-party work with no
+stated license, and the runs quote it. The digests are what a change is measured against.
+
+This file is generated from `docs/baselines.json`; edit that one
+(`python3 tools/update_baselines.py`).
+"""
+
+FOOTER = """
+## The mutation suites
+
+Each suite is 40 mutants per class (the first two) or 4 (the third); the digest is over
+the whole `results.json`, every mutant's diagnostics and its detection flags.
+
+| suite | digest (tag `-v17`) |
+|---|---|
+"""
+
+RSS_FOOTER = """
+## Peak memory
+
+One `fscript lint` process over the 142 mapped models, with the mirror and the import
+map:
+
+    /usr/bin/time -f '%M' fscript lint corpus/tmp-models \\
+        --std onshape-std-library-mirror --import-map corpus/import-map.json --format json
+
+| measured | peak RSS |
+|---|---|
+| 2026-12-08 (`runs/release-final`) | 165,384 KiB |
+| 2026-12-09 (`runs/release-final2`) | 165,668 KiB |
+| 2026-12-09 (the baseline of this tree) | 164,944 KiB |
+
+The figure is recorded by hand in the run directory (`rss.txt`); the audit's history is in
+`docs/MEMORY_AUDIT.md`. The corpus gate ran at 8 GB before the leak fix of 2026-12-08
+and at 263 MB after it.
+"""
+
+
+def render(data):
+    out = [HEADER]
+    out.append('## The corpus')
+    out.append('')
+    out.append('Six reports per run: the models against the mirror, against the snapshot and without a')
+    out.append('std copy; the std snapshot against itself and against the mirror; the mirror against')
+    out.append('itself.')
+    out.append('')
+    unmapped = data['corpus']['unmapped']
+    mapped = data['corpus']['mapped']
+    names = list(unmapped['reports'].keys())
+    out.append('| report | unmapped (`%s`) | mapped (`%s`) |' % (unmapped['tag'], mapped['tag']))
+    out.append('|---|---|---|')
+    for name in names:
+        out.append('| `%s` | `%s` | `%s` |' % (name, unmapped['reports'][name], mapped['reports'][name]))
+    out.append('| **all** | `%s` | `%s` |' % (unmapped['all'], mapped['all']))
+    out.append('')
+    out.append('The last three reports are the std copy and the snapshot, which the import map does not')
+    out.append('touch; the first three are the models, where the map resolves the element ids the')
+    out.append('unmapped run cannot.')
+    out.append('')
+    out.append(FOOTER)
+    for suite, digest in data['mutation'].items():
+        out.append('| `%s` | `%s` |' % (suite, digest))
+    out.append('')
+    out.append('The `-v17` tag is the current one: `increment-operator` became an error in the session')
+    out.append('of 2026-12-08 (Onshape refuses `++` and `--`), which moved the 40 + 40 + 3 records of that')
+    out.append('class. The `-v16` tag is the state before.')
+    out.append('')
+    out.append(RSS_FOOTER)
+    out.append('## What the baselines were measured with')
+    out.append('')
+    out.append('| | |')
+    out.append('|---|---|')
+    out.append('| standard library copy | `onshape-std-library-mirror` at `a2a7b13ea823f144b20d27198043aea35a64d928` (FeatureScript 2960) |')
+    out.append('| std snapshot | `std-3132-snapshot` (FeatureScript 3132) |')
+    out.append('| toolchain | rustc 1.99.1 / cargo 1.99.1 |')
+    out.append('')
+    out.append('The binary\'s digest identifies the build the digests were measured with; it changes with')
+    out.append('any source change, so it is a label for the baseline, not a gate.')
+    out.append('')
+    return '\n'.join(out)
+
+
+def main():
+    data = json.load(open(DATA))
+    text = render(data)
+    if '--check' in sys.argv:
+        old = open(DOC).read() if os.path.exists(DOC) else ''
+        if old != text:
+            print('docs/BASELINES.md is stale: run python3 tools/update_baselines.py')
+            return 1
+        print('docs/BASELINES.md is up to date')
+        return 0
+    open(DOC, 'w').write(text)
+    print('docs/BASELINES.md written')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

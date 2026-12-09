@@ -28,50 +28,50 @@ Case counts: 45 total; mode S (static only) 13, R (static + run) 27, M (static +
 
 ## Summary table
 
-| case file | mode | question | what to observe | linter's current prediction (run on ready/ file; ignores unused-private-symbol) | doc citation | version gap 2960 -> 3132 |
+| case file | mode | question | what to observe | linter's current prediction (run on ready/ file) | doc citation | version gap 2960 -> 3132 |
 |---|---|---|---|---|---|---|
-| `01-switch-expression.fs` | R | D1: Is `switch (x) { K : v, ... }` accepted (expression and statement form) although tokens.html lists `switch` as reserved? What does it evaluate to? | Static: marker on [A]/[B]? Part B: console lines for PROBE 01.x. | [A] switch-expression(I); [B] switch-expression(I); [C] switch-expression(I) \| probe values: see detail | tokens.html (Reserved for future use); no switch form documented | Language feature; low risk of version difference. |
-| `02-placeholder-import-version.fs` | S | D2a: Is the import version string `"✨"` (mirror placeholder) accepted/flagged by Onshape? | Marker on [A]? Message text. (A normal valid import is already on line 2.) | no diagnostics | top-level.html (Imports); `✨` undocumented | none |
-| `03-placeholder-header.fs` | S | D2b: Is the header `FeatureScript ✨;` accepted by Onshape? HEADER VARIANT: replace the whole Feature Studio text with this file (line 1 is NOT the normal header). | Marker on line 1 [A]? Message text; does the rest of the file get analyzed? | [A] version-placeholder(W) | top-level.html / tutorials header form `FeatureScript <version>;` | none |
-| `04-predicate-var-assign-for.fs` | R | D3: Does Onshape enforce 'no assignments / no var declarations / no C-style for in predicates'? (docs say forbidden; std library does it.) | Static markers on [A]-[D]; Part B console: whether calling each predicate works. | [A] predicate-declaration(W); [B] predicate-side-effect(W); [C] predicate-declaration(W), predicate-side-effect(W) \| probe values: see detail | top-level.html (Predicates) | std 3132 library may differ from the v2960 mirror but this tests the language, not the library. |
-| `05-annotation-local-variable.fs` | R | D4: Can an annotation value use a predicate parameter / function local (docs: no access), or a top-level constant? | Static markers on [A]/[B]; Part B: the label of the parameters shown in the feature dialog (what is their Name?), and any notices. | [A] annotation-local-variable(I) \| probe values: see detail | annotations.html (annotation values do not have access to function local variables) | none |
-| `06-precondition-condition-forms.fs` | S | D5: Which `if (...)` condition forms does precondition analysis accept: ==/!= on prior params, a function call, `!= undefined`? | Markers on [A]-[C] (precondition analysis warnings). | [B] precondition-condition-form(I); [C] precondition-condition-form(I) | uispec.html (Conditional visibility) | none |
-| `07-uihint-forms.fs` | S | D6: Is `"UIHint"` accepted as a string / array of strings, or only `UIHint.X` / arrays of them? | Markers on [A]-[D]. | [D] uihint-form(W) | uispec.html (UIHints) | UIHint enum members may have been added after 2960 (names used here exist in std for years). |
-| `08-feature-type-name.fs` | R | D7: Is a defineFeature constant without an annotation / without "Feature Type Name" / without export flagged, and does it appear as a feature? | Static markers [A]-[D]. Part B: in the Part Studio feature list (search 'ZZ08'), which of the named features are offered (ZZ08 control, ZZ08 notexported)? | [A] feature-missing-type-name(I), feature-not-exported(W); [B] feature-missing-type-name(W); [D] feature-not-exported(W); L15 unknown-feature-annotation-key(I) \| probe values: see detail | annotations.html / uispec.html (Feature annotations; Defining a feature dialog) | none |
+| `01-switch-expression.fs` | R | D1: Is `switch (x) { K : v, ... }` accepted (expression and statement form) although tokens.html lists `switch` as reserved? What does it evaluate to? | Static: marker on [A]/[B]? Part B: console lines for PROBE 01.x. | no diagnostics \| probe values: see detail | tokens.html (Reserved for future use); no switch form documented | Language feature; low risk of version difference. |
+| `02-placeholder-import-version.fs` | S | D2a: Is the import version string `"✨"` (mirror placeholder) accepted/flagged by Onshape? | Marker on [A]? Message text. (A normal valid import is already on line 2.) | [A] invalid-import-version(E) | top-level.html (Imports); `✨` undocumented | none |
+| `03-placeholder-header.fs` | S | D2b: Is the header `FeatureScript ✨;` accepted by Onshape? HEADER VARIANT: replace the whole Feature Studio text with this file (line 1 is NOT the normal header). | Marker on line 1 [A]? Message text; does the rest of the file get analyzed? | [A] version-placeholder(E) | top-level.html / tutorials header form `FeatureScript <version>;` | none |
+| `04-predicate-var-assign-for.fs` | R | D3: Does Onshape enforce 'no assignments / no var declarations / no C-style for in predicates'? (docs say forbidden; std library does it.) | Static markers on [A]-[D]; Part B console: whether calling each predicate works. | [A] predicate-declaration(E); [B] predicate-side-effect(E) \| probe values: see detail | top-level.html (Predicates) | std 3132 library may differ from the v2960 mirror but this tests the language, not the library. |
+| `05-annotation-local-variable.fs` | R | D4: Can an annotation value use a predicate parameter / function local (docs: no access), or a top-level constant? | Static markers on [A]/[B]; Part B: the label of the parameters shown in the feature dialog (what is their Name?), and any notices. | no diagnostics \| probe values: see detail | annotations.html (annotation values do not have access to function local variables) | none |
+| `06-precondition-condition-forms.fs` | S | D5: Which `if (...)` condition forms does precondition analysis accept: ==/!= on prior params, a function call, `!= undefined`? | Markers on [A]-[C] (precondition analysis warnings). | [B] precondition-no-matching-predicate(E); L15 precondition-analysis-failed(E) | uispec.html (Conditional visibility) | none |
+| `07-uihint-forms.fs` | S | D6: Is `"UIHint"` accepted as a string / array of strings, or only `UIHint.X` / arrays of them? | Markers on [A]-[D]. | L10 precondition-analysis-failed(E); L23 uihint-form(E) | uispec.html (UIHints) | UIHint enum members may have been added after 2960 (names used here exist in std for years). |
+| `08-feature-type-name.fs` | R | D7: Is a defineFeature constant without an annotation / without "Feature Type Name" / without export flagged, and does it appear as a feature? | Static markers [A]-[D]. Part B: in the Part Studio feature list (search 'ZZ08'), which of the named features are offered (ZZ08 control, ZZ08 notexported)? | [A] unused-declaration(W); [B] feature-missing-type-name(I); [D] feature-not-exported(E), unused-declaration(W) \| probe values: see detail | annotations.html / uispec.html (Feature annotations; Defining a feature dialog) | none |
 | `09-local-shadows-outer.fs` | R | D8: Does a local `const f = f();` see the outer `f` in its own initializer? Nested-scope redeclaration? Self-reference with no outer binding? | Static markers [A]-[C]; console PROBE 09.x. | [C] use-before-declaration(W) \| probe values: see detail | variables.html (Statement blocks) - scope start not specified | none |
-| `10-optional-definition-fields.fs` | R | D9: Are definition-map fields that library.html does not mark 'Optional' really optional (std calls omit them)? Negative control: a truly required field missing. | Console PROBE 10.x (no throw vs THROWS and the message). | L30 missing-definition-field(I); L31 missing-definition-field(I); L31 missing-definition-field(I); L32 missing-definition-field(I); L33 missing-definition-field(I); L33 missing-definition-field(I) \| probe values: see detail | library.html (getAttributes / setAttribute definition fields) | VERSION-SENSITIVE: std precondition of getAttributes/setAttribute may differ between 2960 and 3132. |
-| `11-undocumented-annotation-keys.fs` | R | D11: Does Onshape flag annotation keys that uispec.html does not list (std uses some)? Control: a clearly bogus key. | Markers on [A]-[F]; Part B: does the feature insert, and does the dialog show 6 parameters? | [A] unknown-parameter-annotation-key(I); [B] unknown-parameter-annotation-key(I); [C] unknown-parameter-annotation-key(I); [D] unknown-feature-annotation-key(I), unknown-feature-annotation-key(I); [E] unknown-parameter-annotation-key(I); [F] unknown-feature-annotation-key(I), unknown-feature-annotation-key(I) \| probe values: see detail | uispec.html (Feature annotations; per-parameter annotation keys) | Documented key set may have grown by 3132. |
+| `10-optional-definition-fields.fs` | R | D9: Are definition-map fields that library.html does not mark 'Optional' really optional (std calls omit them)? Negative control: a truly required field missing. | Console PROBE 10.x (no throw vs THROWS and the message). | L31 missing-definition-field(W); L33 missing-definition-field(I); L33 missing-definition-field(I) \| probe values: see detail | library.html (getAttributes / setAttribute definition fields) | VERSION-SENSITIVE: std precondition of getAttributes/setAttribute may differ between 2960 and 3132. |
+| `11-undocumented-annotation-keys.fs` | R | D11: Does Onshape flag annotation keys that uispec.html does not list (std uses some)? Control: a clearly bogus key. | Markers on [A]-[F]; Part B: does the feature insert, and does the dialog show 6 parameters? | [C] array-parameter-annotation(E); L10 precondition-analysis-failed(E); L20 array-parameter-annotation(E); L21 array-parameter-loop(E) \| probe values: see detail | uispec.html (Feature annotations; per-parameter annotation keys) | Documented key set may have grown by 3132. |
 | `12-typecheck-monitor.fs` | M | D12: Is a custom type's `typecheck` run when a value is tagged `as T`? (docs: not executed; Onshape debugging page: only in Monitor mode, as a warning). | Run the feature twice: (1) plain Part Studio, (2) after clicking 'Monitor' on the Part Studio from the Feature Studio toolbar. Record console and any typecheck warning. | no diagnostics \| probe values: see detail | top-level.html (Type declarations); debugging-in-feature-studios.html (Type checking) | none |
 | `13-precedence-arith-concat.fs` | R | Operator precedence/associativity: + - * / % ^ ~ == < (docs publish no table). | Console lines 'PROBE P13.xx => value'. Record all verbatim. P13.00 must be 2 or the harness itself is broken (then also report the compile/runtime error). | no diagnostics \| probe values: see detail | syntax.html (Expression types: binary operators) - no precedence table; type-tags.html examples | none |
-| `14-precedence-logic-is-as.fs` | R | Operator precedence: && \|\| ! ?: ?? and `is` vs arithmetic/unary. | Console lines 'PROBE P14.xx => ...'. THROWS lines are meaningful (they select between interpretations); record the printed exception too. | L42 non-boolean-condition(W) \| probe values: see detail | syntax.html; tokens.html (?? operator); type-tags.html (`E.A is E == true`) | none |
+| `14-precedence-logic-is-as.fs` | R | Operator precedence: && \|\| ! ?: ?? and `is` vs arithmetic/unary. | Console lines 'PROBE P14.xx => ...'. THROWS lines are meaningful (they select between interpretations); record the printed exception too. | L41 non-boolean-condition(W); L42 non-boolean-condition(W) \| probe values: see detail | syntax.html; tokens.html (?? operator); type-tags.html (`E.A is E == true`) | none |
 | `15-precedence-unary-minus-pow.fs` | R | Unary minus vs `^` (`-2 ^ 2`), unary minus vs `%`, unary minus vs postfix `->`. | Console lines 'PROBE P15.xx => ...'. | no diagnostics \| probe values: see detail | syntax.html (Unary operators; binary operators) | none |
 | `16-escapes-documented.fs` | R | Control: the documented string escapes (\b \t \n \f \r \uXXXX and the enclosing quote) are accepted and give the expected lengths. | Static: any marker? Console 'PROBE 16.x'. | no diagnostics \| probe values: see detail | tokens.html (string constants) | none |
 | `17-escape-backslash.fs` | R | Is the escape `\\` (two backslashes) accepted, and does it produce ONE backslash? (docs do not list it) | Marker on [A]? Console 'PROBE 17.x'. | no diagnostics \| probe values: see detail | tokens.html (only b t n f r, \u, enclosing quote are listed) | none |
-| `18-escapes-undocumented.fs` | R | What happens with escapes outside the documented set: `\q`, `\0`, `\/`, the other quote kind? | Markers on [A]-[E] (note text). If the Feature Studio will not commit, report 'blocked' and skip Part B. Console 'PROBE 18.x' gives the string length (2 means backslash kept; 1 means escape resolved). | [A] undocumented-escape(W); [B] undocumented-escape(W); [C] undocumented-escape(W); [D] undocumented-escape(W); [E] undocumented-escape(W), undocumented-escape(W) \| probe values: see detail | tokens.html (string constants) | none |
-| `19-bare-throw-caught.fs` | R | What value does a bare `throw;` raise (what does `catch (e)` receive)? What does a bare `throw;` inside a catch block rethrow? | Console lines PROBE 19.x. Static marker on [A]? | no diagnostics \| probe values: see detail | exceptions.html (throw; listed as valid) | none |
-| `20-bare-throw-uncaught.fs` | R | What does Onshape show when a feature body executes a bare `throw;` uncaught (feature status, notice text)? Compared with `throw "custom message";`. | Insert BOTH features. For each: feature status (red/orange/ok), notice text verbatim. | no diagnostics \| probe values: see detail | exceptions.html | none |
-| `21-lexical-errors.fs` | S | Lexical rules: reserved-for-future-use words (assert case default do switch), keywords `inf`/`typeconvert` as names, `case` as member name, non-ASCII in an identifier, `++`/`--`. | Marker on each line [A]-[O] (parse error or not, message). | [A] reserved-word(E), reserved-word(E); [B] reserved-word(E), reserved-word(E); [C] reserved-word(E), reserved-word(E); [D] reserved-word(E), reserved-word(E); [E] reserved-word(E), reserved-word(E); [F] reserved-word(W); [G] syntax-error(E); [H] syntax-error(E), syntax-error(E); [J] non-ascii-outside-literal(E); [M] increment-operator(E), syntax-error(E); [N] increment-operator(E) | tokens.html (Tokens and Keywords; Reserved for future use; only comments/strings may be non-ASCII; ++ -- not supported) | none |
-| `22-misc-syntax-errors.fs` | S | Various documented-invalid statements: typed var without initializer, const without initializer, parenthesised assignment target, `new` of non-box, arrow with non-identifier callee, enum trailing comma / semicolon. | Markers on [A]-[K]. | [A] typed-var-without-initializer(E); [B] const-without-initializer(E); [C] parenthesized-assignment-target(E); [E] unknown-identifier(E), new-non-box(W); [G] pipe-callee-not-identifier(E); [I] enum-trailing-comma(E); [J] enum-trailing-semicolon(E) | variables.html (type constraints); syntax.html; type-tags.html (Assignment and copying; Enumerations); variables.html (Box) | none |
+| `18-escapes-undocumented.fs` | R | What happens with escapes outside the documented set: `\q`, `\0`, `\/`, the other quote kind? | Markers on [A]-[E] (note text). If the Feature Studio will not commit, report 'blocked' and skip Part B. Console 'PROBE 18.x' gives the string length (2 means backslash kept; 1 means escape resolved). | [A] undocumented-escape(E); [B] undocumented-escape(E); [C] undocumented-escape(E) \| probe values: see detail | tokens.html (string constants) | none |
+| `19-bare-throw-caught.fs` | R | What value does a bare `throw;` raise (what does `catch (e)` receive)? What does a bare `throw;` inside a catch block rethrow? | Console lines PROBE 19.x. Static marker on [A]? | [A] throw-without-value(E); [B] throw-without-value(E); L35 unused-variable(I) \| probe values: see detail | exceptions.html (throw; listed as valid) | none |
+| `20-bare-throw-uncaught.fs` | R | What does Onshape show when a feature body executes a bare `throw;` uncaught (feature status, notice text)? Compared with `throw "custom message";`. | Insert BOTH features. For each: feature status (red/orange/ok), notice text verbatim. | [A] throw-without-value(E) \| probe values: see detail | exceptions.html | none |
+| `21-lexical-errors.fs` | S | Lexical rules: reserved-for-future-use words (assert case default do switch), keywords `inf`/`typeconvert` as names, `case` as member name, non-ASCII in an identifier, `++`/`--`. | Marker on each line [A]-[O] (parse error or not, message). | [A] reserved-word(E), reserved-word(E); [B] reserved-word(E), reserved-word(E); [C] reserved-word(E), reserved-word(E); [D] reserved-word(E), reserved-word(E); [E] reserved-word(E), reserved-word(E); [F] reserved-word(E); [G] syntax-error(E); [H] syntax-error(E), syntax-error(E); [I] reserved-word(E), reserved-word(E); [J] non-ascii-outside-literal(E); [M] increment-operator(E); [N] increment-operator(E), syntax-error(E) | tokens.html (Tokens and Keywords; Reserved for future use; only comments/strings may be non-ASCII; ++ -- not supported) | none |
+| `22-misc-syntax-errors.fs` | S | Various documented-invalid statements: typed var without initializer, const without initializer, parenthesised assignment target, `new` of non-box, arrow with non-identifier callee, enum trailing comma / semicolon. | Markers on [A]-[K]. | [A] unused-declaration(W), typed-var-without-initializer(I); [B] unused-declaration(W), const-without-initializer(I); [C] unused-declaration(W), parenthesized-assignment-target(E); [D] unused-declaration(W); [E] unused-declaration(W), new-non-box(E); [F] unused-declaration(W); [G] unused-declaration(W), pipe-callee-not-identifier(E); [H] unused-declaration(W); [I] unused-declaration(W); [J] unused-declaration(W); [K] unused-declaration(W) | variables.html (type constraints); syntax.html; type-tags.html (Assignment and copying; Enumerations); variables.html (Box) | none |
 | `23-safe-index-spacing.fs` | R | Does `c?[0]:1` (no spaces) lex as a safe index and fail, while `c ? [0] : 1` is a ternary? | Markers on [A]/[B]. Part B only if it commits: console PROBE 23.x. | [B] syntax-error(E) \| probe values: see detail | type-tags.html / variables.html (safe navigation ?[ ]) | none |
-| `24-no-header.fs` | S | Is a Feature Studio without the `FeatureScript <n>;` header (and without any import) accepted? HEADER VARIANT: replace the entire text with this file. | Any marker, esp. on line 1? Does the studio work after deleting the header? | [A] missing-version-header(I) | tutorials/create-a-slot-feature.html (every example starts with the header) | none |
-| `25-top-level-forms.fs` | S | Top-level forms: import without version, nonexistent std module, empty version string, top-level `var`, top-level constant holding a `box`. | Markers on [A]-[F]. | [A] import-form(E); [B] unknown-std-module(W); [D] top-level-var(E); [E] top-level-box(E) | top-level.html (Imports); imports.html (`export import(... version : "")` shown) | VERSION-SENSITIVE for [B] only if a module named nosuchmodule were ever added (it won't). |
+| `24-no-header.fs` | S | Is a Feature Studio without the `FeatureScript <n>;` header (and without any import) accepted? HEADER VARIANT: replace the entire text with this file. | Any marker, esp. on line 1? Does the studio work after deleting the header? | [A] missing-version-header(E) | tutorials/create-a-slot-feature.html (every example starts with the header) | none |
+| `25-top-level-forms.fs` | S | Top-level forms: import without version, nonexistent std module, empty version string, top-level `var`, top-level constant holding a `box`. | Markers on [A]-[F]. | [A] import-form(E); [B] unknown-std-module(W); [C] invalid-import-version(E); [D] top-level-var(E), unused-declaration(W); [E] unused-declaration(W), top-level-box(I); [F] unused-declaration(W) | top-level.html (Imports); imports.html (`export import(... version : "")` shown) | VERSION-SENSITIVE for [B] only if a module named nosuchmodule were ever added (it won't). |
 | `26-namespaced-import.fs` | R | Namespaced import `NS::import(...)` and `NS::symbol` use; `export import`. | Markers on [A]/[B]; console PROBE 26.x. | no diagnostics \| probe values: see detail | imports.html (Any import can optionally be prefixed by a namespace) | none |
-| `27-duplicate-declarations.fs` | R | Duplicate top-level constant, duplicate enum member, two functions with identical signature, vs distinct overloads. | Markers on [A]-[D]; Part B console (only if it commits). | [A] duplicate-top-level(W); [B] duplicate-enum-member(W); [C] ambiguous-overload(W) \| probe values: see detail | top-level.html (Overload resolution); duplicates not documented | none |
-| `28-scope-redeclare-usebefore.fs` | R | Same-scope redeclaration (`var a` twice), use before declaration, assignment to const, unknown identifier, unused variable, unreachable statement: what does Onshape's analysis say and what happens at runtime? | Markers on [A]-[F] (severity colour + text); console PROBE 28.x. | [A] redeclared-variable(W); [B] use-before-declaration(W); [C] assign-to-constant(E); [D] unused-variable(W); [E] unknown-identifier(E); [F] unreachable-code(W) \| probe values: see detail | variables.html (Variables and constants; Statement blocks); syntax.html | none |
-| `29-operator-predicate-type-rules.fs` | S | Operator overload rules, and predicate/type rules (name clash with a predicate; typecheck naming a non-predicate; type without typecheck). Operators: needs a custom type; `<` must return boolean; arity; non-overloadable operator `==`. (If Onshape accepts [A] it may alter `+` in this studio; re-paste the next case.) | Markers on [A]-[I]. | [A] operator-needs-custom-type(E); [B] operator-lt-returns-boolean(E); [C] operator-arity(E); [D] operator-not-overloadable(E); [G] predicate-function-name-clash(E); [H] typecheck-not-predicate(E); [I] type-without-typecheck(W) | top-level.html (Operator Overloads) | none |
-| `30-statement-rules.fs` | R | Statement rules: non-boolean `if`, no-effect expression statement, for-increment that is not call/assignment, unquoted map key equal to a variable, duplicate map keys, assignment used as a condition. | Markers on [A]-[F]; console PROBE 30.x. | [B] expression-statement-no-effect(W); [C] for-increment-form(E); [D] unused-variable(W), map-key-shadows-variable(W); [E] duplicate-map-key(W); [F] unused-variable(W), assignment-in-expression(W) \| probe values: see detail | syntax.html (Statement types); type-tags.html (Maps); variables.html (Map) | none |
-| `31-call-arity-and-types.fs` | R | Call with too few / too many args and a wrong argument type: does analysis flag it, and what does runtime say? | Markers on [A]-[D] (analysis may be silent); console PROBE 31.x. | [A] call-arity(E); [B] call-arity(E); [C] call-arity(E); [D] call-argument-type(E) \| probe values: see detail | top-level.html (Overload resolution); library.html (opExtrude, qEverything) | VERSION-SENSITIVE for [B]/[C]: std signatures of opExtrude/qEverything could have gained overloads by 3132. |
+| `27-duplicate-declarations.fs` | R | Duplicate top-level constant, duplicate enum member, two functions with identical signature, vs distinct overloads. | Markers on [A]-[D]; Part B console (only if it commits). | [A] duplicate-top-level(I); [B] unused-declaration(W), duplicate-enum-member(E); [C] ambiguous-overload(I) \| probe values: see detail | top-level.html (Overload resolution); duplicates not documented | none |
+| `28-scope-redeclare-usebefore.fs` | R | Same-scope redeclaration (`var a` twice), use before declaration, assignment to const, unknown identifier, unused variable, unreachable statement: what does Onshape's analysis say and what happens at runtime? | Markers on [A]-[F] (severity colour + text); console PROBE 28.x. | [A] redeclared-variable(W); [B] use-before-declaration(W); [C] assign-to-constant(W); [D] unused-variable(I); [E] unknown-identifier(W); [F] unreachable-code(I) \| probe values: see detail | variables.html (Variables and constants; Statement blocks); syntax.html | none |
+| `29-operator-predicate-type-rules.fs` | S | Operator overload rules, and predicate/type rules (name clash with a predicate; typecheck naming a non-predicate; type without typecheck). Operators: needs a custom type; `<` must return boolean; arity; non-overloadable operator `==`. (If Onshape accepts [A] it may alter `+` in this studio; re-paste the next case.) | Markers on [A]-[I]. | [A] operator-needs-custom-type(W); [B] operator-lt-returns-boolean(W); [C] operator-arity(W); [D] operator-not-overloadable(E); [G] predicate-function-name-clash(W); [H] typecheck-not-predicate(W); [I] type-without-typecheck(E) | top-level.html (Operator Overloads) | none |
+| `30-statement-rules.fs` | R | Statement rules: non-boolean `if`, no-effect expression statement, for-increment that is not call/assignment, unquoted map key equal to a variable, duplicate map keys, assignment used as a condition. | Markers on [A]-[F]; console PROBE 30.x. | [B] expression-statement-no-effect(I); [C] for-increment-form(E); [D] map-key-shadows-variable(E); [E] duplicate-map-key(W); [F] unused-variable(I), assignment-in-expression(E) \| probe values: see detail | syntax.html (Statement types); type-tags.html (Maps); variables.html (Map) | none |
+| `31-call-arity-and-types.fs` | R | Call with too few / too many args and a wrong argument type: does analysis flag it, and what does runtime say? | Markers on [A]-[D] (analysis may be silent); console PROBE 31.x. | [A] call-arity(W); [B] call-arity(W); [C] call-arity(W); [D] call-argument-type(W) \| probe values: see detail | top-level.html (Overload resolution); library.html (opExtrude, qEverything) | VERSION-SENSITIVE for [B]/[C]: std signatures of opExtrude/qEverything could have gained overloads by 3132. |
 | `32-return-types.fs` | R | `returns T` enforcement: returning the wrong type, `return;` from a `returns map` function, falling off the end of a `returns boolean` function. | Markers [A]-[F]; console PROBE 32.x. | [A] return-type-mismatch(W); [B] return-type-mismatch(W); [C] return-type-mismatch(W); [D] return-type-mismatch(W) \| probe values: see detail | top-level.html (Functions) | none |
-| `33-enum-members.fs` | R | Unknown enum member of a user enum / std enum; string-to-enum conversion with an invalid string. | Markers [A]-[C]; console PROBE 33.x. | [A] unknown-enum-member(E); [B] unknown-enum-member(E); [C] invalid-enum-cast(E) \| probe values: see detail | top-level.html (Enumeration declarations); type-tags.html (Enumerations); library.html#EntityType | VERSION-SENSITIVE for [B] (EntityType members could change; none expected). |
-| `34-bound-unitless-length.fs` | M | HEADLINE: `isLength(x, { (unitless) : [0, 1, 10] } as LengthBoundSpec)`: static analysis? Dialog? Runtime default? Monitored typecheck? | Static marker on [A] (precondition analysis). Part B: insert ZZ34a: does it insert, what is the length field default, any notice? Repeat ZZ34b (control, meter). Then Monitor the Part Studio and record typecheck warnings. | [A] typecheck-failed(W), bound-spec-unit(E) \| probe values: see detail | library.html#LengthBoundSpec (keys are length units); units module | VERSION-SENSITIVE: LengthBoundSpec's typecheck/canBeLengthBoundSpec could have been tightened/loosened after 2960. |
-| `35-bound-wrong-dimension.fs` | M | Bound-spec unit of the wrong dimension: degrees for a LengthBoundSpec, metres for an AngleBoundSpec, metres for an IntegerBoundSpec. Control: degrees for an AngleBoundSpec. | Static markers [A]-[D]. Insert ZZ35a-d: dialog default / notices. Then Monitor and record typecheck warnings. | [A] typecheck-failed(W), bound-spec-unit(E); [B] typecheck-failed(W), bound-spec-unit(E); [C] typecheck-failed(W), bound-spec-unit(E) \| probe values: see detail | library.html#LengthBoundSpec, #AngleBoundSpec, #IntegerBoundSpec; units module | VERSION-SENSITIVE (typechecks of *BoundSpec). |
-| `36-bound-range-shape-integer.fs` | M | Bound-spec value problems: min<=default<=max violated, non-unit key, short triple, non-integer IntegerBoundSpec default; control: RealBoundSpec with 2.5. | Static markers [A]-[F]. Insert ZZ36a (range), ZZ36b (string key), ZZ36c (integer), ZZ36d (consts feature, prints B/D/F). Notices; then Monitor and record typecheck warnings. | [A] typecheck-failed(W), bound-spec-range(E); [B] typecheck-failed(W), bound-spec-range(E); [C] typecheck-failed(W), bound-spec-shape(E); [D] typecheck-failed(W), bound-spec-shape(E); [E] bound-spec-integer(E) \| probe values: see detail | library.html#LengthBoundSpec / #IntegerBoundSpec / #RealBoundSpec | VERSION-SENSITIVE (typechecks of *BoundSpec). |
-| `37-bound-wrong-spec-for-predicate.fs` | M | Bound spec of the wrong kind for the predicate (angle spec in isLength; length spec in isInteger) and `isAngle` with no bounds argument. | Static markers [A]-[C]. Insert ZZ37a-c: dialog/notices; Monitor for typecheck warnings. | [A] call-argument-type(E); [B] call-argument-type(E); [C] quantity-missing-bounds(E) \| probe values: see detail | library.html (isLength / isInteger / isAngle signatures); uispec.html (Quantities: bounds) | VERSION-SENSITIVE (predicate overloads). |
-| `38-feature-annotation-typos.fs` | R | Feature/parameter annotation mistakes: unknown feature key, missing callback function, string for MaxNumberOfPicks, string Filter, misspelt parameter key; plus a feature without Feature Type Name. | Static markers [A]-[F]; Part B: ZZ38 inserts? dialog? notices (esp. the missing 'Editing Logic Function'). | [A] unknown-feature-annotation-key(I), feature-callback-not-found(W); [B] unknown-feature-annotation-key(I), feature-callback-not-found(W); [C] max-picks-not-integer-literal(E); [D] query-filter-form(W); [E] unknown-parameter-annotation-key(I); [F] feature-missing-type-name(W); L24 unknown-feature-annotation-key(I) \| probe values: see detail | uispec.html (Feature annotations; Queries; Feature parameters); annotations.html | Documented keys may have changed. |
-| `39-feature-parameter-forms.fs` | R | Parameter-spec problems: wrong Default type, enum not exported, same parameter twice, condition on a later parameter, default type vs kind, undeclared definition.x in body, unknown key in defineFeature defaults. | Static markers [A]-[G]; Part B: console PROBE 39.x and notices. | [A] parameter-default-type(W); [B] enum-parameter-not-exported(E); [C] duplicate-parameter(E); [D] condition-references-unspecified-parameter(W); [E] parameter-default-type(W); [F] undeclared-definition-parameter(W); [G] undeclared-definition-parameter(I) \| probe values: see detail | uispec.html (Booleans, Strings, Enums; Conditional visibility; Arrays); library.html#defineFeature | none |
-| `40-feature-shape.fs` | R | Feature function shape: non-exported feature, signature without `id`, feature with no precondition. | Static markers [A]-[C]. Part B: which of ZZ40a/b/c can be inserted; status and notices for each. | [A] feature-not-exported(W); [B] feature-signature(W); [C] feature-missing-precondition(W) \| probe values: see detail | uispec.html (Defining a feature dialog); feature-types.html | none |
-| `41-ui-annotation-values.fs` | S | Annotation value problems: non-string Name, malformed lookup table, a non-parameter statement in a precondition. | Markers [A]-[C]. | [A] annotation-value-type(W); [B] lookup-table-form(W), lookup-table-form(W); [C] precondition-unrecognized-statement(I) | uispec.html (Feature parameters; Lookup tables; Defining a feature dialog) | none |
-| `42-names-and-types.fs` | R | Unknown type after `is`, undeclared namespace, unknown symbol through a std namespace, `@` builtin identifier. | Markers [A]-[D]; console PROBE 42.x. | [A] unknown-type(E); [B] unknown-namespace(E); [C] unknown-std-symbol(E); [D] builtin-identifier(W) \| probe values: see detail | type-tags.html; imports.html; tokens.html (@ identifiers) | VERSION-SENSITIVE only for [C] if a function of that name were ever added (no). |
+| `33-enum-members.fs` | R | Unknown enum member of a user enum / std enum; string-to-enum conversion with an invalid string. | Markers [A]-[C]; console PROBE 33.x. | [A] unknown-enum-member(W); [B] unknown-enum-member(W); [C] invalid-enum-cast(W) \| probe values: see detail | top-level.html (Enumeration declarations); type-tags.html (Enumerations); library.html#EntityType | VERSION-SENSITIVE for [B] (EntityType members could change; none expected). |
+| `34-bound-unitless-length.fs` | M | HEADLINE: `isLength(x, { (unitless) : [0, 1, 10] } as LengthBoundSpec)`: static analysis? Dialog? Runtime default? Monitored typecheck? | Static marker on [A] (precondition analysis). Part B: insert ZZ34a: does it insert, what is the length field default, any notice? Repeat ZZ34b (control, meter). Then Monitor the Part Studio and record typecheck warnings. | [A] bound-spec-unit(E) \| probe values: see detail | library.html#LengthBoundSpec (keys are length units); units module | VERSION-SENSITIVE: LengthBoundSpec's typecheck/canBeLengthBoundSpec could have been tightened/loosened after 2960. |
+| `35-bound-wrong-dimension.fs` | M | Bound-spec unit of the wrong dimension: degrees for a LengthBoundSpec, metres for an AngleBoundSpec, metres for an IntegerBoundSpec. Control: degrees for an AngleBoundSpec. | Static markers [A]-[D]. Insert ZZ35a-d: dialog default / notices. Then Monitor and record typecheck warnings. | [A] bound-spec-unit-dimension(W); [B] bound-spec-unit-dimension(W); [C] bound-spec-unit-dimension(W) \| probe values: see detail | library.html#LengthBoundSpec, #AngleBoundSpec, #IntegerBoundSpec; units module | VERSION-SENSITIVE (typechecks of *BoundSpec). |
+| `36-bound-range-shape-integer.fs` | M | Bound-spec value problems: min<=default<=max violated, non-unit key, short triple, non-integer IntegerBoundSpec default; control: RealBoundSpec with 2.5. | Static markers [A]-[F]. Insert ZZ36a (range), ZZ36b (string key), ZZ36c (integer), ZZ36d (consts feature, prints B/D/F). Notices; then Monitor and record typecheck warnings. | [A] bound-spec-shape(E), bound-spec-range(E); [B] bound-spec-range(I); [C] bound-spec-shape(E), bound-spec-shape(E); [D] bound-spec-shape(I); [E] bound-spec-integer(E); L9 precondition-analysis-failed(E); L20 precondition-analysis-failed(E) \| probe values: see detail | library.html#LengthBoundSpec / #IntegerBoundSpec / #RealBoundSpec | VERSION-SENSITIVE (typechecks of *BoundSpec). |
+| `37-bound-wrong-spec-for-predicate.fs` | M | Bound spec of the wrong kind for the predicate (angle spec in isLength; length spec in isInteger) and `isAngle` with no bounds argument. | Static markers [A]-[C]. Insert ZZ37a-c: dialog/notices; Monitor for typecheck warnings. | [A] bound-spec-kind(E); [B] bound-spec-kind(E); [C] quantity-missing-bounds(E); L31 precondition-analysis-failed(E) \| probe values: see detail | library.html (isLength / isInteger / isAngle signatures); uispec.html (Quantities: bounds) | VERSION-SENSITIVE (predicate overloads). |
+| `38-feature-annotation-typos.fs` | R | Feature/parameter annotation mistakes: unknown feature key, missing callback function, string for MaxNumberOfPicks, string Filter, misspelt parameter key; plus a feature without Feature Type Name. | Static markers [A]-[F]; Part B: ZZ38 inserts? dialog? notices (esp. the missing 'Editing Logic Function'). | [A] feature-callback-not-found(E); [B] feature-callback-not-found(E); [C] max-picks-not-integer-literal(W); [D] query-filter-form(E), query-filter-form(E); [F] feature-missing-type-name(I); L10 precondition-analysis-failed(E) \| probe values: see detail | uispec.html (Feature annotations; Queries; Feature parameters); annotations.html | Documented keys may have changed. |
+| `39-feature-parameter-forms.fs` | R | Parameter-spec problems: wrong Default type, enum not exported, same parameter twice, condition on a later parameter, default type vs kind, undeclared definition.x in body, unknown key in defineFeature defaults. | Static markers [A]-[G]; Part B: console PROBE 39.x and notices. | [A] parameter-default-type(E); [B] enum-parameter-not-exported(E); [C] duplicate-parameter(W); [D] condition-references-unspecified-parameter(E); [E] parameter-default-type(W); [F] undeclared-definition-parameter(I); [G] undeclared-definition-parameter(I); L12 precondition-analysis-failed(E) \| probe values: see detail | uispec.html (Booleans, Strings, Enums; Conditional visibility; Arrays); library.html#defineFeature | none |
+| `40-feature-shape.fs` | R | Feature function shape: non-exported feature, signature without `id`, feature with no precondition. | Static markers [A]-[C]. Part B: which of ZZ40a/b/c can be inserted; status and notices for each. | [A] feature-not-exported(E), unused-declaration(W); [B] feature-signature(E); [C] feature-missing-precondition(E) \| probe values: see detail | uispec.html (Defining a feature dialog); feature-types.html | none |
+| `41-ui-annotation-values.fs` | S | Annotation value problems: non-string Name, malformed lookup table, a non-parameter statement in a precondition. | Markers [A]-[C]. | [A] annotation-value-type(I); [B] lookup-table-not-identifier(E); [C] precondition-no-matching-predicate(E); L9 precondition-analysis-failed(E) | uispec.html (Feature parameters; Lookup tables; Defining a feature dialog) | none |
+| `42-names-and-types.fs` | R | Unknown type after `is`, undeclared namespace, unknown symbol through a std namespace, `@` builtin identifier. | Markers [A]-[D]; console PROBE 42.x. | [A] unknown-type(E); [B] unknown-namespace(E); [C] unknown-std-symbol(E); [D] builtin-without-call(E) \| probe values: see detail | type-tags.html; imports.html; tokens.html (@ identifiers) | VERSION-SENSITIVE only for [C] if a function of that name were ever added (no). |
 | `43-pass-slot-tutorial.fs` | S | PASS: the official slot tutorial feature (verbatim) must show NO errors/warnings. | Record ANY marker (expected: none). | no diagnostics | tutorials/create-a-slot-feature.html | none |
 | `44-pass-ui-parameters.fs` | S | PASS: combined doc snippets for every parameter kind, groups, arrays, conditional visibility, UIHint must show NO errors. | Record ANY marker (expected: none). | no diagnostics | uispec.html | VERSION-SENSITIVE (UIHint/bounds constants). |
 | `45-pass-language-examples.fs` | S | PASS: combined language examples from variables/type-tags/top-level/exceptions/syntax pages must show NO errors. | Record ANY marker (expected: none). | no diagnostics | variables.html, type-tags.html, top-level.html, exceptions.html, syntax.html | none |
@@ -109,9 +109,9 @@ The linter's documentation index and std-library mirror are v2960; Onshape is at
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 13 | switch-expression(I) | Onshape: accepted? (library uses it) ; linter: info switch-expression |
-| [B] | 28 | switch-expression(I) | same, statement form |
-| [C] | 23 | switch-expression(I) | no matching case: value / throw / undefined is UNVERIFIED |
+| [A] | 13 | no diagnostic | Onshape: accepted? (library uses it) ; linter: info switch-expression |
+| [B] | 28 | no diagnostic | same, statement form |
+| [C] | 23 | no diagnostic | no matching case: value / throw / undefined is UNVERIFIED |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -127,7 +127,7 @@ The linter's documentation index and std-library mirror are v2960; Onshape is at
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 9 | no diagnostic | linter: no diagnostic (its version-placeholder rule only looks at the header). Onshape: ? (expect import error / unresolved version) |
+| [A] | 9 | invalid-import-version(E) | linter: no diagnostic (its version-placeholder rule only looks at the header). Onshape: ? (expect import error / unresolved version) |
 
 ### 03  `03-placeholder-header.fs`
 
@@ -138,7 +138,7 @@ The linter's documentation index and std-library mirror are v2960; Onshape is at
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 1 | version-placeholder(W) | line 1 `FeatureScript ✨;`. linter: version-placeholder warning + non-ascii-outside-literal error expected |
+| [A] | 1 | version-placeholder(E) | line 1 `FeatureScript ✨;`. linter: version-placeholder warning + non-ascii-outside-literal error expected |
 
 ### 04  `04-predicate-var-assign-for.fs`
 
@@ -149,9 +149,9 @@ The linter's documentation index and std-library mirror are v2960; Onshape is at
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 11 | predicate-declaration(W) | linter: predicate-declaration warning |
-| [B] | 17 | predicate-side-effect(W) | linter: predicate-side-effect warning |
-| [C] | 23 | predicate-declaration(W), predicate-side-effect(W) | linter: predicate-declaration/side-effect warnings |
+| [A] | 11 | predicate-declaration(E) | linter: predicate-declaration warning |
+| [B] | 17 | predicate-side-effect(E) | linter: predicate-side-effect warning |
+| [C] | 23 | no diagnostic | linter: predicate-declaration/side-effect warnings |
 | [D] | 31 | no diagnostic | linter: no diagnostic |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
@@ -170,7 +170,7 @@ The linter's documentation index and std-library mirror are v2960; Onshape is at
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 13 | annotation-local-variable(I) | linter: annotation-local-variable (info). Onshape: ? (analysis warning? dialog label?) |
+| [A] | 13 | no diagnostic | linter: annotation-local-variable (info). Onshape: ? (analysis warning? dialog label?) |
 | [B] | 22 | no diagnostic | linter: no diagnostic |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
@@ -186,8 +186,10 @@ The linter's documentation index and std-library mirror are v2960; Onshape is at
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
 | [A] | 21 | no diagnostic | linter: no diagnostic |
-| [B] | 27 | precondition-condition-form(I) | linter: precondition-condition-form info |
-| [C] | 33 | precondition-condition-form(I) | linter: precondition-condition-form info (no unspecified-parameter warning) |
+| [B] | 27 | precondition-no-matching-predicate(E) | linter: precondition-condition-form info |
+| [C] | 33 | no diagnostic | linter: precondition-condition-form info (no unspecified-parameter warning) |
+
+Linter diagnostics on untagged lines: L15 precondition-analysis-failed(E)
 
 ### 07  `07-uihint-forms.fs`
 
@@ -200,7 +202,9 @@ The linter's documentation index and std-library mirror are v2960; Onshape is at
 | [A] | 13 | no diagnostic | linter: none |
 | [B] | 16 | no diagnostic | linter: none (accepted, names a UIHint) |
 | [C] | 19 | no diagnostic | linter: none |
-| [D] | 22 | uihint-form(W) | linter: uihint-form warning |
+| [D] | 22 | no diagnostic | linter: uihint-form warning |
+
+Linter diagnostics on untagged lines: L10 precondition-analysis-failed(E); L23 uihint-form(E)
 
 ### 08  `08-feature-type-name.fs`
 
@@ -211,12 +215,10 @@ The linter's documentation index and std-library mirror are v2960; Onshape is at
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 9 | feature-missing-type-name(I), feature-not-exported(W) | linter: feature-missing-type-name info |
-| [B] | 16 | feature-missing-type-name(W) | linter: feature-missing-type-name warning |
+| [A] | 9 | unused-declaration(W) | linter: feature-missing-type-name info |
+| [B] | 16 | feature-missing-type-name(I) | linter: feature-missing-type-name warning |
 | [C] | 30 | no diagnostic | linter: none |
-| [D] | 23 | feature-not-exported(W) | linter: feature-not-exported warning (unverified) |
-
-Linter diagnostics on untagged lines: L15 unknown-feature-annotation-key(I)
+| [D] | 23 | feature-not-exported(E), unused-declaration(W) | linter: feature-not-exported warning (unverified) |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -248,7 +250,7 @@ Linter diagnostics on untagged lines: L15 unknown-feature-annotation-key(I)
 * **Observe:** Console PROBE 10.x (no throw vs THROWS and the message).
 * **Part Studio features (Step 2):** `ZZ10 optional fields`
 
-Linter diagnostics on untagged lines: L30 missing-definition-field(I); L31 missing-definition-field(I); L31 missing-definition-field(I); L32 missing-definition-field(I); L33 missing-definition-field(I); L33 missing-definition-field(I)
+Linter diagnostics on untagged lines: L31 missing-definition-field(W); L33 missing-definition-field(I); L33 missing-definition-field(I)
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -266,12 +268,14 @@ Linter diagnostics on untagged lines: L30 missing-definition-field(I); L31 missi
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 13 | unknown-parameter-annotation-key(I) | linter: unknown-parameter-annotation-key info |
-| [B] | 16 | unknown-parameter-annotation-key(I) | linter: info |
-| [C] | 19 | unknown-parameter-annotation-key(I) | linter: info |
-| [D] | 9 | unknown-feature-annotation-key(I), unknown-feature-annotation-key(I) | linter: unknown-feature-annotation-key info |
-| [E] | 27 | unknown-parameter-annotation-key(I) | linter: info (control: if Onshape flags E but not A-C, std keys are 'known') |
-| [F] | 9 | unknown-feature-annotation-key(I), unknown-feature-annotation-key(I) | linter: info |
+| [A] | 13 | no diagnostic | linter: unknown-parameter-annotation-key info |
+| [B] | 16 | no diagnostic | linter: info |
+| [C] | 19 | array-parameter-annotation(E) | linter: info |
+| [D] | 9 | no diagnostic | linter: unknown-feature-annotation-key info |
+| [E] | 27 | no diagnostic | linter: info (control: if Onshape flags E but not A-C, std keys are 'known') |
+| [F] | 9 | no diagnostic | linter: info |
+
+Linter diagnostics on untagged lines: L10 precondition-analysis-failed(E); L20 array-parameter-annotation(E); L21 array-parameter-loop(E)
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -316,7 +320,7 @@ Linter diagnostics on untagged lines: L30 missing-definition-field(I); L31 missi
 | `PROBE P13.09` | `"a" ~ 1 + 2` | a3 | a3 | THROWS (~ tighter than +) |
 | `PROBE P13.10` | `1 + 2 ~ "a"` | 3a | 3a | THROWS |
 | `PROBE P13.11` | `"x" ~ 2 * 3` | x6 | x6 | THROWS |
-| `PROBE P13.12` | `"a" ~ "b" == "ab"` | true | true | afalse (== tighter than ~) |
+| `PROBE P13.12` | `"a" ~ "b" == "ab"` | afalse | true | afalse (== tighter than ~) |
 | `PROBE P13.13` | `1 + 2 < 4` | true | true | THROWS (< tighter than +) |
 | `PROBE P13.14` | `1 < 2 == true` | true | true | THROWS (== tighter than <) |
 | `PROBE P13.15` | `true == 1 < 2` | true | true | THROWS |
@@ -329,7 +333,7 @@ Linter diagnostics on untagged lines: L30 missing-definition-field(I); L31 missi
 * **Observe:** Console lines 'PROBE P14.xx => ...'. THROWS lines are meaningful (they select between interpretations); record the printed exception too.
 * **Part Studio features (Step 2):** `ZZ14 precedence logic`
 
-Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
+Linter diagnostics on untagged lines: L41 non-boolean-condition(W); L42 non-boolean-condition(W)
 
 | console label | expression | linter interpreter value | expected if linter's precedence/semantics are right | alternative interpretation (what Onshape would show instead) |
 |---|---|---|---|---|
@@ -337,13 +341,13 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 | `PROBE P14.02` | `true \|\| false && false` | true | true | false |
 | `PROBE P14.03` | `!false && false` | false | false | true (! looser than &&) |
 | `PROBE P14.04` | `5 is number == true` | true | true (doc example form) | THROWS |
-| `PROBE P14.05` | `2 * 3 is number` | error: type error: `*` is not defined for number and boolean | THROWS (is tighter than *: 2 * (3 is number)) | true ((2*3) is number) |
-| `PROBE P14.06` | `1 + 2 is number` | error: type error: `+` is not defined for number and boolean | THROWS | true |
+| `PROBE P14.05` | `2 * 3 is number` | true | THROWS (is tighter than *: 2 * (3 is number)) | true ((2*3) is number) |
+| `PROBE P14.06` | `1 + 2 is number` | true | THROWS | true |
 | `PROBE P14.07` | `-2 is number` | true | true ((-2) is number) | THROWS (-(2 is number)) |
 | `PROBE P14.08` | `!true is boolean` | true | true ((!true) is boolean) | false (!(true is boolean)) |
 | `PROBE P14.09` | `1 ?? 2 + 3` | 1 | 1 (?? looser than +) | 4 |
 | `PROBE P14.10` | `1 ?? 2 == 1` | 1 | 1 (?? looser than ==) | true |
-| `PROBE P14.11` | `1 ?? 2 \|\| true` | error: type error: expected a boolean, got number | THROWS (?? same level as \|\|, left assoc: (1??2)\|\|true) | 1 if ?? is looser than \|\|; THROWS if same/tighter |
+| `PROBE P14.11` | `1 ?? 2 \|\| true` | 1 | THROWS (?? same level as \|\|, left assoc: (1??2)\|\|true) | 1 if ?? is looser than \|\|; THROWS if same/tighter |
 | `PROBE P14.12` | `false \|\| undefined ?? true` | error: type error: expected a boolean, got undefined | THROWS ((false\|\|undefined) first) | true if ?? is tighter than \|\| |
 | `PROBE P14.13` | `true ? 1 : 2 + 3` | 1 | 1 | 4 |
 | `PROBE P14.14` | `true ? 1 : true ? 2 : 3` | 1 | 1 (right assoc) | THROWS (left assoc: (true?1:true)?2:3) |
@@ -361,10 +365,10 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 | `PROBE P15.01` | `-2 ^ 2` | 4 | 4 (unary minus binds tighter than ^) | -4 (math convention) |
 | `PROBE P15.02` | `-(2 ^ 2)` | -4 | -4 (control) |  |
 | `PROBE P15.03` | `(-2) ^ 2` | 4 | 4 (control) |  |
-| `PROBE P15.04` | `-4 ^ 0.5` | NaN | NaN / THROWS (invalid numeric op) if unary tighter | -2 if ^ tighter |
+| `PROBE P15.04` | `-4 ^ 0.5` | error: runtime error: Invalid number (NaN) | NaN / THROWS (invalid numeric op) if unary tighter | -2 if ^ tighter |
 | `PROBE P15.05` | `2 ^ -1` | 0.5 | 0.5 | THROWS (parse error would be a compile error instead) |
 | `PROBE P15.06` | `2 - -2` | 4 | 4 |  |
-| `PROBE P15.07` | `-3 % 2` | -1 | 1 (docs: sign of % result is sign of 2nd operand) | -1 (if % binds tighter than unary minus) |
+| `PROBE P15.07` | `-3 % 2` | 1 | 1 (docs: sign of % result is sign of 2nd operand) | -1 (if % binds tighter than unary minus) |
 | `PROBE P15.08` | `-[1, 2, 3]->size()` | -3 | -3 (-> postfix binds tighter) | THROWS |
 
 ### 16  `16-escapes-documented.fs`
@@ -408,11 +412,11 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 31 | undocumented-escape(W) | linter: undocumented-escape warning |
-| [B] | 32 | undocumented-escape(W) | linter: warning |
-| [C] | 33 | undocumented-escape(W) | linter: warning |
-| [D] | 34 | undocumented-escape(W) | linter: warning |
-| [E] | 35 | undocumented-escape(W), undocumented-escape(W) | linter: warning |
+| [A] | 31 | undocumented-escape(E) | linter: undocumented-escape warning |
+| [B] | 32 | undocumented-escape(E) | linter: warning |
+| [C] | 33 | undocumented-escape(E) | linter: warning |
+| [D] | 34 | no diagnostic | linter: warning |
+| [E] | 35 | no diagnostic | linter: warning |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -431,8 +435,10 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 17 | no diagnostic | linter: none (grammar: valid). Linter interpreter throws undefined |
-| [B] | 36 | no diagnostic | linter: none. Value unknown (undefined vs the active exception) |
+| [A] | 17 | throw-without-value(E) | linter: none (grammar: valid). Linter interpreter throws undefined |
+| [B] | 36 | throw-without-value(E) | linter: none. Value unknown (undefined vs the active exception) |
+
+Linter diagnostics on untagged lines: L35 unused-variable(I)
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -451,7 +457,7 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 14 | no diagnostic | linter: none |
+| [A] | 14 | throw-without-value(E) | linter: none |
 | [B] | 23 | no diagnostic | linter: none |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
@@ -472,15 +478,15 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 | [C] | 11 | reserved-word(E), reserved-word(E) | linter: error |
 | [D] | 12 | reserved-word(E), reserved-word(E) | linter: error |
 | [E] | 13 | reserved-word(E), reserved-word(E) | linter: error |
-| [F] | 14 | reserved-word(W) | linter: reserved-word WARNING (member) |
+| [F] | 14 | reserved-word(E) | linter: reserved-word WARNING (member) |
 | [G] | 15 | syntax-error(E) | linter: syntax-error |
 | [H] | 16 | syntax-error(E), syntax-error(E) | linter: syntax-error |
-| [I] | 17 | no diagnostic | linter: none |
+| [I] | 17 | reserved-word(E), reserved-word(E) | linter: none |
 | [J] | 20 | non-ascii-outside-literal(E) | linter: non-ascii-outside-literal error |
 | [K] | 19 | no diagnostic | none |
 | [L] | 18 | no diagnostic | none |
-| [M] | 21 | increment-operator(E), syntax-error(E) | linter: increment-operator error |
-| [N] | 22 | increment-operator(E) | linter: increment-operator error |
+| [M] | 21 | increment-operator(E) | linter: increment-operator error |
+| [N] | 22 | increment-operator(E), syntax-error(E) | linter: increment-operator error |
 | [O] | 23 | no diagnostic | none |
 
 ### 22  `22-misc-syntax-errors.fs`
@@ -491,17 +497,17 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 9 | typed-var-without-initializer(E) | linter: typed-var-without-initializer error |
-| [B] | 10 | const-without-initializer(E) | linter: const-without-initializer error |
-| [C] | 11 | parenthesized-assignment-target(E) | linter: parenthesized-assignment-target error |
-| [D] | 12 | no diagnostic | none |
-| [E] | 13 | unknown-identifier(E), new-non-box(W) | linter: new-non-box warning (unverified) + unknown-identifier |
-| [F] | 14 | no diagnostic | none |
-| [G] | 15 | pipe-callee-not-identifier(E) | linter: pipe-callee-not-identifier error |
-| [H] | 16 | no diagnostic | none |
-| [I] | 17 | enum-trailing-comma(E) | linter: enum-trailing-comma error |
-| [J] | 18 | enum-trailing-semicolon(E) | linter: enum-trailing-semicolon error |
-| [K] | 19 | no diagnostic | none |
+| [A] | 9 | unused-declaration(W), typed-var-without-initializer(I) | linter: typed-var-without-initializer error |
+| [B] | 10 | unused-declaration(W), const-without-initializer(I) | linter: const-without-initializer error |
+| [C] | 11 | unused-declaration(W), parenthesized-assignment-target(E) | linter: parenthesized-assignment-target error |
+| [D] | 12 | unused-declaration(W) | none |
+| [E] | 13 | unused-declaration(W), new-non-box(E) | linter: new-non-box warning (unverified) + unknown-identifier |
+| [F] | 14 | unused-declaration(W) | none |
+| [G] | 15 | unused-declaration(W), pipe-callee-not-identifier(E) | linter: pipe-callee-not-identifier error |
+| [H] | 16 | unused-declaration(W) | none |
+| [I] | 17 | unused-declaration(W) | linter: enum-trailing-comma error |
+| [J] | 18 | unused-declaration(W) | linter: enum-trailing-semicolon error |
+| [K] | 19 | unused-declaration(W) | none |
 
 ### 23  `23-safe-index-spacing.fs`
 
@@ -529,7 +535,7 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 7 | missing-version-header(I) | linter: missing-version-header info (unverified) |
+| [A] | 7 | missing-version-header(E) | linter: missing-version-header info (unverified) |
 
 ### 25  `25-top-level-forms.fs`
 
@@ -541,10 +547,10 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 |---|---|---|---|
 | [A] | 9 | import-form(E) | linter: import-form error |
 | [B] | 10 | unknown-std-module(W) | linter: unknown-std-module warning |
-| [C] | 11 | no diagnostic | linter: none |
-| [D] | 12 | top-level-var(E) | linter: top-level-var error |
-| [E] | 13 | top-level-box(E) | linter: top-level-box error |
-| [F] | 14 | no diagnostic | none |
+| [C] | 11 | invalid-import-version(E) | linter: none |
+| [D] | 12 | top-level-var(E), unused-declaration(W) | linter: top-level-var error |
+| [E] | 13 | unused-declaration(W), top-level-box(I) | linter: top-level-box error |
+| [F] | 14 | unused-declaration(W) | none |
 
 ### 26  `26-namespaced-import.fs`
 
@@ -572,9 +578,9 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 10 | duplicate-top-level(W) | linter: duplicate-top-level warning (unverified) |
-| [B] | 11 | duplicate-enum-member(W) | linter: duplicate-enum-member warning (unverified) |
-| [C] | 13 | ambiguous-overload(W) | linter: ambiguous-overload warning |
+| [A] | 10 | duplicate-top-level(I) | linter: duplicate-top-level warning (unverified) |
+| [B] | 11 | unused-declaration(W), duplicate-enum-member(E) | linter: duplicate-enum-member warning (unverified) |
+| [C] | 13 | ambiguous-overload(I) | linter: ambiguous-overload warning |
 | [D] | 15 | no diagnostic | none |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
@@ -595,10 +601,10 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 |---|---|---|---|
 | [A] | 9 | redeclared-variable(W) | linter: redeclared-variable warning (unverified) |
 | [B] | 10 | use-before-declaration(W) | linter: use-before-declaration warning (unverified) |
-| [C] | 11 | assign-to-constant(E) | linter: assign-to-constant error |
-| [D] | 12 | unused-variable(W) | linter: unused-variable warning (convention) |
-| [E] | 13 | unknown-identifier(E) | linter: unknown-identifier error |
-| [F] | 14 | unreachable-code(W) | linter: unreachable-code warning (convention) |
+| [C] | 11 | assign-to-constant(W) | linter: assign-to-constant error |
+| [D] | 12 | unused-variable(I) | linter: unused-variable warning (convention) |
+| [E] | 13 | unknown-identifier(W) | linter: unknown-identifier error |
+| [F] | 14 | unreachable-code(I) | linter: unreachable-code warning (convention) |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -617,15 +623,15 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 12 | operator-needs-custom-type(E) | linter: operator-needs-custom-type error |
-| [B] | 17 | operator-lt-returns-boolean(E) | linter: operator-lt-returns-boolean error |
-| [C] | 22 | operator-arity(E) | linter: operator-arity error |
+| [A] | 12 | operator-needs-custom-type(W) | linter: operator-needs-custom-type error |
+| [B] | 17 | operator-lt-returns-boolean(W) | linter: operator-lt-returns-boolean error |
+| [C] | 22 | operator-arity(W) | linter: operator-arity error |
 | [D] | 27 | operator-not-overloadable(E) | linter: operator-not-overloadable error |
 | [E] | 32 | no diagnostic | none |
 | [F] | 37 | no diagnostic | none |
-| [G] | 42 | predicate-function-name-clash(E) | linter: predicate-function-name-clash error |
-| [H] | 45 | typecheck-not-predicate(E) | linter: typecheck-not-predicate error |
-| [I] | 46 | type-without-typecheck(W) | linter: type-without-typecheck warning (unverified) |
+| [G] | 42 | predicate-function-name-clash(W) | linter: predicate-function-name-clash error |
+| [H] | 45 | typecheck-not-predicate(W) | linter: typecheck-not-predicate error |
+| [I] | 46 | type-without-typecheck(E) | linter: type-without-typecheck warning (unverified) |
 
 ### 30  `30-statement-rules.fs`
 
@@ -637,11 +643,11 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
 | [A] | 9 | no diagnostic | linter: non-boolean-condition (only for literals; here no diagnostic) |
-| [B] | 10 | expression-statement-no-effect(W) | linter: expression-statement-no-effect warning |
+| [B] | 10 | expression-statement-no-effect(I) | linter: expression-statement-no-effect warning |
 | [C] | 11 | for-increment-form(E) | linter: for-increment-form error |
-| [D] | 12 | unused-variable(W), map-key-shadows-variable(W) | linter: map-key-shadows-variable warning |
+| [D] | 12 | map-key-shadows-variable(E) | linter: map-key-shadows-variable warning |
 | [E] | 13 | duplicate-map-key(W) | linter: duplicate-map-key warning (convention) |
-| [F] | 14 | unused-variable(W), assignment-in-expression(W) | linter: assignment-in-expression warning (unverified) |
+| [F] | 14 | unused-variable(I), assignment-in-expression(E) | linter: assignment-in-expression warning (unverified) |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -661,10 +667,10 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 34 | call-arity(E) | linter: call-arity error |
-| [B] | 35 | call-arity(E) | linter: call-arity error |
-| [C] | 36 | call-arity(E) | linter: call-arity error |
-| [D] | 37 | call-argument-type(E) | linter: call-argument-type error |
+| [A] | 34 | call-arity(W) | linter: call-arity error |
+| [B] | 35 | call-arity(W) | linter: call-arity error |
+| [C] | 36 | call-arity(W) | linter: call-arity error |
+| [D] | 37 | call-argument-type(W) | linter: call-argument-type error |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -708,9 +714,9 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 34 | unknown-enum-member(E) | linter: unknown-enum-member error |
-| [B] | 35 | unknown-enum-member(E) | linter: unknown-enum-member error |
-| [C] | 36 | invalid-enum-cast(E) | linter: invalid-enum-cast error |
+| [A] | 34 | unknown-enum-member(W) | linter: unknown-enum-member error |
+| [B] | 35 | unknown-enum-member(W) | linter: unknown-enum-member error |
+| [C] | 36 | invalid-enum-cast(W) | linter: invalid-enum-cast error |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -729,7 +735,7 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 13 | typecheck-failed(W), bound-spec-unit(E) | linter: bound-spec-unit error (+ typecheck-failed warning with std) |
+| [A] | 13 | bound-spec-unit(E) | linter: bound-spec-unit error (+ typecheck-failed warning with std) |
 | [B] | 24 | no diagnostic | none |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
@@ -746,9 +752,9 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 13 | typecheck-failed(W), bound-spec-unit(E) | linter: bound-spec-unit error |
-| [B] | 24 | typecheck-failed(W), bound-spec-unit(E) | linter: bound-spec-unit error |
-| [C] | 35 | typecheck-failed(W), bound-spec-unit(E) | linter: bound-spec-unit error |
+| [A] | 13 | bound-spec-unit-dimension(W) | linter: bound-spec-unit error |
+| [B] | 24 | bound-spec-unit-dimension(W) | linter: bound-spec-unit error |
+| [C] | 35 | bound-spec-unit-dimension(W) | linter: bound-spec-unit error |
 | [D] | 46 | no diagnostic | none |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
@@ -764,12 +770,14 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 13 | typecheck-failed(W), bound-spec-range(E) | linter: bound-spec-range error |
-| [B] | 41 | typecheck-failed(W), bound-spec-range(E) | linter: bound-spec-range error |
-| [C] | 24 | typecheck-failed(W), bound-spec-shape(E) | linter: bound-spec-shape error |
-| [D] | 42 | typecheck-failed(W), bound-spec-shape(E) | linter: bound-spec-shape error |
+| [A] | 13 | bound-spec-shape(E), bound-spec-range(E) | linter: bound-spec-range error |
+| [B] | 41 | bound-spec-range(I) | linter: bound-spec-range error |
+| [C] | 24 | bound-spec-shape(E), bound-spec-shape(E) | linter: bound-spec-shape error |
+| [D] | 42 | bound-spec-shape(I) | linter: bound-spec-shape error |
 | [E] | 35 | bound-spec-integer(E) | linter: bound-spec-integer error |
 | [F] | 43 | no diagnostic | none |
+
+Linter diagnostics on untagged lines: L9 precondition-analysis-failed(E); L20 precondition-analysis-failed(E)
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -789,9 +797,11 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 13 | call-argument-type(E) | linter: call-argument-type error |
-| [B] | 24 | call-argument-type(E) | linter: call-argument-type error |
+| [A] | 13 | bound-spec-kind(E) | linter: call-argument-type error |
+| [B] | 24 | bound-spec-kind(E) | linter: call-argument-type error |
 | [C] | 35 | quantity-missing-bounds(E) | linter: quantity-missing-bounds error |
+
+Linter diagnostics on untagged lines: L31 precondition-analysis-failed(E)
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -806,14 +816,14 @@ Linter diagnostics on untagged lines: L42 non-boolean-condition(W)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 9 | unknown-feature-annotation-key(I), feature-callback-not-found(W) | linter: unknown-feature-annotation-key info |
-| [B] | 9 | unknown-feature-annotation-key(I), feature-callback-not-found(W) | linter: feature-callback-not-found warning |
-| [C] | 13 | max-picks-not-integer-literal(E) | linter: max-picks-not-integer-literal error |
-| [D] | 15 | query-filter-form(W) | linter: query-filter-form warning |
-| [E] | 17 | unknown-parameter-annotation-key(I) | linter: unknown-parameter-annotation-key info |
-| [F] | 25 | feature-missing-type-name(W) | linter: feature-missing-type-name warning |
+| [A] | 9 | feature-callback-not-found(E) | linter: unknown-feature-annotation-key info |
+| [B] | 9 | feature-callback-not-found(E) | linter: feature-callback-not-found warning |
+| [C] | 13 | max-picks-not-integer-literal(W) | linter: max-picks-not-integer-literal error |
+| [D] | 15 | query-filter-form(E), query-filter-form(E) | linter: query-filter-form warning |
+| [E] | 17 | no diagnostic | linter: unknown-parameter-annotation-key info |
+| [F] | 25 | feature-missing-type-name(I) | linter: feature-missing-type-name warning |
 
-Linter diagnostics on untagged lines: L24 unknown-feature-annotation-key(I)
+Linter diagnostics on untagged lines: L10 precondition-analysis-failed(E)
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -828,13 +838,15 @@ Linter diagnostics on untagged lines: L24 unknown-feature-annotation-key(I)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 15 | parameter-default-type(W) | linter: parameter-default-type warning |
+| [A] | 15 | parameter-default-type(E) | linter: parameter-default-type warning |
 | [B] | 18 | enum-parameter-not-exported(E) | linter: enum-parameter-not-exported error |
-| [C] | 20 | duplicate-parameter(E) | linter: duplicate-parameter error |
-| [D] | 21 | condition-references-unspecified-parameter(W) | linter: condition-references-unspecified-parameter warning |
+| [C] | 20 | duplicate-parameter(W) | linter: duplicate-parameter error |
+| [D] | 21 | condition-references-unspecified-parameter(E) | linter: condition-references-unspecified-parameter warning |
 | [E] | 23 | parameter-default-type(W) | linter: parameter-default-type warning |
-| [F] | 31 | undeclared-definition-parameter(W) | linter: undeclared-definition-parameter warning |
+| [F] | 31 | undeclared-definition-parameter(I) | linter: undeclared-definition-parameter warning |
 | [G] | 33 | undeclared-definition-parameter(I) | linter: undeclared-definition-parameter warning |
+
+Linter diagnostics on untagged lines: L12 precondition-analysis-failed(E)
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -850,9 +862,9 @@ Linter diagnostics on untagged lines: L24 unknown-feature-annotation-key(I)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 10 | feature-not-exported(W) | linter: feature-not-exported warning (unverified) |
-| [B] | 15 | feature-signature(W) | linter: feature-signature warning |
-| [C] | 20 | feature-missing-precondition(W) | linter: feature-missing-precondition warning |
+| [A] | 10 | feature-not-exported(E), unused-declaration(W) | linter: feature-not-exported warning (unverified) |
+| [B] | 15 | feature-signature(E) | linter: feature-signature warning |
+| [C] | 20 | feature-missing-precondition(E) | linter: feature-missing-precondition warning |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -867,9 +879,11 @@ Linter diagnostics on untagged lines: L24 unknown-feature-annotation-key(I)
 
 | tag | line (in ready file) | linter prediction (actual run) | note / what the docs or linter claim |
 |---|---|---|---|
-| [A] | 12 | annotation-value-type(W) | linter: annotation-value-type warning |
-| [B] | 14 | lookup-table-form(W), lookup-table-form(W) | linter: lookup-table-form warning (x2) |
-| [C] | 16 | precondition-unrecognized-statement(I) | linter: precondition-unrecognized-statement info |
+| [A] | 12 | annotation-value-type(I) | linter: annotation-value-type warning |
+| [B] | 14 | lookup-table-not-identifier(E) | linter: lookup-table-form warning (x2) |
+| [C] | 16 | precondition-no-matching-predicate(E) | linter: precondition-unrecognized-statement info |
+
+Linter diagnostics on untagged lines: L9 precondition-analysis-failed(E)
 
 ### 42  `42-names-and-types.fs`
 
@@ -883,7 +897,7 @@ Linter diagnostics on untagged lines: L24 unknown-feature-annotation-key(I)
 | [A] | 11 | unknown-type(E) | linter: unknown-type error |
 | [B] | 12 | unknown-namespace(E) | linter: unknown-namespace error |
 | [C] | 13 | unknown-std-symbol(E) | linter: unknown-std-symbol error |
-| [D] | 14 | builtin-identifier(W) | linter: builtin-identifier warning |
+| [D] | 14 | builtin-without-call(E) | linter: builtin-identifier warning |
 
 | console line (`PROBE <label> => ...`) | expected / linter | alternative or note |
 |---|---|---|
@@ -912,7 +926,7 @@ Linter diagnostics on untagged lines: L24 unknown-feature-annotation-key(I)
 * **D10** (std `holeDefinition.faceNames` documented as `string` but an array is passed; `opMoveCurveBoundary` `trimTo` vs `trimToPoints`): both need real model geometry (hole / curve-on-face operations) and the question is about the accuracy of the library docs, not about linter-vs-compiler agreement. Not testable cheaply in a scratch Feature Studio.
 * **Std operation definition-map rules** (`unknown-definition-field`, `definition-field-type`, `missing-conditional-definition-field`, e.g. `opExtrude` `endDepht` / missing `endDepth`, `opFillet` `radius : "wide"`): the Onshape docs only describe analysis of syntax, names and feature preconditions (not op definition maps), and at runtime the op fails first for unrelated reasons on an empty Part Studio (`qNothing()`), so a failure cannot be attributed to the field under test. Only the cheap, geometry-free optional-field probes (D9: `getAttributes` / `setAttribute`) were included (case 10). The linter's index of 1,511 std symbols cannot be spot-checked exhaustively; it is v2960 vs live 3132.
 * **Assignment-operator precedence and compound assignment** (`=`, `+=`, `||=`, `??=`, right associativity) and the `.`/`[]`/`()`/`->` tightest-binding level: not probed (low value; the unary-minus/`->` and `?:` probes cover the unverified rows). `x as A as B` chains and `is`/`as` associativity also not probed.
-* **Namespaced import of another Feature Studio / Part Studio tab** (`MyThing::import(path : "<tab id>", ...)`, the `pass/namespaced_import.fs` fixture): needs a second tab with a real document id. Only the namespaced *std* import form is tested (case 26), which exercises the same grammar.
+* **Namespaced import of another Feature Studio / Part Studio tab** (`MyThing::import(path : "<tab id>", ...)`, the `pass/namespaced_import.fs` fixture): closed by checks 46c and 46e (2026-12-08), which used a scratch tab of the verification document; only the namespaced *std* import form was tested before (case 26).
 * **Pass fixtures not included:** `fake_extrude`, `fillet_everything`, `soda_lookup_table`, `outer_binding_and_hints` (similar coverage to the three included; `soda_lookup_table` would add a valid lookup table form and can be added on request).
 * **Valid lookup-table form and feature-dialog behaviours** (conditional visibility actually toggling, defaults displayed, UIHint effect): need UI interaction beyond reading markers/notices, so only static markers plus dialog defaults/labels where cheap are requested.
 * **`switch` unmatched value, bare `throw;` value, `~` of undefined** are included as probes but their "expected" values are only the linter interpreter's guess (marked as unknown where the linter has no value).

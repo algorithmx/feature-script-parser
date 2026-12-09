@@ -8,7 +8,7 @@ Pages read (fetched December 2026): `intro`, `syntax`, `variables`, `modeling`, 
 have no anchors, so this audit cites the page plus the section title.
 
 **Onshape calibration (2026-12-06, Asia/Shanghai).** 45 probe Feature Studios were run in
-Onshape FeatureScript 3132 (`../onshape-cases/`: `MANIFEST.md`, `ready/NN-*.fs`,
+Onshape FeatureScript 3132 (`tests/onshape/cases/`: `MANIFEST.md`, `ready/NN-*.fs`,
 `results/batch*.md`, and one row per tagged line in `results.csv`). Onshape's behaviour is
 the ground truth for what the compiler accepts; the documentation stays the grammar
 reference. Where the two differ, both are cited and the item is listed as a discrepancy
@@ -30,7 +30,7 @@ Each item is marked:
 | Keyword list | annotation enum export function import operator precondition predicate returns type typecheck typeconvert as is new break const continue for in return var while false inf true undefined catch throw try | `inf` and `typeconvert` were plain identifiers | **fixed**: both are keywords. `inf` evaluates to infinity. |
 | Reserved for future use | assert case default do switch | accepted as identifiers | **diagnostic** `reserved-word` (error, Onshape wording "mismatched input 'case' expecting ID"), also as a `.member` name. **Onshape-confirmed** (case 21 [A]–[F]; the `.member` form is red too, so it is no longer a warning). |
 | `if` / `else` / `silent` / `FeatureScript` | not in the keyword list | treated as keywords (`silent` only after `try`) | Onshape 3132 rejects `silent` as a variable name ("mismatched input 'silent' expecting ID", case 21), so the linter reports `reserved-word` for it outside member position. **Onshape contradicts the docs** (D18). |
-| `++` / `--` | "not supported" | lexed as two `+` / `-` tokens, giving a confusing error | Onshape 3132 accepts `y++;` with no marker (case 21 [M]) and lists `'++'`/`'--'` among its expected tokens (case 23). The lexer now has `++`/`--` tokens; postfix use on an assignable operand is desugared to `x += 1` and reported as `increment-operator` **info**. **Onshape contradicts the docs** (D14); runtime semantics unverified. |
+| `++` / `--` | "not supported" | lexed as two `+` / `-` tokens, giving a confusing error | Onshape 3132 refuses them: "Autoincrement operators (++ and --) are not allowed" (check 52). The lexer has `++`/`--` tokens; postfix use is desugared to `x += 1` so that the tree stays whole, and reported as `increment-operator` **error**. The earlier observation of silence (case 21 [M]) was in a file whose parse errors suppressed Onshape's semantic pass; the docs and Onshape agree (D14 resolved). |
 | Non-ASCII characters | only in comments and string constants | the first one aborted lexing | **fixed**: error `non-ascii-outside-literal` with Onshape's text "Character 'é' (\u00e9) is not a valid token (only US-ASCII allowed outside comments and strings)"; lexing recovers. **Onshape-confirmed** (case 21 [J]). |
 | String escapes | `\b \t \n \f \r`, `\u` plus 4 hex digits, the enclosing quote | `\b` and `\f` not handled | **fixed**: `\b` and `\f` added; all documented escapes behave as documented (**Onshape-confirmed**, case 16). `\\` is accepted (case 17: length 3, value `a\b`). `\'` and `\"` are accepted in either quote kind (case 16). Any other escape (`\q`, `\0`, `\/`) is a red lexer error in Onshape, `String '"a\qb"' (\u0022) is not a valid token` (case 18 [A]–[C]), so `undocumented-escape` is now an **error** with that wording (D17). |
 | `@` identifiers | reserved for the runtime | accepted | **matches**. The lint `builtin-identifier` is **allow-by-default**: `@size`, `@resize`, `@floor` in user code run with no marker (check 13). `@name` not followed by `(` is a red parse error in Onshape ("mismatched input ';' expecting '('", case 42 [D]): new `builtin-without-call` (error). |
@@ -143,22 +143,25 @@ and the matching rule's severity was lowered rather than the grammar relaxed.
     copy);
   * `switch-expression` at 29 sites.
 * `fscript lint` over the whole library (std copy auto-detected), from 3,163 errors, 1,206
-  warnings and 141 infos at the start of milestone 2 to **0 errors, 8 warnings, 124 infos**
+  warnings and 141 infos at the start of milestone 2 to **0 errors, 7 warnings, 41 infos**
   after the Onshape 3132 calibration:
 
 | severity | rule | count | status |
 |---|---|---|---|
 | warning | `call-argument-type` | 3 | Library issues on rarely taken paths (each verified by hand): `transpose(matrix)` with a `MatrixWithUnits` (matrixWithUnits.fs:164, only `transpose(Matrix)` exists); `regenError(ErrorStringEnum, "edges")` (sheetMetalFlange.fs:3536, no `(ErrorStringEnum, string)` overload); `connectedComponents(..., EntityType.VERTEX)` where `AdjacencyType` is required (topologyUtils.fs:190, a deprecated function). Warnings because Onshape reports argument type mismatches only at runtime (case 31 [D]). |
 | warning | `return-type-mismatch` | 2 | `return undefined;` in a `returns EdgeCurvatureResult` function (bridgingCurve.fs:1424); `return;` in a `returns map` function (ruledSurface.fs:994). Onshape: runtime "Function with a return type returned undefined." (case 32). |
-| warning | `undeclared-definition-parameter` | 1 | `definition.heldBack_PRE_V1998` read behind a version check (helix.fs:375) |
 | warning | `definition-field-type` | 1 | Doc vs library, see D10 |
 | warning | `missing-conditional-definition-field` | 1 | Doc vs library, see D10 |
-| info | `unused-variable` | 32 | True positives; Onshape shows the same info, "Variable X set but not used" (case 28 [D]) |
-| info | `unused-private-symbol` | 50 | True positives (mostly generated hole tables); a convention lint, Onshape shows no marker for unused private constants (cases 25 [F], 36 [F]) |
 | info | `missing-definition-field` | 29 | Doc vs library, see D9 (was 97; `setAttribute` `name`/`attribute` and `getAttributes` `name` are optional per case 10) |
-| info | `undeclared-definition-parameter` | 6 | `defineFeature` defaults for FeatureScript-only parameters (allowed by library.html#defineFeature-function-map) |
+| info | `undeclared-definition-parameter` | 8 | `defineFeature` defaults for FeatureScript-only parameters (allowed by library.html#defineFeature-function-map) |
 | info | `unreachable-code` | 4 | True positives (code after a `throw`, or after an if/else that returns on every path); Onshape shows no marker (case 28 [F]) |
-| info | `precondition-condition-form` | 3 | Doc vs library, see D5 |
+
+  No longer reported in the std copy: `unused-variable` (32) and `unused-private-symbol`
+  (50). The first is now 0 because the rule covers local *variables* only, not
+  constants (Onshape marks neither: check 28b [H]); the second was merged into
+  `unused-declaration` in the v6 round, which is exempt in std modules (the findings
+  were convention lints Onshape has no marker for: cases 25 [F], 36 [F]). Both were
+  reported by the milestone-2 linter, whose rules read differently.
 
   No longer reported: `annotation-local-variable` (30) and `switch-expression` (29) are
   allow-by-default (D4, D1); `feature-missing-type-name` (14) is not reported without an
@@ -240,7 +243,7 @@ and the matching rule's severity was lowered rather than the grammar relaxed.
 | # | Documentation | Onshape 3132 | Linter decision |
 |---|---|---|---|
 | D13 | exceptions.html shows a bare `throw;` (rethrow) | red "Expected expression after throw", caught or uncaught (cases 19, 20) | `throw-without-value` (error) citing both; the parser still builds `Throw(None)` for recovery |
-| D14 | tokens.html: `++` and `--` "are not supported" | `y++;` accepted silently (case 21 [M]); `'++'`/`'--'` are grammar tokens (case 23) | tokens added; postfix `x++`/`x--` desugared to `x += 1`/`x -= 1`, `increment-operator` info. Runtime semantics unverified. |
+| D14 | tokens.html: `++` and `--` "are not supported" | refused: "Autoincrement operators (++ and --) are not allowed" (check 52); `'++'`/`'--'` are grammar tokens (case 23) | **resolved 2026-12-08**: the docs and Onshape agree. Tokens added; postfix `x++`/`x--` desugared to `x += 1`/`x -= 1`, `increment-operator` **error**. The earlier "accepted silently" (case 21 [M]) was in a file whose parse errors suppressed Onshape's semantic pass. |
 | D15 | top-level.html (Predicates) example: `for (element in y)` without `var` | yellow "Variable element not found or is not a variable." (case 45) | `for-in-undeclared-variable` (warning); fixture `pass/language.fs` uses `var`, the original form is in `fail/onshape_3132_contradictions.fs` |
 | D16 | type-tags.html: no enum trailing comma or `;`; variables.html: typed `var` and `const` must be initialized; top-level.html: no box in a top-level constant | all accepted with no marker (cases 22 [A] [B] [I] [J], 25 [E]) | enum forms allow-by-default; the others info |
 | D17 | tokens.html lists the escapes; it does not say what other escapes do | any other escape is a red lexer error, `String '"a\qb"' (\u0022) is not a valid token` (case 18) | `undocumented-escape` error with that wording |
@@ -316,7 +319,24 @@ Onshape's `definition.<param>: ` prefix (missing until v5), and hides the featur
 satisfies Onshape: silent (checks 17, 17c, v6). An enum supplied by a plain import of another tab
 of the document gets the same pair (check 46), silent under `export import` of that tab (check
 46d); through a namespaced import the pair is Onshape-only, the linter being blind to the
-qualified type `is NS::Enum` (check 46e).
+qualified type `is NS::Enum` (check 46e). **Closed 2026-12-08:** a namespaced import that
+resolves is read like a plain one, so the qualified type gets the pair (check 46e, 25:30 with
+the 22:14 companion), and a member the tab does not export is an unknown name (check 46c).
+
+## The grammar questions of 2026-12-08 (checks 47-52)
+
+Six questions about constructs the parser did not know, asked in a live session on Onshape
+FeatureScript 3132 (the same account and document as the earlier rounds; the records are in
+`tests/onshape/checks/`):
+
+| # | question | Onshape 3132 | the linter now |
+|---|---|---|---|
+| 47 | `type X [...]`, the bracketed form of a type declaration | accepted with a number in the brackets (`[1]`, `[2]`, `[0]`, `[3132]`, `[9999]`); empty brackets red "missing NUMBER at ']'", a name red "mismatched input 'x' expecting NUMBER". The number is not a version (a version beyond the parser is refused) | the bracketed form is accepted; the number is read and ignored, for its meaning was not observed |
+| 48 | `export annotation { ... }` | refused, as the parser refuses it: "mismatched input 'annotation' expecting {'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}" | the two agree |
+| 49 | the statement form of `switch` (arms separated by `;`) | refused: "mismatched input ';' expecting {',', '}'}" | the two agree |
+| 50 | the `typeconvert` keyword | refused as a name ("extraneous input 'typeconvert' expecting TOP_SEMI"), but a top-level declaration form: the expected tokens of check 48 name it beside `enum`, `type`, `function`, `predicate`, `operator` and `const`. What it declares was not observed | the two agree on the name; the linter knows no form of the declaration |
+| 51 | a `\u` escape that is half of a surrogate pair | accepted (no marker) | the lexer now combines the pair into one character, as tokens.html requires ("the same as in Java or JavaScript"); it decoded two replacement characters before |
+| 52 | the postfix `++` / `--` | refused: "Autoincrement operators (++ and --) are not allowed", for an assignable operand and for one that is not | `increment-operator` is an **error** now, with Onshape's wording; the tree keeps the desugared `x += 1` |
 
 ## Not covered / unresolved
 
@@ -342,15 +362,23 @@ evidence is in the rule registry (`docs/RULES.md`), the files in `tests/onshape/
 * **Confirmed in a second session, through a committed scratch tab** (created for the checks
   and deleted; checks 46–46e): a plain import of another tab resolves its exported names and
   gives the linter's markers (46, 46b); a namespaced import of it is silent and its names
-  resolve, a member the tab does not export is a red Onshape-only error ("Variable
-  T46::scratchHidden not found.", 46c), and a version that does not exist is accepted without
-  a notice (46c). The linter reports nothing through a resolved namespace: a known limit, on
-  the record with `unknown-namespace`, `unknown-enum-member` and `enum-parameter-not-exported`.
+  resolve, a member the tab does not export is a red error ("Variable T46::scratchHidden not
+  found.", 46c), and a version that does not exist is accepted without a notice (46c).
+  **Closed 2026-12-08:** the linter reads a namespaced import that resolves (`--import-map`, or
+  `<element id>.fs` beside the file) like a plain one — the exported names are known, so a
+  member the tab does not export is an `unknown-identifier` with Onshape's wording, a call with
+  the wrong arity is a `call-arity`, a member the tab's enum does not have is an
+  `unknown-enum-member`, and the tab's enum as a parameter type is an
+  `enum-parameter-not-exported` (46c, 46e). A namespace that does not resolve, an uploaded tab
+  (`icon::BLOB_DATA`) and a member of the standard library are as before. **Re-recorded
+  2026-12-08:** the scratch tab was recreated in the verification document, the five checks that
+  import it (46, 46b, 46c, 46d, 46e) were run against it, and their records replaced; the two
+  namespaced checks now show the linter's findings against Onshape's own markers.
 * **Not observed:** case 12 with Monitor on (inconclusive: the first run showed nothing) and the
   regeneration halves of check 14 (a solved sketch with `skConstraint`'s undocumented fields)
   and 21b: both need a feature inserted in a Part Studio, which the harness does not do
-  (`tests/onshape/pending/README.md`); `++` runtime semantics; right-associativity of `^`
-  beyond P13.04.
+  (`tests/onshape/pending/README.md`); right-associativity of `^` beyond P13.04. The runtime
+  semantics of `++` are moot: Onshape refuses the operator (check 52).
 * An element (Part Studio) import is "Module not found for import" in Onshape (check 45); the
   linter cannot tell a Part Studio from a Feature Studio it cannot read and reports
   `unresolved-import` (info).

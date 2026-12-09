@@ -1,0 +1,38 @@
+{
+ "schema": "fs-baselines/1",
+ "note": "The digests the linter's output is compared against. A digest is over the normalized diagnostics of a report: the file (relative to the corpus root), the byte offset, the rule, the severity, the message and the basis, sorted. tools/gate.sh compares the runs against this file; docs/BASELINES.md is generated from it.",
+ "corpus": {
+  "unmapped": {
+   "tag": "v16",
+   "reports": {
+    "models_mirror": "0e851bbec08b927cc72ebd783ca31c053aa3293af7046b04ad86adb3d616f4f5",
+    "models_snap": "7557c8061508db29a71f3f35e0da60fa089807dfe155561af200613b8e050076",
+    "models_nostd": "c5559e7a37e07cdb1afe1319f28c3c0d946deadf061f6a12ac7e143251970bcb",
+    "snap_self": "ba00f776a160dd5c0817c1ef31abc2b94c3761687e57fbce784796c79a4fc518",
+    "snap_mirror": "bca8a6f2ad9aed1248dcfdba57546d8ff2f16ec18b3557546496a0f977e80c22",
+    "mirror_self": "2dc97a582a010a5617386c3c34174ace41f8d1d1de2013806916ff7576e9fa97"
+   },
+   "all": "da660dc81d1bc415cb83e7acf2ad7d76b40fabaf88f38d0a02cb74afaa268419"
+  },
+  "mapped": {
+   "tag": "v16map",
+   "reports": {
+    "models_mirror": "4c97eec423117cb10b0cc46a118d0a81143c57b727fa5108590c78e9a230ad6a",
+    "models_snap": "7bc090679ce114bf0cbcd67fb36569b93dd171ba01ed1a3eff3ca18d7b78a66f",
+    "models_nostd": "3c67d437ebcc426ca2664403ee5b3b57f6bb86f204d9c81b34ddb0d72c3194e0",
+    "snap_self": "ba00f776a160dd5c0817c1ef31abc2b94c3761687e57fbce784796c79a4fc518",
+    "snap_mirror": "bca8a6f2ad9aed1248dcfdba57546d8ff2f16ec18b3557546496a0f977e80c22",
+    "mirror_self": "2dc97a582a010a5617386c3c34174ace41f8d1d1de2013806916ff7576e9fa97"
+   },
+   "all": "827bb8e48b9d168df8b43ef9eb5df12b4c76e057b0c653cae60bfd48decae637"
+  }
+ },
+ "mutation": {
+  "mutation-v6p4": "1120669f545d0186864970f1e96e38136c285cc77960f19c8a13c450a3b25538",
+  "mutation-v6p4map": "8ad3832f670c3718bbcd5c387d0c2ab6ce61a826e311b82b3c2753eaa289a07f",
+  "mutation-p2b": "307d9de175e022e2b6302ecc8d94c9dc07d3edeb9e8e170acad2275473745591"
+ },
+ "rss_kib": {
+  "recorded": [165384, 165668, 164944]
+ }
+}

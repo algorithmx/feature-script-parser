@@ -1,6 +1,6 @@
 """Shared locations for the corpus tools. Override any of them with the environment:
 
-FSCRIPT_BIN    linter binary             (default: <repo>/target/release/fscript)
+FSCRIPT_BIN    linter binary             (default: the release build, where it is found)
 FS_STD_DIR     approved std mirror       (default: <repo>/onshape-std-library-mirror, else beside the repo)
 FS_CORPUS_DIR  local corpus directory    (default: <repo>/corpus, else beside the repo; never committed)
 FS_PULL_DIR    browser downloads         (default: ~/Downloads; fs-pull-*.json)
@@ -22,6 +22,16 @@ def _first(*candidates):
     return str(ROOT / candidates[0])
 
 BIN = os.environ.get('FSCRIPT_BIN') or str(ROOT / 'target/release/fscript')
+if not os.environ.get('FSCRIPT_BIN'):
+    # `target` may be a symlink to a shared build directory, or the build may have gone
+    # to CARGO_TARGET_DIR: look where the binary actually is, in that order.
+    _candidates = [ROOT / 'target/release/fscript']
+    if os.environ.get('CARGO_TARGET_DIR'):
+        _candidates.append(pathlib.Path(os.environ['CARGO_TARGET_DIR']) / 'release/fscript')
+    for _c in _candidates:
+        if os.path.isfile(_c):
+            BIN = str(_c)
+            break
 STD = os.environ.get('FS_STD_DIR') or _first('onshape-std-library-mirror', '../onshape-std-library-mirror')
 CORPUS = os.environ.get('FS_CORPUS_DIR') or _first('corpus', '../corpus')
 MODELS = os.path.join(CORPUS, 'dcowden-featurescript-fs')

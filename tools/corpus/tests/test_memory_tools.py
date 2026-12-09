@@ -26,10 +26,12 @@ from unittest import mock
 TESTS_DIR = os.path.dirname(os.path.abspath(__file__))
 TOOLS_DIR = os.path.dirname(TESTS_DIR)
 REPO_ROOT = os.path.dirname(os.path.dirname(TOOLS_DIR))
+sys.path.insert(0, TOOLS_DIR)
+import paths  # noqa: E402  (the binary's location, resolved the same way every tool resolves it)
 MUTATE = os.path.join(TOOLS_DIR, 'mutate.py')
 COVERAGE = os.path.join(TOOLS_DIR, 'coverage.py')
 RUN_CORPUS = os.path.join(TOOLS_DIR, 'run_corpus.py')
-BIN = os.environ.get('FSCRIPT_BIN') or os.path.join(REPO_ROOT, 'target', 'release', 'fscript')
+BIN = paths.BIN
 HAS_BIN = os.path.isfile(BIN)
 
 FEATURE_SRC = b'FeatureScript 2273;\n\nexport function double(n is number) {\n    var r = n * 2;\n    return r;\n}\n'

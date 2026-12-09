@@ -44,7 +44,10 @@ export predicate canBeUsed(x, y)
     x is number;
     if (y is array)
     {
-        for (element in y)
+        // Onshape 3132 flags `for (element in y)` without `var` (onshape-cases 45:
+        // "Variable element not found or is not a variable."); see
+        // fail/onshape_3132_contradictions.fs. `var` added here.
+        for (var element in y)
         {
             element is number;
         }

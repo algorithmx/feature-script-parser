@@ -145,5 +145,11 @@ def lint(path, extra=()):
 
 
 def header_version(src):
-    m = re.match(r'FeatureScript (\d+);', src)
+    """The FeatureScript version of the file's header.
+
+    The header is a top-level declaration, so it starts a line; a check file may put a
+    `// CHECK` comment block before it, which is why the match is not anchored at the
+    start of the file (a comment line starts with `//`, so it cannot be mistaken for
+    the header)."""
+    m = re.search(r'^FeatureScript (\d+);', src, re.M)
     return int(m.group(1)) if m else None

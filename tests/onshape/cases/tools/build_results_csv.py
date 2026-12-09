@@ -8,10 +8,12 @@ observed_compile_errors, observed_severity, observed_messages, observed_console,
 (Onshape vs the prediction: CONFIRMS / MIXED / CONTRADICTS / INCONCLUSIVE / BLOCKED /
 UNVERIFIED), linter_now (after calibration).
 """
-import csv, json, re, subprocess, pathlib, collections
+import csv, json, os, re, subprocess, pathlib, collections
 HERE = pathlib.Path(__file__).resolve().parent.parent
-LINTER = HERE.parent / "feature-script-parser/target/release/fscript"
-STD = HERE.parent / "onshape-std-library-mirror"
+# The repository root: this tool lives in <root>/tests/onshape/cases/tools.
+ROOT = HERE.parent.parent.parent
+LINTER = pathlib.Path(os.environ.get("FSCRIPT_BIN") or (ROOT / "target/release/fscript"))
+STD = pathlib.Path(os.environ.get("FS_STD_DIR") or (ROOT / "onshape-std-library-mirror"))
 
 # (case, marker) -> (observed_severity, observed message(s), console, verdict)
 # severity: error = red marker, warning = yellow, info = Onshape info, none = no marker.

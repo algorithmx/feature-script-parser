@@ -13,8 +13,8 @@ page it is based on: see [docs/RULES.md](docs/RULES.md),
 [docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md) and
 [docs/JSON_SCHEMA.md](docs/JSON_SCHEMA.md). Compiler behaviour (what is accepted, the
 severity, the message text) is calibrated against **Onshape FeatureScript 3132**: 45 probe
-Feature Studios run in Onshape (`../onshape-cases/`, per-line results in
-`../onshape-cases/results.csv`; a snapshot is in `docs/onshape-3132/`), and 70 check files run
+Feature Studios run in Onshape (`tests/onshape/cases/`, per-line results in
+`tests/onshape/cases/results.csv`; a snapshot is in `docs/onshape-3132/`), and 76 check files run
 through a harness in a verification document (`tests/onshape/checks/`, one record each), besides
 a differential scorecard against Onshape on corpus studios and on mutants
 (`tests/onshape/differential/`). Red Onshape markers are errors, yellow ones warnings,
@@ -57,7 +57,7 @@ crates/
     tests/onshape_golden.rs  Onshape 3132 markers for tests/onshape/checks
   fscript/      CLI binary
 tests/fixtures/{pass,fail,std}/*.fs  regression fixtures (doc-derived or Onshape-confirmed)
-tests/onshape/  Onshape 3132 evidence: 45 calibration cases; 70 check files, each with its
+tests/onshape/  Onshape 3132 evidence: 45 calibration cases; 76 check files, each with its
                 record (checks/results.json, RESULTS.md; a file named `<element id>.fs` there is
                 the text of an imported tab, not a check); differential/ (the scorecard);
                 pending/ (no file: the run-time remainder of the v6 plan)
@@ -84,8 +84,17 @@ cargo build --release
 cargo run --example kernel_calls -- ../onshape-std-library-mirror/extrude.fs
 ```
 
-Parse errors print `file:line:col`, the offending line and a caret. All errors in a file are
-reported, not just the first.
+Parse errors print `file:line:col: error[rule]: message`, the offending line and a caret. All
+errors in a file are reported, not just the first. `fscript check` reports every error-severity
+syntax diagnostic — the hard parse errors and the conformance errors (a missing header, the `✨`
+version placeholder, an undocumented escape, a reserved word, a bare `throw`, a `@name` without a
+call, a `new` of something else than a box, a parenthesized assignment target, an operator that
+cannot be overloaded). `check --format json` prints the schema `fs-check/1`
+(docs/JSON_SCHEMA.md).
+
+**Exit status.** `0` when nothing was found, `1` when a command found something (an
+error-severity diagnostic), `2` for a usage or I/O error. `fscript --version` prints the version,
+`fscript <command> --help` what a command does.
 
 ### Linting
 
@@ -171,9 +180,13 @@ fscript rules [--markdown | --json]
   is exempt from the relaxation: an import cannot provide a variable, so an undeclared
   target is an `unknown-identifier` (info in doc-index-only mode, warning otherwise), and
   a std or resolved-import constant/function/predicate as target is `assign-to-constant`.
-  Namespaced imports stay opaque even when resolved; Onshape is silent on such an import
-  of another tab, but marks a member the tab does not export red ("Variable NS::name not
-  found.", check 46c), which the linter does not report.
+  Namespaced imports of another tab that resolves are read like plain ones: the tab's
+  exported names are known, so a member it does not export is an `unknown-identifier` with
+  Onshape's wording ("Variable NS::name not found.", check 46c), a call with the wrong
+  arity is a `call-arity`, a member the tab's enum does not have is an
+  `unknown-enum-member`, and the tab's enum as a parameter type is an
+  `enum-parameter-not-exported` (check 46e). A namespace that does not resolve stays
+  opaque.
 * **Enum parameter types** must be exported by the module itself (uispec.html, Enums):
   a same-module enum needs `export`, and one that comes from the std library or a resolved
   import must be in the module's export closure (its own `export` items plus transitive
@@ -182,12 +195,13 @@ fscript rules [--markdown | --json]
   `export import` that cannot be resolved. Confirmed in Onshape for a transitive chain of
   user modules (checks 17, 17c) and for an enum from another tab of the document: marked
   under a plain import (check 46), silent under `export import` (check 46d); through a
-  namespaced import Onshape marks it and the linter cannot (check 46e).
+  namespaced import it is marked too (check 46e).
 * **Linting the std copy itself.** `builtin-identifier`, `version-placeholder`,
   `invalid-import-version`, `unused-declaration`, `predicate-declaration` /
   `predicate-side-effect` and the documentation-coverage rules are not applied to its
   modules (registry flag `std_module_exempt`). Result on the approved copy (v2960): 0 errors, 7 warnings,
-  122 infos; on a 3132 std snapshot (local only, not in this repo): 0 errors, 7 warnings, 127 infos.
+  41 infos (the test `crates/fs-lint/tests/std_library.rs` pins the warnings; the infos are the
+  doc-vs-library disagreements of `docs/GRAMMAR_AUDIT.md`).
 * **Allow-by-default rules.** Constructs the docs forbid but Onshape 3132 accepts silently
   (`switch-expression`, `annotation-local-variable`, `unknown-feature-annotation-key`,
   `unknown-parameter-annotation-key`, `enum-trailing-comma`, `enum-trailing-semicolon`, `builtin-identifier`) are
@@ -196,7 +210,7 @@ fscript rules [--markdown | --json]
   and flow findings inside the broken top-level items are dropped, as are
   unknown-identifier reports for names the text declares somewhere.
 * **Onshape-calibrated.** Severities and wording follow Onshape 3132 where it was tested
-  (45 cases and 70 check files in `tests/onshape/`; evidence column of docs/RULES.md, where
+  (45 cases and 76 check files in `tests/onshape/`; evidence column of docs/RULES.md, where
   every rule carries its evidence and three leave a gap). On the corpus studios opened
   read-only, Onshape shows no marker the linter does not report (0 of 12), and 33 linter
   warnings stand where Onshape shows nothing, each class accounted for
@@ -232,8 +246,10 @@ library needs 6) and, whatever the depth is set to, once it has used `DEFAULT_ST
 (three quarters of the documented 2 MiB stack of a spawned thread). Both are runtime errors a
 `catch` sees, and after either the same `Interp` evaluates the next expression. Evaluate on a
 thread of at least 2 MiB, or call `Interp::set_stack_budget` with three quarters of its stack.
-Printing a value that contains itself gives `box(...)` at the cycle. The figures are in
-`docs/MEMORY_AUDIT.md`, section 9.
+Printing a value that contains itself gives `box(...)` at the cycle. A value that is deep by
+nesting (a loop that builds `a = [a]`) is dropped, compared, hashed and written from an explicit
+stack, so it does not overflow the stack either. The figures are in `docs/MEMORY_AUDIT.md`,
+section 9.
 
 Feature-gate: `serde` (on by default) derives `Serialize`/`Deserialize` on every AST node.
 
@@ -242,8 +258,10 @@ Feature-gate: `serde` (on by default) derives `Serialize`/`Deserialize` on every
 Everything the standard library uses:
 
 * `FeatureScript <n>;` header (also the mirror's `✨` placeholder), `import` / `export import`
-* `function`, `predicate`, `operator+`…, `type … typecheck …`, `enum`, `const`/`var`, all with
-  optional `export`, `annotation { … }` and leading `/** doc */` (kept on items and enum members)
+* `function`, `predicate`, `operator+`…, `type … typecheck …` (also the bracketed form
+  `type X [1] typecheck …`, whose number Onshape accepts and the linter reads without keeping),
+  `enum`, `const`/`var`, all with optional `export`, `annotation { … }` and leading
+  `/** doc */` (kept on items and enum members)
 * `precondition { … }` and the brace-less `precondition expr;` form, `returns T`
 * statements: `var`/`const` with `is T`, `if`/`else`, C-style `for`, `for (var k, v in …)`,
   `while`, `break`, `continue`, `return`, `throw`, `try [silent] { } catch [(e)] { }`, blocks,
@@ -264,17 +282,19 @@ sign of its second operand.
 
 ## Hooking up a kernel
 
-The parser is deliberately kernel-agnostic. The intended next layer is an interpreter over
-`ast::Module` where:
+The parser is deliberately kernel-agnostic, and the interpreter over `ast::Module` exists
+(`crates/fs-interp`):
 
 * language semantics (maps, arrays, boxes, units as `ValueWithUnits`, `is`/`as` type tags,
   preconditions, `try`/`throw`) are implemented once, in Rust;
 * every `opXxx(context, id, definition)` and `evXxx(context, …)` call, and every `@builtin`,
   dispatches through a `Kernel` trait — `examples/kernel_calls.rs` shows how to find them.
+  `fs-interp` ships a `StubKernel` that records the calls and returns nothing.
 
 `opExtrude`, `opBoolean`, `opFillet` … are the ~60 primitives the standard library is written
 against; implementing those on stepkernel / your Parasolid bridge is what lets the rest of the
-library (which is pure FeatureScript) run unmodified.
+library (which is pure FeatureScript) run unmodified. The linter uses the interpreter only to
+run the standard library's typecheck predicates (`typecheck-failed`).
 
 ## Testing
 
@@ -295,7 +315,7 @@ FS_STD_CORPUS=/path/to/std cargo test --test corpus
 * `tests/fixtures/std/` holds fixtures that need the copy: import-scoped visibility and
   typechecks.
 * `crates/fs-lint/tests/std_library.rs` lints the whole copy and pins the remaining
-  diagnostics (0 errors; 8 warnings, among them 3 hand-verified library call issues).
+  diagnostics (0 errors; 7 warnings, among them 3 hand-verified library call issues).
 * A coverage test fails when a documented `sketch.fs` symbol is referenced by no fixture
   (`pass/sketch_coverage.fs` and `std/pass/sketch_api.fs` call all of them; the v5 phase
   had no Onshape sessions, so those snippets are written from the documentation only).

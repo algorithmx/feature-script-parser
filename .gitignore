@@ -1,6 +1,9 @@
 target/
 # `target` may be a symlink to a shared build directory; `target/` alone does not match a link.
 /target
+# A machine-local Cargo configuration (a shared build directory). Not part of the project:
+# it names one machine's paths, and it breaks the CI runner and every other checkout.
+/.cargo/
 Cargo.lock.bak
 .claude-done
 # Third-party corpus sources and the std snapshot: local testing only, never committed
@@ -22,3 +25,5 @@ runs/
 fs-pull-*.json
 __pycache__/
 tests/onshape/cases/ready/
+# The session plans of the coding agent: working notes, not project files.
+/.zcode/

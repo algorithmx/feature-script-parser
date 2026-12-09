@@ -1,0 +1,79 @@
+# The gates
+
+Every gate of the project, what it proves, and how to run it. `tools/gate.sh` runs them
+in order; `--quick` runs the half that needs no third-party corpus.
+
+    tools/gate.sh            every gate, including the corpus half (local only)
+    tools/gate.sh --quick    the gates that run anywhere, CI included
+
+## The quick half
+
+These need the repository and the Standard Library copy, nothing else. They run in CI on
+every push.
+
+| gate | command | proves |
+|---|---|---|
+| format | `cargo fmt --check` | the code is formatted (`rustfmt.toml`, max width 140) |
+| lint | `cargo clippy --workspace --all-targets --locked -- -D warnings` | the workspace's own deny list holds: no `unwrap`, no `expect`, no `panic`, no silent `as` conversion, no unchecked arithmetic or indexing (`Cargo.toml`, `[workspace.lints.clippy]`). Test code is relaxed through `clippy.toml` and the `#![cfg(test)]` header of each integration test file |
+| build | `cargo build --release --locked` | the release build compiles with the recorded lockfile |
+| tests | `cargo test --workspace --locked` | the unit and integration tests, in a debug build |
+| tests (release) | `cargo test --workspace --release --locked` | the same in a release build: the limits' stack figures differ between the two |
+| corpus tools | `python3 -m unittest discover -s tools/corpus/tests` | the corpus tools' own guardians (M06, M14) |
+| Onshape records | `python3 tools/onshape/check.py verify` | every check file has a record; its latest harness run was made from the file's present bytes (sha256), completed and round-tripped; every expectation is a recorded Onshape notice |
+| Onshape records | `python3 tools/onshape/record.py --check` | `tests/onshape/checks/RESULTS.md` is the generated form of `results.json` |
+| std history | `python3 tools/corpus/std_history.py --check` | `crates/fs-analysis/data/std_name_history.json` is the current form of the std mirror's history |
+| baselines | `python3 tools/update_baselines.py --check` | `docs/BASELINES.md` is the generated form of `docs/baselines.json` |
+
+The std copy is found through `FS_STD_DIR`, `FS_CORPUS_DIR`, the linted file's own
+directory or an ancestor of it (`STD_DIR_NAMES` in `crates/fs-lint/src/lib.rs`). Without
+one, the std-dependent tests skip with a note, and `crates/fs-lint/tests/std_copy.rs`
+fails: a green run without a std copy says nothing about them.
+
+## The corpus half
+
+These need the pulled corpus (third-party models with no stated license, never
+committed) and the recorded runs (`runs/`, git-ignored). They are local by design: the
+digests that stand in for them are in `docs/BASELINES.md`.
+
+| gate | command | proves |
+|---|---|---|
+| corpus | `python3 tools/corpus/measure.py candidate "$FSCRIPT_BIN"` | six reports over the models and the std copy: nothing changed in the linter's output |
+| corpus (mapped) | `python3 tools/corpus/measure.py candidate-map "$FSCRIPT_BIN" --import-map corpus/import-map.json` | the same with the import map, which resolves 63 element ids the unmapped run cannot |
+| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate" unmapped` | the run is byte-identical to the `v16` baseline (by digest) |
+| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate-map" mapped` | the same for `v16map` |
+| mutation suites | `python3 tools/corpus/mutate.py --relint "runs/$suite" --out ... --bin "$FSCRIPT_BIN" --jobs 2` | the 974 + 974 + 90 recorded mutants are detected exactly as before |
+| mutation baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/$suite/results.json" "$suite"` | the same, by digest |
+| peak memory | `/usr/bin/time -f '%M' fscript lint corpus/tmp-models --std ... --import-map ... --format json` | the process stays inside the recorded budget (`docs/BASELINES.md`) |
+
+The digests are over the normalized diagnostics of a report — the file relative to the
+corpus root, the byte offset, the rule, the severity, the message and the basis — sorted.
+They are therefore the same on every machine, and a baseline can be recorded in the
+repository without any third-party source in it.
+
+## The live Onshape gates
+
+These need a signed-in session and the browser harness (`tools/onshape/driver.mjs`).
+They are never run by CI.
+
+| gate | command | proves |
+|---|---|---|
+| session | `python3 tools/onshape/probe.py --markdown`, `probe.py --check` | the session is live, the account's parser is the reference version (3132), and the recorded probe agrees |
+| a check | `tools/onshape/check.py merge <capture.json>` then `record.py --write` | one check file's Onshape notices are recorded, and the golden test pins the linter's findings against them |
+
+The rules of a live round: third-party documents are opened read-only, and the only
+writes are scratch tabs of the verification document (create, fill, commit, delete).
+Before a delete, the harness checks that the tab it deletes is the one it created.
+
+## What a change has to keep
+
+A change to the linter's behaviour is only accepted when:
+
+1. the quick half is green (fmt, lint, both test profiles, the recorded checks);
+2. the corpus half is green, or the difference is **classified and recorded**: which
+   diagnostic moved, why, and what evidence says the new behaviour is the right one;
+3. the baseline digests are updated when the change is intended
+   (`python3 tools/update_baselines.py` after editing `docs/baselines.json`);
+4. a new guardian test fails on the pre-change code and passes on the new one — the
+   project's rule since the memory audit;
+5. the rule registry, the generated documents (`docs/RULES.md`) and the audit documents
+   (`docs/GRAMMAR_AUDIT.md`, `REVIEW.md`) are updated with it.

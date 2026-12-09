@@ -119,7 +119,7 @@ data = json.loads(r.stdout)
 byfile = {}
 for d in data["diagnostics"]:
     byfile.setdefault(os.path.basename(d["file"]), []).append(d)
-SKIP = {"unused-private-symbol"}
+SKIP = set()  # no rule is left out of the prediction
 def short(d):
     return "%s(%s)" % (d["rule"], {"error": "E", "warning": "W", "info": "I"}.get(d["severity"], d["severity"]))
 for c in cases:
@@ -188,7 +188,7 @@ M.append("Case counts: %d total; mode S (static only) %d, R (static + run) %d, M
 M.append("")
 
 M.append("## Summary table\n")
-M.append("| case file | mode | question | what to observe | linter's current prediction (run on ready/ file; ignores unused-private-symbol) | doc citation | version gap 2960 -> %s |" % LIVE)
+M.append("| case file | mode | question | what to observe | linter's current prediction (run on ready/ file) | doc citation | version gap 2960 -> %s |" % LIVE)
 M.append("|---|---|---|---|---|---|---|")
 for c in cases:
     if c["mode"] == "S":

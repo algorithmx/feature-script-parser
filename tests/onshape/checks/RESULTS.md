@@ -1138,6 +1138,20 @@ Monitor
 
 </details>
 
+### harness run 2026-12-09 (parser 3132)
+
+completion `settled`, buffer round-trip exact, sha256 `1c7e8c1ee643…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+```
+
+</details>
+
 ## 15 lowercase type / plane(plane(cs)) (3132)
 
 `15-lowercase-type-and-plane-of-plane.fs`

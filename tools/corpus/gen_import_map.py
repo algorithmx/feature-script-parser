@@ -39,6 +39,11 @@ for i, a in enumerate(args):
         del args[i]
         break
 
+# The file holds `{ "<element id>": { "microversion": "..." } }`, or the records
+# of `tools/onshape/fetch_microversions.mjs` under `records`.
+if 'records' in microversions:
+    microversions = microversions['records']
+
 man = json.load(open(os.path.join(paths.MODELS, 'manifest.json')))
 base = os.path.relpath(paths.MODELS, os.path.dirname(os.path.abspath(out)))
 

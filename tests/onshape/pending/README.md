@@ -28,10 +28,35 @@ left needs a feature *inserted in Part Studio 1* and regenerated, which the harn
   opens, but its "Feature Studio" entry creates nothing, and the console that would carry the
   runtime output is not among the Part Studio's panels.
 * **The regeneration halves of check 14** (a sketch solved through `skConstraint`'s undocumented
-  fields) **and 21b** (the sketch calls at run time): the header of check 14 still says why its
-  runtime half is open, and gets its final sentence at that run.
+  fields) **and 21b** (the sketch calls at run time): the runtime half of check 14 is still open.
+  Its header says so now (the sentence about the file's earlier defect is gone: the file's bytes
+  are correct — `newSketchOnPlane` wants a Query, and the file passes one — and the check was
+  re-recorded on 2026-12-09, settled, with no notices, as the check expects).
 
 The features have to come from a *committed* Feature Studio of the verification document: commit
 the check's text in a scratch tab (create, fill, "Commit", delete: three studio writes, the way
 `docs/retired/v6-plan.md` did it for checks 46–46e), insert the feature in Part Studio 1, read
 the notices and the console, then delete the feature and the tab.
+
+## The session of 2026-12-09
+
+The session was live (the probe: signed in, the account's parser is 3132, the document holds its
+four elements). What it settled:
+
+* **The microversions of the corpus's imported tabs** (36 elements, 86 import sites): every one
+  of them is pinned at an *older* microversion than the corpus holds, so the linter has been
+  reading a newer text than the importer meant. The linter now says so itself
+  (`import-microversion-unverified`, allow-by-default). The pinned text is not reachable: the
+  API serves the current source of an element, and `?microversionId=` and `?revisionId=` are
+  ignored.
+* **Check 14** re-recorded (the header's correction; the run settled, the buffer round-tripped,
+  Onshape showed no notices).
+* **The Part Studio route.** The v4 round's "alt+C search" is the *tool* search: it says
+  "Start typing to search tools" and offers a tool, not a feature. The document's own features
+  are listed in the Part Studio's "Features (4)" panel, but nothing was found that inserts one
+  of them into the Part Studio. The attempt was stopped here, with the document unchanged
+  (the probe lists the same four elements as before).
+
+So the three run-time observations stay open, and the three rules that need them
+(`missing-conditional-definition-field`, `definition-field-type`, `typecheck-failed`) keep their
+recorded gap.

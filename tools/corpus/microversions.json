@@ -1,0 +1,371 @@
+{
+ "_doc": "The microversion of the Standard Library tabs the corpus imports: the source revision of each element, read from Onshape (read-only) with tools/onshape/fetch_microversions.mjs. Ids and revisions only; no source text. The corpus holds the text of these elements as they were pulled (2026-12-06), so an import that pins another microversion is checked against a different text: `tools/corpus/gen_import_map.py --microversions` writes them into the import map, and the linter says so (`import-microversion-unverified`).",
+ "date": "2026-12-09T02:02:35.481Z",
+ "records": {
+  "01a666571e625f8b819fd75b": {
+   "did": "5742c8cde4b06c68b362d748",
+   "wid": "b493e0cb681bbf9497d9f4b3",
+   "eid": "01a666571e625f8b819fd75b",
+   "microversion": "5e2fb3dc4aa2d9c8fe971ac4",
+   "pinned": [
+    "376a1982a13b44699a90596a",
+    "ff892a8c8a7324eaa805370a"
+   ],
+   "importers": 2
+  },
+  "13b7155c9d11c098dafb3b6c": {
+   "did": "576e01dbe4b0cc2e7f46a55d",
+   "wid": "b7cb6876d1121a6c249f59c7",
+   "eid": "13b7155c9d11c098dafb3b6c",
+   "microversion": "9c136f900d6fc75df3b5dbc3",
+   "pinned": [
+    "52e34128c06d6447dbd913dd"
+   ],
+   "importers": 1
+  },
+  "1ec63e5aed89d809a384210e": {
+   "did": "0bb13c1b6ed6d4a6dd75cf99",
+   "wid": "b4493d47a45c27ce485c84b9",
+   "eid": "1ec63e5aed89d809a384210e",
+   "microversion": "5856f7b599584de9bfabba0c",
+   "pinned": [
+    "a9259b0fa59c2451bab47115",
+    "e92cece01d6ab457707afc49"
+   ],
+   "importers": 10
+  },
+  "1fc98b5b3ebd3fe07e6f3aa4": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "1fc98b5b3ebd3fe07e6f3aa4",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "00819ff86689c7eebb8f2896"
+   ],
+   "importers": 2
+  },
+  "22d17eb94c85900576fbf53e": {
+   "did": "f4e7238da5afaf5a3f1498c0",
+   "wid": "8593f989aa921926ebd9bc85",
+   "eid": "22d17eb94c85900576fbf53e",
+   "microversion": "dc70849bcbb311732186c5b0",
+   "pinned": [
+    "1234b45acc33f315f1e4d9ff",
+    "d8911b6f752a07bc27cfc8dc",
+    "e2e74e5487fceac10f7cd826"
+   ],
+   "importers": 4
+  },
+  "292004f306ed436c76be47eb": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "292004f306ed436c76be47eb",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "316705980497e6732a50d563"
+   ],
+   "importers": 8
+  },
+  "293f044b1de10ceb94efb321": {
+   "did": "2d81c59d7fc5df36ecbaecf3",
+   "wid": "a2de18e932e02a4bd51d3af3",
+   "eid": "293f044b1de10ceb94efb321",
+   "microversion": "f6cdc0db11c04d1d2a6da909",
+   "pinned": [
+    "166c4ea5f004153f62c8f93f"
+   ],
+   "importers": 1
+  },
+  "2b6656b6ae696f4578d52323": {
+   "did": "e15c2c668d138f01242d0c80",
+   "wid": "0664d65a957c7bfba7cfbddd",
+   "eid": "2b6656b6ae696f4578d52323",
+   "microversion": "6de615a25cf84fa71664f1db",
+   "pinned": [
+    "99b0be46e0c35872a73533e0"
+   ],
+   "importers": 1
+  },
+  "3251a0e42432bc5ea9fb299b": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "3251a0e42432bc5ea9fb299b",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "adc2c0d51097f2f9020db009"
+   ],
+   "importers": 2
+  },
+  "36a9ddae9bf40490e73da4f5": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "36a9ddae9bf40490e73da4f5",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "338ff61636c8b0c648d02249"
+   ],
+   "importers": 3
+  },
+  "3c15f98f9494b9dcf1ea1019": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "3c15f98f9494b9dcf1ea1019",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "ea5976a0e2d21af436e4ec67"
+   ],
+   "importers": 1
+  },
+  "403b508ffd9211178df8cfdf": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "403b508ffd9211178df8cfdf",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "ac23d09908c9f18cf2994468"
+   ],
+   "importers": 2
+  },
+  "404f7326c439894ea55e4ff6": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "404f7326c439894ea55e4ff6",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "69ddb07c618613df017daa46"
+   ],
+   "importers": 1
+  },
+  "461abf12c4538821ba44202e": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "461abf12c4538821ba44202e",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "dc48c187b3b505a05d4725f5"
+   ],
+   "importers": 3
+  },
+  "4989a318590fe57835221778": {
+   "did": "7ae741a97b8c8be22417809c",
+   "wid": "7bdf2cf81072ca8ea50c3e2e",
+   "eid": "4989a318590fe57835221778",
+   "microversion": "5bf56a9d7438964ef3892154",
+   "pinned": [
+    "5442530e7c0ea57409fd562c"
+   ],
+   "importers": 1
+  },
+  "49b8d20178fdd97d3725901b": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "49b8d20178fdd97d3725901b",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "68fa7b07742ebd6dd7f5babd"
+   ],
+   "importers": 2
+  },
+  "4dfdd9c6856db10dd896e29b": {
+   "did": "5791a167e4b03c2aa6af3b35",
+   "wid": "8528f1c2d733302d4632f38e",
+   "eid": "4dfdd9c6856db10dd896e29b",
+   "microversion": "6ca3885a8d74f4a7be70b340",
+   "pinned": [
+    "13d3d502b5ceb1fb598d90f7"
+   ],
+   "importers": 1
+  },
+  "4eea9f271b60454e84089e38": {
+   "did": "12312312345abcabcabcdeff",
+   "wid": "a855e4161c814f2e9ab3698a",
+   "eid": "4eea9f271b60454e84089e38",
+   "microversion": "9b70a8ea1a42c0a8460aee55",
+   "pinned": [
+    "11dd075e200a24a26ee0df01"
+   ],
+   "importers": 1
+  },
+  "5989016ee973350d56ac284d": {
+   "did": "b99915c0b73924ca981bc57f",
+   "wid": "fe0bd1c034e61bbcdb3e68eb",
+   "eid": "5989016ee973350d56ac284d",
+   "microversion": "6c6d69801b2904eed050f1d8",
+   "pinned": [
+    "3543552e2f73c2c8f6cd95e5"
+   ],
+   "importers": 2
+  },
+  "5f9b7e7b3552581bf2500485": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "5f9b7e7b3552581bf2500485",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "9f551983b6a851688d030923"
+   ],
+   "importers": 12
+  },
+  "5faa23828bb22ad699bf3fdb": {
+   "did": "578830e4e4b0e65410f9c34e",
+   "wid": "d04a088a0a8ab8361a2aa65c",
+   "eid": "5faa23828bb22ad699bf3fdb",
+   "microversion": "32d57b7534213df484fbff36",
+   "pinned": [
+    "4f488c5be78a7ba4aaab1eba"
+   ],
+   "importers": 1
+  },
+  "6fb34667b55a246e198a34ad": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "6fb34667b55a246e198a34ad",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "c67f4998909bab6f0689030f"
+   ],
+   "importers": 6
+  },
+  "81858a9ae2c1683847d4a5b0": {
+   "did": "f902670516b3542414e3ab98",
+   "wid": "1a850a1464f5ab837bf919a9",
+   "eid": "81858a9ae2c1683847d4a5b0",
+   "microversion": "3807f4f3b97cb4d14ad369ef",
+   "pinned": [
+    "2c858e2111c8ab26cd0ddb31",
+    "5b2d1e2bf956c35f8f2cbd69"
+   ],
+   "importers": 4
+  },
+  "81869edac6224be29410b2a3": {
+   "did": "12312312345abcabcabcdeff",
+   "wid": "a855e4161c814f2e9ab3698a",
+   "eid": "81869edac6224be29410b2a3",
+   "microversion": "9b70a8ea1a42c0a8460aee55",
+   "pinned": [
+    "e9a1708c6255a4cc269d7f7f"
+   ],
+   "importers": 1
+  },
+  "84bfda73a4d458f023d65d2b": {
+   "did": "0bb13c1b6ed6d4a6dd75cf99",
+   "wid": "b4493d47a45c27ce485c84b9",
+   "eid": "84bfda73a4d458f023d65d2b",
+   "microversion": "5856f7b599584de9bfabba0c",
+   "pinned": [
+    "2416bf458714bf7ec84c5884"
+   ],
+   "importers": 1
+  },
+  "909fea3190d81dfceba92e9a": {
+   "did": "576e01dbe4b0cc2e7f46a55d",
+   "wid": "b7cb6876d1121a6c249f59c7",
+   "eid": "909fea3190d81dfceba92e9a",
+   "microversion": "9c136f900d6fc75df3b5dbc3",
+   "pinned": [
+    "8bec6311f919d75dbc84755a"
+   ],
+   "importers": 1
+  },
+  "933b3201b45d5f8fee65a08c": {
+   "did": "b99915c0b73924ca981bc57f",
+   "wid": "fe0bd1c034e61bbcdb3e68eb",
+   "eid": "933b3201b45d5f8fee65a08c",
+   "microversion": "6c6d69801b2904eed050f1d8",
+   "pinned": [
+    "2d6963e780dd184e7edd31e2"
+   ],
+   "importers": 1
+  },
+  "9907e7b5552e981cccceb1cc": {
+   "did": "578830e4e4b0e65410f9c34e",
+   "wid": "d04a088a0a8ab8361a2aa65c",
+   "eid": "9907e7b5552e981cccceb1cc",
+   "microversion": "32d57b7534213df484fbff36",
+   "pinned": [
+    "3f87fcd7dc69ec982240ef2f"
+   ],
+   "importers": 1
+  },
+  "a3fd8d5c308f6a1ef30753fa": {
+   "did": "0bb13c1b6ed6d4a6dd75cf99",
+   "wid": "b4493d47a45c27ce485c84b9",
+   "eid": "a3fd8d5c308f6a1ef30753fa",
+   "microversion": "5856f7b599584de9bfabba0c",
+   "pinned": [
+    "bb351a15eace793893455e58"
+   ],
+   "importers": 1
+  },
+  "a5cc8463b3c728bdc3a9d1fc": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "a5cc8463b3c728bdc3a9d1fc",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "472b09c7949ec7af63263944"
+   ],
+   "importers": 2
+  },
+  "c2b82726e7f4a3a5c01bab32": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "c2b82726e7f4a3a5c01bab32",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "7c1d710ab0b808a9dde88d65"
+   ],
+   "importers": 1
+  },
+  "d1e0074c7253b828a0a97c4e": {
+   "did": "cfcc264d41817d876589755c",
+   "wid": "96f5dc1940f48d057e52bdaa",
+   "eid": "d1e0074c7253b828a0a97c4e",
+   "microversion": "d03e7bfddeb401c1e7e1edd5",
+   "pinned": [
+    "5c8889e1d81809079616e5a6"
+   ],
+   "importers": 1
+  },
+  "dc97a57ebdf1da670f50657a": {
+   "did": "d41ef62ff9b7c703c4e0afba",
+   "wid": "f4a6da790b27d806010001e6",
+   "eid": "dc97a57ebdf1da670f50657a",
+   "microversion": "d5f6e5f0abca15fd5269ccaa",
+   "pinned": [
+    "dad7feb93e2ca82e8b8eae13"
+   ],
+   "importers": 1
+  },
+  "dcf1d11bedd5bffd5fa7cb28": {
+   "did": "57df36a88f63301089e8ac78",
+   "wid": "d336a806a8a6f0460f7bd440",
+   "eid": "dcf1d11bedd5bffd5fa7cb28",
+   "microversion": "a426c83a5390af9e82ad4233",
+   "pinned": [
+    "5c4bd512d1a82224c5d23820"
+   ],
+   "importers": 1
+  },
+  "e60734d2c0520a4ee00c34b2": {
+   "did": "e15c2c668d138f01242d0c80",
+   "wid": "0664d65a957c7bfba7cfbddd",
+   "eid": "e60734d2c0520a4ee00c34b2",
+   "microversion": "6de615a25cf84fa71664f1db",
+   "pinned": [
+    "b83fc9750bcbb48c7a752072"
+   ],
+   "importers": 1
+  },
+  "f2c016fdf9d8d1886b4d17bf": {
+   "did": "59007ff281e43510ea3797a2",
+   "wid": "a6cb15bca8f1b2bf6e312ccd",
+   "eid": "f2c016fdf9d8d1886b4d17bf",
+   "microversion": "c3ee7de4c0a981b34a0cda03",
+   "pinned": [
+    "311c88ff9612bf52869f3d93"
+   ],
+   "importers": 2
+  }
+ }
+}

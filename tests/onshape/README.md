@@ -31,6 +31,26 @@ Studios in a private document); no third-party code.
 * `differential/`: the scorecard against Onshape on the same text — corpus studios opened
   read-only (2a) and mutants through the uncommitted buffer (2b) — with its raw numbers.
 
+## The element ids of the verification document
+
+`tools/onshape/session.json` names the document's elements. The Feature Studio of the
+document was deleted by accident on 2026-12-08 and recreated with the text it held (the
+text of check 09), so **its element id changed**: it was `c0c76426e489e5a9158a36e3` and
+is now `b74348fe8f9f7332da84bef5`. The Part Studio (`5c4827037dfdd49592efe95a`) and the
+Assembly (`52c05fbf7f578fbb18aa6c55`) are the ones they were.
+
+No record of the checks was invalidated by that: a record holds the check file's bytes,
+its hash and Onshape's notices, never the id of the element it was read from, and every
+one of the 76 records was made from the file's present bytes (`check.py verify` says so).
+The recreated studio shows the same three notices at the same lines as the original's
+record did.
+
+The delete went wrong because the context menu acts on the *active* tab, and the active
+tab was the document's own studio. `tools/onshape/studios.mjs` deletes by element id
+instead, and checks the document's element list before and after: the target must be a
+Feature Studio, the elements to keep must be there, and afterwards the target must be
+gone and the others untouched.
+
 Onshape-confirmed behaviour is wired into the cargo tests:
 
 * fixtures whose first line is `// fixture: Onshape-confirmed (FS 3132), ...` in

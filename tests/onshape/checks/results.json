@@ -4016,6 +4016,98 @@
       "requestAfterMs": 1485,
       "sinceEndMs": 949
      }
+    },
+    {
+     "date": "2026-12-09T02:11:04.826Z",
+     "method": "harness",
+     "sha256": "1c7e8c1ee643c28a46f987655ef89a2652121452f0a9c1420a099157563dd8eb",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3132,
+     "notices": [],
+     "raw": "FeatureScript notices\nMonitor\n  Part Studio 1",
+     "timing": {
+      "elapsed": 2696,
+      "endAfterMs": 1029,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         197,
+         378
+        ],
+        [
+         202,
+         372
+        ],
+        [
+         715,
+         59
+        ],
+        [
+         873,
+         12
+        ],
+        [
+         877,
+         2004
+        ],
+        [
+         877,
+         64
+        ],
+        [
+         877,
+         49
+        ],
+        [
+         927,
+         1216
+        ],
+        [
+         932,
+         237
+        ],
+        [
+         932,
+         83
+        ],
+        [
+         1029,
+         19
+        ],
+        [
+         1057,
+         370
+        ]
+       ],
+       "out": [
+        [
+         17,
+         91
+        ],
+        [
+         17,
+         85
+        ],
+        [
+         531,
+         2082
+        ],
+        [
+         877,
+         83
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 531,
+      "sinceEndMs": 1667
+     }
     }
    ]
   },

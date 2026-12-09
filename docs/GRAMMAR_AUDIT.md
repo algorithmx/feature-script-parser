@@ -378,7 +378,11 @@ evidence is in the rule registry (`docs/RULES.md`), the files in `tests/onshape/
   regeneration halves of check 14 (a solved sketch with `skConstraint`'s undocumented fields)
   and 21b: both need a feature inserted in a Part Studio, which the harness does not do
   (`tests/onshape/pending/README.md`); right-associativity of `^` beyond P13.04. The runtime
-  semantics of `++` are moot: Onshape refuses the operator (check 52).
+  semantics of `++` are moot: Onshape refuses the operator (check 52). The session of
+  2026-12-09 tried again and stopped at the same place: the v4 round's "alt+C search" is the
+  *tool* search, and nothing was found that inserts a feature into the Part Studio. Check 14
+  was re-recorded (settled, no notices, as the check expects) and its header no longer says
+  that its file had a defect.
 * An element (Part Studio) import is "Module not found for import" in Onshape (check 45); the
   linter cannot tell a Part Studio from a Feature Studio it cannot read and reports
   `unresolved-import` (info).

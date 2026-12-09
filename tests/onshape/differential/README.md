@@ -40,7 +40,7 @@ changes).
 
 | class | findings | what follows |
 |---|---:|---|
-| import pins a microversion the corpus lacks | 16 | two studios at header 608 import a microversion of `Spur gear Feature Studio` older than the one pulled (another workspace, header 1576); the enum members were renamed since, and Onshape loads the pinned one. A limit of the import map (one microversion per element), not of the rules |
+| import pins a microversion the corpus lacks | 16 | two studios at header 608 import a microversion of `Spur gear Feature Studio` older than the one pulled (another workspace, header 1576); the enum members were renamed since, and Onshape loads the pinned one. **The linter now says so itself**: with the microversion in the import map, `import-microversion-unverified` names the element, the version the import pins and the one the file holds. The pinned text is not reachable through the API (it serves the current source), so the findings stand |
 | std copy version gap | 1 | the std at the file's header had that signature (`clusterVertexQueries` with 3 arguments at 347); the linter has one std copy. The std's own history — the arities and the definition fields of its exported functions (`data/std_name_history.json`, from the mirror's git log) — removes the other seven (`sheetMetalStart` at 1403, `createBendAttribute` at 975): the copy the linter reads is a later one. The one that remains is the mirror's fidelity: at 347 the mirror has `clusterVertexQueries` as a private function of two arguments, so the history cannot confirm the overload Onshape's std had |
 | beyond Onshape static, true at run time | 4 | a misspelt `archLengthParameterization` (twice), `plane(Plane)`, `return undefined;` of a typed function |
 | beyond Onshape static, doc-derived | 4 | `missing-conditional-definition-field` (3), the default of an `isAnything` parameter (1) |
@@ -57,9 +57,12 @@ unknown-name infos of files with an unresolved import).
 
 ## Open items
 
-* **Pinned microversions.** 16 of the 33 findings would go away if the corpus held the microversion
-  each import pins: the fetch would ask for it (`/version`/microversion of the element), or the
-  import map would be keyed by element and microversion.
+* **Pinned microversions.** 16 of the 26 findings would go away if the corpus held the microversion
+  each import pins. The linter now names the mismatch itself (`import-microversion-unverified`,
+  with the microversions read from the session: every imported tab of the corpus is pinned at an
+  older version than the corpus holds), but the pinned text is not reachable: Onshape's API serves
+  the current source of an element, and `?microversionId=` and `?revisionId=` are ignored. The
+  findings stand until the corpus holds the pinned versions.
 * **Inaccessible documents (403).** 25 import sites in the whole corpus (8 in 6 of the observed
   studios) name a document the session cannot read (`tools/corpus/UNRESOLVED_IMPORTS.md`); they
   stay unresolved, and the linter says so per file.

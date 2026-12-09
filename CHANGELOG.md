@@ -9,13 +9,13 @@ memory audit in [docs/MEMORY_AUDIT.md](docs/MEMORY_AUDIT.md).
 
 The reference build. What a consumer of the linter meets.
 
-* **No input can hang, exhaust or silently truncate the checker.** A file that cannot be read
+* **Per-file failures and analysis limits are reported.** A file that cannot be read
   or whose analysis panics is recorded in the report's `file_errors` and the run continues
   (the exit status is 1: a file that was not checked is not a clean file). A file with more
   problems than the parser's diagnostic cap says so (`truncated_files`). A file has a deadline
   (`--timeout`), a total evaluation budget (`--eval-budget`) and a size limit
-  (`--max-file-size`); when a limit runs out, the file is reported as incomplete
-  (`analysis-budget-exhausted`), not as clean. The directory walk ends: a directory that was
+  (`--max-file-size`); deadline and evaluation exhaustion emit
+  `analysis-budget-exhausted`, and oversized files appear in `file_errors`. The directory walk ends: a directory that was
   already walked is skipped, so a link to an ancestor of itself cannot make it run for ever.
 * **Two fuzz gates.** Hostile input (token soup, random bytes, truncated programs, mutated
   fixtures) from a seed: 100,000 inputs parse in 4.5 s, 50,000 lint in 3.5 s.

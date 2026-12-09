@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, 'release/**']
   pull_request:
   workflow_dispatch:
 
@@ -45,61 +45,16 @@ jobs:
 
       - name: The Standard Library copy
         run: |
-          git clone --branch without-versions --depth 1 \
+          git clone --single-branch --branch without-versions \
             https://github.com/javawizard/onshape-std-library-mirror.git std
           cd std
-          git fetch --depth 1 origin a2a7b13ea823f144b20d27198043aea35a64d928
           git checkout a2a7b13ea823f144b20d27198043aea35a64d928
 
-      - name: Format
-        run: cargo fmt --check
-
-      - name: Lint
-        # The workspace's own deny list (Cargo.toml): no panic, no unwrap, no
-        # silent conversion, no unchecked arithmetic or indexing.
-        run: cargo clippy --workspace --all-targets --locked -- -D warnings
-
-      - name: Build
-        run: cargo build --release --locked
-
-      - name: Test
-        run: cargo test --workspace --locked
-
-      - name: Test (release)
-        run: cargo test --workspace --release --locked
+      - name: Release gates (portable)
+        run: tools/gate.sh --quick
 
       - name: Test (all features)
         run: cargo test --workspace --all-features --locked
-
-      - name: The fuzz gate
-        # Hostile input: the parser and the linter must survive it. The
-        # inputs are generated from a seed, so a failure is reproducible.
-        env:
-          FS_FUZZ_INPUTS: "2000"
-        run: |
-          cargo test -p fs-syntax --test fuzz --locked
-          cargo test -p fs-lint --test fuzz --locked
-
-      - name: The corpus tools
-        run: python3 -m unittest discover -s tools/corpus/tests
-
-      - name: The recorded Onshape checks
-        # Every check file has a record, and every expectation of a record is a
-        # notice Onshape showed (tools/onshape/check.py). No browser, no
-        # account, no network.
-        run: |
-          python3 tools/onshape/check.py verify
-          python3 tools/onshape/record.py --check
-
-      - name: The generated documents
-        # The Standard Library name history and the baseline table are generated;
-        # a stale one is a drift.
-        run: |
-          python3 tools/corpus/std_history.py --check
-          python3 tools/update_baselines.py --check
-
-      - name: The documentation
-        run: RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 
   msrv:
     name: The minimum supported Rust version

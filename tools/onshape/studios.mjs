@@ -13,8 +13,9 @@
 // Runs only inside the ZCode `js` tool, like driver.mjs.
 //
 //   const s = await import(pathToFileURL('<repo>/tools/onshape/studios.mjs').href);
-//   const before = await s.listElements(tab, { h });
-//   await s.deleteStudio(tab, eid, { h, keep: before.filter((e) => e.id !== eid) });
+//   const keep = await s.listElements(tab, { h }); // before creating the scratch tab
+//   // Create the scratch tab and retain its element id as eid.
+//   await s.deleteStudio(tab, eid, { h, keep });
 import { SESSION } from './driver.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,13 +39,19 @@ export async function listElements(tab, { h } = {}) {
 /**
  * Delete the Feature Studio `eid` of the verification document.
  *
- * `keep` is what must remain: the elements other than the target, as they are
- * now. The delete happens only when the document holds exactly those elements
- * and the target is a Feature Studio, and the element list is checked again
- * afterwards.
+ * Supply the inventory taken before creating the scratch tab as `keep`.
+ * The target must be the only additional element and a Feature Studio.
+ * After deletion the inventory must match the original IDs again.
  */
-export async function deleteStudio(tab, eid, { h, keep = null } = {}) {
+export async function deleteStudio(tab, eid, { h, keep } = {}) {
   const { verifyDid: did, verifyWid: wid } = SESSION;
+  const permanent = Object.values(SESSION.elements);
+  if (permanent.includes(eid)) {
+    throw new Error(`refusing to delete permanent element ${eid}`);
+  }
+  if (!Array.isArray(keep) || !permanent.every(id => keep.some(e => e.id === id))) {
+    throw new Error('cleanup needs the complete inventory from before scratch creation');
+  }
   const before = await listElements(tab, { h });
   const target = before.find((e) => e.id === eid);
   if (!target) {
@@ -54,7 +61,7 @@ export async function deleteStudio(tab, eid, { h, keep = null } = {}) {
     throw new Error(`${eid} is a ${target.elementType}, not a Feature Studio: not deleted`);
   }
   const others = before.filter((e) => e.id !== eid);
-  if (keep && JSON.stringify(others.map((e) => e.id).sort()) !== JSON.stringify(keep.map((e) => e.id).sort())) {
+  if (JSON.stringify(others.map((e) => e.id).sort()) !== JSON.stringify(keep.map((e) => e.id).sort())) {
     throw new Error(
       `the document holds ${JSON.stringify(before.map((e) => e.id))}, not the elements to keep ` +
         `(${JSON.stringify(keep.map((e) => e.id))}): not deleted`

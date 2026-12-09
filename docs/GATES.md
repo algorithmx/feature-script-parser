@@ -8,8 +8,9 @@ in order; `--quick` runs the half that needs no third-party corpus.
 
 ## The quick half
 
-These need the repository and the Standard Library copy, nothing else. They run in CI on
-every push.
+The quick gates use Rust, Python 3, Node.js 22.7+ and the pinned Standard Library
+mirror with its Git history. CI runs them for pull requests and pushes to main, master
+and release branches.
 
 | gate | command | proves |
 |---|---|---|
@@ -21,7 +22,8 @@ every push.
 | corpus tools | `python3 -m unittest discover -s tools/corpus/tests` | the corpus tools' own guardians (M06, M14) |
 | Onshape records | `python3 tools/onshape/check.py verify` | every check file has a record; its latest harness run was made from the file's present bytes (sha256), completed and round-tripped; every expectation is a recorded Onshape notice |
 | Onshape records | `python3 tools/onshape/record.py --check` | `tests/onshape/checks/RESULTS.md` is the generated form of `results.json` |
-| std history | `python3 tools/corpus/std_history.py --check` | `crates/fs-analysis/data/std_name_history.json` is the current form of the std mirror's history |
+| scratch cleanup | `node --test tools/onshape/studios.test.mjs` | cleanup preserves the permanent Feature Studio and requires the pre-creation inventory |
+| std history | `python3 tools/corpus/std_history.py --check-mirror` | the 200 versions in the public mirror reproduce the corresponding portion of the embedded history |
 | baselines | `python3 tools/update_baselines.py --check` | `docs/BASELINES.md` is the generated form of `docs/baselines.json` |
 
 The std copy is found through `FS_STD_DIR`, `FS_CORPUS_DIR`, the linted file's own
@@ -32,18 +34,19 @@ fails: a green run without a std copy says nothing about them.
 ## The corpus half
 
 These need the pulled corpus (third-party models with no stated license, never
-committed) and the recorded runs (`runs/`, git-ignored). They are local by design: the
+committed) and the recorded runs (`runs/`, git-ignored). The full gate also runs
+`std_history.py --check` with the local 3132 snapshot to verify the entire embedded history. They are local by design: the
 digests that stand in for them are in `docs/BASELINES.md`.
 
 | gate | command | proves |
 |---|---|---|
 | corpus | `python3 tools/corpus/measure.py candidate "$FSCRIPT_BIN"` | six reports over the models and the std copy: nothing changed in the linter's output |
 | corpus (mapped) | `python3 tools/corpus/measure.py candidate-map "$FSCRIPT_BIN" --import-map corpus/import-map.json` | the same with the import map, which resolves 63 element ids the unmapped run cannot |
-| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate" unmapped` | the run is byte-identical to the `v16` baseline (by digest) |
-| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate-map" mapped` | the same for `v16map` |
+| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate" unmapped` | the normalized findings match the `v19` baseline |
+| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate-map" mapped` | the same for `v19map` |
 | mutation suites | `python3 tools/corpus/mutate.py --relint "runs/$suite" --out ... --bin "$FSCRIPT_BIN" --jobs 2` | the 974 + 974 + 90 recorded mutants are detected exactly as before |
 | mutation baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/$suite/results.json" "$suite"` | the same, by digest |
-| peak memory | `/usr/bin/time -f '%M' fscript lint corpus/tmp-models --std ... --import-map ... --format json` | the process stays inside the recorded budget (`docs/BASELINES.md`) |
+| peak memory | `/usr/bin/time -f '%M' fscript lint corpus/tmp-models --std ... --import-map ... --format json` | records peak RSS for comparison with `docs/BASELINES.md` |
 
 The digests are over the normalized diagnostics of a report — the file relative to the
 corpus root, the byte offset, the rule, the severity, the message and the basis — sorted.

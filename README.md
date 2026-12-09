@@ -123,13 +123,13 @@ fscript rules [--markdown | --json]
   there are more warnings than `--max-warnings` allows.
 * **`--format sarif`** prints SARIF 2.1.0, for a code-scanning service: one rule per rule id
   (with its category, its basis and its documentation) and one result per finding, with a
-  `partialFingerprints` entry that stays the same when the rest of the file moves.
-* **The limits.** No input can hang or exhaust the linter: the parser refuses a tree deeper
+  `partialFingerprints` entry derived from the rule, path and starting byte offset.
+* **The limits.** The parser refuses a tree deeper
   than 128 levels, the interpreter stops at 64 nested calls or three quarters of the thread's
-  stack, every evaluation site has a fuel budget, and a file has a deadline (`--timeout`,
+  stack, every evaluation site has a fuel budget, and analysis checks a deadline between passes (`--timeout`,
   seconds) and a total evaluation budget (`--eval-budget`, steps). A file above
-  `--max-file-size` (16 MiB by default) is not read. When a limit runs out, the file is
-  reported as incomplete (`analysis-budget-exhausted`), not as clean.
+  `--max-file-size` (16 MiB by default) is not read. Oversized files appear in `file_errors`. Exhausting the deadline or evaluation
+  budget emits `analysis-budget-exhausted`.
 * **Standard Library copy.** Pass `--std <dir>` (recommended: the copy matching the
   FeatureScript version you target), or let it be auto-detected (in order):
   `$FS_STD_DIR` or `$FS_STD_CORPUS`; the linted file's own directory when it is part of a

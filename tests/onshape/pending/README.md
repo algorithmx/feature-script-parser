@@ -6,7 +6,8 @@ check; a file without a record would fail `check.py verify`).
 
 | file | state |
 |---|---|
-| (none) | `16d-range-order.fs` (2026-12-07 morning) and the final headers of checks 43, 44 and 45 (evening) were parked here until a signed-in session ran them; all are recorded in `../checks/` |
+| [14b-skconstraint-runtime.fs](14b-skconstraint-runtime.fs) | Corrected sketch setup for the runtime half of check 14. |
+| [21c-skpoint-runtime.fs](21c-skpoint-runtime.fs) | Runs the four three-argument calls from 21b independently, with a valid control. |
 
 ## The grammar questions of 2026-12-08
 
@@ -27,16 +28,50 @@ left needs a feature *inserted in Part Studio 1* and regenerated, which the harn
   The session of 2026-12-08 got no further: the "Add custom features" menu of Part Studio 1
   opens, but its "Feature Studio" entry creates nothing, and the console that would carry the
   runtime output is not among the Part Studio's panels.
-* **The regeneration halves of check 14** (a sketch solved through `skConstraint`'s undocumented
-  fields) **and 21b** (the sketch calls at run time): the runtime half of check 14 is still open.
-  Its header says so now (the sentence about the file's earlier defect is gone: the file's bytes
-  are correct — `newSketchOnPlane` wants a Query, and the file passes one — and the check was
-  re-recorded on 2026-12-09, settled, with no notices, as the check expects).
+* **Check 14** — the v4 runtime notice identified the setup failure. The 3132
+  `sketch.fs` requires a Query for `newSketch` and a Plane for `newSketchOnPlane`.
+  Check 14 passes a Query to the latter. The 2026-12-09 editor run established
+  static acceptance only. Pending check 14b supplies a Plane so execution can
+  reach both constraints and the solve.
+* **Check 21b** — the recorded arity marker can hide the feature. Its setup also
+  passes a Plane to `newSketch`. Pending check 21c supplies the Plane to
+  `newSketchOnPlane` and runs one three-argument variant per regeneration.
+  The two-argument call remains covered by the original static record.
 
-The features have to come from a *committed* Feature Studio of the verification document: commit
-the check's text in a scratch tab (create, fill, "Commit", delete: three studio writes, the way
-`docs/retired/v6-plan.md` did it for checks 46–46e), insert the feature in Part Studio 1, read
-the notices and the console, then delete the feature and the tab.
+## Running the three observations
+
+1. In `fs-linter-verification`, save the element inventory **before** creating a
+   scratch Feature Studio. Save the Part Studio feature list and current Monitor
+   setting. Commit one probe at a time in the new studio and retain its element ID.
+2. In Part Studio 1, insert and confirm the exported feature from the committed
+   scratch studio. Record whether the named feature is offered. If insertion
+   fails, record the step reached and leave the runtime result open.
+3. For **case 12**, replace both `VERSION` placeholders in
+   [the case source](../cases/12-typecheck-monitor.fs) with `3132`. Regenerate
+   `ZZ12 typecheck` with Monitor off, then enable **Monitor Part Studio 1** from
+   the Feature Studio and trigger a fresh regeneration. Capture the Part Studio
+   execution notices in the Feature Studio notices pane for the monitored run.
+   Record warnings at [A] and [B] and all three `PROBE 12.` lines for each run.
+   A missing execution trace leaves the result inconclusive.
+4. For **14b**, regenerate `ZZ chk14b` with Monitor on. Record the feature status,
+   any solver notice, and whether execution printed `PROBE 14b.sketch solved`.
+5. For **21c**, regenerate `ZZ chk21c` with `CONTROL` first. Once that solves,
+   run each remaining dropdown choice separately. Record the start/solved lines,
+   the feature status and any notice for each choice.
+6. Remove each inserted instance, restore the Monitor setting, and delete the
+   scratch studio by its saved ID using `deleteStudio(tab, eid, { h, keep })`.
+   Here `keep` is the inventory from step 1. Compare the final elements and
+   Part Studio feature list with their starting values.
+
+Record one row per regeneration, with raw notice and console text attached.
+Use “unavailable” when the output could not be read and “none” only when the
+pane was visible and the regeneration was observed.
+
+| UTC / parser | probe / committed source revision | Monitor | selected input | offered / feature status | runtime severity, line and exact notice | console |
+|---|---|---|---|---|---|---|
+
+Keep the completed rows with the pending probe until the matching editor capture
+is merged. The existing sha256 records identify the original 14 and 21b sources.
 
 ## The session of 2026-12-09
 

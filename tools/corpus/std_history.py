@@ -261,6 +261,24 @@ def snapshot_names(snapshot):
     return names, version
 
 
+def mirror_history(record):
+    """Project the recorded history through its final mirror version, before the snapshot."""
+    source, separator, _ = record['source'].partition('; std snapshot ')
+    if not separator:
+        return record
+    versions = record['versions'][:-1]
+    last = len(versions) - 1
+    result = dict(record, source=source, versions=versions)
+    for table in ('names', 'arities', 'fields'):
+        result[table] = {}
+        for name, entries in record[table].items():
+            kept = [[i, min(value, last) if table == 'names' else value]
+                    for i, value in entries if i <= last]
+            if kept:
+                result[table][name] = kept
+    return result
+
+
 def build(mirror, snapshot):
     versions, present = [], []
     arity_series, field_series = [], []
@@ -271,13 +289,13 @@ def build(mirror, snapshot):
         a, f = signatures_at(mirror, commit, sig_cache)
         arity_series.append({n: sorted(v) for n, v in a.items()})
         field_series.append({n: sorted(v) for n, v in f.items()})
-    note = 'std mirror %s: %d versions %d..%d' % (os.path.basename(mirror), len(versions), versions[0], versions[-1])
-    if os.path.isdir(snapshot):
+    note = 'std mirror onshape-std-library-mirror: %d versions %d..%d' % (len(versions), versions[0], versions[-1])
+    if snapshot and os.path.isdir(snapshot):
         snap_names, snap_header = snapshot_names(snapshot)
         if snap_header > versions[-1]:
             versions.append(snap_header)
             present.append(snap_names)
-            note += '; std snapshot %s at %d' % (os.path.basename(snapshot), snap_header)
+            note += '; std snapshot std-%d-snapshot at %d' % (snap_header, snap_header)
             snap_arities, snap_fields = {}, {}
             for f in sorted(os.listdir(snapshot)):
                 if not f.endswith('.fs'):
@@ -320,11 +338,20 @@ def main():
     ap.add_argument('--mirror', default=paths.STD)
     ap.add_argument('--snapshot', default=paths.SNAPSHOT)
     ap.add_argument('--out', default=OUT)
-    ap.add_argument('--check', action='store_true', help='exit 1 when the file on disk differs')
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument('--check', action='store_true', help='exit 1 when the file on disk differs')
+    mode.add_argument('--check-mirror', action='store_true', help='verify the public mirror portion without a local snapshot')
     a = ap.parse_args()
     if not os.path.isdir(os.path.join(a.mirror, '.git')):
         sys.exit('no std mirror with a git history at %s' % a.mirror)
-    data = build(a.mirror, a.snapshot)
+    data = build(a.mirror, None if a.check_mirror else a.snapshot)
+    if a.check_mirror:
+        with open(a.out, encoding='utf-8') as f:
+            recorded = mirror_history(json.load(f))
+        if data != recorded:
+            sys.exit('the recorded std history differs from the mirror')
+        print('verified ' + data['source'])
+        return
     text = json.dumps(data, indent=1, ensure_ascii=False) + '\n'
     if len(text) > MAX_BYTES:
         sys.exit('the history would be %d bytes, above the limit of %d' % (len(text), MAX_BYTES))

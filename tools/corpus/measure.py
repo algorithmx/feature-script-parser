@@ -44,8 +44,14 @@ extra = sys.argv[3:]
 summ = {}
 for name, (d, args) in SETS.items():
     r = subprocess.run([BIN, 'lint', d, '--format', 'json'] + args + extra, capture_output=True, text=True)
-    try: j = json.loads(r.stdout)
-    except Exception: print(name, 'FAILED', r.stderr[:300]); continue
+    if r.returncode not in (0, 1):
+        sys.exit(f'{name}: lint exited {r.returncode}: {r.stderr[:300]}')
+    try:
+        j = json.loads(r.stdout)
+    except ValueError as error:
+        sys.exit(f'{name}: invalid lint report: {error}: {r.stderr[:300]}')
+    if not j['files'] or j['summary'].get('files_failed') or j['summary'].get('truncated_files'):
+        sys.exit(f"{name}: incomplete analysis of {j['files']} files: {j['summary']}")
     json.dump(j, open(os.path.join(out, name + '.json'), 'w'))
     rules = collections.Counter('%s/%s' % (x['severity'], x['rule']) for x in j['diagnostics'])
     files_err = len({x['file'] for x in j['diagnostics'] if x['severity'] == 'error'})

@@ -69,6 +69,9 @@ pub struct ModuleModel<'a> {
     /// Imports of other Feature Studios that could not be resolved
     /// (see [`crate::imports`]).
     pub unresolved_imports: Vec<UnresolvedImport>,
+    /// Imports that resolved, but to a file that is not the microversion the
+    /// import pins.
+    pub mismatched_imports: Vec<MismatchedImport>,
     /// Non-std imports resolved through `--import-map` or the directory.
     pub resolved_imports: usize,
     /// The file's `FeatureScript <n>;` header version, if it is a number.
@@ -90,6 +93,19 @@ pub struct UnresolvedImport {
     pub path: String,
     pub external: bool,
     pub namespace: Option<String>,
+}
+
+/// An import that resolved, but to a file that is not the microversion the
+/// import pins: the text the linter read may not be the text the importer
+/// meant.
+#[derive(Clone, Debug)]
+pub struct MismatchedImport {
+    pub span: Span,
+    pub path: String,
+    /// The microversion the import pins.
+    pub pinned: String,
+    /// The microversion the resolved file holds, when the import map says.
+    pub held: Option<String>,
 }
 
 fn sig_types(params: &[Param]) -> Vec<Option<String>> {
@@ -136,9 +152,10 @@ impl<'a> ModuleModel<'a> {
                     if item.export && imp.namespace.is_none() && export_closure.is_some() {
                         let re = match imp.path().filter(|p| !p.is_empty()).and_then(std_file) {
                             Some(f) => graph.and_then(|g| g.exports(f)).map(|e| e.keys().cloned().collect::<Vec<_>>()),
-                            None => {
-                                imp.path().and_then(|p| resolver.and_then(|r| r.exports(p))).map(|e| e.keys().cloned().collect::<Vec<_>>())
-                            }
+                            None => imp
+                                .path()
+                                .and_then(|p| resolver.and_then(|r| r.exports(p, imp.version())))
+                                .map(|e| e.keys().cloned().collect::<Vec<_>>()),
                         };
                         match re {
                             Some(names) => {
@@ -158,12 +175,12 @@ impl<'a> ModuleModel<'a> {
                     // (imports.html, "Importing external data").
                     let element = !std
                         && imp.namespace.as_ref().is_some_and(|ns| uses.is_uploaded_tab(&ns.name))
-                        && (path.is_empty() || resolver.and_then(|r| r.locate(&path)).is_none());
+                        && (path.is_empty() || resolver.and_then(|r| r.locate(&path, imp.version())).is_none());
                     match &imp.namespace {
                         Some(ns) => {
                             // A namespaced import of another Feature Studio that resolves:
                             // its exported names are known (check 46c).
-                            let local = if std { None } else { resolver.zip(imp.path()).and_then(|(r, p)| r.exports(p)) };
+                            let local = if std { None } else { resolver.zip(imp.path()).and_then(|(r, p)| r.exports(p, imp.version())) };
                             m.namespaces.insert(
                                 ns.name.clone(),
                                 if std {
@@ -201,7 +218,7 @@ impl<'a> ModuleModel<'a> {
                             }
                         }
                         None => {
-                            let local = resolver.zip(imp.path()).and_then(|(r, p)| r.exports(p));
+                            let local = resolver.zip(imp.path()).and_then(|(r, p)| r.exports(p, imp.version()));
                             match local {
                                 Some(e) => {
                                     m.resolved_imports = m.resolved_imports.saturating_add(1);
@@ -222,13 +239,29 @@ impl<'a> ModuleModel<'a> {
                     if !std && !element {
                         // An empty path is the docs' placeholder (imports.html, "Importing a
                         // Part Studio"): Onshape fills it in; nothing to resolve or report.
-                        if !path.is_empty() && resolver.and_then(|r| r.locate(&path)).is_none() {
+                        let located = resolver.and_then(|r| r.locate(&path, imp.version()));
+                        if !path.is_empty() && located.is_none() {
                             m.unresolved_imports.push(UnresolvedImport {
                                 span: item.span,
                                 external: crate::imports::is_external(&path),
                                 path,
                                 namespace: imp.namespace.as_ref().map(|n| n.name.clone()),
                             });
+                        } else if let (Some(loc), Some(pinned)) = (located, imp.version()) {
+                            // The import resolved, but to a file that is not the
+                            // microversion it pins: the text the linter read may
+                            // not be the text the importer meant. A map that says
+                            // nothing about the microversion cannot tell: then the
+                            // linter stays silent rather than report every import.
+                            let mismatch = !loc.exact && loc.microversion.as_deref().is_some_and(|held| held != pinned);
+                            if mismatch {
+                                m.mismatched_imports.push(MismatchedImport {
+                                    span: item.span,
+                                    path: path.clone(),
+                                    pinned: pinned.to_string(),
+                                    held: loc.microversion.clone(),
+                                });
+                            }
                         }
                     }
                     continue;

@@ -262,6 +262,20 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
             ),
         ));
     }
+    for m in &model.mismatched_imports {
+        let held = match &m.held {
+            Some(h) => format!("the file the linter read holds microversion `{h}`"),
+            None => "the import map does not say which microversion the file holds".to_string(),
+        };
+        out.push(Finding::new(
+            "import-microversion-unverified",
+            m.span,
+            format!(
+                "import `{}` pins microversion `{}`, but {held}: the text the linter read may not be the text the importer meant",
+                m.path, m.pinned
+            ),
+        ));
+    }
     // The message is part of the key, so that the order of two findings of the
     // same rule at the same place does not depend on the order they were found.
     out.sort_by(|a, b| (a.span.start, a.span.end, a.rule, &a.message).cmp(&(b.span.start, b.span.end, b.rule, &b.message)));

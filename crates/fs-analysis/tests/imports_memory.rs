@@ -63,16 +63,16 @@ fn resolver_export_cache_is_per_instance() {
     std::fs::write(&lib, "FeatureScript 2960;\nexport function helperThing(x) { return x; }\n").unwrap();
     let cache = RefCell::new(HashMap::new());
     let r1 = Resolver { map: None, dir: Some(&dir), graph: None, cache: &cache };
-    let e1 = r1.exports(eid).expect("resolves from the directory");
+    let e1 = r1.exports(eid, None).expect("resolves from the directory");
     assert!(e1.contains_key("helperThing"));
     // The same resolver is served from its cache (the identical Arc).
-    let e1b = r1.exports(eid).unwrap();
+    let e1b = r1.exports(eid, None).unwrap();
     assert!(std::sync::Arc::ptr_eq(&e1, &e1b), "cached within one resolver");
     // A fresh resolver — what the next `analyze` constructs — sees the edit.
     std::fs::write(&lib, "FeatureScript 2960;\nexport function otherThing(x) { return x; }\n").unwrap();
     let cache2 = RefCell::new(HashMap::new());
     let r2 = Resolver { map: None, dir: Some(&dir), graph: None, cache: &cache2 };
-    let e2 = r2.exports(eid).unwrap();
+    let e2 = r2.exports(eid, None).unwrap();
     assert!(!e2.contains_key("helperThing"), "stale export must not survive a fresh resolver");
     assert!(e2.contains_key("otherThing"));
     std::fs::remove_dir_all(&dir).ok();

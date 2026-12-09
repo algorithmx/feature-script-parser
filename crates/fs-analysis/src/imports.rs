@@ -23,21 +23,75 @@ use std::sync::Arc;
 /// Module label prefix of symbols exported by a resolved non-std import.
 pub const IMPORT_LABEL: &str = "import:";
 
+/// One entry of the import map: the file that stands for an element, and the
+/// microversion that file holds (when the map says so).
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct MapEntry {
+    pub file: PathBuf,
+    /// The microversion the file holds. `None`: the map does not say, so the
+    /// linter cannot tell whether the file is the one an import pins.
+    pub microversion: Option<String>,
+}
+
+/// The key an entry for `path` at the microversion `version` has.
+pub fn qualified(path: &str, version: &str) -> String {
+    format!("{path}@{version}")
+}
+
+/// Where an import's target was found.
+#[derive(Debug, Clone)]
+pub struct Located {
+    /// The file that stands for the element.
+    pub file: PathBuf,
+    /// The microversion that file holds, when the map says so.
+    pub microversion: Option<String>,
+    /// The entry is keyed by the microversion the import pins: it is the
+    /// exact one the import asked for.
+    pub exact: bool,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct ImportMap {
-    entries: HashMap<String, PathBuf>,
+    entries: HashMap<String, MapEntry>,
 }
 
 impl ImportMap {
+    /// Load a map. A value is either the file that stands for the element:
+    ///
+    ///     { "<element id>": "studio.fs" }
+    ///
+    /// or an object with the file and the microversion it holds:
+    ///
+    ///     { "<element id>": { "file": "studio.fs", "microversion": "abc123" } }
+    ///
+    /// A key may carry the microversion it stands for (`"<element id>@abc123"`),
+    /// which is how a map holds several versions of one element.
     pub fn load(path: &Path) -> Result<ImportMap, String> {
         let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let raw: HashMap<String, String> = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        let raw: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))?;
+        let object = raw.as_object().ok_or_else(|| format!("{}: the import map is not an object", path.display()))?;
         let base = path.parent().unwrap_or(Path::new("."));
-        Ok(ImportMap { entries: raw.into_iter().map(|(k, v)| (k, base.join(v))).collect() })
+        let mut entries = HashMap::new();
+        for (key, value) in object {
+            let entry = match value {
+                serde_json::Value::String(file) => MapEntry { file: base.join(file), microversion: None },
+                serde_json::Value::Object(fields) => {
+                    let file = fields
+                        .get("file")
+                        .and_then(|v| v.as_str())
+                        .ok_or_else(|| format!("{}: the entry `{key}` has no `file`", path.display()))?;
+                    let microversion = fields.get("microversion").and_then(|v| v.as_str()).map(|s| s.to_string());
+                    MapEntry { file: base.join(file), microversion }
+                }
+                _ => return Err(format!("{}: the entry `{key}` is neither a file name nor an object", path.display())),
+            };
+            entries.insert(key.clone(), entry);
+        }
+        Ok(ImportMap { entries })
     }
 
     pub fn from_entries(entries: HashMap<String, PathBuf>) -> ImportMap {
-        ImportMap { entries }
+        ImportMap { entries: entries.into_iter().map(|(k, v)| (k, MapEntry { file: v, microversion: None })).collect() }
     }
 
     pub fn len(&self) -> usize {
@@ -46,6 +100,11 @@ impl ImportMap {
 
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
+    }
+
+    /// The entry for `key`, if the map holds one.
+    pub fn entry(&self, key: &str) -> Option<&MapEntry> {
+        self.entries.get(key)
     }
 }
 
@@ -73,20 +132,34 @@ pub struct Resolver<'a> {
 }
 
 impl Resolver<'_> {
-    pub fn locate(&self, path: &str) -> Option<PathBuf> {
+    /// Where the target of `path` is found.
+    ///
+    /// The microversion the import pins is looked up first: a map may hold
+    /// several versions of one element, and the one the import asks for is
+    /// the right one. The entry without a version is the fallback.
+    pub fn locate(&self, path: &str, version: Option<&str>) -> Option<Located> {
         if let Some(m) = self.map {
-            if let Some(p) = m.entries.get(path).or_else(|| m.entries.get(element_id(path))) {
-                return p.is_file().then(|| p.clone());
+            if let Some(v) = version {
+                if let Some(e) = m.entry(&qualified(path, v)) {
+                    if e.file.is_file() {
+                        return Some(Located { file: e.file.clone(), microversion: Some(v.to_string()), exact: true });
+                    }
+                }
+            }
+            if let Some(e) = m.entry(path).or_else(|| m.entry(element_id(path))) {
+                if e.file.is_file() {
+                    return Some(Located { file: e.file.clone(), microversion: e.microversion.clone(), exact: false });
+                }
             }
         }
         let dir = self.dir?;
         let p = dir.join(format!("{}.fs", element_id(path)));
-        p.is_file().then_some(p)
+        p.is_file().then_some(Located { file: p, microversion: None, exact: false })
     }
 
     /// Exports seen by a module importing `path`, if it resolves.
-    pub fn exports(&self, path: &str) -> Option<Arc<Exports>> {
-        let file = self.locate(path)?;
+    pub fn exports(&self, path: &str, version: Option<&str>) -> Option<Arc<Exports>> {
+        let file = self.locate(path, version)?.file;
         let key = file.canonicalize().unwrap_or(file.clone());
         if let Some(e) = self.cache.borrow().get(&key) {
             return Some(e.clone());
@@ -125,8 +198,8 @@ impl Resolver<'_> {
                     }
                 } else {
                     let sub = Resolver { map: self.map, dir: file.parent(), graph: self.graph, cache: self.cache };
-                    if let Some(target) = sub.locate(p) {
-                        let target = target.canonicalize().unwrap_or(target);
+                    if let Some(target) = sub.locate(p, imp.version()) {
+                        let target = target.file.canonicalize().unwrap_or(target.file);
                         for (k, v) in sub.collect(&target, seen) {
                             v.iter().for_each(|s| push(&mut out, &k, s));
                         }

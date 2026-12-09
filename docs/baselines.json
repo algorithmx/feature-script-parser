@@ -33,10 +33,23 @@
   "mutation-p2b": "28c212f6ec429499996f60072bcb5b0b72764d49da66a0fe789f619b6db91f13"
  },
  "rss_kib": {
-  "recorded": [
-   165384,
-   165668,
-   164944
+  "note": "The peak RSS of one lint process over the 142 mapped models, with the mirror and the import map.",
+  "measured": [
+   {
+    "when": "2026-12-08",
+    "run": "runs/release-final",
+    "kib": 165384
+   },
+   {
+    "when": "2026-12-09",
+    "run": "runs/release-final2",
+    "kib": 165668
+   },
+   {
+    "when": "2026-12-09",
+    "run": "runs/release-milestone1",
+    "kib": 166504
+   }
   ]
  },
  "mutation_tag": "v18"

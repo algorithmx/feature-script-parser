@@ -73,13 +73,13 @@ map:
     /usr/bin/time -f '%M' fscript lint corpus/tmp-models \
         --std onshape-std-library-mirror --import-map corpus/import-map.json --format json
 
-| measured | peak RSS |
-|---|---|
-| 2026-12-08 (`runs/release-final`) | 165,384 KiB |
-| 2026-12-09 (`runs/release-final2`) | 165,668 KiB |
-| 2026-12-09 (the baseline of this tree) | 164,944 KiB |
+| measured | run | peak RSS |
+|---|---|---|
+| 2026-12-08 | `runs/release-final` | 165,384 KiB |
+| 2026-12-09 | `runs/release-final2` | 165,668 KiB |
+| 2026-12-09 | `runs/release-milestone1` | 166,504 KiB |
 
-The figure is recorded by hand in the run directory (`rss.txt`); the audit's history is in
+The figure is recorded in the run directory (`rss.txt`); the audit's history is in
 `docs/MEMORY_AUDIT.md`. The corpus gate ran at 8 GB before the leak fix of 2026-12-08
 and at 263 MB after it.
 

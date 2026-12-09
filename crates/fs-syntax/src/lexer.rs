@@ -12,7 +12,11 @@ use crate::token::{Keyword, Token, TokenKind};
 /// `MAX_DIAGNOSTICS` (parser.rs). Without it a pathological file (e.g. one
 /// string literal full of undocumented escapes) yields one diagnostic per
 /// problem, unboundedly.
-const MAX_DIAGNOSTICS: usize = 500;
+///
+/// A file that has more problems than this is *truncated*: the parser says so
+/// (`ParseOutput::truncated`), so that a short list of findings is not read as
+/// the whole truth.
+pub const MAX_DIAGNOSTICS: usize = 500;
 
 /// Bad-escape messages embed the offending string token, like Onshape 3132.
 /// Embedding a whole literal once per escape is quadratic in the literal's

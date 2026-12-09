@@ -58,11 +58,15 @@ pub struct ImportMap {
 impl ImportMap {
     /// Load a map. A value is either the file that stands for the element:
     ///
-    ///     { "<element id>": "studio.fs" }
+    /// ```text
+    /// { "<element id>": "studio.fs" }
+    /// ```
     ///
     /// or an object with the file and the microversion it holds:
     ///
-    ///     { "<element id>": { "file": "studio.fs", "microversion": "abc123" } }
+    /// ```text
+    /// { "<element id>": { "file": "studio.fs", "microversion": "abc123" } }
+    /// ```
     ///
     /// A key may carry the microversion it stands for (`"<element id>@abc123"`),
     /// which is how a map holds several versions of one element.

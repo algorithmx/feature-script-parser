@@ -52,13 +52,11 @@ map:
     /usr/bin/time -f '%M' fscript lint corpus/tmp-models \\
         --std onshape-std-library-mirror --import-map corpus/import-map.json --format json
 
-| measured | peak RSS |
-|---|---|
-| 2026-12-08 (`runs/release-final`) | 165,384 KiB |
-| 2026-12-09 (`runs/release-final2`) | 165,668 KiB |
-| 2026-12-09 (the baseline of this tree) | 164,944 KiB |
+| measured | run | peak RSS |
+|---|---|---|
+{rows}
 
-The figure is recorded by hand in the run directory (`rss.txt`); the audit's history is in
+The figure is recorded in the run directory (`rss.txt`); the audit's history is in
 `docs/MEMORY_AUDIT.md`. The corpus gate ran at 8 GB before the leak fix of 2026-12-08
 and at 263 MB after it.
 """
@@ -105,7 +103,10 @@ def render(data):
     out.append('not mark statically; it is 26 now, the eight of the "std copy version gap" class down to')
     out.append('one (the one the std mirror cannot settle).')
     out.append('')
-    out.append(RSS_FOOTER)
+    rows = '\n'.join(
+        '| %s | `%s` | %s KiB |' % (m['when'], m['run'], '{:,}'.format(m['kib'])) for m in data['rss_kib']['measured']
+    )
+    out.append(RSS_FOOTER.format(rows=rows))
     out.append('## What the baselines were measured with')
     out.append('')
     out.append('| | |')

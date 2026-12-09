@@ -5,6 +5,42 @@ The changes of each round, newest first. The rules' behaviour is documented in
 documentation and with Onshape in [docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md), and the
 memory audit in [docs/MEMORY_AUDIT.md](docs/MEMORY_AUDIT.md).
 
+## The hardening round (2026-12-09)
+
+The reference build. What a consumer of the linter meets.
+
+* **No input can hang, exhaust or silently truncate the checker.** A file that cannot be read
+  or whose analysis panics is recorded in the report's `file_errors` and the run continues
+  (the exit status is 1: a file that was not checked is not a clean file). A file with more
+  problems than the parser's diagnostic cap says so (`truncated_files`). A file has a deadline
+  (`--timeout`), a total evaluation budget (`--eval-budget`) and a size limit
+  (`--max-file-size`); when a limit runs out, the file is reported as incomplete
+  (`analysis-budget-exhausted`), not as clean. The directory walk ends: a directory that was
+  already walked is skipped, so a link to an ancestor of itself cannot make it run for ever.
+* **Two fuzz gates.** Hostile input (token soup, random bytes, truncated programs, mutated
+  fixtures) from a seed: 100,000 inputs parse in 4.5 s, 50,000 lint in 3.5 s.
+* **The linter learns the history of the Standard Library.** The std's own record (the
+  mirror's git history: one commit per published version) says what its exported functions
+  looked like: their parameter counts and the definition-map fields their bodies read. A file
+  written against an older std is no longer reported for a signature the std had then. The
+  differential against Onshape counts **26** findings Onshape does not mark statically, where
+  it counted 33.
+* **The import map knows the microversion of what it holds.** A live session read the source
+  revision of the 36 tabs the corpus imports: every one of them is pinned at an *older*
+  microversion than the corpus holds. The linter says so itself
+  (`import-microversion-unverified`, allow-by-default). The pinned text is not reachable
+  through the API, so the findings of a studio that pins an older tab still rest on the newer
+  text.
+* **The commands are configured the same way.** `fscript check` takes `--config`, `--allow`,
+  `--info`, `--warn` and `--deny`, and reports the syntax diagnostics at the severities the
+  configuration gives; its findings go to stdout. `--format sarif` prints SARIF 2.1.0 for a
+  code-scanning service, and `--max-warnings N` fails a pipeline that tolerates no more.
+* **The gates are in one place** (`tools/gate.sh`, `docs/GATES.md`), the baselines travel with
+  the code as digests (`docs/BASELINES.md`), and the minimum supported Rust version is real
+  (1.85: the locked dependencies need it; the declared 1.82 was unachievable).
+* **The harness deletes by element id** and checks the document's element list before and
+  after, so a delete cannot hit the wrong tab again.
+
 ## Unreleased — release readiness
 
 * **A namespaced import that resolves is read like a plain one.** A member the tab does not

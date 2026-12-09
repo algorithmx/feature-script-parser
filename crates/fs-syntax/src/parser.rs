@@ -116,7 +116,10 @@ const RESERVED_WORDS: &[&str] = &["assert", "case", "default", "do", "switch"];
 /// ("FeatureScript supports overloading the following operators: + - * / % ^ <").
 const OVERLOADABLE_OPERATORS: &[&str] = &["+", "-", "*", "/", "%", "^", "<"];
 
-const MAX_DIAGNOSTICS: usize = 500;
+/// The cap on the diagnostics one parse keeps: the lexer's cap, so that the
+/// two together bound a file's findings. A file that has more problems than
+/// this is *truncated*: the parse says so (`ParseOutput::truncated`).
+pub use crate::lexer::MAX_DIAGNOSTICS;
 
 /// Deepest tree the parser returns by default: `Expr`, `Stmt` and `Block`
 /// nodes on its longest path (a lone expression is 1). The deepest file

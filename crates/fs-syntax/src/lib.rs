@@ -22,6 +22,7 @@ pub mod visit;
 pub use ast::Module;
 pub use error::{codes, Severity, SyntaxDiagnostic};
 pub use error::{ParseError, ParseResult};
+pub use lexer::MAX_DIAGNOSTICS;
 pub use parser::MAX_TREE_DEPTH;
 pub use parser::{parse_expr, parse_expr_with_limit, parse_module, parse_module_with_limit};
 pub use parser::{parse_module_recovering, parse_module_recovering_with_limit, ParseOutput};

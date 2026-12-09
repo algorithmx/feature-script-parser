@@ -546,3 +546,91 @@ Python corpus tests pass; 76 Onshape check records verify unchanged; `cargo clip
 165,384 KiB (165,252 and 165,408 before the round). The live session of 2026-12-08 (the
 re-record of the five checks of the scratch tab) left the corpus and the mutation suites
 byte-identical, and the lint process's peak RSS at 165,668 KiB. Nothing was committed.
+
+## The hardening round (2026-12-09)
+
+The milestone: a tree that is the reference build. Nothing may hang, exhaust or silently
+truncate the checker; the findings must be explainable; the evidence must travel with the code;
+the commands must be configurable the same way and say what they did not cover.
+
+The round started from a review of the two closing rounds and found that their claims were
+stronger than their evidence: the "160 tests" had no recorded run (the test file of the R3
+guardian was edited *after* the binary and the run it cited), the CI workflow had never run
+(it was untracked), the corpus and mutation baselines were not in version control, and the
+stage-close recipe still compared against a superseded tag. The tree also carried a
+machine-local `.cargo/config.toml` that names one machine's build directory and would break
+every other checkout.
+
+### What landed
+
+1. **The gates, in one place.** `tools/gate.sh` runs them (the quick half anywhere, the corpus
+   half where the corpus is) and `docs/GATES.md` says what each one proves. The recipe that
+   was written down in a retired plan is gone.
+2. **The baselines travel with the code.** `docs/baselines.json` holds the digests of the six
+   corpus reports in both map modes and of the three mutation suites; a digest is over the
+   normalized diagnostics, so it is the same on every machine and holds no third-party source.
+   `docs/BASELINES.md` is generated from it.
+3. **The minimum supported Rust version is real.** The declared 1.82 was unachievable (the
+   locked `indexmap` and `hashbrown` need 1.85), and the test support used an API of 1.87. The
+   version is 1.85 now, and the `msrv` job of the CI builds and tests with it.
+4. **No input can hang, exhaust or silently truncate the checker.** A file that cannot be read
+   or whose analysis panics is recorded and the run continues (`file_errors`); a file with more
+   problems than the diagnostic cap says so (`truncated_files`); a file has a deadline and a
+   total evaluation budget (`--timeout`, `--eval-budget`) and an input size limit
+   (`--max-file-size`); the directory walk ends (a directory that was already walked is
+   skipped, so a link to an ancestor of itself cannot make it run for ever); the two hot spots
+   are gone (the renderer read the source of a file once per finding, and the pass that drops
+   the explained findings compared every finding with every other one); the three embedded data
+   files are checked by a test; the output order is total.
+5. **Two fuzz gates.** Hostile input (token soup, random bytes, truncated programs, mutated
+   fixtures) from a seed: 100,000 inputs parse in 4.5 s, 50,000 lint in 3.5 s.
+6. **The linter learns the history of the Standard Library.** The mirror's git history holds one
+   commit per published version, so the std's own record is available: the parameter counts of
+   the exported functions and the definition-map fields their bodies read, as change points. A
+   file written against an older std is no longer reported for a signature the std had then.
+   The differential against Onshape counts 26 findings Onshape does not mark statically, where
+   it counted 33; the eight of the "std copy version gap" class are down to one, and the one
+   that remains is the mirror's fidelity (at 347 the mirror has `clusterVertexQueries` as a
+   private function of two arguments, so it cannot confirm the overload Onshape's std had).
+7. **The import map knows the microversion of what it holds.** A live session read the source
+   revision of the 36 tabs the corpus imports: every one of them is pinned at an *older*
+   microversion than the corpus holds, so the linter has been reading a newer text than the
+   importer meant. The linter now says so itself (`import-microversion-unverified`,
+   allow-by-default). The pinned *text* is not reachable: the API serves the current source of
+   an element, and `?microversionId=` and `?revisionId=` are ignored.
+8. **The commands are configured the same way.** `fscript check` takes `--config`,
+   `--allow`, `--info`, `--warn` and `--deny`, and reports the syntax diagnostics at the
+   severities the configuration gives. `--format sarif` prints SARIF 2.1.0 for a code-scanning
+   service, and `--max-warnings N` fails a pipeline that tolerates no more.
+9. **The harness deletes by element id.** The context menu acts on the *active* tab, which is
+   how the document's own Feature Studio was deleted on 2026-12-08; `tools/onshape/studios.mjs`
+   deletes by id and checks the document's element list before and after.
+
+### What is still open, and why
+
+* **The three run-time observations** (case 12 with Monitor on, the regeneration halves of
+  checks 14 and 21b) need a feature inserted in Part Studio 1. The session of 2026-12-09
+  stopped at the same place as the one before: the v4 round's "alt+C search" is the *tool*
+  search, and nothing was found that inserts a feature into the Part Studio. The document is
+  unchanged, and the attempt is recorded in `tests/onshape/pending/README.md`. The three rules
+  that need them keep their recorded gap.
+* **The pinned microversions.** The linter names the mismatch, but the findings of a studio
+  that pins an older tab still rest on the newer text until the corpus holds the pinned
+  versions.
+* **The corpus's own copy of the std** is one version (v2960); the std's history answers the
+  question for the symbols it records, and the rest stands.
+* **The 16 documents the session cannot read** (403) stay unresolved.
+
+### Verification
+
+Run directory `runs/release-milestone1`. `cargo fmt --check` and
+`cargo clippy --workspace --all-targets --locked -- -D warnings` clean; the documentation
+builds with `-D warnings`; **192 tests pass in debug and 192 in release**; the corpus tools'
+tests pass; the two fuzz gates pass; 76 Onshape check records verify and `RESULTS.md` is
+current; the corpus reports are byte-identical to `v19`/`v19map`; the 974 + 974 + 90 recorded
+mutants are identical to `-v18`; peak RSS 166,504 KiB. The differential against Onshape
+counts 26 findings Onshape does not mark statically (33 before the round).
+
+The commit series is in the history: the recovered rounds of 2026-12-08 and 2026-12-09, then
+the release plumbing, the robustness work, the two precision steps, the evidence, the surface
+and this close-out.

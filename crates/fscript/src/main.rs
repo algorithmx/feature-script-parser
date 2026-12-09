@@ -69,11 +69,12 @@ fn main() -> ExitCode {
 }
 
 const USAGE: &str = "usage:
-  fscript check <path>... [--format text|json]
-               parse files/directories and report the errors (exit 1 if any)
-  fscript lint <path>... [--format text|json] [--config <file.json>]
+  fscript check <path>... [--format text|json] [--config <file.json>]
+               [--allow <rule>] [--info <rule>] [--warn <rule>] [--deny <rule>]
+               parse files/directories and report the syntax diagnostics (exit 1 if any error)
+  fscript lint <path>... [--format text|json|sarif] [--config <file.json>]
                [--allow <rule>] [--info <rule>] [--warn <rule>] [--deny <rule>] [--std <dir> | --no-std]
-               [--import-map <map.json>]
+               [--import-map <map.json>] [--max-warnings <n>]
                                    lint files (exit 1 if any error-severity diagnostic)
   fscript rules [--markdown | --json]
                                    list rule ids, default severity, basis, official doc source and
@@ -202,34 +203,60 @@ struct CheckFileError {
 #[derive(serde::Serialize)]
 struct CheckSummary {
     error: usize,
+    warning: usize,
+    info: usize,
     files_with_errors: usize,
     files_failed: usize,
     truncated_files: usize,
 }
 
-/// Parse the files and report every error-severity syntax diagnostic: the
-/// hard parse errors and the conformance errors (a missing header, the `✨`
-/// version placeholder, an undocumented escape, a reserved word, a bare
-/// `throw`, a `@name` without a call, a `new` of something else than a box, a
-/// parenthesized assignment target, an operator that cannot be overloaded).
-/// The exit status is 1 when there is one.
+/// Parse the files and report the syntax diagnostics: the hard parse errors and
+/// the conformance errors (a missing header, the `✨` version placeholder, an
+/// undocumented escape, a reserved word, a bare `throw`, a `@name` without a
+/// call, a `new` of something else than a box, a parenthesized assignment
+/// target, an operator that cannot be overloaded).
+///
+/// The rules are configured the way `lint` configures them (`--config`,
+/// `--allow`, `--info`, `--warn`, `--deny`): a rule that is turned off is not
+/// reported, and a rule that is turned down is reported at the level it was
+/// given. The exit status is 1 when there is an error.
 fn check(args: &[String]) -> std::io::Result<bool> {
+    use fs_lint::{Config, Level};
     let mut json = false;
     let mut paths = Vec::new();
+    let mut cfg = Config::default();
+    let mut overrides: Vec<(String, Level)> = Vec::new();
     let mut i = 0;
     while i < args.len() {
         let a = args.get(i).map(String::as_str).unwrap_or_default();
+        let mut value = || {
+            i = i.saturating_add(1);
+            args.get(i).cloned()
+        };
         match a {
             "--format" => {
-                let Some(value) = args.get(i.saturating_add(1)) else { return Err(usage("check: --format needs a value")) };
+                let Some(value) = value() else { return Err(usage("check: --format needs a value")) };
                 match value.as_str() {
                     "json" => json = true,
                     "text" => json = false,
                     other => return Err(usage(format!("check: --format expects text|json, got {other:?}"))),
                 }
-                i = i.saturating_add(1);
             }
             "--json" => json = true,
+            "--config" => {
+                let Some(p) = value() else { return Err(usage("check: --config needs a file")) };
+                cfg = Config::load(Path::new(&p)).map_err(usage)?;
+            }
+            "--allow" | "--info" | "--warn" | "--deny" => {
+                let level = match a {
+                    "--allow" => Level::Allow,
+                    "--info" => Level::Info,
+                    "--warn" => Level::Warning,
+                    _ => Level::Error,
+                };
+                let Some(r) = value() else { return Err(usage(format!("check: {a} needs a rule id"))) };
+                overrides.push((r, level));
+            }
             "-h" | "--help" => {
                 println!("{}", CHECK_USAGE);
                 return Ok(true);
@@ -242,6 +269,9 @@ fn check(args: &[String]) -> std::io::Result<bool> {
     if paths.is_empty() {
         return Err(usage("check: no paths given"));
     }
+    for (r, level) in overrides {
+        cfg.set(&r, level).map_err(usage)?;
+    }
     let files = collect_files(&paths)?;
     let mut report = CheckReport {
         schema: CHECK_SCHEMA,
@@ -249,7 +279,7 @@ fn check(args: &[String]) -> std::io::Result<bool> {
         diagnostics: Vec::new(),
         file_errors: Vec::new(),
         truncated_files: Vec::new(),
-        summary: CheckSummary { error: 0, files_with_errors: 0, files_failed: 0, truncated_files: 0 },
+        summary: CheckSummary { error: 0, warning: 0, info: 0, files_with_errors: 0, files_failed: 0, truncated_files: 0 },
     };
     let mut bytes = 0usize;
     let mut failed = 0usize;
@@ -271,22 +301,28 @@ fn check(args: &[String]) -> std::io::Result<bool> {
             report.truncated_files.push(name.clone());
         }
         let index = fs_syntax::LineIndex::new(&src);
-        let errors: Vec<_> = out.diagnostics.iter().filter(|d| d.severity == Severity::Error).collect();
-        if errors.is_empty() {
+        // The rules are configured as `lint` configures them: a rule that is
+        // turned off is not reported, and the severity of the rest is the one
+        // the configuration gives.
+        let found: Vec<_> = out.diagnostics.iter().filter_map(|d| cfg.effective(d.code, d.severity).map(|sev| (d, sev))).collect();
+        if found.is_empty() {
             continue;
         }
-        failed = failed.saturating_add(1);
-        report.summary.files_with_errors = report.summary.files_with_errors.saturating_add(1);
-        for d in &errors {
+        let has_error = found.iter().any(|(_, sev)| *sev == Severity::Error);
+        if has_error {
+            failed = failed.saturating_add(1);
+            report.summary.files_with_errors = report.summary.files_with_errors.saturating_add(1);
+        }
+        for (d, sev) in found {
             if !json {
-                eprintln!("{}", d.render(&name, &src));
+                println!("{}", d.render(&name, &src));
             }
             let start_pos = index.line_col(d.span.start);
             let end_pos = index.line_col(d.span.end);
             report.diagnostics.push(CheckDiagnostic {
                 file: name.clone(),
                 rule: d.code,
-                severity: d.severity.as_str(),
+                severity: sev.as_str(),
                 message: d.message.clone(),
                 line: start_pos.line,
                 column: start_pos.col,
@@ -295,7 +331,11 @@ fn check(args: &[String]) -> std::io::Result<bool> {
                 byte_start: d.span.start,
                 byte_end: d.span.end,
             });
-            report.summary.error = report.summary.error.saturating_add(1);
+            match sev {
+                Severity::Error => report.summary.error = report.summary.error.saturating_add(1),
+                Severity::Warning => report.summary.warning = report.summary.warning.saturating_add(1),
+                Severity::Info => report.summary.info = report.summary.info.saturating_add(1),
+            }
         }
     }
     report.summary.files_failed = report.file_errors.len();
@@ -321,12 +361,13 @@ fn check(args: &[String]) -> std::io::Result<bool> {
     Ok(failed == 0 && report.file_errors.is_empty())
 }
 
-const CHECK_USAGE: &str = "usage: fscript check <path>... [--format text|json]
-               parse files/directories and report the errors (exit 1 if any)";
+const CHECK_USAGE: &str = "usage: fscript check <path>... [--format text|json] [--config <file.json>]
+               [--allow <rule>] [--info <rule>] [--warn <rule>] [--deny <rule>]
+               parse files/directories and report the syntax diagnostics (exit 1 if any error)";
 
-const LINT_USAGE: &str = "usage: fscript lint <path>... [--format text|json] [--config <file.json>]
+const LINT_USAGE: &str = "usage: fscript lint <path>... [--format text|json|sarif] [--config <file.json>]
                [--allow <rule>] [--info <rule>] [--warn <rule>] [--deny <rule>] [--std <dir> | --no-std]
-               [--import-map <map.json>]
+               [--import-map <map.json>] [--max-warnings <n>]
                lint files (exit 1 if any error-severity diagnostic)";
 
 fn lint(args: &[String]) -> std::io::Result<bool> {
@@ -337,6 +378,8 @@ fn lint(args: &[String]) -> std::io::Result<bool> {
     }
     let mut cfg = Config::default();
     let mut json = false;
+    let mut sarif = false;
+    let mut max_warnings: Option<usize> = None;
     let mut paths = Vec::new();
     let mut overrides: Vec<(String, Level)> = Vec::new();
     let mut i = 0;
@@ -352,8 +395,14 @@ fn lint(args: &[String]) -> std::io::Result<bool> {
             "--format" => match value().as_deref() {
                 Some("json") => json = true,
                 Some("text") => json = false,
-                other => return bad(format!("--format expects text|json, got {other:?}")),
+                Some("sarif") => sarif = true,
+                other => return bad(format!("--format expects text|json|sarif, got {other:?}")),
             },
+            "--max-warnings" => {
+                let Some(v) = value() else { return bad("--max-warnings needs a number".into()) };
+                let n = v.parse::<usize>().map_err(|_| usage(format!("--max-warnings expects a number, got {v:?}")))?;
+                max_warnings = Some(n);
+            }
             "--config" => {
                 let Some(p) = value() else { return bad("--config needs a file".into()) };
                 match Config::load(Path::new(&p)) {
@@ -420,14 +469,25 @@ fn lint(args: &[String]) -> std::io::Result<bool> {
     }
     let files = collect_files(&paths)?;
     let report = fs_lint::lint_files(&files, &cfg)?;
-    if json {
+    if sarif {
+        println!("{}", serde_json::to_string_pretty(&fs_lint::render_sarif(&report)).map_err(serialization_failed)?);
+    } else if json {
         println!("{}", serde_json::to_string_pretty(&report).map_err(serialization_failed)?);
     } else {
         print!("{}", fs_lint::render_text(&report, &|f| std::fs::read_to_string(f).ok()));
     }
     // A file that could not be linted is a failure of the run, not a clean
     // file: the exit status says so.
-    Ok(report.summary.error == 0 && report.summary.files_failed == 0)
+    if report.summary.error > 0 || report.summary.files_failed > 0 {
+        return Ok(false);
+    }
+    if let Some(limit) = max_warnings {
+        if report.summary.warning > limit {
+            eprintln!("fscript: {} warning(s), above the limit of {limit}", report.summary.warning);
+            return Ok(false);
+        }
+    }
+    Ok(true)
 }
 
 fn rules(args: &[String]) -> std::io::Result<bool> {

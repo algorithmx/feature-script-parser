@@ -174,3 +174,55 @@ fn the_check_report_says_a_file_could_not_be_read() {
     assert!(text.contains("could not be read"), "{text}");
     assert!(text.contains("\"files_failed\": 1"), "{text}");
 }
+
+#[test]
+fn the_check_command_is_configured_the_way_lint_is() {
+    // A syntax rule that is an info is reported by default, and `--allow` turns
+    // it off: the same configuration the linter uses.
+    let Some(files) = Files::new("config") else { return };
+    let path = files.write("a.fs", "FeatureScript 3132;\nconst A = 1;\nvar b is number;\n");
+
+    let (status, text) = fscript(&["check", &path]);
+    assert_eq!(status.code(), Some(0), "an info is not an error: {text}");
+    assert!(text.contains("typed-var-without-initializer"), "{text}");
+
+    let (status, text) = fscript(&["check", &path, "--allow", "typed-var-without-initializer"]);
+    assert_eq!(status.code(), Some(0), "{text}");
+    assert!(!text.contains("typed-var-without-initializer"), "the rule is off: {text}");
+}
+
+#[test]
+fn the_check_findings_go_to_stdout() {
+    // The report is what a pipe reads: the findings are on stdout, not stderr.
+    let Some(files) = Files::new("stdout") else { return };
+    let path = files.write("a.fs", "FeatureScript 3132;\nvar b is number;\n");
+    let out = Command::new(env!("CARGO_BIN_EXE_fscript")).args(["check", &path]).output().expect("the binary runs");
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    assert!(stdout.contains("typed-var-without-initializer"), "the finding is on stdout: {stdout}");
+}
+
+#[test]
+fn the_sarif_report_is_well_formed() {
+    let Some(files) = Files::new("sarif") else { return };
+    let path = files.write("a.fs", "FeatureScript 3132;\nconst A = 1;\nvar b is number;\n");
+    let out = Command::new(env!("CARGO_BIN_EXE_fscript")).args(["lint", &path, "--format", "sarif"]).output().expect("the binary runs");
+    let text = String::from_utf8_lossy(&out.stdout);
+    let json: serde_json::Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}"));
+    assert_eq!(json["version"], "2.1.0");
+    let run = &json["runs"][0];
+    assert_eq!(run["tool"]["driver"]["name"], "fscript");
+    let rules = run["tool"]["driver"]["rules"].as_array().expect("the rules");
+    assert!(!rules.is_empty(), "the rules of the run are named");
+    for r in rules {
+        assert!(r["id"].is_string(), "a rule id: {r}");
+        assert!(r["defaultConfiguration"]["level"].is_string(), "a level: {r}");
+    }
+    let results = run["results"].as_array().expect("the results");
+    assert!(!results.is_empty(), "the findings are results");
+    for r in results {
+        assert!(r["ruleId"].is_string(), "a rule id: {r}");
+        assert!(r["message"]["text"].is_string(), "a message: {r}");
+        assert!(r["partialFingerprints"]["fscript/v1"].is_string(), "a fingerprint: {r}");
+        assert!(r["locations"][0]["physicalLocation"]["region"]["startLine"].is_number(), "a position: {r}");
+    }
+}

@@ -222,7 +222,10 @@ impl Config {
         Ok(())
     }
 
-    fn effective(&self, id: &str, default: Severity) -> Option<Severity> {
+    /// The severity the rule `id` has under this configuration, or `None` when
+    /// the rule is dropped (turned off, allow-by-default in a std module, or
+    /// turned off by the configuration).
+    pub fn effective(&self, id: &str, default: Severity) -> Option<Severity> {
         if self.std_module && rule(id).is_some_and(|r| r.std_module_exempt) && !self.rules.contains_key(id) {
             return None;
         }
@@ -633,6 +636,99 @@ pub fn render_text(report: &Report, sources: &dyn Fn(&str) -> Option<String>) ->
     s
 }
 
+/// The report in SARIF 2.1.0, for a code-scanning service.
+///
+/// One rule per rule id, with its category, its basis and its documentation;
+/// one result per finding, with the position and a fingerprint that stays the
+/// same when the rest of the file moves (`partialFingerprints`: the rule and
+/// the span).
+pub fn render_sarif(report: &Report) -> serde_json::Value {
+    use serde_json::json;
+    use std::collections::BTreeMap;
+
+    // The rules of the run: the ones the findings name, in the order they come.
+    let mut rules: BTreeMap<&'static str, serde_json::Value> = BTreeMap::new();
+    for d in &report.diagnostics {
+        rules.entry(d.rule).or_insert_with(|| {
+            let info = rule(d.rule);
+            json!({
+                "id": d.rule,
+                "name": d.rule,
+                "shortDescription": { "text": d.rule },
+                "fullDescription": { "text": info.map_or("", |r| r.doc) },
+                "defaultConfiguration": { "level": sarif_level(info.map_or(Severity::Warning, |r| r.severity)) },
+                "properties": {
+                    "category": d.category,
+                    "basis": d.basis,
+                    "doc": d.doc,
+                },
+            })
+        });
+    }
+
+    let results: Vec<serde_json::Value> = report
+        .diagnostics
+        .iter()
+        .map(|d| {
+            let fingerprint = fingerprint(d);
+            json!({
+                "ruleId": d.rule,
+                "level": sarif_level(d.severity),
+                "message": { "text": d.message },
+                "locations": [{
+                    "physicalLocation": {
+                        "artifactLocation": { "uri": d.file },
+                        "region": {
+                            "startLine": d.line,
+                            "startColumn": d.column,
+                            "endLine": d.end_line,
+                            "endColumn": d.end_column,
+                            "byteOffset": d.byte_start,
+                            "byteLength": d.byte_end.saturating_sub(d.byte_start),
+                        },
+                    },
+                }],
+                "partialFingerprints": { "fscript/v1": fingerprint },
+            })
+        })
+        .collect();
+
+    json!({
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {
+                "driver": {
+                    "name": "fscript",
+                    "informationUri": "https://github.com/yepher/feature-script-parser",
+                    "rules": rules.into_values().collect::<Vec<_>>(),
+                },
+            },
+            "results": results,
+        }],
+    })
+}
+
+/// The SARIF level of a severity.
+fn sarif_level(severity: Severity) -> &'static str {
+    match severity {
+        Severity::Error => "error",
+        Severity::Warning => "warning",
+        Severity::Info => "note",
+    }
+}
+
+/// A fingerprint of a finding: its rule and its place in the file. It stays
+/// the same when the rest of the file moves, so a code-scanning service can
+/// track a finding across runs.
+fn fingerprint(d: &Diagnostic) -> String {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+    for byte in d.rule.as_bytes().iter().chain(d.file.as_bytes().iter()).chain(d.byte_start.to_le_bytes().iter()) {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x100_0000_01b3);
+    }
+    format!("{hash:016x}")
+}
 #[cfg(test)]
 mod tests {
     use super::catch_panic;

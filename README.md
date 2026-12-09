@@ -85,27 +85,51 @@ cargo run --example kernel_calls -- ../onshape-std-library-mirror/extrude.fs
 ```
 
 Parse errors print `file:line:col: error[rule]: message`, the offending line and a caret. All
-errors in a file are reported, not just the first. `fscript check` reports every error-severity
-syntax diagnostic — the hard parse errors and the conformance errors (a missing header, the `✨`
+errors in a file are reported, not just the first. `fscript check` reports the syntax
+diagnostics — the hard parse errors and the conformance errors (a missing header, the `✨`
 version placeholder, an undocumented escape, a reserved word, a bare `throw`, a `@name` without a
 call, a `new` of something else than a box, a parenthesized assignment target, an operator that
-cannot be overloaded). `check --format json` prints the schema `fs-check/1`
-(docs/JSON_SCHEMA.md).
+cannot be overloaded) — at the severities the configuration gives, the way `lint` configures
+them (`--config`, `--allow`, `--info`, `--warn`, `--deny`). `check --format json` prints the
+schema `fs-check/1` (docs/JSON_SCHEMA.md).
 
 **Exit status.** `0` when nothing was found, `1` when a command found something (an
-error-severity diagnostic), `2` for a usage or I/O error. `fscript --version` prints the version,
-`fscript <command> --help` what a command does.
+error-severity diagnostic, or a file that could not be read), `2` for a usage or I/O error.
+`fscript --version` prints the version, `fscript <command> --help` what a command does.
+
+**The report is the contract.** The JSON schemas (`fs-check/1`, `fs-lint/1`) are stable: fields
+are only ever added, never renamed or removed, and a consumer should ignore the fields it does
+not know. Three things a consumer has to read, because they say what the findings do *not* cover:
+
+* `file_errors`: the files that could not be read (or whose analysis failed). They have no
+  findings, and their absence is not a clean bill of health.
+* `truncated_files`: the files whose findings are incomplete — the file has more problems than
+  the parser's diagnostic cap allows.
+* `summary.files_failed`: how many of the former there were.
+
+A file that cannot be read does not stop the run: the other files are checked, and the exit
+status is 1.
 
 ### Linting
 
 ```
-fscript lint <file-or-dir>... [--format text|json] [--config .fslint.json]
+fscript lint <file-or-dir>... [--format text|json|sarif] [--config .fslint.json]
              [--allow R] [--info R] [--warn R] [--deny R] [--std <std-library-dir> | --no-std]
-             [--import-map <map.json>]
+             [--import-map <map.json>] [--max-warnings N]
 fscript rules [--markdown | --json]
 ```
 
-* Exit status is 1 if any diagnostic has `error` severity.
+* Exit status is 1 if any diagnostic has `error` severity, if a file could not be read, or if
+  there are more warnings than `--max-warnings` allows.
+* **`--format sarif`** prints SARIF 2.1.0, for a code-scanning service: one rule per rule id
+  (with its category, its basis and its documentation) and one result per finding, with a
+  `partialFingerprints` entry that stays the same when the rest of the file moves.
+* **The limits.** No input can hang or exhaust the linter: the parser refuses a tree deeper
+  than 128 levels, the interpreter stops at 64 nested calls or three quarters of the thread's
+  stack, every evaluation site has a fuel budget, and a file has a deadline (`--timeout`,
+  seconds) and a total evaluation budget (`--eval-budget`, steps). A file above
+  `--max-file-size` (16 MiB by default) is not read. When a limit runs out, the file is
+  reported as incomplete (`analysis-budget-exhausted`), not as clean.
 * **Standard Library copy.** Pass `--std <dir>` (recommended: the copy matching the
   FeatureScript version you target), or let it be auto-detected (in order):
   `$FS_STD_DIR` or `$FS_STD_CORPUS`; the linted file's own directory when it is part of a
@@ -212,7 +236,7 @@ fscript rules [--markdown | --json]
 * **Onshape-calibrated.** Severities and wording follow Onshape 3132 where it was tested
   (45 cases and 76 check files in `tests/onshape/`; evidence column of docs/RULES.md, where
   every rule carries its evidence and three leave a gap). On the corpus studios opened
-  read-only, Onshape shows no marker the linter does not report (0 of 12), and 33 linter
+  read-only, Onshape shows no marker the linter does not report (0 of 12), and 26 linter
   warnings stand where Onshape shows nothing, each class accounted for
   (`tests/onshape/differential/README.md`). Yellow markers that make Onshape hide the feature are errors; markers or
   failures Onshape shows only at runtime are warnings. `tests/onshape_golden.rs` pins the
@@ -220,6 +244,9 @@ fscript rules [--markdown | --json]
   `precondition-unexpected-statement` ("Unexpected statement type (...)", check 02);
   function preconditions accept `const` and C-style `for` (check 03).
 * Config file: `{"rules": {"unused-variable": "allow", "missing-version-header": "error"}, "std_dir": "...", "import_map": "imports.json"}`.
+  The words are the ones of the command line (`allow` or `off`, `info`, `warn` or `warning`,
+  `deny` or `error`), and a key the file does not know is an error rather than silently
+  ignored.
 
 ## Library
 

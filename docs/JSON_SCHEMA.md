@@ -1,7 +1,18 @@
+# The output schemas
+
+`fs-lint/1` (`fscript lint --format json`) and `fs-check/1` (`fscript check --format json`).
+`fscript lint --format sarif` prints SARIF 2.1.0, which has its own shape (one rule per rule
+id, one result per finding, with a `partialFingerprints` entry per result).
+
 # `fscript lint --format json`: output schema `fs-lint/1`
 
 The schema is stable: within `fs-lint/1`, fields are only ever added, never renamed or
 removed. Consumers should ignore unknown fields.
+
+The Rust types behind it (`fs_lint::Report`, `fs_lint::Diagnostic`) are *serialize-only*:
+`Diagnostic` borrows its rule id, category, basis and documentation from the registry
+(`&'static str`), so it cannot be built from a runtime string and the report cannot be
+deserialized. A consumer of the Rust API reads the JSON (or `serde_json::Value`).
 
 ```json
 {

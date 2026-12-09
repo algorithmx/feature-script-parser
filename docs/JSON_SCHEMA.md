@@ -23,7 +23,9 @@ removed. Consumers should ignore unknown fields.
       "doc": "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec (...)"
     }
   ],
-  "summary": { "error": 1, "warning": 0, "info": 0, "syntax_only_files": 0, "recovered_files": 0 }
+  "file_errors": [],
+  "truncated_files": [],
+  "summary": { "error": 1, "warning": 0, "info": 0, "syntax_only_files": 0, "recovered_files": 0, "files_failed": 0, "truncated_files": 0 }
 }
 ```
 
@@ -43,14 +45,23 @@ removed. Consumers should ignore unknown fields.
 | `category` | string | `syntax`, `structure`, `scope`, `flow`, `types` or `feature` |
 | `basis` | string | `doc-derived`, `unverified` or `convention` (the rule's, see RULES.md), or `std-source` when this finding rests on facts read from the loaded std library's source (added in v4) |
 | `doc` | string | the official documentation the rule is based on |
+| `file_errors` | array of objects | files that could not be linted: `{"file": ..., "message": ...}` (added in the hardening round) |
+| `truncated_files` | array of strings | files whose findings are incomplete: the file has more problems than the parser's diagnostic cap allows (added in the hardening round) |
 | `summary.error/warning/info` | integer | counts by effective severity |
 | `summary.syntax_only_files` | integer | deprecated, always 0: semantic analysis now runs on recovered trees |
 | `summary.recovered_files` | integer | files with hard syntax errors whose semantic findings come from the recovered tree, filtered near the errors (added in milestone 2) |
+| `summary.files_failed` | integer | files that could not be linted at all (added in the hardening round) |
+| `summary.truncated_files` | integer | files whose findings are incomplete (added in the hardening round) |
 
-Diagnostics are sorted by file, then by position.
+Diagnostics are sorted by file, then by position, then by rule and message.
 
-Exit status: `0` when there are no `error`-severity diagnostics; `1` when there are any;
-`2` on a usage error.
+**A file that could not be linted has no findings.** Its absence from
+`diagnostics` is not a clean bill of health: it is in `file_errors`, and the
+exit status is `1`. The same holds for a file in `truncated_files`: its
+findings are the ones that fit under the cap, not all of them.
+
+Exit status: `0` when there are no `error`-severity diagnostics and no file
+could not be linted; `1` when there are any; `2` on a usage error.
 
 # `fscript check --format json`: output schema `fs-check/1`
 
@@ -72,7 +83,9 @@ ever added, never renamed or removed. Consumers should ignore unknown fields.
       "byte_start": 0, "byte_end": 0
     }
   ],
-  "summary": { "error": 1, "files_with_errors": 1 }
+  "file_errors": [],
+  "truncated_files": [],
+  "summary": { "error": 1, "files_with_errors": 1, "files_failed": 0, "truncated_files": 0 }
 }
 ```
 
@@ -87,9 +100,14 @@ ever added, never renamed or removed. Consumers should ignore unknown fields.
 | `line`, `column` | integer, 1-based | start position (columns count bytes) |
 | `end_line`, `end_column` | integer, 1-based | end position (exclusive) |
 | `byte_start`, `byte_end` | integer | byte offsets into the file |
+| `file_errors` | array of objects | files that could not be read: `{"file": ..., "message": ...}` (added in the hardening round) |
+| `truncated_files` | array of strings | files whose findings are incomplete (added in the hardening round) |
 | `summary.error` | integer | number of diagnostics |
 | `summary.files_with_errors` | integer | number of files with at least one |
+| `summary.files_failed` | integer | files that could not be read (added in the hardening round) |
+| `summary.truncated_files` | integer | files whose findings are incomplete (added in the hardening round) |
 
 The diagnostics are sorted by file, then by position.
 
-Exit status: `0` when no file has an error; `1` when one has; `2` on a usage error.
+Exit status: `0` when no file has an error and no file could not be read; `1`
+when one has; `2` on a usage error.

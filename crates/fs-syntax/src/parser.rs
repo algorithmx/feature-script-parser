@@ -58,6 +58,11 @@ static EOF_TOKEN: Token = Token { kind: TokenKind::Eof, span: Span { start: 0, e
 pub struct ParseOutput {
     pub module: Module,
     pub diagnostics: Vec<SyntaxDiagnostic>,
+    /// Whether the file has more problems than the diagnostic cap allows: a
+    /// diagnostic was dropped, and the rest of the file was not parsed. The
+    /// findings of such a file are incomplete, and a consumer has to say so
+    /// rather than read a short list as the whole truth.
+    pub truncated: bool,
 }
 
 impl ParseOutput {
@@ -76,12 +81,13 @@ pub fn parse_module_recovering(src: &str) -> ParseOutput {
 /// [`parse_module_recovering`] with a tree limit of `max_tree_depth` instead
 /// of [`MAX_TREE_DEPTH`].
 pub fn parse_module_recovering_with_limit(src: &str, max_tree_depth: u32) -> ParseOutput {
-    let (tokens, mut diagnostics) = Lexer::new(src).keep_doc_comments(true).tokenize_with_diagnostics();
+    let (tokens, mut diagnostics, lex_truncated) = Lexer::new(src).keep_doc_comments(true).tokenize_full();
     let mut p = Parser::new(tokens).max_tree_depth(max_tree_depth);
     let module = p.module_recovering();
+    let truncated = lex_truncated || p.truncated;
     diagnostics.extend(p.diags);
     diagnostics.sort_by_key(|d| (d.span.start, d.span.end));
-    ParseOutput { module, diagnostics }
+    ParseOutput { module, diagnostics, truncated }
 }
 
 /// Parse a complete FeatureScript module. Fails with the first hard syntax
@@ -151,6 +157,9 @@ pub struct Parser {
     limit: u32,
     /// Levels of recursive descent in progress (see the module docs).
     depth: u32,
+    /// Whether a diagnostic was dropped because the file has more problems
+    /// than [`MAX_DIAGNOSTICS`]: the caller has to say so.
+    truncated: bool,
 }
 
 /// A parsed node and its height: how many `Expr`, `Stmt` and `Block` nodes
@@ -232,7 +241,7 @@ macro_rules! descend {
 
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Self {
-        let mut p = Parser { tokens, pos: 0, pending_doc: None, diags: Vec::new(), limit: MAX_TREE_DEPTH, depth: 0 };
+        let mut p = Parser { tokens, pos: 0, pending_doc: None, diags: Vec::new(), limit: MAX_TREE_DEPTH, depth: 0, truncated: false };
         p.skip_docs();
         p
     }
@@ -428,6 +437,8 @@ impl Parser {
     fn diag(&mut self, code: &'static str, severity: Severity, span: Span, msg: impl Into<String>) {
         if self.diags.len() < MAX_DIAGNOSTICS {
             self.diags.push(SyntaxDiagnostic::new(code, severity, span, msg));
+        } else {
+            self.truncated = true;
         }
     }
 
@@ -532,6 +543,11 @@ impl Parser {
                     self.sync_item(p0);
                 }
             }
+        }
+        if !self.at(&TokenKind::Eof) {
+            // The item loop stopped at the diagnostic cap: the rest of the file
+            // was not parsed, and the caller has to say so.
+            self.truncated = true;
         }
         let end = self.prev_span();
         Module { header, items, span: start.to(end) }
@@ -954,6 +970,7 @@ impl Parser {
                 break;
             }
             if self.diags.len() >= MAX_DIAGNOSTICS {
+                self.truncated = true;
                 return self.error("too many errors");
             }
             let p0 = self.pos;

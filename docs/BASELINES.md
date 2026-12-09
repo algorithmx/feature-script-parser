@@ -41,16 +41,20 @@ unmapped run cannot.
 Each suite is 40 mutants per class (the first two) or 4 (the third); the digest is over
 the whole `results.json`, every mutant's diagnostics and its detection flags.
 
-| suite | digest (tag `-v17`) |
+| suite | digest (tag `-v18`) |
 |---|---|
 
-| `mutation-v6p4` | `1120669f545d0186864970f1e96e38136c285cc77960f19c8a13c450a3b25538` |
-| `mutation-v6p4map` | `8ad3832f670c3718bbcd5c387d0c2ab6ce61a826e311b82b3c2753eaa289a07f` |
-| `mutation-p2b` | `307d9de175e022e2b6302ecc8d94c9dc07d3edeb9e8e170acad2275473745591` |
+| `mutation-v6p4` | `1664b8308b9c128588d8e1be4faf8fbc11e54f7ade4a6e92156bf18abbcda833` |
+| `mutation-v6p4map` | `f2ec485526230ddcec3ebcdb3bb0d4ba380b34bc5b63c1ffaa49fe798c200599` |
+| `mutation-p2b` | `28c212f6ec429499996f60072bcb5b0b72764d49da66a0fe789f619b6db91f13` |
 
-The `-v17` tag is the current one: `increment-operator` became an error in the session
-of 2026-12-08 (Onshape refuses `++` and `--`), which moved the 40 + 40 + 3 records of that
-class. The `-v16` tag is the state before.
+The `-v18` tag is the current one: the order of two findings of the same rule at the
+same place is decided by their message now, so that the order does not depend on the
+order the passes ran in (the hardening round). 101 records moved, and every one of
+them only in that order: no finding changed. The `-v17` tag is the state before it, and
+`-v16` the state before `increment-operator` became an error (the session of
+2026-12-08: Onshape refuses `++` and `--`), which moved the 40 + 40 + 3 records of that
+class.
 
 
 ## Peak memory

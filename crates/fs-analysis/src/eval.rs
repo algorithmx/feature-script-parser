@@ -89,10 +89,16 @@ impl Evaluator {
     }
 
     pub fn eval_src(&mut self, src: &str) -> Result<Value, String> {
+        self.eval_src_with_limit(src, EVAL_STEP_LIMIT)
+    }
+
+    /// Evaluate with a fuel budget of at most `limit` steps (the per-site
+    /// limit, or what is left of the file's total budget).
+    pub fn eval_src_with_limit(&mut self, src: &str, limit: u64) -> Result<Value, String> {
         let module = self.module.clone();
         // A fresh budget per evaluation: one hostile site cannot starve the
         // others of fuel, and each refusal costs at most one budget.
-        self.interp.set_fuel(Some(EVAL_STEP_LIMIT));
+        self.interp.set_fuel(Some(limit));
         let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.interp.eval_in(&module, src)));
         match r {
             Ok(Ok(v)) => Ok(v),
@@ -131,7 +137,10 @@ pub fn contains_call(e: &Expr) -> bool {
 }
 
 /// Interpreter-backed typecheck validation (needs the std library sources).
-pub fn check_typechecks(module: &Module, model: &ModuleModel, std_dir: &Path, out: &mut Vec<Finding>) {
+///
+/// The evaluation sites of a file share one budget ([`crate::Budget`]): the
+/// per-site fuel bounds a single evaluation, this bounds the file.
+pub fn check_typechecks(module: &Module, model: &ModuleModel, std_dir: &Path, budget: &mut crate::Budget, out: &mut Vec<Finding>) {
     if !model.std_visible {
         return;
     }
@@ -147,13 +156,28 @@ pub fn check_typechecks(module: &Module, model: &ModuleModel, std_dir: &Path, ou
         return;
     };
     for (site, ty, inner) in sites {
+        if budget.exhausted() {
+            return;
+        }
         if contains_call(inner) {
             continue;
         }
         let Some(pred) = std.typecheck_predicate(&ty.name) else { continue };
         let src = format!("{pred}({})", print_expr(inner));
+        // The steps this site may spend: the per-site limit, and what is left
+        // of the file's total budget.
+        let limit = match budget.eval_steps {
+            Some(left) => EVAL_STEP_LIMIT.min(left),
+            None => EVAL_STEP_LIMIT,
+        };
         // Any other outcome (true, or not evaluable statically): nothing to report.
-        if let Ok(Value::Bool(false)) = ev.eval_src(&src) {
+        let before = ev.interp.fuel().unwrap_or(limit);
+        let outcome = ev.eval_src_with_limit(&src, limit);
+        let spent = before.saturating_sub(ev.interp.fuel().unwrap_or(0));
+        if let Some(left) = budget.eval_steps.as_mut() {
+            *left = left.saturating_sub(spent);
+        }
+        if let Ok(Value::Bool(false)) = outcome {
             out.push(Finding::new(
                 "typecheck-failed",
                 site.span,

@@ -71,6 +71,15 @@ jobs:
       - name: Test (all features)
         run: cargo test --workspace --all-features --locked
 
+      - name: The fuzz gate
+        # Hostile input: the parser and the linter must survive it. The
+        # inputs are generated from a seed, so a failure is reproducible.
+        env:
+          FS_FUZZ_INPUTS: "2000"
+        run: |
+          cargo test -p fs-syntax --test fuzz --locked
+          cargo test -p fs-lint --test fuzz --locked
+
       - name: The corpus tools
         run: python3 -m unittest discover -s tools/corpus/tests
 

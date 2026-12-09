@@ -94,7 +94,7 @@ fn onshape_checks_match_onshape_markers() {
     for check in &results.checks {
         let path = dir.join(&check.file);
         let src = std::fs::read_to_string(&path).unwrap();
-        let (diags, _) = lint_source(path.to_str().unwrap(), &src, &cfg);
+        let diags = lint_source(path.to_str().unwrap(), &src, &cfg).diagnostics;
         let got: Vec<_> = diags.iter().filter(|d| matches!(d.severity, Error | Warning)).collect();
         // An `info` expectation is matched against the linter's infos below, not zipped with the
         // warnings and errors: where Onshape puts "Variable x set but not used" (check 28b), or
@@ -111,21 +111,35 @@ fn onshape_checks_match_onshape_markers() {
             ));
             continue;
         }
-        for (d, e) in got.iter().zip(golden.iter()) {
+        // Each expectation is matched to a finding of its own: two findings of
+        // the same rule at the same place are matched as a set, because the
+        // order of the expectation list is the order Onshape's notices were
+        // recorded in, and carries no meaning.
+        let mut used = vec![false; got.len()];
+        for e in golden {
             if let Some(why) = &e.linter_only {
-                assert!(!why.trim().is_empty(), "{}: linter-only finding {}:{} without a reason", check.file, d.line, d.column);
+                assert!(!why.trim().is_empty(), "{}: linter-only finding {}:{} without a reason", check.file, e.line, e.col.unwrap_or(0));
             }
             let text = e.linter_text.as_deref().unwrap_or(&e.text);
-            let ok = d.line == e.line
-                && e.col.is_none_or(|c| d.column == c)
-                && d.severity == severity(&e.severity)
-                && d.rule == e.rule
-                && d.message.starts_with(text);
-            if !ok {
-                failures.push(format!(
-                    "{}: got {}:{} {:?} {} \"{}\", expected {}:{:?} {} {} \"{text}...\"",
-                    check.file, d.line, d.column, d.severity, d.rule, d.message, e.line, e.col, e.severity, e.rule
-                ));
+            let found = got.iter().enumerate().position(|(i, d)| {
+                !used[i]
+                    && d.line == e.line
+                    && e.col.is_none_or(|c| d.column == c)
+                    && d.severity == severity(&e.severity)
+                    && d.rule == e.rule
+                    && d.message.starts_with(text)
+            });
+            match found {
+                Some(i) => used[i] = true,
+                None => {
+                    let at = got
+                        .iter()
+                        .find(|d| d.line == e.line && e.col.is_none_or(|c| d.column == c) && d.rule == e.rule)
+                        .map(|d| format!("{}:{} {:?} {} \"{}\"", d.line, d.column, d.severity, d.rule, d.message))
+                        .unwrap_or_else(|| "no finding there".to_string());
+                    failures
+                        .push(format!("{}: got {at}, expected {}:{:?} {} {} \"{text}...\"", check.file, e.line, e.col, e.severity, e.rule));
+                }
             }
         }
         for e in check.expect.iter().filter(|e| e.severity == "info") {

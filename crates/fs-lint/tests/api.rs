@@ -9,16 +9,16 @@ const SRC: &str = "FeatureScript 2960;\nexport function f()\n{\n    var unused =
 
 #[test]
 fn config_allow_and_deny() {
-    let (d, _) = lint_source("a.fs", SRC, &Config::default());
+    let d = lint_source("a.fs", SRC, &Config::default()).diagnostics;
     assert!(d.iter().any(|d| d.rule == "unused-variable" && d.severity == Severity::Info));
 
     let mut cfg = Config::default();
     cfg.set("unused-variable", Level::Allow).unwrap();
-    let (d, _) = lint_source("a.fs", SRC, &cfg);
+    let d = lint_source("a.fs", SRC, &cfg).diagnostics;
     assert!(!d.iter().any(|d| d.rule == "unused-variable"));
 
     cfg.set("unused-variable", Level::Error).unwrap();
-    let (d, _) = lint_source("a.fs", SRC, &cfg);
+    let d = lint_source("a.fs", SRC, &cfg).diagnostics;
     assert!(d.iter().any(|d| d.rule == "unused-variable" && d.severity == Severity::Error));
 
     assert!(cfg.set("no-such-rule", Level::Allow).is_err());
@@ -81,8 +81,9 @@ fn semantic_analysis_runs_on_recovered_trees() {
                export const B = { (degree) : [0, 1, 2] } as LengthBoundSpec;\n\
                export function g() { return helper(); }\n\
                function helper( { return 1; }\n";
-    let (d, recovered) = lint_source("a.fs", src, &Config::default());
-    assert!(recovered);
+    let result = lint_source("a.fs", src, &Config::default());
+    let d = result.diagnostics;
+    assert!(result.recovered);
     let rules: Vec<&str> = d.iter().map(|d| d.rule).collect();
     // syntax errors are reported...
     assert!(rules.contains(&"syntax-error"), "{rules:?}");
@@ -125,7 +126,7 @@ export const f = defineFeature(function(context is Context, id is Id, definition
         "unknown-feature-annotation-key",
         "unknown-parameter-annotation-key",
     ];
-    let (d, _) = lint_source("a.fs", src, &Config::default());
+    let d = lint_source("a.fs", src, &Config::default()).diagnostics;
     for r in rules {
         assert!(!d.iter().any(|d| d.rule == r), "{r} should be allow-by-default");
     }
@@ -133,7 +134,7 @@ export const f = defineFeature(function(context is Context, id is Id, definition
     for r in rules {
         cfg.set(r, Level::Info).unwrap();
     }
-    let (d, _) = lint_source("a.fs", src, &cfg);
+    let d = lint_source("a.fs", src, &cfg).diagnostics;
     for r in rules {
         assert!(d.iter().any(|d| d.rule == r && d.severity == Severity::Info), "{r} not reported when enabled: {d:?}");
     }

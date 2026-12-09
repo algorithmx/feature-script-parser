@@ -97,13 +97,28 @@ fn usage(msg: impl Into<String>) -> std::io::Error {
     std::io::Error::new(std::io::ErrorKind::InvalidInput, msg.into())
 }
 
+/// A report that could not be written. The exit status is 2: the command did
+/// not do its work, so it must not look like a run with no findings.
+fn serialization_failed(e: serde_json::Error) -> std::io::Error {
+    std::io::Error::other(format!("the report could not be written: {e}"))
+}
+
+/// Directory names never walked into: the version control's own directory, the
+/// build output, and the dependency trees. They hold no FeatureScript.
+const SKIP_DIRS: &[&str] = &[".git", "target", "node_modules", ".cargo", "__pycache__"];
+
+/// How deep a directory tree is walked. A tree deeper than this is a symlink
+/// loop or a mistake; the walk stops rather than following it.
+const MAX_WALK_DEPTH: usize = 64;
+
 /// Expand files and directories into a sorted list of `.fs` files.
 fn collect_files(paths: &[String]) -> std::io::Result<Vec<PathBuf>> {
     let mut out = Vec::new();
+    let mut seen = std::collections::HashSet::new();
     for p in paths {
         let path = Path::new(p);
         if path.is_dir() {
-            walk_dir(path, &mut out)?;
+            walk_dir(path, 0, &mut seen, &mut out)?;
         } else {
             out.push(path.to_path_buf());
         }
@@ -112,13 +127,28 @@ fn collect_files(paths: &[String]) -> std::io::Result<Vec<PathBuf>> {
     Ok(out)
 }
 
-fn walk_dir(dir: &Path, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+/// Walk a directory tree for `.fs` files.
+///
+/// A symbolic link to a directory is followed (a tree of links is a normal
+/// way to keep a corpus in one place), but a directory that was already
+/// walked is skipped: a link that points at an ancestor of itself would
+/// otherwise make the walk never end, and a file that is reachable twice is
+/// linted once.
+fn walk_dir(dir: &Path, depth: usize, seen: &mut std::collections::HashSet<PathBuf>, out: &mut Vec<PathBuf>) -> std::io::Result<()> {
+    if depth >= MAX_WALK_DEPTH {
+        eprintln!("fscript: {} is deeper than {MAX_WALK_DEPTH} levels; not walked", dir.display());
+        return Ok(());
+    }
+    let canonical = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    if !seen.insert(canonical) {
+        return Ok(());
+    }
     for entry in std::fs::read_dir(dir)? {
         let entry = entry?;
         let path = entry.path();
         if path.is_dir() {
-            if entry.file_name() != ".git" {
-                walk_dir(&path, out)?;
+            if !SKIP_DIRS.contains(&entry.file_name().to_string_lossy().as_ref()) {
+                walk_dir(&path, depth.saturating_add(1), seen, out)?;
             }
         } else if path.extension().is_some_and(|e| e == "fs") {
             out.push(path);
@@ -153,13 +183,28 @@ struct CheckReport {
     schema: &'static str,
     files: usize,
     diagnostics: Vec<CheckDiagnostic>,
+    /// Files that could not be read: they have no findings, and their absence
+    /// is not a clean bill of health.
+    file_errors: Vec<CheckFileError>,
+    /// Files whose findings are incomplete (more problems than the parser's
+    /// diagnostic cap allows).
+    truncated_files: Vec<String>,
     summary: CheckSummary,
+}
+
+/// A file that could not be checked.
+#[derive(serde::Serialize)]
+struct CheckFileError {
+    file: String,
+    message: String,
 }
 
 #[derive(serde::Serialize)]
 struct CheckSummary {
     error: usize,
     files_with_errors: usize,
+    files_failed: usize,
+    truncated_files: usize,
 }
 
 /// Parse the files and report every error-severity syntax diagnostic: the
@@ -202,17 +247,29 @@ fn check(args: &[String]) -> std::io::Result<bool> {
         schema: CHECK_SCHEMA,
         files: files.len(),
         diagnostics: Vec::new(),
-        summary: CheckSummary { error: 0, files_with_errors: 0 },
+        file_errors: Vec::new(),
+        truncated_files: Vec::new(),
+        summary: CheckSummary { error: 0, files_with_errors: 0, files_failed: 0, truncated_files: 0 },
     };
-    let start = std::time::Instant::now();
     let mut bytes = 0usize;
     let mut failed = 0usize;
     for file in &files {
-        let src = read(file)?;
-        bytes = bytes.saturating_add(src.len());
         let name = file.display().to_string();
+        // A file that cannot be read does not stop the run: it is reported and
+        // the other files are checked.
+        let src = match read(file) {
+            Ok(s) => s,
+            Err(e) => {
+                report.file_errors.push(CheckFileError { file: name, message: format!("could not be read: {e}") });
+                continue;
+            }
+        };
+        bytes = bytes.saturating_add(src.len());
         // Recovering parse: every syntax error in the file is reported.
         let out = fs_syntax::parse_module_recovering(&src);
+        if out.truncated {
+            report.truncated_files.push(name.clone());
+        }
         let index = fs_syntax::LineIndex::new(&src);
         let errors: Vec<_> = out.diagnostics.iter().filter(|d| d.severity == Severity::Error).collect();
         if errors.is_empty() {
@@ -241,20 +298,27 @@ fn check(args: &[String]) -> std::io::Result<bool> {
             report.summary.error = report.summary.error.saturating_add(1);
         }
     }
-    let elapsed = start.elapsed();
+    report.summary.files_failed = report.file_errors.len();
+    report.summary.truncated_files = report.truncated_files.len();
     if json {
-        println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+        println!("{}", serde_json::to_string_pretty(&report).map_err(serialization_failed)?);
     } else {
+        // The findings go to stderr (the report to stdout is the JSON one), so
+        // the summary goes to stdout as well: a pipe gets the report only.
+        for e in &report.file_errors {
+            eprintln!("{}: error: {}", e.file, e.message);
+        }
+        for f in &report.truncated_files {
+            eprintln!("{f}: warning: more problems than the diagnostic limit allows: the findings are incomplete");
+        }
         println!(
-            "{} files, {} ok, {} failed ({:.1} KB in {:.0} ms)",
+            "{} files, {} ok, {} failed",
             files.len(),
-            files.len().saturating_sub(failed),
-            failed,
-            f64::from(u32::try_from(bytes).unwrap_or(u32::MAX)) / 1024.0,
-            elapsed.as_secs_f64() * 1000.0
+            files.len().saturating_sub(failed.saturating_add(report.file_errors.len())),
+            failed.saturating_add(report.file_errors.len())
         );
     }
-    Ok(failed == 0)
+    Ok(failed == 0 && report.file_errors.is_empty())
 }
 
 const CHECK_USAGE: &str = "usage: fscript check <path>... [--format text|json]
@@ -299,6 +363,30 @@ fn lint(args: &[String]) -> std::io::Result<bool> {
             }
             "--std" => cfg.std_dir = value().map(PathBuf::from),
             "--no-std" => cfg.no_std = true,
+            "--max-file-size" => {
+                let Some(v) = value() else { return bad("--max-file-size needs a number of bytes".into()) };
+                let n = v.parse::<usize>().map_err(|_| usage(format!("--max-file-size expects a number, got {v:?}")))?;
+                if n == 0 {
+                    return bad("--max-file-size must be greater than zero".into());
+                }
+                cfg.max_file_size = Some(n);
+            }
+            "--timeout" => {
+                let Some(v) = value() else { return bad("--timeout needs a number of seconds".into()) };
+                let n = v.parse::<u64>().map_err(|_| usage(format!("--timeout expects a number of seconds, got {v:?}")))?;
+                if n == 0 {
+                    return bad("--timeout must be greater than zero".into());
+                }
+                cfg.timeout = Some(n);
+            }
+            "--eval-budget" => {
+                let Some(v) = value() else { return bad("--eval-budget needs a number of steps".into()) };
+                let n = v.parse::<u64>().map_err(|_| usage(format!("--eval-budget expects a number of steps, got {v:?}")))?;
+                if n == 0 {
+                    return bad("--eval-budget must be greater than zero".into());
+                }
+                cfg.eval_budget = Some(n);
+            }
             "--import-map" => {
                 let Some(p) = value() else { return bad("--import-map needs a JSON file".into()) };
                 cfg.import_map = Some(PathBuf::from(p));
@@ -333,11 +421,13 @@ fn lint(args: &[String]) -> std::io::Result<bool> {
     let files = collect_files(&paths)?;
     let report = fs_lint::lint_files(&files, &cfg)?;
     if json {
-        println!("{}", serde_json::to_string_pretty(&report).unwrap_or_default());
+        println!("{}", serde_json::to_string_pretty(&report).map_err(serialization_failed)?);
     } else {
         print!("{}", fs_lint::render_text(&report, &|f| std::fs::read_to_string(f).ok()));
     }
-    Ok(report.summary.error == 0)
+    // A file that could not be linted is a failure of the run, not a clean
+    // file: the exit status says so.
+    Ok(report.summary.error == 0 && report.summary.files_failed == 0)
 }
 
 fn rules(args: &[String]) -> std::io::Result<bool> {
@@ -373,7 +463,7 @@ fn dump(args: &[String]) -> std::io::Result<bool> {
     match parse_module(&src) {
         Ok(module) => {
             if json {
-                println!("{}", serde_json::to_string_pretty(&module).unwrap_or_default());
+                println!("{}", serde_json::to_string_pretty(&module).map_err(serialization_failed)?);
             } else {
                 println!("{module:#?}");
             }

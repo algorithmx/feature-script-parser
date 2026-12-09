@@ -30,18 +30,18 @@ const UNKNOWN_TYPE: &str =
 fn existence_findings_are_info_for_older_files_but_arity_is_not() {
     let Some(std) = std_dir::std_dir() else { return eprintln!("std copy not found; skipped") };
     let cfg = Config { std_dir: Some(std), ..Config::default() };
-    let (cur, _) = lint_source("a.fs", &format!("FeatureScript 2960;\n{UNKNOWN_TYPE}"), &cfg);
+    let cur = lint_source("a.fs", &format!("FeatureScript 2960;\n{UNKNOWN_TYPE}"), &cfg).diagnostics;
     let t = cur.iter().find(|d| d.rule == "unknown-type").expect("unknown-type");
     assert_eq!(t.severity, Severity::Error);
     assert!(!t.message.contains("file targets"));
     // A name the std never exported: unknown at header 1000 as it is now.
-    let (old, _) = lint_source("a.fs", &format!("FeatureScript 1000;\n{UNKNOWN_TYPE}"), &cfg);
+    let old = lint_source("a.fs", &format!("FeatureScript 1000;\n{UNKNOWN_TYPE}"), &cfg).diagnostics;
     let t = old.iter().find(|d| d.rule == "unknown-type").expect("unknown-type");
     assert_eq!(t.severity, Severity::Error, "{}", t.message);
     assert!(!t.message.contains("file targets"), "{}", t.message);
     // A name the std exported at 1000 and removed since (checks 20c/20d: flagged from 1540).
     let gone = UNKNOWN_TYPE.replace("NoSuchTypeAnywhere", "SecondDirectionBoundingType");
-    let (old, _) = lint_source("a.fs", &format!("FeatureScript 1000;\n{gone}"), &cfg);
+    let old = lint_source("a.fs", &format!("FeatureScript 1000;\n{gone}"), &cfg).diagnostics;
     let t = old.iter().find(|d| d.rule == "unknown-type").expect("unknown-type");
     assert_eq!(t.severity, Severity::Info);
     assert!(
@@ -50,7 +50,7 @@ fn existence_findings_are_info_for_older_files_but_arity_is_not() {
         t.message
     );
     let arity = "FeatureScript 1000;\nimport(path : \"onshape/std/geometry.fs\", version : \"1000.0\");\nexport function f(context is Context)\n{\n    return clusterVertexQueries(context, qNothing(), 1);\n}\n";
-    let (d, _) = lint_source("a.fs", arity, &cfg);
+    let d = lint_source("a.fs", arity, &cfg).diagnostics;
     let a = d.iter().find(|d| d.rule == "call-arity").expect("call-arity");
     assert_eq!(a.severity, Severity::Warning);
     assert!(a.message.starts_with("Function clusterVertexQueries with 3 argument(s) not found"), "{}", a.message);
@@ -69,7 +69,7 @@ fn unused_declaration_is_a_warning_from_1948_only() {
             "FeatureScript {v};\nimport(path : \"onshape/std/common.fs\", version : \"{v}.0\");\n\nconst UNUSED_1948 = 1;\nexport function usesNothing1948()\n{{\n    return 2;\n}}\n"
         )
     };
-    let (old, _) = lint_source("a.fs", &src("1930"), &Config::default());
+    let old = lint_source("a.fs", &src("1930"), &Config::default()).diagnostics;
     let t = old.iter().find(|d| d.rule == "unused-declaration").expect("unused-declaration");
     assert_eq!(t.severity, Severity::Info);
     assert!(t.message.starts_with("Unused declaration: UNUSED_1948"), "{}", t.message);
@@ -78,7 +78,7 @@ fn unused_declaration_is_a_warning_from_1948_only() {
         "{}",
         t.message
     );
-    let (new, _) = lint_source("a.fs", &src("1948"), &Config::default());
+    let new = lint_source("a.fs", &src("1948"), &Config::default()).diagnostics;
     let t = new.iter().find(|d| d.rule == "unused-declaration").expect("unused-declaration");
     assert_eq!(t.severity, Severity::Warning);
     assert_eq!(t.message, "Unused declaration: UNUSED_1948");
@@ -87,7 +87,7 @@ fn unused_declaration_is_a_warning_from_1948_only() {
 #[test]
 fn near_miss_under_unresolved_import_is_a_warning_with_a_hint() {
     let src = "FeatureScript 2960;\nimport(path : \"onshape/std/common.fs\", version : \"2960.0\");\nimport(path : \"aaaaaaaaaaaaaaaaaaaaaaaa\", version : \"bbbbbbbbbbbbbbbbbbbbbbbb\");\nexport function f()\n{\n    return [qEverytihng(EntityType.BODY), fromTheOtherTab(), Nope::x];\n}\n";
-    let (d, _) = lint_source("a.fs", src, &Config::default());
+    let d = lint_source("a.fs", src, &Config::default()).diagnostics;
     let rules: Vec<&str> = d.iter().map(|d| d.rule).collect();
     assert_eq!(rules, ["unresolved-import", "unknown-identifier"], "{d:#?}");
     assert_eq!(d[0].severity, Severity::Info);
@@ -106,16 +106,16 @@ fn undeclared_assignments_and_likely_locals_under_unresolved_imports() {
     let assign = format!("{header}export function f() {{ undeclaredTarget = 1; }}\n");
     // Doc-index mode: like every unknown name there, info (undocumented std
     // symbols exist); with the std copy: the rule's Warning default.
-    let (d, _) = lint_source("a.fs", &assign, &Config::default());
+    let d = lint_source("a.fs", &assign, &Config::default()).diagnostics;
     let t = d.iter().find(|d| d.rule == "unknown-identifier").expect("unknown-identifier for the assignment target");
     assert_eq!(t.severity, Severity::Info);
     assert!(t.message.starts_with("Variable undeclaredTarget not found."), "{}", t.message);
     let Some(std) = std_dir::std_dir() else { return eprintln!("std copy not found; skipped") };
-    let (d, _) = lint_source("a.fs", &assign, &Config { std_dir: Some(std), ..Config::default() });
+    let d = lint_source("a.fs", &assign, &Config { std_dir: Some(std), ..Config::default() }).diagnostics;
     let t = d.iter().find(|d| d.rule == "unknown-identifier").expect("unknown-identifier for the assignment target");
     assert_eq!(t.severity, Severity::Warning);
-    let (d, _) =
-        lint_source("a.fs", &format!("{header}export function f() {{ const x = someMissingLocal; return x; }}\n"), &Config::default());
+    let d = lint_source("a.fs", &format!("{header}export function f() {{ const x = someMissingLocal; return x; }}\n"), &Config::default())
+        .diagnostics;
     let t = d.iter().find(|d| d.rule == "likely-undeclared-variable").expect("likely-undeclared-variable");
     assert_eq!(t.severity, Severity::Info);
     assert!(t.message.starts_with("Variable someMissingLocal not found."), "{}", t.message);
@@ -123,8 +123,8 @@ fn undeclared_assignments_and_likely_locals_under_unresolved_imports() {
     // Not version-sensitive: an old header keeps the info (a lowercase name no
     // import supplies looks the same in any version).
     let old = format!("FeatureScript 1000;\n{}", &header["FeatureScript 2960;\n".len()..]);
-    let (d, _) =
-        lint_source("a.fs", &format!("{old}export function f() {{ const x = someMissingLocal; return x; }}\n"), &Config::default());
+    let d = lint_source("a.fs", &format!("{old}export function f() {{ const x = someMissingLocal; return x; }}\n"), &Config::default())
+        .diagnostics;
     let t = d.iter().find(|d| d.rule == "likely-undeclared-variable").expect("likely-undeclared-variable");
     assert_eq!(t.severity, Severity::Info);
     assert!(!t.message.contains("file targets"), "{}", t.message);
@@ -176,13 +176,13 @@ fn std_source_facts_carry_their_basis() {
     let Some(std) = std_dir::std_dir() else { return eprintln!("std copy not found; skipped") };
     // skConstraint's documented table lacks localFirst; the std source reads it.
     let src = "FeatureScript 2960;\nimport(path : \"onshape/std/common.fs\", version : \"2960.0\");\nexport function f(sketch is Sketch)\n{\n    skConstraint(sketch, \"c\", { \"constraintType\" : ConstraintType.FIX, \"localFirst\" : \"a\", \"locallFirst\" : \"b\", \"bogusFieldName\" : 1 });\n}\n";
-    let (d, _) = lint_source("a.fs", src, &Config { std_dir: Some(std), ..Config::default() });
+    let d = lint_source("a.fs", src, &Config { std_dir: Some(std), ..Config::default() }).diagnostics;
     let f: Vec<_> = d.iter().filter(|d| d.rule == "unknown-definition-field").collect();
     assert_eq!(f.len(), 2, "{d:#?}");
     assert!(f[0].message.contains("did you mean `localFirst`?"));
     assert_eq!(f[1].basis, "std-source");
     assert!(f.iter().all(|d| d.severity == Severity::Warning));
-    let (d, _) = lint_source("a.fs", src, &Config { no_std: true, ..Config::default() });
+    let d = lint_source("a.fs", src, &Config { no_std: true, ..Config::default() }).diagnostics;
     let f: Vec<_> = d.iter().filter(|d| d.rule == "unknown-definition-field").collect();
     assert_eq!(f.len(), 3, "without std localFirst is only unconfirmed: {d:#?}");
     assert!(f.iter().any(|d| d.severity == Severity::Info));

@@ -73,7 +73,7 @@ fn check_pass(kind: &str, std: Option<&Path>) {
     for p in fixtures(kind) {
         let src = std::fs::read_to_string(&p).unwrap();
         header_ok(&src, &p);
-        let (d, _) = lint_source(&p.display().to_string(), &src, &cfg(std));
+        let d = lint_source(&p.display().to_string(), &src, &cfg(std)).diagnostics;
         let got: Vec<_> = d.iter().map(|d| format!("{}:{} {} {}", d.line, d.column, d.rule, d.message)).collect();
         assert!(got.is_empty(), "{} (std: {std:?}): expected no diagnostics, got:\n{}", p.display(), got.join("\n"));
     }
@@ -96,7 +96,7 @@ fn check_fail(kind: &str, std: Option<&Path>) {
             }
         }
         assert!(!want.is_empty(), "{}: fail fixture without expectations", p.display());
-        let (d, _) = lint_source(&p.display().to_string(), &src, &cfg(std));
+        let d = lint_source(&p.display().to_string(), &src, &cfg(std)).diagnostics;
         let mut got: Vec<(String, u32)> =
             d.iter().filter(|d| !ignore.iter().any(|i| i == d.rule)).map(|d| (d.rule.to_string(), d.line)).collect();
         want.sort();
@@ -137,7 +137,7 @@ fn every_diagnostic_rule_is_registered_with_a_doc_source() {
     for kind in ["pass", "fail", "std/pass", "std/fail"] {
         for p in fixtures(kind) {
             let src = std::fs::read_to_string(&p).unwrap();
-            let (d, _) = lint_source("x", &src, &Config::default());
+            let d = lint_source("x", &src, &Config::default()).diagnostics;
             for d in d {
                 assert!(fs_analysis::rules::rule(d.rule).is_some(), "unregistered rule {}", d.rule);
                 assert!(!d.doc.is_empty(), "rule {} has no doc source", d.rule);

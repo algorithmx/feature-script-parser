@@ -89,10 +89,14 @@ fn run(spec: &str) -> Option<usize> {
                 drop(owned);
                 Some(0)
             }
-            "lint" => Some(lint_source("t.fs", &src, &Config { no_std: true, ..Config::default() }).0.len()),
+            "lint" => Some(lint_source("t.fs", &src, &Config { no_std: true, ..Config::default() }).diagnostics.len()),
             "lint_std" => {
                 let cfg = Config { std_dir: Some(_std.as_ref()?.dir.clone()), ..Config::default() };
-                Some(lint_source("t.fs", &format!("import(path : \"onshape/std/common.fs\", version : \"1.0\");\n{src}"), &cfg).0.len())
+                Some(
+                    lint_source("t.fs", &format!("import(path : \"onshape/std/common.fs\", version : \"1.0\");\n{src}"), &cfg)
+                        .diagnostics
+                        .len(),
+                )
             }
             "eval" => {
                 // The linter's `bounds` pass: a closed constant expression evaluated.
@@ -182,7 +186,7 @@ fn a_value_deep_by_nesting_is_linted_not_crashed() {
         // regression shows up: as a failed test, once.
         let std = MockStd::new().expect("the mock std library");
         let cfg = Config { std_dir: Some(std.dir.clone()), ..Config::default() };
-        let diags = lint_source("t.fs", DEEP_VALUE, &cfg).0;
+        let diags = lint_source("t.fs", DEEP_VALUE, &cfg).diagnostics;
         stack::result(&format!("{} {:?}", diags.len(), diags.iter().map(|d| d.rule).collect::<Vec<_>>()));
         return;
     }

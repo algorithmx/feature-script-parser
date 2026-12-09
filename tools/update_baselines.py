@@ -39,7 +39,7 @@ FOOTER = """
 Each suite is 40 mutants per class (the first two) or 4 (the third); the digest is over
 the whole `results.json`, every mutant's diagnostics and its detection flags.
 
-| suite | digest (tag `-v17`) |
+| suite | digest (tag `-v18`) |
 |---|---|
 """
 
@@ -89,9 +89,13 @@ def render(data):
     for suite, digest in data['mutation'].items():
         out.append('| `%s` | `%s` |' % (suite, digest))
     out.append('')
-    out.append('The `-v17` tag is the current one: `increment-operator` became an error in the session')
-    out.append('of 2026-12-08 (Onshape refuses `++` and `--`), which moved the 40 + 40 + 3 records of that')
-    out.append('class. The `-v16` tag is the state before.')
+    out.append('The `-v18` tag is the current one: the order of two findings of the same rule at the')
+    out.append('same place is decided by their message now, so that the order does not depend on the')
+    out.append('order the passes ran in (the hardening round). 101 records moved, and every one of')
+    out.append('them only in that order: no finding changed. The `-v17` tag is the state before it, and')
+    out.append('`-v16` the state before `increment-operator` became an error (the session of')
+    out.append('2026-12-08: Onshape refuses `++` and `--`), which moved the 40 + 40 + 3 records of that')
+    out.append('class.')
     out.append('')
     out.append(RSS_FOOTER)
     out.append('## What the baselines were measured with')

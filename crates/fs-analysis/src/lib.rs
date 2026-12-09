@@ -107,6 +107,50 @@ pub struct Options {
     pub import_map: Option<std::sync::Arc<imports::ImportMap>>,
     /// Override of the std copy's FeatureScript version (else detected).
     pub std_version: Option<u64>,
+    /// The work budget of this file's analysis (a deadline and a total
+    /// evaluation budget). Without one the analysis runs to the end.
+    pub budget: Budget,
+}
+
+/// The work budget of one file's analysis.
+///
+/// The interpreter's own bounds (a call depth, a stack budget, a fuel budget
+/// per evaluation site) keep a *single* evaluation finite; this budget bounds
+/// the file as a whole, so that a file with very many evaluation sites cannot
+/// make the linter take unbounded time.
+#[derive(Clone, Debug, Default)]
+pub struct Budget {
+    /// When the analysis must stop (a wall-clock deadline).
+    pub deadline: Option<std::time::Instant>,
+    /// The interpreter steps left for the whole file (`None`: no limit).
+    pub eval_steps: Option<u64>,
+}
+
+impl Budget {
+    /// A budget with a deadline of `seconds` from now and a total of
+    /// `eval_steps` interpreter steps.
+    pub fn with_limits(seconds: u64, eval_steps: u64) -> Budget {
+        let deadline = std::time::Instant::now().checked_add(std::time::Duration::from_secs(seconds));
+        Budget { deadline, eval_steps: Some(eval_steps) }
+    }
+
+    /// Is the budget spent? The analysis stops and says so.
+    pub fn exhausted(&self) -> bool {
+        if let Some(d) = self.deadline {
+            if std::time::Instant::now() >= d {
+                return true;
+            }
+        }
+        self.eval_steps == Some(0)
+    }
+
+    /// What the budget ran out of, for the message of the finding.
+    pub fn spent_on(&self) -> &'static str {
+        if self.deadline.is_some_and(|d| std::time::Instant::now() >= d) {
+            return "the time budget";
+        }
+        "the evaluation budget"
+    }
 }
 
 /// Run every analysis pass over a parsed module.
@@ -124,7 +168,36 @@ fn drop_explained(out: &mut Vec<Finding>) {
         // encloses the argument Onshape shows nothing more for.
         within(by, f) || (by.message.ends_with("Expected a range") && within(f, by))
     };
-    let keep: Vec<bool> = out.iter().map(|f| !out.iter().any(|by| explains(f, by))).collect();
+    // Only a finding whose rule is named by another's `explained_by` can
+    // explain it, and few rules are named: the findings are indexed by rule
+    // instead of compared pairwise, so the pass costs the number of findings
+    // times the number of explainers, not its square.
+    let mut explainers: std::collections::HashSet<&'static str> = std::collections::HashSet::new();
+    for r in rules::RULES {
+        for e in r.explained_by {
+            explainers.insert(e);
+        }
+    }
+    let mut by_rule: std::collections::HashMap<&'static str, Vec<&Finding>> = std::collections::HashMap::new();
+    for f in out.iter() {
+        if explainers.contains(f.rule) {
+            by_rule.entry(f.rule).or_default().push(f);
+        }
+    }
+    let keep: Vec<bool> = out
+        .iter()
+        .map(|f| {
+            let mut candidates: Vec<&Finding> = Vec::new();
+            if let Some(r) = rules::rule(f.rule) {
+                for rule in r.explained_by {
+                    if let Some(list) = by_rule.get(rule) {
+                        candidates.extend(list.iter().copied());
+                    }
+                }
+            }
+            !candidates.into_iter().any(|by| explains(f, by))
+        })
+        .collect();
     let mut keep = keep.into_iter();
     out.retain(|_| keep.next().unwrap_or(false));
 }
@@ -144,12 +217,36 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
     let mut model = model::ModuleModel::build_full(module, graph.as_deref(), Some(resolver));
     model.graph = graph.clone();
     let mut out = Vec::new();
+    let mut budget = opts.budget.clone();
+    // Every pass checks the budget: a file that takes too long is reported as
+    // incomplete rather than analysed to the end.
+    let mut exhausted = false;
     model::check_structure(module, &model, graph.as_deref(), &mut out);
-    scope::check(module, &model, &mut out);
-    feature::check(module, &model, &mut out);
-    bounds::check(module, &model, &mut out);
-    if let Some(dir) = &opts.std_dir {
-        eval::check_typechecks(module, &model, dir, &mut out);
+    exhausted |= budget.exhausted();
+    if !exhausted {
+        scope::check(module, &model, &mut out);
+        exhausted |= budget.exhausted();
+    }
+    if !exhausted {
+        feature::check(module, &model, &mut out);
+        exhausted |= budget.exhausted();
+    }
+    if !exhausted {
+        bounds::check(module, &model, &mut out);
+        exhausted |= budget.exhausted();
+    }
+    if !exhausted {
+        if let Some(dir) = &opts.std_dir {
+            eval::check_typechecks(module, &model, dir, &mut budget, &mut out);
+            exhausted |= budget.exhausted();
+        }
+    }
+    if exhausted {
+        out.push(Finding::new(
+            "analysis-budget-exhausted",
+            Span::new(0, 0),
+            format!("the analysis of this file stopped when {} ran out: its findings are incomplete", budget.spent_on()),
+        ));
     }
     drop_explained(&mut out);
     apply_version_policy(module, &model, opts.std_version.or(graph.as_ref().and_then(|g| g.version)), &mut out);
@@ -165,7 +262,9 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
             ),
         ));
     }
-    out.sort_by_key(|f| (f.span.start, f.span.end, f.rule));
+    // The message is part of the key, so that the order of two findings of the
+    // same rule at the same place does not depend on the order they were found.
+    out.sort_by(|a, b| (a.span.start, a.span.end, a.rule, &a.message).cmp(&(b.span.start, b.span.end, b.rule, &b.message)));
     out.dedup();
     out
 }

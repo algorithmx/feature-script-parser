@@ -22,7 +22,7 @@ fn size_of_field<T>(_: &T) -> usize {
 #[test]
 fn diagnostic_constant_fields_are_borrowed() {
     // Pre-fix: `rule` is an owned String (24 B). Post-fix: a &'static str (16 B).
-    let (diags, _) = lint_source("probe.fs", SRC, &Config::default());
+    let diags = lint_source("probe.fs", SRC, &Config::default()).diagnostics;
     assert!(!diags.is_empty(), "fixture must produce at least one diagnostic");
     for d in &diags {
         assert_eq!(size_of_field(&d.rule), std::mem::size_of::<&'static str>(), "rule must be a &'static str borrow, not an owned String");
@@ -50,8 +50,9 @@ fn diagnostic_struct_shrunk() {
 /// the interning must not change a byte of the output schema.
 #[test]
 fn lint_json_output_is_unchanged() {
-    let (diags, recovered) = lint_source("probe.fs", SRC, &Config::default());
-    assert!(!recovered);
+    let result = lint_source("probe.fs", SRC, &Config::default());
+    let diags = result.diagnostics;
+    assert!(!result.recovered);
     assert_eq!(diags.len(), 1);
     let json = serde_json::to_string_pretty(&diags).unwrap();
     let expected = r#"[

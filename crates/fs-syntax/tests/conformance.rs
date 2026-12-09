@@ -151,3 +151,31 @@ fn onshape_3132_parse_rules() {
     assert_eq!(out.diagnostics[0].message, "mismatched input 'map' expecting 'box'");
     assert_eq!(out.diagnostics[0].severity, Severity::Error);
 }
+
+#[test]
+fn a_byte_order_mark_is_not_a_character_of_the_program() {
+    // A file written by a tool that adds a byte order mark would otherwise
+    // be reported as a non-ASCII character outside a literal, and its header
+    // as missing.
+    let src = "\u{feff}FeatureScript 2960;\nexport const A = 1;\n";
+    let out = parse_module_recovering(src);
+    assert!(
+        out.diagnostics.is_empty(),
+        "a byte order mark is not an error: {:#?}",
+        out.diagnostics.iter().map(|d| (&d.code, &d.message)).collect::<Vec<_>>()
+    );
+    assert!(parse_module(src).is_ok());
+    // The offsets still refer to the text as it was read: the header is at
+    // byte 3, not at byte 0.
+    let m = parse_module(src).unwrap();
+    assert_eq!(m.header.as_ref().map(|h| h.span.start), Some(3));
+}
+
+#[test]
+fn a_carriage_return_is_whitespace() {
+    // A file with Windows line endings is a normal file.
+    let src = "FeatureScript 2960;\r\nexport const A = 1;\r\n";
+    let out = parse_module_recovering(src);
+    assert!(out.diagnostics.is_empty(), "{:#?}", out.diagnostics.iter().map(|d| &d.code).collect::<Vec<_>>());
+    assert!(parse_module(src).is_ok());
+}

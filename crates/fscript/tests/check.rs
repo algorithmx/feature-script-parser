@@ -126,3 +126,51 @@ fn the_version_and_the_help_are_printed() {
     assert_eq!(code(&status), 0, "{text}");
     assert!(text.contains("fscript check"), "{text}");
 }
+
+#[test]
+fn an_unreadable_file_does_not_stop_the_run() {
+    // A file that cannot be read is reported, and the other files are
+    // checked. The exit status is 1: the run did not do its work.
+    let Some(files) = Files::new("unreadable") else { return };
+    let good = files.write("good.fs", "FeatureScript 3132;\nexport const A = 1;\n");
+    let bad = files.write("bad.fs", "this is not a program");
+    // A path that is not there.
+    let missing = files.dir.join("missing.fs").display().to_string();
+
+    let (status, text) = fscript(&["check", &good, &bad, &missing]);
+    assert_eq!(status.code(), Some(1), "{text}");
+    assert!(text.contains("could not be read"), "{text}");
+    // The bad file's own error is reported as well: the run continued.
+    assert!(text.contains("syntax-error") || text.contains("expected"), "{text}");
+}
+
+#[test]
+fn a_directory_of_symbolic_links_is_walked_once() {
+    // A link that points at an ancestor of itself would make the walk never
+    // end; the walk skips a directory it has already seen.
+    let Some(files) = Files::new("symlink") else { return };
+    let sub = files.dir.join("sub");
+    std::fs::create_dir_all(&sub).expect("the subdirectory");
+    std::fs::write(sub.join("a.fs"), "FeatureScript 3132;\nexport const A = 1;\n").expect("the file");
+    // A link back to the parent: the walk must not follow it for ever.
+    #[cfg(unix)]
+    {
+        let link = sub.join("loop");
+        if std::os::unix::fs::symlink(&files.dir, &link).is_ok() {
+            let (status, text) = fscript(&["check", &files.dir.display().to_string()]);
+            assert_eq!(status.code(), Some(0), "{text}");
+            assert!(text.contains("1 files"), "the file is checked once: {text}");
+        }
+    }
+}
+
+#[test]
+fn the_check_report_says_a_file_could_not_be_read() {
+    let Some(files) = Files::new("report") else { return };
+    let missing = files.dir.join("missing.fs").display().to_string();
+    let (status, text) = fscript(&["check", &missing, "--format", "json"]);
+    assert_eq!(status.code(), Some(1), "{text}");
+    assert!(text.contains("\"file_errors\""), "{text}");
+    assert!(text.contains("could not be read"), "{text}");
+    assert!(text.contains("\"files_failed\": 1"), "{text}");
+}

@@ -64,6 +64,13 @@ cargo test --workspace --locked
 step "tests (release)"
 cargo test --workspace --release --locked
 
+step "the fuzz gate"
+# Hostile input: the parser and the linter must survive it. The inputs are
+# generated from a seed, so a failure is reproducible.
+export FS_FUZZ_INPUTS="${FS_FUZZ_INPUTS:-2000}"
+cargo test -p fs-syntax --test fuzz --locked
+cargo test -p fs-lint --test fuzz --locked
+
 step "the corpus tools' own tests"
 python3 -m unittest discover -s tools/corpus/tests
 

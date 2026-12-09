@@ -30,11 +30,14 @@ pub struct Lexer<'a> {
     keep_doc_comments: bool,
     diags: Vec<SyntaxDiagnostic>,
     bad_escapes: Vec<(usize, usize)>,
+    /// Whether a diagnostic was dropped because of [`MAX_DIAGNOSTICS`]: the
+    /// file has more problems than the cap allows, and the caller has to say so.
+    truncated: bool,
 }
 
 impl<'a> Lexer<'a> {
     pub fn new(src: &'a str) -> Self {
-        Lexer { src, bytes: src.as_bytes(), pos: 0, keep_doc_comments: true, diags: Vec::new(), bad_escapes: Vec::new() }
+        Lexer { src, bytes: src.as_bytes(), pos: 0, keep_doc_comments: true, diags: Vec::new(), bad_escapes: Vec::new(), truncated: false }
     }
 
     /// Whether `/** ... */` comments are emitted as [`TokenKind::DocComment`]
@@ -57,8 +60,23 @@ impl<'a> Lexer<'a> {
     /// Tokenize the whole input, recovering from lexical errors (the bad
     /// character / literal is skipped) so that every problem in the file is
     /// reported. The last token is always `Eof`.
-    pub fn tokenize_with_diagnostics(mut self) -> (Vec<Token>, Vec<SyntaxDiagnostic>) {
+    pub fn tokenize_with_diagnostics(self) -> (Vec<Token>, Vec<SyntaxDiagnostic>) {
+        let (tokens, diags, _) = self.tokenize_full();
+        (tokens, diags)
+    }
+
+    /// [`Lexer::tokenize_with_diagnostics`], and whether a diagnostic was
+    /// dropped because the file has more problems than [`MAX_DIAGNOSTICS`].
+    pub fn tokenize_full(mut self) -> (Vec<Token>, Vec<SyntaxDiagnostic>, bool) {
         let mut out = Vec::with_capacity(self.src.len() / 4);
+        // A byte order mark at the start of the file is not a character of the
+        // program: it is the encoding's own marker, and a file written by a
+        // tool that adds one would otherwise be reported as a non-ASCII
+        // character outside a literal. The position moves past it, so every
+        // offset still refers to the text as it was read.
+        if self.src.starts_with('\u{feff}') {
+            self.pos = '\u{feff}'.len_utf8();
+        }
         loop {
             let start = self.pos;
             match self.next_token() {
@@ -78,6 +96,8 @@ impl<'a> Lexer<'a> {
                             e.span,
                             e.message,
                         ));
+                    } else {
+                        self.truncated = true;
                     }
                     // Guarantee progress, then skip the rest of a malformed word.
                     if self.pos <= start {
@@ -90,7 +110,7 @@ impl<'a> Lexer<'a> {
                 }
             }
         }
-        (out, self.diags)
+        (out, self.diags, self.truncated)
     }
 
     fn diag(&mut self, code: &'static str, severity: Severity, start: usize, end: usize, msg: impl Into<String>) {
@@ -101,6 +121,8 @@ impl<'a> Lexer<'a> {
                 Span::new(u32::try_from(start).unwrap_or(u32::MAX), u32::try_from(end).unwrap_or(u32::MAX)),
                 msg,
             ));
+        } else {
+            self.truncated = true;
         }
     }
 
@@ -401,6 +423,7 @@ impl<'a> Lexer<'a> {
         let first = u32::from(text.chars().next().unwrap_or('"'));
         for (at, len) in std::mem::take(&mut self.bad_escapes) {
             if self.diags.len() >= MAX_DIAGNOSTICS {
+                self.truncated = true;
                 break;
             }
             self.diag(

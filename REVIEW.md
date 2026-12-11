@@ -10,6 +10,19 @@ results, before and after each step (`tools/corpus/same.py`; runs r2b, r3, r4: I
 The Onshape-driven changes (checks 01–15) are listed separately at the end; they change
 behaviour on purpose.
 
+## Example-round remediation (2026-12-11)
+
+All 19 ignored example-round probes were reproduced before editing and now run normally: the suite has 52 passing tests and zero ignored. The implementation is grouped by mechanism rather than by example:
+
+1. **Finding identity and effective declarations.** Resolved spec spans drive bounds suppression; independent legacy-minmax findings are preserved. SARIF fingerprints include messages. Runtime value/kind/enum lookup uses last declarations while declaration/overload analysis stays source-ordered. Adjacent duplicate initializers control info/warning severity, and imported-constant collisions are errors only for resolved unqualified exports.
+2. **Run outcome projection.** Configured std metadata is independent of file readability. SARIF includes file-failure/truncation notifications and run metadata without changing the JSON schema. All std-option usage errors exit 2 on `lint`, `eval`, and `std-check`.
+3. **Operation/query relations.** A focused `operations.rs` pass handles literal pattern cardinality, provable UNION target/tools mismatches, and non-producing/misspelled operation IDs. Dynamic operations, consts and producers are not static evidence; alias resolution is cycle-safe. Existing Onshape-confirmed `enum Color`, `function tag`, and operators guided the imported-collision scope to constants, avoiding false positives.
+4. **Recursive std metadata.** The extractor preserves nested `<ul>` field rows and optional map groups. Definition-field checking recurses with per-level requirements and current-to-ancestor conditions; `PartingLineSides` resolves through a unique case-insensitive match. Const function literals share fact collection with named functions. The `referenceEntityDraftOptions` waiver is value-aware and leaves explicit `inferReferences:false` intact.
+
+Final whole-branch review added five conservative hardening fixes: conditional producers are unknown, opaque helpers and tied ID suggestions are silent, local declarations can shadow operation names, present-unknown conditions never fall through to ancestors, and the 3132-specific checks run only when that snapshot is available. A small tracked `std-draft` fixture keeps const-fact testing reproducible. Feature definitions are excluded from ordinary imported-constant collisions after corpus evidence showed `extendSurface` and `measureDistance` are accepted.
+
+Debug workspace tests and clippy pass. The generated index changes only the four symbols containing its 20 nested rows. Original examples are unchanged. The final whole-branch independent review found no remaining issues. The complete gate passed: debug and release tests, 76 recorded Onshape checks, both `v20` corpus baselines, all three `v19` mutation suites, and peak RSS 166,784 KiB. The workspace also passes with Rust 1.85. Live Onshape was not rerun during remediation.
+
 ## Refactors (behaviour identical)
 
 1. **Formatting and lints.** `rustfmt.toml` (edition 2021, max_width 140), `cargo fmt`;

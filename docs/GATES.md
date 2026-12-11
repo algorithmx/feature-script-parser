@@ -42,8 +42,8 @@ digests that stand in for them are in `docs/BASELINES.md`.
 |---|---|---|
 | corpus | `python3 tools/corpus/measure.py candidate "$FSCRIPT_BIN"` | six reports over the models and the std copy: nothing changed in the linter's output |
 | corpus (mapped) | `python3 tools/corpus/measure.py candidate-map "$FSCRIPT_BIN" --import-map corpus/import-map.json` | the same with the import map, which resolves 63 element ids the unmapped run cannot |
-| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate" unmapped` | the normalized findings match the `v19` baseline |
-| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate-map" mapped` | the same for `v19map` |
+| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate" unmapped` | the normalized findings match the `v20` baseline |
+| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate-map" mapped` | the normalized findings match the `v20map` baseline |
 | mutation suites | `python3 tools/corpus/mutate.py --relint "runs/$suite" --out ... --bin "$FSCRIPT_BIN" --jobs 2` | the 974 + 974 + 90 recorded mutants are detected exactly as before |
 | mutation baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/$suite/results.json" "$suite"` | the same, by digest |
 | peak memory | `/usr/bin/time -f '%M' fscript lint corpus/tmp-models --std ... --import-map ... --format json` | records peak RSS for comparison with `docs/BASELINES.md` |

@@ -57,7 +57,7 @@ recorded. See [How it is calibrated](#how-it-is-calibrated).
 ## At a glance
 
 - Parses and round-trips **all 265 files** of the Onshape Standard Library (v2960).
-- **111 registry rules**, each with a documentation citation and, where tested, its
+- **115 registry rules**, each with a documentation citation and, where tested, its
   Onshape 3132 evidence.
 - Lints the standard library copy itself: **0 errors**.
 - Hostile input is bounded: depth caps, fuel budgets and deadlines; fuzzing 100,000
@@ -66,8 +66,8 @@ recorded. See [How it is calibrated](#how-it-is-calibrated).
 
 | Measure | Value |
 |---|---|
-| Rule registry entries | 111 |
-| Workspace tests | 192 passing (debug, release, Rust 1.85) |
+| Rule registry entries | 115 |
+| Workspace tests | 255 passing (debug, release, and Rust 1.85) |
 | Standard Library round-trip | 265 files, v2960 |
 | Onshape evidence | 76 check files · 45 probe studios |
 | Recorded mutants | 2,038 (974 + 974 + 90) |

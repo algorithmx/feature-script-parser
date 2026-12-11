@@ -12,7 +12,7 @@ only: symbol visibility, signatures, typechecks. They are never grammar evidence
 | `fs-syntax` | Lexer (`lexer.rs`, `token.rs`), recovering parser (`parser.rs`) to the AST (`ast.rs`, with spans), syntax diagnostics (`error.rs`), the lifetime-generic `Visitor<'ast>` with `walk_*` functions (`visit.rs`), and a pretty-printer (`print.rs`). The parser refuses trees deeper than `MAX_TREE_DEPTH` (128 levels of `Expr` + `Stmt` + `Block` on the longest path) with a spanned error naming the limit; recovery keeps what follows (`H<T>` carries each node's height, `descend!` counts descent). |
 | `fs-interp` | Tree-walking interpreter: values, maps/arrays, boxes, type tags, enums, overloads, preconditions, `try`/`throw`, imports. Geometry goes through `@builtin` calls to a `Kernel`. Recursion is bounded twice: `DEFAULT_MAX_CALL_DEPTH` (64 calls and forced top-level constants in progress) and a stack probe (`DEFAULT_STACK_BUDGET`, three quarters of the documented 2 MiB stack); every public entry point runs through `Interp::entered`, which leaves nothing in progress when the evaluation returns, fails or unwinds. `expr.rs` and `stmt.rs` dispatch through one call site per kind, so nested evaluation costs small frames. The linter uses it only to run std typechecks (`typecheck-failed`). `Interp::release_modules` (called from `Drop for Interp`) empties the loaded module environments and their overload cache: imports and overloads are resolved by reference, so a library with circular imports (the std library) would otherwise outlive the interpreter. An optional fuel budget bounds evaluation steps. |
 | `fs-analysis` | Semantic rules. Input: a parsed `Module` plus optional std data. Output: `Vec<Finding>`. No I/O except reading a std copy or import-map files the caller points to. |
-| `fs-lint` | Driver: configuration (`.fslint.json`, `--allow/--info/--warn/--deny`), std-copy detection, the std-module profile, the recovered-tree filter, conversion of findings to `Diagnostic` (line/column, doc citation, basis), text/JSON rendering. |
+| `fs-lint` | Driver: configuration (`.fslint.json`, `--allow/--info/--warn/--deny`), std-copy detection, the std-module profile, the recovered-tree filter, conversion of findings to `Diagnostic` (line/column, doc citation, basis), and text/JSON/SARIF rendering. The `Report` retains configured std directories and input failures independently of readability; SARIF adds invocation notifications and run metadata. |
 | `fscript` | CLI: `check` (syntax only), `lint`, `rules [--markdown]`. |
 
 ## fs-analysis modules
@@ -20,14 +20,15 @@ only: symbol visibility, signatures, typechecks. They are never grammar evidence
 | module | contents |
 |---|---|
 | `rules.rs` | The rule registry: one `RuleInfo` per rule with default severity, category, basis, documentation URL, summary, Onshape evidence and behaviour flags (below). `markdown_table()` generates docs/RULES.md (a test keeps it in sync). |
-| `stdlib.rs` | Documentation index (`data/std_index.json`, extracted from library.html): documented std symbols, signatures, definition fields, enum members. |
-| `stdgraph.rs` | A local std copy as data: export graph per module, declared signatures of undocumented functions, field facts read from the source (`definition.x` reads, precondition checks), the copy's FeatureScript version. |
-| `facts.rs` | Observed Onshape behaviour as data (`data/onshape_facts.json`), each entry with its evidence, e.g. definition fields that are documented as required but not required in practice. |
+| `stdlib.rs` | Documentation index (`data/std_index.json`, extracted from library.html): documented std symbols, signatures, recursive definition-map fields (nested `<ul>` name cells), enum members. |
+| `stdgraph.rs` | A local std copy as data: export graph per module, declared signatures of undocumented functions, field facts read from the source (`definition.x` reads, precondition checks, doc comments) for named functions and const/var function literals, the copy's FeatureScript version. |
+| `facts.rs` | Observed Onshape and cited std-source behaviour as data (`data/onshape_facts.json`), each entry with its evidence, e.g. definition fields that are documented as required but not required in practice or are waived under a value-aware condition. |
 | `imports.rs` | Import maps and resolution of other Feature Studios (`<eid>.fs` beside the file or `--import-map`), near-miss matching. |
-| `model.rs` | `ModuleModel`: top-level declarations, visible std scope (from the graph, else the doc index), namespaces, resolved and unresolved imports, and the module's export closure (own `export` items plus transitive `export import`; `None` without a std copy or when an `export import` cannot be resolved — `enum-parameter-not-exported` stays silent then). Every rule queries names and types through it. A namespace is one of four kinds: the standard library, an uploaded tab (`BLOB_DATA` only), a tab of the document that resolves (its exported names are known, so a member it does not export is reportable, check 46c) and one that does not resolve (opaque). |
+| `model.rs` | `ModuleModel`: top-level declarations, visible std scope (from the graph, else the doc index), namespaces, resolved and unresolved imports, and the module's export closure (own `export` items plus transitive `export import`; `None` without a std copy or when an `export import` cannot be resolved — `enum-parameter-not-exported` stays silent then). `global` preserves source-order declaration analysis; `effective_global` supplies last-declaration runtime value/kind/enum semantics. Duplicate initializers are compared syntactically for info/warning policy, and local constants are checked against resolved unqualified exports. Every rule queries names and types through it. A namespace is one of four kinds: the standard library, an uploaded tab (`BLOB_DATA` only), a tab of the document that resolves (its exported names are known, so a member it does not export is reportable, check 46c) and one that does not resolve (opaque). |
 | `ast_util.rs` | Shared AST queries: `as_sites`, `define_feature`, `features`, `feature_sig_spans`, `idents_in_block`, `strip_paren`. |
 | `scope/mod.rs` | Scope resolution and the rules that need it: unknown names/types (relaxed under unresolved imports: near misses, and `likely-undeclared-variable` for lowercase non-callee names no resolved import supplies; bare assignment targets are always resolved), use before declaration, shadowing, unused locals and private symbols, predicate/precondition restrictions (`PredCtx`), statement and map-key rules, return types. |
-| `scope/calls.rs` | Calls against local overloads and std signatures: arity, argument types, definition-map fields, static type inference. |
+| `scope/calls.rs` | Calls against local overloads and std signatures: arity, argument types, recursive definition-map field validation, static type inference. Conditions resolve from the current map through ancestors; unknown conditions stay silent. |
+| `operations.rs` | Conservative per-feature operation/query relations: literal pattern array cardinality, fully known UNION tools/targets, and body queries on non-producing UNION or confidently misspelled IDs. Literal IDs and const/query aliases are cycle-checked; dynamic operations, declarations and producers are unknown. |
 | `scope/flow.rs` | Termination and effect helpers. |
 | `feature.rs` | Feature definitions: annotations, signature, precondition parameter forms (`add_param` applies Onshape's `definition.<param>: ` prefix to the findings a parameter spec emits, including `enum-parameter-not-exported`), visibility conditions, UI annotation values, defaults, `precondition-analysis-failed` summary. |
 | `bounds.rs` | Bound specs (`LengthBoundSpec` etc.): shape, units, ranges, integer defaults, legacy `"min"`/`"max"` with an `Expected a range` companion finding at the quantity predicate that uses the spec as bounds (`BoundUses` records the use site; Onshape check 09: 34:9). Each spec is checked in its `SpecRole` (used as bounds for a parameter, or only a value). |
@@ -42,7 +43,7 @@ source ──fs-syntax──> Module (+ syntax diagnostics)
        import map ──> Resolver ─┼──> ModuleModel::build_full
                                 ▼
 fs_analysis::analyze:
-  structure checks (model) → scope (scope/) → feature.rs → bounds.rs → eval (std only)
+  structure checks (model) → scope (scope/) → operations.rs → feature.rs → bounds.rs → eval (std only)
   → drop_explained (registry `explained_by`)
   → apply_version_policy (registry `when_older`, Finding.version_sensitive)
   → summarize_precondition_failures (registry `hides_feature`)
@@ -50,7 +51,7 @@ fs_analysis::analyze:
                                 ▼
 fs-lint: recovered_filter (files with syntax errors; registry `whole_module`, Finding.subject)
   → Config::effective (allow-by-default, std-module exemptions, user overrides)
-  → Diagnostic (line/column, doc URL, basis: registry basis or Finding.basis) → text / JSON
+  → Diagnostic (line/column, doc URL, basis: registry basis or Finding.basis) → text / JSON / SARIF
 ```
 
 `Finding` = rule, severity, span, message, `basis` (e.g. `std-source`), `version_sensitive`,

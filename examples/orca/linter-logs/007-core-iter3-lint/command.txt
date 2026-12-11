@@ -1,0 +1,10 @@
+timestamp: 2026-12-11T08:03:35
+working directory: /home/dabajabaza/Documents/Workspace/feature-script-parser
+fscript: /home/dabajabaza/Documents/Workspace/feature-script-parser/target/release/fscript
+argv:
+  lint
+  examples/orca/orca-hand-core.fs
+  --std
+  onshape-std-library-mirror
+  --max-warnings
+  0

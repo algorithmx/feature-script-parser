@@ -3,33 +3,33 @@
  "note": "The digests the linter's output is compared against. A digest is over the normalized diagnostics of a report: the file (relative to the corpus root), the byte offset, the rule, the severity, the message and the basis, sorted. tools/gate.sh compares the runs against this file; docs/BASELINES.md is generated from it.",
  "corpus": {
   "unmapped": {
-   "tag": "v19",
+   "tag": "v20",
    "reports": {
-    "mirror_self": "2dc97a582a010a5617386c3c34174ace41f8d1d1de2013806916ff7576e9fa97",
-    "models_mirror": "db5b184a54bbb1a61998746844f467e17303811992a9f1348c3878e1d42ff16b",
-    "models_nostd": "f0d1991ddd31c1621c2c06493639d19faf0b6391aad229581b2422767b8e9265",
-    "models_snap": "1a1210b5ad6c2bfa03e45ec72b27ad2e8d9c85c709c23892d2574819ad1d8e32",
-    "snap_mirror": "2e3653aaae48ebe706df883efbba66086d12cfd2d532d43d88f499ec1ac9611c",
-    "snap_self": "ba00f776a160dd5c0817c1ef31abc2b94c3761687e57fbce784796c79a4fc518"
+    "mirror_self": "aefc6079809ee9331b5d456712a504158f5257209d5f2b1b9e1c278b5204abe4",
+    "models_mirror": "d4d826c2b979b60d46f59515d281f69a084678cba3e8b1367950e5f572f12e26",
+    "models_nostd": "88419fa601b519956458c75eb3469b85d76c8b76dd5e1ac564176aba66ec4b6e",
+    "models_snap": "67c638c533a174cd76947507ef1e9b4840faa21aca2b4fa006692682d6e560be",
+    "snap_mirror": "7bd6983949887c776c69b7d4403ea06fe51921ea386dbfd03a60685e05bf31cc",
+    "snap_self": "b603d0d6a17d177beefc166c23ab1f2906d0f4938af10de3cb9bc4607e54d8a6"
    },
-   "all": "8ddc785dc22ad9532be08a6841d6f3cb1628d9014e38f85a6d35b2d56705358b"
+   "all": "c89fe00dce6336b6c3bc1cb5ddf89e521c6eb3583518ac10bdff7f4f5f28e6d8"
   },
   "mapped": {
-   "tag": "v19map",
+   "tag": "v20map",
    "reports": {
-    "mirror_self": "2dc97a582a010a5617386c3c34174ace41f8d1d1de2013806916ff7576e9fa97",
-    "models_mirror": "2b41829d1d8f55b9ef14e35eac6ab9e9f238df68aac5ab12eab63d4f7d438461",
-    "models_nostd": "bddbe81cb01e7d5b7ed3d42de154755393ad066dbf2fa9995efa59e05078a087",
-    "models_snap": "4769775642ff963d0063f408e5779ef8f4b5f5af67060b31edea7f2f8df09e21",
-    "snap_mirror": "2e3653aaae48ebe706df883efbba66086d12cfd2d532d43d88f499ec1ac9611c",
-    "snap_self": "ba00f776a160dd5c0817c1ef31abc2b94c3761687e57fbce784796c79a4fc518"
+    "mirror_self": "aefc6079809ee9331b5d456712a504158f5257209d5f2b1b9e1c278b5204abe4",
+    "models_mirror": "ce819e4293b09d320d891a16417dcb607e3509eda7dad9ffaaa990b773d5c83a",
+    "models_nostd": "45be885ffe4367b7b8f3544a0cec4dd72fd5b85060c2d205604d2a38130f5884",
+    "models_snap": "217c0a3969fa08af1c6d73d7aca449ca36933f8b886f9befffea1f89da8589c4",
+    "snap_mirror": "7bd6983949887c776c69b7d4403ea06fe51921ea386dbfd03a60685e05bf31cc",
+    "snap_self": "b603d0d6a17d177beefc166c23ab1f2906d0f4938af10de3cb9bc4607e54d8a6"
    },
-   "all": "61bb3cc733b076348306aa548987048900857833b1b4156c6728868cd2c0fb57"
+   "all": "32bd5c90255486274a0030590736d3915af412fd83b1d59a24212d03dcbd7c2c"
   }
  },
  "mutation": {
-  "mutation-v6p4": "1664b8308b9c128588d8e1be4faf8fbc11e54f7ade4a6e92156bf18abbcda833",
-  "mutation-v6p4map": "f2ec485526230ddcec3ebcdb3bb0d4ba380b34bc5b63c1ffaa49fe798c200599",
+  "mutation-v6p4": "8bf5e825d6bd8c1a561bdc1032cf0e9ac77c27d48438f60134d2f2ddc1e5fa05",
+  "mutation-v6p4map": "4ea3474dcf3ee9fb1e7563d383cba4afcdb5f2b55e4ab59c8e381963b4e0e315",
   "mutation-p2b": "28c212f6ec429499996f60072bcb5b0b72764d49da66a0fe789f619b6db91f13"
  },
  "rss_kib": {
@@ -52,5 +52,5 @@
    }
   ]
  },
- "mutation_tag": "v18"
+ "mutation_tag": "v19"
 }

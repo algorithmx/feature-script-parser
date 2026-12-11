@@ -5,6 +5,16 @@ The changes of each round, newest first. The rules' behaviour is documented in
 documentation and with Onshape in [docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md), and the
 memory audit in [docs/MEMORY_AUDIT.md](docs/MEMORY_AUDIT.md).
 
+## Example-round remediation (2026-12-11)
+
+All eleven root causes from the FeatureScript example rounds are fixed, with all 19 former opt-in defect probes running in the normal suite.
+
+* **Effective names and finding identity.** Bounds resolution follows the last duplicate declaration, matching the interpreter; runtime kind, enum, lookup-table and static type resolution use the same effective declaration. Duplicate initializers are compared syntactically: equivalent repeats remain info and changed effective declarations are warnings. A new `duplicate-imported-top-level` error catches local constants colliding with resolved unqualified exports, without including namespaces, private exports, functions/operators, feature definitions or enum/type declarations. Bounds advisories are suppressed by the resolved spec site rather than the call argument, while independent legacy-minmax findings remain intact.
+* **Run reports keep their identity.** SARIF `fscript/v1` fingerprints now include the diagnostic message with length-prefixed fields, so two findings at one location no longer collide. Existing fingerprint values therefore change intentionally. SARIF also carries input failures and truncation as invocation notifications plus std/recovery/failure metadata, and configured std directories survive all-skipped runs. Missing or valueless `--std` is a usage error (exit 2) on `lint`, `eval`, and `std-check`.
+* **Conservative operation/query analysis.** `pattern-instance-name-count` checks literal pattern array cardinality, `boolean-union-tools` catches a statically known UNION target omitted from tools, and `invalid-operation-body-query` catches qCreatedBy on a UNION ID or a confident local-producer ID mismatch. Dynamic operations, declarations and producers are unknown; aliases are cycle-checked.
+* **Nested Standard Library metadata.** The documentation extractor preserves all 20 nested definition-field rows across four symbols. Definition maps are checked recursively, including parent-aware misplacement diagnostics and current-to-ancestor conditions. Const function literals now collect field facts, and `opDraft.referenceEntityDraftOptions` is waived only when `inferReferences == true`; the explicit-false case still warns.
+* **Verification.** All 52 example-round tests pass with zero ignored. The complete gate passed: debug and release tests, 76 recorded Onshape checks, both `v20` corpus baselines, all three `v19` mutation suites, and peak RSS 166,784 KiB. The workspace also passes with Rust 1.85, and the 25 delivered example `.fs` files retain their hashes. Live Onshape was not rerun during remediation.
+
 ## The hardening round (2026-12-09)
 
 The reference build. What a consumer of the linter meets.

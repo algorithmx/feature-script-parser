@@ -410,7 +410,10 @@ fn lint(args: &[String]) -> std::io::Result<bool> {
                     Err(e) => return bad(e),
                 }
             }
-            "--std" => cfg.std_dir = value().map(PathBuf::from),
+            "--std" => {
+                let Some(v) = value() else { return bad("--std needs a directory".into()) };
+                cfg.std_dir = Some(PathBuf::from(v));
+            }
             "--no-std" => cfg.no_std = true,
             "--max-file-size" => {
                 let Some(v) = value() else { return bad("--max-file-size needs a number of bytes".into()) };
@@ -625,7 +628,8 @@ fn std_args(args: &[String]) -> Result<(String, Vec<String>, Vec<String>), Strin
     while i < args.len() {
         match args.get(i).map(String::as_str).unwrap_or_default() {
             "--std" => {
-                std = args.get(i.saturating_add(1)).cloned();
+                let Some(v) = args.get(i.saturating_add(1)).cloned() else { return Err("--std needs a directory".into()) };
+                std = Some(v);
                 i = i.saturating_add(2);
             }
             f if f.starts_with('-') && f != "-m" => {
@@ -647,13 +651,7 @@ fn std_args(args: &[String]) -> Result<(String, Vec<String>, Vec<String>), Strin
 }
 
 fn eval(args: &[String]) -> std::io::Result<bool> {
-    let (std, positional, flags) = match std_args(args) {
-        Ok(x) => x,
-        Err(e) => {
-            eprintln!("eval: {e}");
-            return Ok(false);
-        }
-    };
+    let (std, positional, flags) = std_args(args).map_err(|e| usage(format!("eval: {e}")))?;
     let module = flags
         .iter()
         .find_map(|f| f.strip_prefix("-m="))
@@ -681,13 +679,7 @@ fn eval(args: &[String]) -> std::io::Result<bool> {
 }
 
 fn std_check(args: &[String]) -> std::io::Result<bool> {
-    let (std, _, flags) = match std_args(args) {
-        Ok(x) => x,
-        Err(e) => {
-            eprintln!("std-check: {e}");
-            return Ok(false);
-        }
-    };
+    let (std, _, flags) = std_args(args).map_err(|e| usage(format!("std-check: {e}")))?;
     let verbose = flags.iter().any(|f| f == "--verbose" || f == "-v");
     let mut interp = fs_interp::Interp::with_std_dir(&std);
     let start = std::time::Instant::now();

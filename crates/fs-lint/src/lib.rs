@@ -486,6 +486,20 @@ pub fn lint_files(files: &[PathBuf], cfg: &Config) -> std::io::Result<Report> {
     let cfg = &cfg;
     for f in files {
         let name = f.display().to_string();
+        let mut file_cfg = cfg.clone();
+        file_cfg.std_dir = detect_std_dir(Some(f), cfg);
+        file_cfg.std_module = match (&file_cfg.std_dir, std::fs::canonicalize(f).ok().as_deref().and_then(Path::parent)) {
+            (Some(d), Some(parent)) => std::fs::canonicalize(d).is_ok_and(|d| d == parent),
+            _ => false,
+        };
+        // The configured std is run state, not evidence that an input was read.
+        if let Some(d) = &file_cfg.std_dir {
+            let d = d.display().to_string();
+            if !std_dirs.contains(&d) {
+                std_versions.push(std_version(Path::new(&d)));
+                std_dirs.push(d);
+            }
+        }
         // A file above the size limit is not read: it is reported instead.
         let max_size = cfg.max_file_size.unwrap_or(DEFAULT_MAX_FILE_SIZE);
         if let Ok(meta) = std::fs::metadata(f) {
@@ -502,19 +516,6 @@ pub fn lint_files(files: &[PathBuf], cfg: &Config) -> std::io::Result<Report> {
                 continue;
             }
         };
-        let mut file_cfg = cfg.clone();
-        file_cfg.std_dir = detect_std_dir(Some(f), cfg);
-        file_cfg.std_module = match (&file_cfg.std_dir, std::fs::canonicalize(f).ok().as_deref().and_then(Path::parent)) {
-            (Some(d), Some(parent)) => std::fs::canonicalize(d).is_ok_and(|d| d == parent),
-            _ => false,
-        };
-        if let Some(d) = &file_cfg.std_dir {
-            let d = d.display().to_string();
-            if !std_dirs.contains(&d) {
-                std_versions.push(std_version(Path::new(&d)));
-                std_dirs.push(d);
-            }
-        }
         // A panic in the analysis (a bug, or an input the analysis does not
         // expect) must not take the whole run with it: the file is recorded
         // as failed and the run continues.
@@ -693,6 +694,22 @@ pub fn render_sarif(report: &Report) -> serde_json::Value {
         })
         .collect();
 
+    let mut notifications = Vec::new();
+    for e in &report.file_errors {
+        notifications.push(json!({
+            "level": "error",
+            "message": { "text": e.message },
+            "locations": [{ "physicalLocation": { "artifactLocation": { "uri": e.file } } }],
+        }));
+    }
+    for file in &report.truncated_files {
+        notifications.push(json!({
+            "level": "warning",
+            "message": { "text": "more problems than the diagnostic limit allows: the findings are incomplete" },
+            "locations": [{ "physicalLocation": { "artifactLocation": { "uri": file } } }],
+        }));
+    }
+
     json!({
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",
@@ -705,6 +722,19 @@ pub fn render_sarif(report: &Report) -> serde_json::Value {
                 },
             },
             "results": results,
+            "invocations": [{
+                "executionSuccessful": report.summary.files_failed == 0,
+                "toolExecutionNotifications": notifications,
+            }],
+            "properties": {
+                "fscript": {
+                    "std_dirs": report.std_dirs,
+                    "std_versions": report.std_versions,
+                    "recovered_files": report.summary.recovered_files,
+                    "truncated_files": report.summary.truncated_files,
+                    "files_failed": report.summary.files_failed,
+                },
+            },
         }],
     })
 }
@@ -718,15 +748,21 @@ fn sarif_level(severity: Severity) -> &'static str {
     }
 }
 
-/// A fingerprint of a finding: its rule and its place in the file. It stays
-/// the same when the rest of the file moves, so a code-scanning service can
-/// track a finding across runs.
+/// A fingerprint of a finding: its rule, file, byte offset and message.
+/// Length prefixes keep the field boundaries unambiguous, and the message
+/// distinguishes findings that share a rule and source location.
 fn fingerprint(d: &Diagnostic) -> String {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in d.rule.as_bytes().iter().chain(d.file.as_bytes().iter()).chain(d.byte_start.to_le_bytes().iter()) {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x100_0000_01b3);
-    }
+    let mut feed = |bytes: &[u8]| {
+        for byte in u64::try_from(bytes.len()).unwrap_or(u64::MAX).to_le_bytes().iter().chain(bytes) {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x100_0000_01b3);
+        }
+    };
+    feed(d.rule.as_bytes());
+    feed(d.file.as_bytes());
+    feed(&d.byte_start.to_le_bytes());
+    feed(d.message.as_bytes());
     format!("{hash:016x}")
 }
 #[cfg(test)]

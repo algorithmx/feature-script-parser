@@ -2,7 +2,9 @@
 
 `fs-lint/1` (`fscript lint --format json`) and `fs-check/1` (`fscript check --format json`).
 `fscript lint --format sarif` prints SARIF 2.1.0, which has its own shape (one rule per rule
-id, one result per finding, with a `partialFingerprints` entry per result).
+id, one result per finding, with a `partialFingerprints` entry per result). Each `fscript/v1`
+fingerprint hashes the rule, file, byte offset and diagnostic message with length-prefixed fields,
+so two findings at one location but for different parameters remain distinct.
 
 # `fscript lint --format json`: output schema `fs-lint/1`
 
@@ -73,6 +75,24 @@ findings are the ones that fit under the cap, not all of them.
 
 Exit status: `0` when there are no `error`-severity diagnostics and no file
 could not be linted; `1` when there are any; `2` on a usage error.
+
+Configured Standard Library directories are run state, not evidence that an input was read:
+text and JSON retain `std_dirs`/`std_versions` even when every input is skipped. An explicit
+`--std` without its directory argument is a usage error on `lint`, `eval`, and `std-check`.
+
+# `fscript lint --format sarif`: run-level failures and metadata
+
+In addition to diagnostic `results`, the single run contains:
+
+| field | meaning |
+|---|---|
+| `invocations[0].executionSuccessful` | `false` when at least one input could not be linted, otherwise `true`; lint findings alone do not make tool execution unsuccessful |
+| `invocations[0].toolExecutionNotifications` | one `error` notification per `file_errors` entry and one `warning` per `truncated_files` entry, each with the input's artifact URI and a message |
+| `properties.fscript.std_dirs` / `std_versions` | the same configured Standard Library directories and versions as the JSON report |
+| `properties.fscript.recovered_files` / `truncated_files` / `files_failed` | the same run-state counts as the JSON summary |
+
+This preserves missing, unreadable, oversized and truncated input identity, plus recovered-run
+metadata, instead of silently dropping them when only `results` is consumed.
 
 # `fscript check --format json`: output schema `fs-check/1`
 

@@ -211,6 +211,10 @@ fn the_sarif_report_is_well_formed() {
     assert_eq!(json["version"], "2.1.0");
     let run = &json["runs"][0];
     assert_eq!(run["tool"]["driver"]["name"], "fscript");
+    assert_eq!(run["invocations"][0]["executionSuccessful"], true, "{json}");
+    assert_eq!(run["properties"]["fscript"]["files_failed"], 0, "{json}");
+    assert_eq!(run["properties"]["fscript"]["truncated_files"], 0, "{json}");
+    assert_eq!(run["properties"]["fscript"]["recovered_files"], 0, "{json}");
     let rules = run["tool"]["driver"]["rules"].as_array().expect("the rules");
     assert!(!rules.is_empty(), "the rules of the run are named");
     for r in rules {
@@ -224,5 +228,16 @@ fn the_sarif_report_is_well_formed() {
         assert!(r["message"]["text"].is_string(), "a message: {r}");
         assert!(r["partialFingerprints"]["fscript/v1"].is_string(), "a fingerprint: {r}");
         assert!(r["locations"][0]["physicalLocation"]["region"]["startLine"].is_number(), "a position: {r}");
+    }
+}
+
+#[test]
+fn std_option_errors_exit_two_for_eval_and_std_check() {
+    for command in ["eval", "std-check"] {
+        for args in [vec![command, "--std"], vec![command]] {
+            let (status, text) = fscript(&args);
+            assert_eq!(code(&status), 2, "{args:?}: {text}");
+            assert!(text.contains("--std"), "{args:?}: {text}");
+        }
     }
 }

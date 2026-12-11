@@ -28,6 +28,9 @@ pub struct StdField {
     /// simple form "Required if `f` is \[not] `V1`, `V2` or `V3` [and ...]", its clauses.
     #[serde(default)]
     pub condition: Option<StdCondition>,
+    /// Nested map fields, preserved from the documentation's nested name cells.
+    #[serde(default)]
+    pub fields: Vec<StdField>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

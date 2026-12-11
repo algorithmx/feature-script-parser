@@ -967,7 +967,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
         // without "entries" fails the precondition analysis, at the node's own
         // map. Unknown keys are ignored (check 23b [F4]).
         let node = match &e.kind {
-            ExprKind::Ident(n) => self.model.global(n).and_then(|g| g.init),
+            ExprKind::Ident(n) => self.model.effective_global(n).and_then(|g| g.init),
             _ => {
                 self.out.push(Finding::new("lookup-table-not-identifier", e.span, "Lookup table expression is not an identifier"));
                 return;
@@ -982,7 +982,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
     fn table_node(&self, e: &Expr) -> Option<&'a Expr> {
         match &e.kind {
             ExprKind::Map(_) => None,
-            ExprKind::Ident(n) => self.model.global(n).and_then(|g| g.init).map(strip),
+            ExprKind::Ident(n) => self.model.effective_global(n).and_then(|g| g.init).map(strip),
             _ => None,
         }
     }

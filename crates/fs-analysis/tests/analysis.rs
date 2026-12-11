@@ -5,6 +5,7 @@
 //! Unit-level checks of the analysis passes on small snippets. The broader,
 //! doc-cited regression suite lives in `tests/fixtures` (run by fs-lint).
 
+use fs_analysis::model::ModuleModel;
 use fs_analysis::stdlib::StdIndex;
 use fs_analysis::{analyze, Options};
 
@@ -160,4 +161,70 @@ fn feature_definition_parameters() {
     );
     let r = rules(&src);
     assert_eq!(r, vec!["undeclared-definition-parameter".to_string()]);
+}
+
+#[test]
+fn last_duplicate_controls_static_type_inference() {
+    for (first, last, expected) in [("\"bad\"", "1", false), ("1", "\"bad\"", true)] {
+        let src = format!("{STD}const X = {first};\nconst X = {last};\nfunction typed(x is number) returns number {{ return x; }}\nexport function f() {{ return typed(X); }}\n");
+        let r = rules(&src);
+        assert_eq!(r.iter().any(|rule| rule == "call-argument-type"), expected, "first={first}, last={last}: {r:?}");
+    }
+}
+
+fn lookup_source(declaration: &str) -> String {
+    format!(
+        "{STD}{declaration}\nannotation {{ \"Feature Type Name\" : \"Lookup\" }}\nexport const lookup = defineFeature(function(context is Context, id is Id, definition is map)\nprecondition {{\n    annotation {{ \"Name\" : \"Size\", \"Lookup Table\" : SIZES }}\n    definition.size is LookupTablePath;\n}}\n{{}});\n"
+    )
+}
+
+const GOOD_LOOKUP: &str = r#"{ "name" : "size", "displayName" : "Size", "entries" : {} }"#;
+
+#[test]
+fn last_duplicate_controls_the_root_lookup_table() {
+    for (first, last, expected) in [(GOOD_LOOKUP, "{}", true), ("{}", GOOD_LOOKUP, false)] {
+        let src = lookup_source(&format!("const SIZES = {first};\nconst SIZES = {last};"));
+        let r = rules(&src);
+        assert_eq!(r.iter().any(|rule| rule == "lookup-table-form"), expected, "first={first}, last={last}: {r:?}");
+    }
+}
+
+#[test]
+fn last_duplicate_controls_a_nested_lookup_table_constant() {
+    let bad = r#"{ "name" : "child" }"#;
+    for (first, last, expected) in [(GOOD_LOOKUP, bad, true), (bad, GOOD_LOOKUP, false)] {
+        let declaration = format!(
+            "const CHILD = {first};\nconst CHILD = {last};\nconst SIZES = {{ \"name\" : \"root\", \"displayName\" : \"Root\", \"entries\" : {{ \"child\" : CHILD }} }};"
+        );
+        let r = rules(&lookup_source(&declaration));
+        assert_eq!(r.iter().any(|rule| rule == "lookup-table-form"), expected, "first={first}, last={last}: {r:?}");
+    }
+}
+
+#[test]
+fn last_duplicate_controls_assignment_target_kind() {
+    for (declarations, function_last) in [("const X = 1;\nfunction X() {}", true), ("function X() {}\nconst X = 1;", false)] {
+        let src = format!("{STD}{declarations}\nexport function f() {{ X = 2; }}\n");
+        let r = rules(&src);
+        assert_eq!(r.iter().any(|rule| rule == "unknown-identifier"), function_last, "{declarations}: {r:?}");
+        assert_eq!(r.iter().any(|rule| rule == "assign-to-constant"), !function_last, "{declarations}: {r:?}");
+    }
+}
+
+#[test]
+fn last_duplicate_controls_map_key_value_semantics() {
+    for (declarations, const_last) in [("enum X { A }\nconst X = 1;", true), ("const X = 1;\nenum X { A }", false)] {
+        let src = format!("{STD}{declarations}\nexport const M = {{ X : 2 }};\n");
+        let r = rules(&src);
+        assert_eq!(r.iter().any(|rule| rule == "map-key-shadows-variable"), const_last, "{declarations}: {r:?}");
+    }
+}
+
+#[test]
+fn only_an_effective_enum_supplies_enum_members() {
+    for (declarations, expected) in [("enum X { A }\nconst X = 1;", false), ("const X = 1;\nenum X { A }", true)] {
+        let module = fs_syntax::parse_module(&format!("FeatureScript 2960;\n{declarations}\n")).expect("parses");
+        let model = ModuleModel::build(&module);
+        assert_eq!(model.enum_members("X").is_some(), expected, "{declarations}");
+    }
 }

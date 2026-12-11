@@ -350,8 +350,14 @@ impl<'a> ModuleModel<'a> {
         self.globals.get(name).and_then(|v| v.first())
     }
 
+    /// The declaration whose value is effective at runtime: the last one.
+    /// Declaration and overload analysis uses [`Self::global`] instead.
+    pub fn effective_global(&self, name: &str) -> Option<&Global<'a>> {
+        self.globals.get(name).and_then(|v| v.last())
+    }
+
     pub fn global_kind(&self, name: &str) -> Option<GKind> {
-        self.global(name).map(|g| g.kind)
+        self.effective_global(name).map(|g| g.kind)
     }
 
     // ---- Standard Library visibility -------------------------------------
@@ -392,7 +398,7 @@ impl<'a> ModuleModel<'a> {
         }
     }
 
-    /// Members of an enum named `name` (local first, then std: documented
+    /// Members of the effective local enum named `name`, else the visible std enum: documented
     /// members if the docs list them, else those of the visible declaration).
     /// A qualified name `NS::Enum` is an enum of a namespaced import: of a
     /// resolved tab of the document (check 46e), or of the standard library.
@@ -400,8 +406,8 @@ impl<'a> ModuleModel<'a> {
         if let Some((ns, inner)) = name.split_once("::") {
             return self.ns_enum_members(ns, inner);
         }
-        if let Some(g) = self.globals.get(name) {
-            return g.iter().find(|g| g.kind == GKind::Enum).map(|g| g.members.clone());
+        if let Some(g) = self.effective_global(name) {
+            return (g.kind == GKind::Enum).then(|| g.members.clone());
         }
         Self::std_enum_members(self.std_documented(name), self.scope_syms(name))
     }
@@ -719,6 +725,8 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
         }
     }
     // Name-level rules.
+    let feature_spans: HashSet<(u32, u32)> =
+        crate::ast_util::features(module).map(|(_, declaration, _, _)| (declaration.name.span.start, declaration.name.span.end)).collect();
     let mut names: Vec<_> = model.globals.keys().collect();
     names.sort();
     for name in names {
@@ -729,10 +737,22 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
             let Some(sp) = gs.iter().find(|g| g.kind == GKind::Predicate).map(|g| g.span) else { continue };
             out.push(Finding::new("predicate-function-name-clash", sp, format!("predicate `{name}` has the same name as a function")));
         }
+        if model.std_scope.as_ref().is_some_and(|scope| scope.contains_key(name)) {
+            for g in gs.iter().filter(|g| g.kind == GKind::Const && !feature_spans.contains(&(g.span.start, g.span.end))) {
+                out.push(Finding::new("duplicate-imported-top-level", g.span, format!("Duplicate top level symbol name '{name}'")));
+            }
+        }
         let singles: Vec<_> = gs.iter().filter(|g| matches!(g.kind, GKind::Const | GKind::Var | GKind::Enum | GKind::Type)).collect();
         if singles.len() > 1 || (!singles.is_empty() && singles.len() != gs.len()) {
-            for g in gs.iter().skip(1) {
-                out.push(Finding::new("duplicate-top-level", g.span, format!("`{name}` is declared more than once at top level")));
+            for (previous, g) in gs.iter().zip(gs.iter().skip(1)) {
+                let finding = Finding::new("duplicate-top-level", g.span, format!("`{name}` is declared more than once at top level"));
+                let equivalent = previous.kind == g.kind
+                    && match (previous.init, g.init) {
+                        (Some(a), Some(b)) => fs_syntax::print_expr(a) == fs_syntax::print_expr(b),
+                        (None, None) => true,
+                        _ => false,
+                    };
+                out.push(if equivalent { finding } else { finding.with_severity(fs_syntax::Severity::Warning) });
             }
         }
         let subs: Vec<_> = gs.iter().filter(|g| matches!(g.kind, GKind::Function | GKind::Predicate | GKind::Operator)).collect();

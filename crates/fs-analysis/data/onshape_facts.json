@@ -1,9 +1,17 @@
 {
-  "_doc": "Observed Onshape FeatureScript 3132 behaviour that refines the documentation index. Every entry cites the case that showed it (tests/onshape). Read by crates/fs-analysis/src/facts.rs.",
+  "_doc": "Observed Onshape FeatureScript 3132 behaviour and cited Standard Library source behaviour that refines the documentation index. Every entry cites its Onshape case or std source. Read by crates/fs-analysis/src/facts.rs.",
   "optional_fields": [
     { "function": "getAttributes", "field": "name", "satisfied_by": [], "evidence": "onshape-cases 10: getAttributes without `name` returned []" },
     { "function": "setAttribute", "field": "name", "satisfied_by": ["attribute"], "evidence": "onshape-cases 10: the precondition is `definition.name is string || definition.attribute != undefined`" },
     { "function": "setAttribute", "field": "attribute", "satisfied_by": ["name"], "evidence": "onshape-cases 10: the precondition is `definition.name is string || definition.attribute != undefined`" }
+  ],
+  "conditional_optional_fields": [
+    {
+      "function": "opDraft",
+      "field": "referenceEntityDraftOptions",
+      "condition": { "field": "inferReferences", "negated": false, "values": ["true"] },
+      "evidence": "corpus/std-3132-snapshot/draft.fs:297-311: V3013+ sets inferReferences=true and calls addInferReferenceOptions; only the pre-V3013 else computes referenceEntityDraftOptions"
+    }
   ],
   "removed_std_names": [
     { "symbol": "BoundingType.SYMMETRIC", "since": 1540, "evidence": "checks 20c/20d (tests/onshape/checks, harness 2026-12-07): red \"Invalid enum access: BoundingType.SYMMETRIC\" at header 1540, clean at 1521; valid at header 1420 (check 11b)" },

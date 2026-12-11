@@ -1,6 +1,6 @@
 {
 "source": "https://cad.onshape.com/FsDoc/library.html",
-"fetched": "2026-12-06",
+"fetched": "2026-12-11",
 "note": "Extracted by tools/extract_std_index.py from the official page; overloads appear once per signature.",
 "modules": {
 "geometry.fs": [],
@@ -1376,8 +1376,8 @@
 {
 "name": "inferReferenceOptions",
 "type": "map",
-"requirement": "required"
-},
+"requirement": "optional",
+"fields": [
 {
 "name": "partingLineSides",
 "type": "PartingLineSides",
@@ -1462,6 +1462,8 @@
 "name": "hintFaces",
 "type": "Query",
 "requirement": "optional"
+}
+]
 }
 ]
 }
@@ -3357,8 +3359,8 @@
 {
 "name": "vertexOverrides",
 "type": "map",
-"requirement": "required"
-},
+"requirement": "optional",
+"fields": [
 {
 "name": "vertex",
 "type": "Query",
@@ -3386,12 +3388,14 @@
 "name": "upToEntity",
 "type": "Query",
 "requirement": "required"
+}
+]
 },
 {
 "name": "manipulatorPositions",
 "type": "map",
-"requirement": "required"
-},
+"requirement": "optional",
+"fields": [
 {
 "name": "edge",
 "type": "Query",
@@ -3401,6 +3405,8 @@
 "name": "parameter",
 "type": "number",
 "requirement": "required"
+}
+]
 }
 ]
 }
@@ -3796,8 +3802,8 @@
 {
 "name": "modelParameters",
 "type": "map",
-"requirement": "optional"
-},
+"requirement": "optional",
+"fields": [
 {
 "name": "frontThickness",
 "type": "ValueWithUnits",
@@ -3812,6 +3818,8 @@
 "name": "bendRadius",
 "type": "ValueWithUnits",
 "requirement": "required"
+}
+]
 }
 ]
 }
@@ -8566,8 +8574,8 @@
 {
 "name": "modelParameters",
 "type": "map",
-"requirement": "optional"
-},
+"requirement": "optional",
+"fields": [
 {
 "name": "frontThickness",
 "type": "ValueWithUnits",
@@ -8582,6 +8590,8 @@
 "name": "bendRadius",
 "type": "ValueWithUnits",
 "requirement": "required"
+}
+]
 }
 ],
 "": [

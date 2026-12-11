@@ -311,6 +311,48 @@ mod facts {
         out
     }
 
+    fn collect_function(
+        file: &str,
+        name: &str,
+        exported: bool,
+        sig: &FunctionSig,
+        doc: Option<&String>,
+        fields: &mut HashMap<String, FieldFacts>,
+        callers: &mut Vec<(String, HashSet<String>)>,
+    ) {
+        let mut c = Calls { out: callers };
+        c.visit_block(&sig.body);
+        if let Some(p) = &sig.precondition {
+            c.visit_block(p);
+        }
+        if !exported {
+            return;
+        }
+        let params: Vec<String> =
+            sig.params.iter().filter(|p| p.ty.as_ref().is_none_or(|t| t.name == "map")).map(|p| p.name.name.clone()).collect();
+        if params.is_empty() {
+            return;
+        }
+        let ff = fields.entry(name.to_string()).or_insert_with(|| FieldFacts { module: file.to_string(), ..Default::default() });
+        let mut r = Reads { params: &params, out: HashSet::new() };
+        r.visit_block(&sig.body);
+        if let Some(p) = &sig.precondition {
+            r.visit_block(p);
+            ff.required.extend(required(p, &params));
+        }
+        ff.known.extend(r.out);
+        if let Some(doc) = doc {
+            for (n, opt) in doc_fields(doc) {
+                if opt {
+                    ff.optional.insert(n.clone());
+                }
+                ff.known.insert(n);
+            }
+        }
+        let opt = ff.optional.clone();
+        ff.required.retain(|f| !opt.contains(f));
+    }
+
     pub fn collect(
         file: &str,
         m: &Module,
@@ -320,45 +362,7 @@ mod facts {
     ) {
         for item in &m.items {
             match &item.kind {
-                ItemKind::Function(f) => {
-                    let mut c = Calls { out: callers };
-                    c.visit_block(&f.sig.body);
-                    if let Some(p) = &f.sig.precondition {
-                        c.visit_block(p);
-                    }
-                    if !item.export {
-                        continue;
-                    }
-                    let params: Vec<String> = f
-                        .sig
-                        .params
-                        .iter()
-                        .filter(|p| p.ty.as_ref().is_none_or(|t| t.name == "map"))
-                        .map(|p| p.name.name.clone())
-                        .collect();
-                    if params.is_empty() {
-                        continue;
-                    }
-                    let ff =
-                        fields.entry(f.name.name.clone()).or_insert_with(|| FieldFacts { module: file.to_string(), ..Default::default() });
-                    let mut r = Reads { params: &params, out: HashSet::new() };
-                    r.visit_block(&f.sig.body);
-                    if let Some(p) = &f.sig.precondition {
-                        r.visit_block(p);
-                        ff.required.extend(required(p, &params));
-                    }
-                    ff.known.extend(r.out);
-                    if let Some(doc) = &item.doc {
-                        for (n, opt) in doc_fields(doc) {
-                            if opt {
-                                ff.optional.insert(n.clone());
-                            }
-                            ff.known.insert(n);
-                        }
-                    }
-                    let opt = ff.optional.clone();
-                    ff.required.retain(|f| !opt.contains(f));
-                }
+                ItemKind::Function(f) => collect_function(file, &f.name.name, item.export, &f.sig, item.doc.as_ref(), fields, callers),
                 ItemKind::Enum(e) if e.name.name == "FeatureScriptVersionNumber" => {
                     for mem in &e.members {
                         let n: String = mem.name.name.trim_start_matches('V').chars().take_while(|c| c.is_ascii_digit()).collect();
@@ -369,7 +373,12 @@ mod facts {
                 }
                 ItemKind::Const(v) | ItemKind::Var(v) => {
                     if let Some(init) = &v.init {
-                        Calls { out: callers }.visit_expr(init);
+                        match &init.kind {
+                            ExprKind::Function(sig) => {
+                                collect_function(file, &v.name.name, item.export, sig, item.doc.as_ref(), fields, callers)
+                            }
+                            _ => Calls { out: callers }.visit_expr(init),
+                        }
                     }
                 }
                 _ => {}

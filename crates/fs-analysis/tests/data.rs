@@ -49,3 +49,37 @@ fn the_loaded_data_is_the_embedded_data() {
         "the Onshape facts know nothing"
     );
 }
+
+fn nested_count(fields: &[serde_json::Value]) -> usize {
+    fields
+        .iter()
+        .map(|field| {
+            let children = field["fields"].as_array().map(Vec::as_slice).unwrap_or(&[]);
+            children.len().saturating_add(nested_count(children))
+        })
+        .sum()
+}
+
+#[test]
+fn the_index_preserves_all_nested_definition_fields() {
+    let text = std::fs::read_to_string(data_dir().join("std_index.json")).expect("the index");
+    let index: serde_json::Value = serde_json::from_str(&text).expect("valid JSON");
+    let symbols = index["modules"]["geomOperations.fs"].as_array().expect("geomOperations symbols");
+    let draft = symbols.iter().find(|symbol| symbol["name"] == "opDraft").expect("opDraft");
+    let fields = draft["fields"]["definition"].as_array().expect("definition fields");
+    let options = fields.iter().find(|field| field["name"] == "inferReferenceOptions").expect("inference options");
+    assert_eq!(options["requirement"], "optional");
+    let children = options["fields"].as_array().expect("nested inference fields");
+    let sides = children.iter().find(|field| field["name"] == "partingLineSides").expect("nested partingLineSides");
+    assert_eq!(sides["condition"]["all"][0]["field"], "inferReferences");
+
+    let mut nested: usize = 0;
+    for (_, symbols) in index["modules"].as_object().expect("modules") {
+        for symbol in symbols.as_array().expect("module symbols") {
+            for fields in symbol["fields"].as_object().map(|fields| fields.values()).into_iter().flatten() {
+                nested = nested.saturating_add(nested_count(fields.as_array().expect("parameter fields")));
+            }
+        }
+    }
+    assert_eq!(nested, 20, "all nested documentation rows are preserved");
+}

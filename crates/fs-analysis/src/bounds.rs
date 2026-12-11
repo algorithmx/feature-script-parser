@@ -177,6 +177,8 @@ pub fn bound_kind_for_predicate(p: &str) -> Option<&'static BoundKind> {
 use crate::ast_util::{as_sites, strip_paren, AsScope};
 pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
     let mut reported: HashSet<(u32, u32)> = HashSet::new();
+    // Direct arguments retain the original whole-site value-only suppression.
+    let mut value_only_reported: HashSet<(u32, u32)> = HashSet::new();
     // Lazy: `Evaluator::local` deep-clones the module AST (to strip its
     // imports) before loading it, so it is built only when a number in a
     // spec actually has to be evaluated — files without one never pay for
@@ -196,15 +198,16 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
             let Some(param) = parameter_ref(pred) else { continue };
             let Some(kind) = bound_kind_for_predicate(&call.name) else { continue };
             let prefix = format!("{param}: ");
-            match resolve(model, arg, kind, |n| model.global(n).and_then(|g| g.init)) {
-                BoundsArg::Map(entries) => {
+            match resolve(model, arg, kind, |n| model.effective_global(n).and_then(|g| g.init)) {
+                BoundsArg::Map { entries, spec_site } => {
                     if ev.is_none() {
                         ev = Evaluator::local(module);
                     }
-                    let mut sink = Sink { out, prefix, value_only: false };
+                    let mut sink = Sink { out, prefix, value_only: false, used_as_bounds: false };
                     analyze(kind, entries, Some(call.span), ev.as_mut(), &mut sink);
-                    // Reported here, at the use: not again as a value below.
-                    reported.insert((arg.span.start, arg.span.end));
+                    // Reported here, at the resolved spec: not again as a value below.
+                    reported.insert((spec_site.start, spec_site.end));
+                    value_only_reported.insert((arg.span.start, arg.span.end));
                 }
                 // Not judged by this pass: see `BoundsArg::Leave` and `OtherKind`.
                 BoundsArg::Leave | BoundsArg::OtherKind => {}
@@ -225,13 +228,15 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
         let Some(kind) = bound_kind(&ty.name) else { continue };
         let e = strip_paren(inner);
         let ExprKind::Map(entries) = &e.kind else { continue };
-        if reported.contains(&(site.span.start, site.span.end)) {
+        let key = (site.span.start, site.span.end);
+        if value_only_reported.contains(&key) {
             continue;
         }
+        let used_as_bounds = reported.contains(&key);
         if ev.is_none() {
             ev = Evaluator::local(module);
         }
-        let mut sink = Sink { out, prefix: String::new(), value_only: true };
+        let mut sink = Sink { out, prefix: String::new(), value_only: true, used_as_bounds };
         analyze(kind, entries, None, ev.as_mut(), &mut sink);
     }
 }
@@ -242,7 +247,7 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
 /// std constant of another kind, which Onshape 3132 fails only at runtime
 /// (onshape-cases 37 \[A] \[B]) and the call check reports.
 pub fn is_spec_map(model: &ModuleModel, arg: &Expr, kind: &BoundKind) -> bool {
-    !matches!(resolve(model, arg, kind, |n| model.global(n).and_then(|g| g.init)), BoundsArg::NotMap(_) | BoundsArg::OtherKind)
+    !matches!(resolve(model, arg, kind, |n| model.effective_global(n).and_then(|g| g.init)), BoundsArg::NotMap(_) | BoundsArg::OtherKind)
 }
 
 /// What the bounds argument of a quantity predicate is to Onshape 3132's
@@ -250,8 +255,8 @@ pub fn is_spec_map(model: &ModuleModel, arg: &Expr, kind: &BoundKind) -> bool {
 /// literal is a spec, the argument itself or the initializer of a top-level
 /// constant it names (`init`), tagged with `kind`'s spec type or not at all.
 enum BoundsArg<'e> {
-    /// A map literal (its entries): analysed.
-    Map(&'e [MapEntry]),
+    /// A map literal (its entries) and the tagged spec site: analysed.
+    Map { entries: &'e [MapEntry], spec_site: Span },
     /// Anything else: a number, a string, an array, `undefined`, arithmetic,
     /// a call, a member or an index expression, an unknown name, or a constant
     /// whose initializer is one of these. Onshape 3132 marks "Expected bounds
@@ -273,14 +278,20 @@ fn resolve<'e>(model: &ModuleModel<'e>, arg: &'e Expr, kind: &BoundKind, init: i
     // initializer of the last constant named.
     let mut at = arg.span;
     let mut spec = Some(strip_paren(arg));
+    let mut spec_site = None;
     while let Some(e) = spec {
         match &e.kind {
             ExprKind::As { expr, ty } => match bound_kind(&ty.name) {
-                Some(k) if k.ty == kind.ty => spec = Some(strip_paren(expr)),
+                Some(k) if k.ty == kind.ty => {
+                    spec_site = Some(e.span);
+                    spec = Some(strip_paren(expr));
+                }
                 Some(_) => return BoundsArg::OtherKind,
                 None => break,
             },
-            ExprKind::Map(entries) => return BoundsArg::Map(entries),
+            ExprKind::Map(entries) => {
+                return BoundsArg::Map { entries, spec_site: spec_site.unwrap_or(e.span) };
+            }
             ExprKind::Ident(n) => match init(n) {
                 Some(i) => {
                     at = i.span;
@@ -347,10 +358,15 @@ struct Sink<'a> {
     /// The spec is only a value: Onshape 3132 accepts it silently (check 16
     /// \[D]; onshape-cases 36 \[B] \[D]), so everything is info.
     value_only: bool,
+    /// A bounds use already reported this site's non-legacy findings.
+    used_as_bounds: bool,
 }
 
 impl Sink<'_> {
     fn push(&mut self, rule: &'static str, span: Span, msg: String, version_sensitive: bool) {
+        if self.value_only && self.used_as_bounds && rule != "bound-spec-legacy-minmax" {
+            return;
+        }
         let (prefix, msg, severity) = if self.value_only {
             (String::new(), format!("{msg} [value only: Onshape 3132 accepts a spec it does not use as bounds]"), Some(Info))
         } else {

@@ -44,6 +44,17 @@ def parse_condition(raw):
 def text(x):
     return html.unescape(re.sub(r'<[^>]+>', '', x)).replace('\xa0', ' ').strip()
 
+
+def normalize_containers(fields):
+    for field in fields:
+        children = field.get("fields", [])
+        normalize_containers(children)
+        # An unmarked map group is a container for conditionally used fields,
+        # not an independently required value. Explicit annotations win.
+        if children and field["type"] == "map" and field["requirement"] == "required":
+            field["requirement"] = "optional"
+
+
 src = open(sys.argv[1], encoding="utf-8").read()
 files = re.split(r'<div class="fs-file">', src)[1:]
 modules = {}
@@ -100,10 +111,11 @@ for f in files:
                 entry["doc_type"] = dt.group(1)
         if kind == "enum":
             entry["members"] = re.findall(r'<td class="fs-name-column"><code>([A-Za-z_][A-Za-z0-9_]*)</code>', content)
-        # Parameter table: top-level rows name a parameter, "subfield" rows are
-        # documented fields of the preceding map parameter.
+        # Parameter table: top-level rows name a parameter. Each nested <ul>
+        # in a subfield name cell is one level of map nesting.
         fields = {}
         current = None
+        stack = []
         for row in re.finditer(r'<tr class="(top-level|subfield)">(.*?)</tr>', content, re.S):
             cls, cells = row.group(1), row.group(2)
             ncol = re.search(r'fs-name-column">(.*?)</td>', cells, re.S)
@@ -112,6 +124,7 @@ for f in files:
             nm2 = text(ncol.group(1)) if ncol else ''
             if cls == 'top-level':
                 current = nm2
+                stack = []
                 continue
             if current is None or not re.match(r'^[A-Za-z_][A-Za-z0-9_]*$', nm2):
                 continue
@@ -139,7 +152,21 @@ for f in files:
             }
             if cond is not None:
                 field["condition"] = cond
-            fields.setdefault(current, []).append(field)
+            depth = ncol.group(1).count("<ul>") if ncol else 0
+            if depth == 0:
+                continue
+            while len(stack) >= depth:
+                stack.pop()
+            if depth == 1:
+                fields.setdefault(current, []).append(field)
+            elif stack:
+                stack[-1].setdefault("fields", []).append(field)
+            else:
+                # Preserve a malformed/deep row rather than silently losing it.
+                fields.setdefault(current, []).append(field)
+            stack.append(field)
+        for parameter_fields in fields.values():
+            normalize_containers(parameter_fields)
         if fields and kind != "enum":
             entry["fields"] = fields
         syms.append(entry)

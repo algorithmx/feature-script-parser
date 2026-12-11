@@ -4,11 +4,17 @@
 
 use super::{literal_key, PredCtx, Resolver};
 use crate::model::{GKind, NsKind};
-use crate::stdlib::{is_standard_type, StdSymbol};
+use crate::stdlib::{is_standard_type, StdField, StdSymbol};
 use crate::Finding;
 use fs_syntax::ast::*;
 use fs_syntax::Span;
 use std::collections::HashSet;
+
+struct DefinitionContext<'a> {
+    symbol: &'a StdSymbol,
+    parameter: &'a str,
+    graph_is_some: bool,
+}
 
 impl Resolver<'_, '_> {
     // ---------------- calls (schema-driven) ----------------
@@ -200,131 +206,158 @@ impl Resolver<'_, '_> {
         let graph = self.model.graph.clone();
         let facts = graph.as_deref().and_then(|g| g.field_facts(&sym.name));
         for (i, p) in params.iter().enumerate() {
-            let Some(doc_fields) = fields.get(&p.name) else { continue };
-            let Some(arg) = args.get(i) else { continue };
-            let ExprKind::Map(entries) = &arg.kind else { continue };
-            let mut present = HashSet::new();
-            let mut all_literal = true;
-            for en in entries {
-                let Some(k) = literal_key(&en.key).filter(|k| !k.starts_with('#')) else {
-                    all_literal = false;
-                    continue;
-                };
-                present.insert(k.clone());
-                match doc_fields.iter().find(|f| f.name == k) {
-                    None if facts.is_some_and(|ff| ff.known.contains(&k)) => {}
-                    // The std at the file's version may have read this field:
-                    // the std copy the linter reads is a later one, and a file
-                    // written against the older std is not wrong (the std's
-                    // history says so: `annotateSmSurfaceBodies` read
-                    // `thicknessDirection` at 1403 and does not now).
-                    None if self.model.file_version.is_some_and(|v| {
-                        crate::history::fields_at(&sym.name, v).is_some_and(|fields| fields.iter().any(|f| f == k.as_str()))
-                    }) => {}
-                    None => {
-                        // Did-you-mean against documented and std-source fields.
-                        let mut cands: Vec<&str> = doc_fields.iter().map(|f| f.name.as_str()).collect();
-                        if let Some(ff) = facts {
-                            cands.extend(ff.known.iter().map(|s| s.as_str()));
-                        }
-                        cands.sort_unstable();
-                        cands.dedup();
-                        let near = crate::imports::near_miss(&k, cands);
-                        let msg = match (near, facts) {
-                            (Some(c), _) => format!("`{}` is not a field of `{}` for `{}`; did you mean `{c}`? ({})", k, p.name, sym.name, sym.url()),
-                            (None, Some(ff)) => format!("`{}` is neither a documented field of `{}` for `{}` ({}) nor one the std source uses (std-source: {})", k, p.name, sym.name, sym.url(), ff.module),
-                            (None, None) if graph.is_some() => format!("`{}` is not a documented field of `{}` for `{}` ({}; the docs list only some fields, and the std source hands the map to the runtime, so the field list cannot be confirmed)", k, p.name, sym.name, sym.url()),
-                            (None, None) => format!("`{}` is not a documented field of `{}` for `{}` ({}; the docs list only some fields of some functions: lint with --std to check the std source)", k, p.name, sym.name, sym.url()),
-                        };
-                        let f = Finding::new("unknown-definition-field", en.key.span, msg);
-                        // Without a std copy the documented field list may be partial:
-                        // info unless it is a near miss of a known field.
-                        let f = match (near, facts) {
-                            (None, None) => f.with_severity(fs_syntax::Severity::Info),
-                            (None, Some(_)) => f.std_source(),
-                            _ => f,
-                        };
-                        self.out.push(f);
-                    }
-                    Some(f) => {
-                        if let (Some(ft), Some(vt)) = (f.ty.as_deref().filter(|t| !t.is_empty()), self.infer(&en.value)) {
-                            if !self.field_compatible(&vt, ft) {
-                                self.report(
-                                    "definition-field-type",
-                                    en.value.span,
-                                    format!(
-                                        "field `{k}` of `{}` is documented as `{ft}`, value is `{}` ({})",
-                                        sym.name,
-                                        base(&vt),
-                                        sym.url()
-                                    ),
-                                );
-                            }
-                        }
-                    }
-                }
-            }
-            if all_literal {
-                for f in doc_fields.iter().filter(|f| f.requirement == "required") {
-                    if !present.contains(&f.name) && !crate::facts::OnshapeFacts::get().field_not_required(&sym.name, &f.name, &present) {
-                        // Documented as required; a warning only when the std source's
-                        // precondition requires it unconditionally, else info (the docs
-                        // mark many fields required that the library treats as optional).
-                        match facts {
-                            Some(ff) if ff.required.contains(&f.name) => self.out.push(
-                                Finding::new(
-                                    "missing-definition-field",
-                                    arg.span,
-                                    format!(
-                                        "`{}` requires field `{}` in `{}` ({}; its precondition checks it, std-source: {})",
-                                        sym.name,
-                                        f.name,
-                                        p.name,
-                                        sym.url(),
-                                        ff.module
-                                    ),
-                                )
-                                .std_source()
-                                .with_severity(fs_syntax::Severity::Warning),
-                            ),
-                            Some(ff) if ff.optional.contains(&f.name) => {}
-                            _ => {
-                                let why = if graph.is_some() {
-                                    "not confirmed by the std source"
-                                } else {
-                                    "lint with --std to check the std source"
-                                };
-                                self.report(
-                                    "missing-definition-field",
-                                    arg.span,
-                                    format!("`{}` requires field `{}` in `{}` ({}; {why})", sym.name, f.name, p.name, sym.url()),
-                                )
-                            }
-                        }
-                    }
-                }
-                // "Required if `f` is `V`" fields whose condition is statically met.
-                for f in doc_fields.iter().filter(|f| f.requirement == "conditional") {
-                    if present.contains(&f.name) {
-                        continue;
-                    }
-                    let Some(cond) = &f.condition else { continue };
-                    let Some(clauses) = &cond.all else { continue };
-                    if clauses.iter().all(|c| condition_met(entries, c) == Some(true)) {
+            let (Some(doc_fields), Some(arg)) = (fields.get(&p.name), args.get(i)) else { continue };
+            let context = DefinitionContext { symbol: sym, parameter: &p.name, graph_is_some: graph.is_some() };
+            self.definition_map(&context, arg, doc_fields, facts, &mut Vec::new());
+        }
+    }
+
+    fn definition_map<'a>(
+        &mut self,
+        context: &DefinitionContext,
+        arg: &'a Expr,
+        doc_fields: &[StdField],
+        facts: Option<&crate::stdgraph::FieldFacts>,
+        ancestors: &mut Vec<&'a [MapEntry]>,
+    ) {
+        let DefinitionContext { symbol: sym, parameter, graph_is_some } = *context;
+        let ExprKind::Map(entries) = &arg.kind else { return };
+        let root = ancestors.is_empty();
+        let mut present = HashSet::new();
+        let mut all_literal = true;
+        for en in entries {
+            let Some(k) = literal_key(&en.key).filter(|k| !k.starts_with('#')) else {
+                all_literal = false;
+                continue;
+            };
+            present.insert(k.clone());
+            if let Some(f) = doc_fields.iter().find(|f| f.name == k) {
+                if let (Some(ft), Some(vt)) = (f.ty.as_deref().filter(|t| !t.is_empty()), self.infer(&en.value)) {
+                    if !self.field_compatible(&vt, ft) {
                         self.report(
-                            "missing-conditional-definition-field",
-                            arg.span,
-                            format!(
-                                "`{}` requires field `{}` in `{}` here: documented as \"{}\" ({})",
-                                sym.name,
-                                f.name,
-                                p.name,
-                                cond.text,
-                                sym.url()
-                            ),
+                            "definition-field-type",
+                            en.value.span,
+                            format!("field `{k}` of `{parameter}` is documented as `{ft}`, value is `{}` ({})", base(&vt), sym.url()),
                         );
                     }
                 }
+                if !f.fields.is_empty() {
+                    ancestors.push(entries);
+                    self.definition_map(context, &en.value, &f.fields, None, ancestors);
+                    ancestors.pop();
+                }
+                continue;
+            }
+            if root && facts.is_some_and(|ff| ff.known.contains(&k)) {
+                continue;
+            }
+            // The std at the file's version may have read this field: the std
+            // copy the linter reads is a later one, and a file written against
+            // the older std is not wrong.
+            if root
+                && self
+                    .model
+                    .file_version
+                    .is_some_and(|v| crate::history::fields_at(&sym.name, v).is_some_and(|fields| fields.iter().any(|f| f == k.as_str())))
+            {
+                continue;
+            }
+            if let Some(path) = nested_field_path(doc_fields, &k).filter(|path| path.len() > 1) {
+                self.out.push(Finding::new(
+                    "unknown-definition-field",
+                    en.key.span,
+                    format!(
+                        "`{k}` is misplaced in `{parameter}`: `{path}` documents it as a nested field for `{}` ({})",
+                        sym.name,
+                        sym.url(),
+                        path = path.join(".")
+                    ),
+                ));
+                continue;
+            }
+            // Did-you-mean against documented and std-source fields.
+            let mut cands: Vec<&str> = doc_fields.iter().map(|f| f.name.as_str()).collect();
+            if let Some(ff) = facts {
+                cands.extend(ff.known.iter().map(|s| s.as_str()));
+            }
+            cands.sort_unstable();
+            cands.dedup();
+            let near = crate::imports::near_miss(&k, cands);
+            let msg = match (near, facts) {
+                (Some(c), _) => format!("`{k}` is not a field of `{parameter}` for `{}`; did you mean `{c}`? ({})", sym.name, sym.url()),
+                (None, Some(ff)) => format!("`{k}` is neither a documented field of `{parameter}` for `{}` ({}) nor one the std source uses (std-source: {})", sym.name, sym.url(), ff.module),
+                (None, None) if graph_is_some => format!("`{k}` is not a documented field of `{parameter}` for `{}` ({}; the docs list only some fields, and the std source hands the map to the runtime, so the field list cannot be confirmed)", sym.name, sym.url()),
+                (None, None) => format!("`{k}` is not a documented field of `{parameter}` for `{}` ({}; the docs list only some fields of some functions: lint with --std to check the std source)", sym.name, sym.url()),
+            };
+            let f = Finding::new("unknown-definition-field", en.key.span, msg);
+            // Without a std copy the documented field list may be partial:
+            // info unless it is a near miss of a known field.
+            let f = match (near, facts) {
+                (None, None) => f.with_severity(fs_syntax::Severity::Info),
+                (None, Some(_)) => f.std_source(),
+                _ => f,
+            };
+            self.out.push(f);
+        }
+        if !all_literal {
+            return;
+        }
+        for f in doc_fields.iter().filter(|f| f.requirement == "required") {
+            if present.contains(&f.name) || (root && crate::facts::OnshapeFacts::get().field_not_required(&sym.name, &f.name, &present)) {
+                continue;
+            }
+            // Documented as required; a warning only when the std source's
+            // precondition requires it unconditionally, else info.
+            match facts {
+                Some(ff) if ff.required.contains(&f.name) => self.out.push(
+                    Finding::new(
+                        "missing-definition-field",
+                        arg.span,
+                        format!(
+                            "`{}` requires field `{}` in `{parameter}` ({}; its precondition checks it, std-source: {})",
+                            sym.name,
+                            f.name,
+                            sym.url(),
+                            ff.module
+                        ),
+                    )
+                    .std_source()
+                    .with_severity(fs_syntax::Severity::Warning),
+                ),
+                Some(ff) if ff.optional.contains(&f.name) => {}
+                _ => {
+                    let why = if graph_is_some { "not confirmed by the std source" } else { "lint with --std to check the std source" };
+                    self.report(
+                        "missing-definition-field",
+                        arg.span,
+                        format!("`{}` requires field `{}` in `{parameter}` ({}; {why})", sym.name, f.name, sym.url()),
+                    )
+                }
+            }
+        }
+        // "Required if `f` is `V`" fields whose condition is statically met.
+        for f in doc_fields.iter().filter(|f| f.requirement == "conditional") {
+            if present.contains(&f.name) {
+                continue;
+            }
+            let Some(cond) = &f.condition else { continue };
+            let Some(clauses) = &cond.all else { continue };
+            let unknown_waiver = crate::facts::OnshapeFacts::get()
+                .conditional_field_unknown(&sym.name, &f.name, |clause| condition_met(entries, ancestors, clause));
+            let waived = crate::facts::OnshapeFacts::get()
+                .conditional_field_not_required(&sym.name, &f.name, |clause| condition_met(entries, ancestors, clause));
+            if !unknown_waiver && !waived && clauses.iter().all(|c| condition_met(entries, ancestors, c) == Some(Some(true))) {
+                self.report(
+                    "missing-conditional-definition-field",
+                    arg.span,
+                    format!(
+                        "`{}` requires field `{}` in `{parameter}` here: documented as \"{}\" ({})",
+                        sym.name,
+                        f.name,
+                        cond.text,
+                        sym.url()
+                    ),
+                );
             }
         }
     }
@@ -427,7 +460,7 @@ impl Resolver<'_, '_> {
                 if let Some(l) = self.scopes.iter().rev().find_map(|s| s.vars.get(n)) {
                     return l.ty.clone();
                 }
-                if let Some(g) = self.model.global(n) {
+                if let Some(g) = self.model.effective_global(n) {
                     return match g.kind {
                         GKind::Const => {
                             g.decl_ty.as_deref().map(declared).or_else(|| g.init.and_then(|i| self.infer_depth(i, depth.saturating_add(1))))
@@ -460,18 +493,57 @@ impl Resolver<'_, '_> {
     }
 }
 
-/// Evaluate one documented "Required if" clause against a map literal:
-/// `Some(true/false)` when the controlling field is present with a literal
-/// enum member (`Enum.MEMBER`) or boolean, `None` when it cannot be decided.
-fn condition_met(entries: &[MapEntry], c: &crate::stdlib::StdClause) -> Option<bool> {
-    let en = entries.iter().find(|e| literal_key(&e.key).as_deref() == Some(c.field.as_str()))?;
-    let actual = match &en.value.kind {
-        ExprKind::Bool(b) => b.to_string(),
-        ExprKind::Member { object, name, .. } if matches!(object.kind, ExprKind::Ident(_)) => name.name.clone(),
-        _ => return None,
-    };
-    let hit = c.values.iter().any(|v| v.rsplit('.').next() == Some(actual.as_str()));
-    Some(hit != c.negated)
+fn nested_field_path(fields: &[StdField], name: &str) -> Option<Vec<String>> {
+    for field in fields {
+        if field.name == name {
+            return Some(vec![field.name.clone()]);
+        }
+        if let Some(mut path) = nested_field_path(&field.fields, name) {
+            path.insert(0, field.name.clone());
+            return Some(path);
+        }
+    }
+    None
+}
+
+fn clause_entry<'a>(entries: &'a [MapEntry], field: &str) -> Option<&'a MapEntry> {
+    if let Some(exact) = entries.iter().find(|entry| literal_key(&entry.key).as_deref() == Some(field)) {
+        return Some(exact);
+    }
+    let mut matches = entries.iter().filter(|entry| literal_key(&entry.key).is_some_and(|key| key.eq_ignore_ascii_case(field)));
+    let first = matches.next()?;
+    if matches.next().is_some() {
+        None
+    } else {
+        Some(first)
+    }
+}
+
+/// Evaluate a clause in the current map, then in each ancestor map. Absence
+/// falls through; a present value (known or unknown) is the nearest answer.
+fn condition_met(entries: &[MapEntry], ancestors: &[&[MapEntry]], c: &crate::stdlib::StdClause) -> Option<Option<bool>> {
+    fn here(entries: &[MapEntry], c: &crate::stdlib::StdClause) -> Option<Option<bool>> {
+        let en = clause_entry(entries, &c.field)?;
+        let actual = match &en.value.kind {
+            ExprKind::Bool(b) => b.to_string(),
+            ExprKind::Member { object, name, .. } => {
+                if matches!(&object.kind, ExprKind::Ident(object) if object.chars().next().is_some_and(char::is_uppercase)) {
+                    name.name.clone()
+                } else {
+                    return Some(None);
+                }
+            }
+            _ => return Some(None),
+        };
+        let hit = c.values.iter().any(|v| v.rsplit('.').next() == Some(actual.as_str()));
+        Some(Some(hit != c.negated))
+    }
+    for current in std::iter::once(entries).chain(ancestors.iter().rev().copied()) {
+        if let Some(result) = here(current, c) {
+            return Some(result);
+        }
+    }
+    None
 }
 
 /// Type from a declaration (`is T`, `returns T`): a standard type there only
@@ -488,4 +560,34 @@ pub(super) fn declared(t: &str) -> String {
 /// Strip the `~` "declared standard type" marker for display / comparison.
 pub fn base(t: &str) -> &str {
     t.strip_prefix('~').unwrap_or(t)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entries(src: &str) -> Vec<MapEntry> {
+        let expr = fs_syntax::parse_expr(src).expect("map expression");
+        match expr.kind {
+            ExprKind::Map(entries) => entries,
+            _ => panic!("not a map"),
+        }
+    }
+
+    fn infer_references_clause() -> crate::stdlib::StdClause {
+        crate::stdlib::StdClause { field: "inferReferences".into(), negated: false, values: vec!["true".into()] }
+    }
+
+    #[test]
+    fn a_present_unknown_condition_does_not_fall_through_to_an_ancestor() {
+        let clause = infer_references_clause();
+        let root = entries(r#"{ "inferReferences" : true }"#);
+        let unknown = entries(r#"{ "inferReferences" : INFER }"#);
+        assert_eq!(condition_met(&unknown, &[&root], &clause), Some(None));
+
+        let missing = entries("{}");
+        assert_eq!(condition_met(&missing, &[&root], &clause), Some(Some(true)));
+        let explicit_false = entries(r#"{ "inferReferences" : false }"#);
+        assert_eq!(condition_met(&explicit_false, &[&root], &clause), Some(Some(false)));
+    }
 }

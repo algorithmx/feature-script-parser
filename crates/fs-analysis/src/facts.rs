@@ -29,9 +29,19 @@ pub struct RemovedStdName {
     pub evidence: String,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct ConditionalOptionalField {
+    pub function: String,
+    pub field: String,
+    pub condition: crate::stdlib::StdClause,
+    pub evidence: String,
+}
+
 #[derive(Debug, Deserialize, Default)]
 pub struct OnshapeFacts {
     pub optional_fields: Vec<OptionalField>,
+    #[serde(default)]
+    pub conditional_optional_fields: Vec<ConditionalOptionalField>,
     #[serde(default)]
     pub removed_std_names: Vec<RemovedStdName>,
 }
@@ -55,11 +65,44 @@ impl OnshapeFacts {
             o.function == function && o.field == field && (o.satisfied_by.is_empty() || o.satisfied_by.iter().any(|f| present.contains(f)))
         })
     }
+
+    /// Could a value-aware exception apply, but its controlling value is unknown?
+    pub fn conditional_field_unknown(
+        &self,
+        function: &str,
+        field: &str,
+        evaluate: impl Fn(&crate::stdlib::StdClause) -> Option<Option<bool>>,
+    ) -> bool {
+        self.conditional_optional_fields.iter().any(|o| o.function == function && o.field == field && evaluate(&o.condition) == Some(None))
+    }
+
+    /// Is a conditional field waived when its value-aware exception holds?
+    pub fn conditional_field_not_required(
+        &self,
+        function: &str,
+        field: &str,
+        evaluate: impl Fn(&crate::stdlib::StdClause) -> Option<Option<bool>>,
+    ) -> bool {
+        self.conditional_optional_fields
+            .iter()
+            .any(|o| o.function == function && o.field == field && evaluate(&o.condition) == Some(Some(true)))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn draft_inference_waives_manual_options_only_when_true() {
+        let f = OnshapeFacts::get();
+        assert!(f.conditional_field_not_required("opDraft", "referenceEntityDraftOptions", |_| Some(Some(true))));
+        assert!(!f.conditional_field_not_required("opDraft", "referenceEntityDraftOptions", |_| Some(Some(false))));
+        assert!(!f.conditional_field_not_required("opDraft", "referenceEntityDraftOptions", |_| None));
+        assert!(f.conditional_field_unknown("opDraft", "referenceEntityDraftOptions", |_| Some(None)));
+        assert!(!f.conditional_field_unknown("opDraft", "referenceEntityDraftOptions", |_| Some(Some(true))));
+        assert!(f.conditional_optional_fields.iter().all(|o| !o.evidence.is_empty()));
+    }
 
     #[test]
     fn set_attribute_needs_name_or_attribute() {

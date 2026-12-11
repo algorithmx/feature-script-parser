@@ -21,3 +21,14 @@ pub fn std_dir() -> Option<PathBuf> {
     c.push(root.join("../feature_script_std"));
     c.into_iter().find(|d| d.join("geometry.fs").is_file())
 }
+
+/// An optional local 3132 snapshot, independent of the default mirror.
+/// Set `FS_STD_3132_DIR` to supply it; tests skip only their 3132-specific assertions when absent.
+#[allow(dead_code)]
+pub fn std_3132_dir() -> Option<PathBuf> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    std::env::var_os("FS_STD_3132_DIR")
+        .map(PathBuf::from)
+        .or_else(|| root.join("corpus/std-3132-snapshot").into())
+        .filter(|d| d.join("geometry.fs").is_file())
+}

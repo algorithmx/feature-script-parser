@@ -26,6 +26,7 @@ pub mod feature;
 pub mod history;
 pub mod imports;
 pub mod model;
+pub mod operations;
 pub mod rules;
 pub mod scope;
 pub mod stdgraph;
@@ -225,6 +226,10 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
     exhausted |= budget.exhausted();
     if !exhausted {
         scope::check(module, &model, &mut out);
+        exhausted |= budget.exhausted();
+    }
+    if !exhausted {
+        operations::check(module, &model, &mut out);
         exhausted |= budget.exhausted();
     }
     if !exhausted {

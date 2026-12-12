@@ -313,14 +313,22 @@ fn dynamic_arrays_ids_and_helper_producers_stay_unknown() {
 }
 
 #[test]
-fn control_flow_makes_operation_analysis_conservative() {
+fn literal_pattern_mismatch_is_diagnosed_inside_control_flow() {
     let s = Studio::new("operation-control-flow");
     let mismatched = change_once(RIBS, r#"["a", "b"]"#, r#"["a"]"#);
-    for prefix in ["if (true) {", "for (var i = 0; i < 1; i += 1) {"] {
-        let src = change_once(&mismatched, "        opPattern(context", &format!("{prefix}\n        opPattern(context"));
-        let src = change_once(&src, "        const base =", "        }\n        const base =");
-        let r = operation_report(&s, &src);
-        assert_eq!(r["diagnostics"], json!([]), "{r}");
+    for (src_base, expect_finding) in [(mismatched.as_str(), true), (RIBS, false)] {
+        for prefix in ["if (true) {", "for (var i = 0; i < 1; i += 1) {"] {
+            let src = change_once(src_base, "        opPattern(context", &format!("        {prefix}\n        opPattern(context"));
+            let src = change_once(&src, "        const base =", "        }\n        const base =");
+            let r = operation_report(&s, &src);
+            let hits = findings(&r, "pattern-instance-name-count", "warning");
+            if expect_finding {
+                assert_eq!(hits.len(), 1, "{src}\n{r}");
+                expect_operation_finding(&src, &r, "opPattern(", &["instancename", "transform"]);
+            } else {
+                assert_eq!(r["diagnostics"], json!([]), "{src}\n{r}");
+            }
+        }
     }
 }
 
@@ -328,17 +336,63 @@ fn control_flow_makes_operation_analysis_conservative() {
 fn conditional_queries_and_producers_stay_unknown() {
     let s = Studio::new("operation-conditionals");
     let scoped = change_once(RIBS, UNION_TOOLS, SPLIT_TOOLS);
-    let conditional_tools = change_once(&scoped, "        const ribs =", "        if (true) {\n            const ribs =");
-    let conditional_tools = change_once(&conditional_tools, "        });\n    });", "        });\n    }\n    });");
+    let dominating_conditional_tools = change_once(&scoped, "        const ribs =", "        if (true) {\n            const ribs =");
+    let dominating_conditional_tools = change_once(&dominating_conditional_tools, "        });\n    });", "        });\n    }\n    });");
+    let r = operation_report(&s, &dominating_conditional_tools);
+    assert_eq!(findings(&r, "boolean-union-tools", "warning").len(), 1, "{r}");
+
+    // Known var query accumulation still proves upper-bound exclusion, while
+    // genuinely unknown var provenance or a non-dominating producer stays silent.
+    let bounded_var_tools =
+        change_once(&scoped, "        const ribs =", "        var ribs = qNothing();\n        if (true) {\n            ribs =");
+    let bounded_var_tools = change_once(&bounded_var_tools, "        opBoolean(context", "        }\n        opBoolean(context");
+    let r_bounded = operation_report(&s, &bounded_var_tools);
+    assert_eq!(findings(&r_bounded, "boolean-union-tools", "warning").len(), 1, "{r_bounded}");
+
+    let unknown_var_tools = change_once(
+        &scoped,
+        "        const ribs =",
+        "        var ribs = qEverything(EntityType.BODY);\n        if (true) {\n            ribs =",
+    );
+    let unknown_var_tools = change_once(&unknown_var_tools, "        opBoolean(context", "        }\n        opBoolean(context");
     let conditional_producer =
         change_once(RIBS, r#"qCreatedBy(id + "copies", EntityType.BODY)"#, r#"qCreatedBy(id + "copy", EntityType.BODY)"#);
     let conditional_producer =
         change_once(&conditional_producer, "        opPattern(context", "        if (true) {\n        opPattern(context");
     let conditional_producer = change_once(&conditional_producer, "        const base =", "        }\n        const base =");
-    for src in [&conditional_tools, &conditional_producer] {
+    for src in [&unknown_var_tools, &conditional_producer] {
         let r = operation_report(&s, src);
         assert_eq!(r["diagnostics"], json!([]), "{r}");
     }
+}
+
+#[test]
+fn dynamic_consumer_ids_and_block_local_aliases_are_still_checked() {
+    let s = Studio::new("dynamic-consumer-id");
+    // Dynamic opPattern id inside a loop still checks literal array cardinality.
+    let pat = change_once(RIBS, r#"["a", "b"]"#, r#"["a"]"#);
+    let pat = change_once(
+        &pat,
+        r#"        opPattern(context, id + "copies", {"#,
+        "        for (var i = 0; i < 1; i += 1) {\n        opPattern(context, id + i + \"copies\", {",
+    );
+    let pat = change_once(&pat, "        const base =", "        }\n        const base =");
+    let r_pat = operation_report(&s, &pat);
+    assert_eq!(findings(&r_pat, "pattern-instance-name-count", "warning").len(), 1, "{r_pat}");
+
+    // Block-local union id alias consumed inside the same if block by a dynamic-id opTransform.
+    let union_in_if = change_once(
+        RIBS,
+        r#"        opBoolean(context, id + "fuse", {"#,
+        "        if (true) {\n            const fuseId = id + \"fuse\";\n            opBoolean(context, fuseId, {",
+    );
+    let union_in_if = change_once(
+        &union_in_if,
+        "        });\n    });",
+        "            });\n            for (var i = 0; i < 1; i += 1) {\n                opTransform(context, id + i + \"move\", {\n                    \"bodies\" : qCreatedBy(fuseId, EntityType.BODY),\n                    \"transform\" : transform(vector(0, 0, 1) * millimeter)\n                });\n            }\n        }\n    });",
+    );
+    let r_union = operation_report(&s, &union_in_if);
+    assert_eq!(findings(&r_union, "invalid-operation-body-query", "warning").len(), 1, "{r_union}");
 }
 
 #[test]

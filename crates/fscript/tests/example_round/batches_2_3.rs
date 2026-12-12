@@ -70,6 +70,64 @@ fn delivered_features_and_both_prefixed_merges_pass_the_strict_gate() {
     assert_eq!(checked["truncated_files"], json!([]));
     assert_eq!(checked["diagnostics"], json!([]));
     assert_eq!(lint(&s, &files, &["--max-warnings", "0"]), (0, vec![]));
+    if let Some(result_3132) = lint_3132(&s, &files, &["--max-warnings", "0"]) {
+        assert_eq!(result_3132, (0, vec![]));
+    }
+}
+
+#[test]
+fn batch_1_and_orca_delivered_studios_pass_the_strict_gate() {
+    let s = Studio::new("delivered-batch1-orca");
+    let required = [
+        ("example-01-hex-bolt.fs", "example-01-hex-bolt.fs"),
+        ("example-02-l-bracket.fs", "example-02-l-bracket.fs"),
+        ("example-03-v-groove-pulley.fs", "example-03-v-groove-pulley.fs"),
+        ("example-04-keyed-shaft-collar.fs", "example-04-keyed-shaft-collar.fs"),
+        ("example-05-heatsink.fs", "example-05-heatsink.fs"),
+        ("all-examples.fs", "all-examples.fs"),
+        ("orca-hand-core.fs", "orca/orca-hand-core.fs"),
+    ];
+    let mut names: Vec<&str> = Vec::new();
+    for (dest, rel) in required {
+        s.write(dest, example(rel));
+        names.push(dest);
+    }
+    let optional_fingers = std::path::Path::new(EXAMPLES).join("orca/orca-fingers.fs");
+    if optional_fingers.is_file() {
+        s.write("orca-fingers.fs", std::fs::read_to_string(optional_fingers).unwrap());
+        names.push("orca-fingers.fs");
+    }
+    let mut args = vec!["check", "--format", "json"];
+    args.extend_from_slice(&names);
+    let checked = s.json(&args, 0);
+    assert_eq!(checked["files"], names.len());
+    assert_eq!(checked["file_errors"], json!([]));
+    assert_eq!(checked["truncated_files"], json!([]));
+    assert_eq!(checked["diagnostics"], json!([]));
+    assert_eq!(lint(&s, &names, &["--max-warnings", "0"]), (0, vec![]));
+    if let Some(result_3132) = lint_3132(&s, &names, &["--max-warnings", "0"]) {
+        assert_eq!(result_3132, (0, vec![]));
+    }
+}
+
+#[test]
+fn restored_heatsink_base_target_is_diagnosed_despite_var_fin_accumulation() {
+    let s = Studio::new("heatsink-f1");
+    let broken = change_once(
+        &example("example-05-heatsink.fs"),
+        "        const allBodies = qUnion([qCreatedBy(baseId, EntityType.BODY), finBodies]);\n        opBoolean(context, id + \"fuse\", {\n                \"tools\" : allBodies,",
+        "        opBoolean(context, id + \"fuse\", {\n                \"tools\" : finBodies,\n                \"targets\" : qCreatedBy(baseId, EntityType.BODY),",
+    );
+    s.write("heatsink.fs", &broken);
+    let (exit, ds) = lint(&s, &["heatsink.fs"], &["--max-warnings", "0"]);
+    assert_eq!(exit, 1, "{ds:?}");
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    assert_eq!(ds[0]["rule"], "boolean-union-tools", "{ds:?}");
+    if let Some((exit_3132, ds_3132)) = lint_3132(&s, &["heatsink.fs"], &["--max-warnings", "0"]) {
+        assert_eq!(exit_3132, 1, "{ds_3132:?}");
+        assert_eq!(ds_3132.len(), 1, "{ds_3132:?}");
+        assert_eq!(ds_3132[0]["rule"], "boolean-union-tools", "{ds_3132:?}");
+    }
 }
 
 #[test]
@@ -332,13 +390,20 @@ fn deferred_transform_needs_the_surviving_creator() {
 }
 
 #[test]
-fn conditional_union_producer_is_unknown_for_transform() {
+fn conditional_union_producer_is_diagnosed_for_transform() {
     let s = Studio::new("move-conditional-union");
     let src = moving_section("mergeId");
     let src = change_once(&src, "        opBoolean(context", "        if (true) {\n        opBoolean(context");
     let src = change_once(&src, "        opTransform(context", "        }\n        opTransform(context");
     s.write("move.fs", &src);
-    assert_eq!(lint(&s, &["move.fs"], &[]), (0, vec![]));
+    let (_, ds) = lint(&s, &["move.fs"], &[]);
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    assert_eq!(ds[0]["rule"], "invalid-operation-body-query", "{ds:?}");
+    assert_eq!(ds[0]["severity"], "warning", "{ds:?}");
+    if let Some((_, ds_3132)) = lint_3132(&s, &["move.fs"], &[]) {
+        assert_eq!(ds_3132.len(), 1, "{ds_3132:?}");
+        assert_eq!(ds_3132[0]["rule"], "invalid-operation-body-query", "{ds_3132:?}");
+    }
 }
 
 fn naive_sections() -> String {

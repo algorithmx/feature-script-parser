@@ -61,7 +61,8 @@ def report_digests(d):
     for f in sorted(os.listdir(d)):
         if f == 'summary.json' or not f.endswith('.json'):
             continue
-        items = sorted(map(key, json.load(open(os.path.join(d, f)))['diagnostics']))
+        with open(os.path.join(d, f), encoding='utf-8') as fh:
+            items = sorted(map(key, json.load(fh)['diagnostics']))
         blob = json.dumps(items, ensure_ascii=False, sort_keys=True).encode('utf-8')
         out[f[:-5]] = hashlib.sha256(blob).hexdigest()
     return out
@@ -100,8 +101,10 @@ def cmd_compare(a, b):
     for f in sorted(os.listdir(da)):
         if f == 'summary.json' or not os.path.exists(os.path.join(db, f)):
             continue
-        A = json.load(open(os.path.join(da, f)))['diagnostics']
-        B = json.load(open(os.path.join(db, f)))['diagnostics']
+        with open(os.path.join(da, f), encoding='utf-8') as fh:
+            A = json.load(fh)['diagnostics']
+        with open(os.path.join(db, f), encoding='utf-8') as fh:
+            B = json.load(fh)['diagnostics']
         sa, sb = sorted(map(key, A)), sorted(map(key, B))
         if sa != sb:
             ok = False
@@ -117,7 +120,8 @@ def cmd_digest_file(path):
     identifying fields and the keys of every object are sorted. A mutation suite's
     results.json holds corpus-relative paths already, so its digest is the same on every
     machine."""
-    data = json.load(open(path))
+    with open(path, encoding='utf-8') as fh:
+        data = json.load(fh)
     if isinstance(data, list):
         data = sorted(data, key=lambda r: (r.get('cls', ''), r.get('file', ''), r.get('mutant', '')))
     blob = json.dumps(data, ensure_ascii=False, sort_keys=True).encode('utf-8')
@@ -137,7 +141,8 @@ def cmd_baseline(args):
     if len(args) != 2:
         sys.exit(__doc__)
     target, which = args
-    data = json.load(open(BASELINES))
+    with open(BASELINES, encoding='utf-8') as fh:
+        data = json.load(fh)
     if which in ('unmapped', 'mapped'):
         want = data['corpus'][which]
         got = report_digests(target)
@@ -167,7 +172,8 @@ def cmd_baseline(args):
 
 def file_digest(path):
     """The digest of one JSON file (see cmd_digest_file)."""
-    data = json.load(open(path))
+    with open(path, encoding='utf-8') as fh:
+        data = json.load(fh)
     if isinstance(data, list):
         data = sorted(data, key=lambda r: (r.get('cls', ''), r.get('file', ''), r.get('mutant', '')))
     blob = json.dumps(data, ensure_ascii=False, sort_keys=True).encode('utf-8')

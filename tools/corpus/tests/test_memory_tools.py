@@ -130,7 +130,8 @@ class RecordingPool:
 
 def exec_tool(path, argv):
     g = {'__name__': '__main__', '__file__': path}
-    src = open(path, encoding='utf-8').read()
+    with open(path, encoding='utf-8') as fh:
+        src = fh.read()
     with mock.patch.object(sys, 'argv', argv):
         with mock.patch('concurrent.futures.ThreadPoolExecutor', RecordingPool):
             exec(compile(src, path, 'exec'), g)

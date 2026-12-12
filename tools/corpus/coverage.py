@@ -10,7 +10,8 @@ _p.add_argument('corpus_dir'); _p.add_argument('fixtures_dir'); _p.add_argument(
 _p.add_argument('--jobs',type=int,default=2,help='concurrent fscript dump children (default 2)')
 Ar,_=_p.parse_known_args()
 B=paths.BIN
-IDX=json.load(open(paths.STD_INDEX))
+with open(paths.STD_INDEX, encoding='utf-8') as _fh:
+    IDX=json.load(_fh)
 STDSYM=set()
 for m in IDX['modules'].values():
     for e in m:
@@ -53,5 +54,6 @@ corp=agg(Ar.corpus_dir); fx=agg(Ar.fixtures_dir)
 out={'corpus':{k:(dict(v) if isinstance(v,collections.Counter) else v) for k,v in corp.items()},
      'fixtures':{k:(dict(v) if isinstance(v,collections.Counter) else v) for k,v in fx.items()},
      'std_symbols_known':len(STDSYM)}
-json.dump(out,open(Ar.out_json,'w'),indent=1)
+with open(Ar.out_json,'w',encoding='utf-8') as _fh:
+    json.dump(out,_fh,indent=1)
 print(corp['files'],corp['parsed'],fx['files'],fx['parsed'],len(STDSYM))

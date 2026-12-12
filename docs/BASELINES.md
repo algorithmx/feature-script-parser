@@ -38,8 +38,10 @@ unmapped run cannot.
 
 ## The mutation suites
 
-Each suite is 40 mutants per class (the first two) or 4 (the third); the digest is over
-the whole `results.json`, every mutant's diagnostics and its detection flags.
+Each suite records deterministic fault-injection mutants (`40` per class in the two full
+corpus suites, `4` per class in `mutation-p2b`, and up to `20` per class in `mutation-ops`
+for operation/query, control-flow, duplicate-symbol, and conditional-field rules); the
+digest is over the whole `results.json`, every mutant's diagnostics and its detection flags.
 
 | suite | digest (tag `-v18`) |
 |---|---|
@@ -47,6 +49,7 @@ the whole `results.json`, every mutant's diagnostics and its detection flags.
 | `mutation-v6p4` | `8bf5e825d6bd8c1a561bdc1032cf0e9ac77c27d48438f60134d2f2ddc1e5fa05` |
 | `mutation-v6p4map` | `4ea3474dcf3ee9fb1e7563d383cba4afcdb5f2b55e4ab59c8e381963b4e0e315` |
 | `mutation-p2b` | `28c212f6ec429499996f60072bcb5b0b72764d49da66a0fe789f619b6db91f13` |
+| `mutation-ops` | `8878cdbe48c815d4320944cd89421693216d49d241319121bd5633fcb7ce858a` |
 
 The `-v19` tag is the current one for the mutation suites: 61 records in each large
 suite changed for the bounds/metadata remediation, and every detection status stayed

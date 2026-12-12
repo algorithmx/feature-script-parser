@@ -30,7 +30,8 @@
  "mutation": {
   "mutation-v6p4": "8bf5e825d6bd8c1a561bdc1032cf0e9ac77c27d48438f60134d2f2ddc1e5fa05",
   "mutation-v6p4map": "4ea3474dcf3ee9fb1e7563d383cba4afcdb5f2b55e4ab59c8e381963b4e0e315",
-  "mutation-p2b": "28c212f6ec429499996f60072bcb5b0b72764d49da66a0fe789f619b6db91f13"
+  "mutation-p2b": "28c212f6ec429499996f60072bcb5b0b72764d49da66a0fe789f619b6db91f13",
+  "mutation-ops": "8878cdbe48c815d4320944cd89421693216d49d241319121bd5633fcb7ce858a"
  },
  "rss_kib": {
   "note": "The peak RSS of one lint process over the 142 mapped models, with the mirror and the import map.",

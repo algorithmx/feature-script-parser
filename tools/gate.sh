@@ -122,6 +122,12 @@ for suite in mutation-v6p4 mutation-v6p4map mutation-p2b; do
     --bin "$FSCRIPT_BIN" --jobs 2 "${args[@]}"
   python3 tools/corpus/same.py --baseline "$RUN_DIR/$suite/results.json" "$suite"
 done
+python3 tools/corpus/mutate.py --base "$FS_CORPUS_DIR/dcowden-featurescript-fs" \
+  --import-map "$FS_CORPUS_DIR/import-map.json" --std "$FS_STD_DIR" \
+  --bin "$FSCRIPT_BIN" --jobs 2 --seed 1 --cap 20 --per-file 2 \
+  --classes pattern-name-mismatch,query-union-id,std-const-collision,changed-duplicate-const,missing-conditional-field,control-reformat \
+  --require-complete-recall --out "$RUN_DIR/mutation-ops"
+python3 tools/corpus/same.py --baseline "$RUN_DIR/mutation-ops/results.json" mutation-ops
 
 step "peak memory"
 if command -v /usr/bin/time > /dev/null; then

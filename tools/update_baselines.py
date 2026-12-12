@@ -36,8 +36,10 @@ This file is generated from `docs/baselines.json`; edit that one
 FOOTER = """
 ## The mutation suites
 
-Each suite is 40 mutants per class (the first two) or 4 (the third); the digest is over
-the whole `results.json`, every mutant's diagnostics and its detection flags.
+Each suite records deterministic fault-injection mutants (`40` per class in the two full
+corpus suites, `4` per class in `mutation-p2b`, and up to `20` per class in `mutation-ops`
+for operation/query, control-flow, duplicate-symbol, and conditional-field rules); the
+digest is over the whole `results.json`, every mutant's diagnostics and its detection flags.
 
 | suite | digest (tag `-v18`) |
 |---|---|
@@ -123,16 +125,22 @@ def render(data):
 
 
 def main():
-    data = json.load(open(DATA))
+    with open(DATA, encoding='utf-8') as fh:
+        data = json.load(fh)
     text = render(data)
     if '--check' in sys.argv:
-        old = open(DOC).read() if os.path.exists(DOC) else ''
+        if os.path.exists(DOC):
+            with open(DOC, encoding='utf-8') as fh:
+                old = fh.read()
+        else:
+            old = ''
         if old != text:
             print('docs/BASELINES.md is stale: run python3 tools/update_baselines.py')
             return 1
         print('docs/BASELINES.md is up to date')
         return 0
-    open(DOC, 'w').write(text)
+    with open(DOC, 'w', encoding='utf-8') as fh:
+        fh.write(text)
     print('docs/BASELINES.md written')
     return 0
 

@@ -35,6 +35,8 @@ ap.add_argument('--relint', default='', help='a recorded run directory: re-lint 
 ap.add_argument('--classes', default='')
 ap.add_argument('--jobs', type=int, default=8)
 ap.add_argument('--skip-dir-prefix', default='', help='skip sub-directories whose name starts with this (e.g. std__)')
+ap.add_argument('--skip-path-substr', default='', help='skip files whose relative path contains this substring (e.g. linter-logs)')
+ap.add_argument('--require-complete-recall', action='store_true', help='exit 1 when a requested class has zero mutants or any non-hit status')
 ap.add_argument('--import-map', default='', help='resolve imports of other Feature Studios through this map, as for `fscript lint --import-map`')
 
 A = None       # the parsed arg namespace; set by configure() (main or tests)
@@ -394,6 +396,288 @@ def sites_unknown_enum_member(ctx):
         if en in enums and mem in enums[en]:
             yield dict(new=b[:x.end()] + b'ZZ' + b[x.end():], line=line_of(b, x.start()), note='%s.%s -> %s.%sZZ' % (en, mem, en, mem))
 
+def _unparen(e):
+    while isinstance(e, dict) and isinstance(e.get('kind'), dict) and 'Paren' in e['kind']:
+        e = e['kind']['Paren']
+    return e
+
+def _entry_key(en):
+    k = _unparen(en['key'])['kind']
+    return k.get('Str') or k.get('Ident')
+
+def _map_entries(e):
+    e = _unparen(e)
+    return e['kind'].get('Map') if isinstance(e, dict) and isinstance(e.get('kind'), dict) else None
+
+def _is_enum_val(e, enum_name, member_name):
+    e = _unparen(e)
+    mem = e['kind'].get('Member') if isinstance(e, dict) and isinstance(e.get('kind'), dict) else None
+    if not mem or mem.get('safe'):
+        return False
+    return _unparen(mem['object'])['kind'].get('Ident') == enum_name and mem['name']['name'] == member_name
+
+def _has_plain_common_or_geometry(ast):
+    has_std = False
+    for it in ast['items']:
+        imp = it['kind'].get('Import')
+        if not imp:
+            continue
+        p = next((a['value']['kind'].get('Str') for a in imp['args'] if a['name']['name'] == 'path'), None)
+        if not p:
+            continue
+        if not p.startswith('onshape/std/'):
+            if imp.get('namespace') is None:
+                return False
+            continue
+        if imp.get('namespace') is None and p in ('onshape/std/common.fs', 'onshape/std/geometry.fs'):
+            has_std = True
+    return has_std
+
+def _feature_sigs(ast):
+    for it in ast['items']:
+        c = it['kind'].get('Const')
+        if not c or not c.get('init'):
+            continue
+        call = _unparen(c['init'])['kind'].get('Call')
+        if not call:
+            continue
+        if _unparen(call['callee'])['kind'].get('Ident') not in ('defineFeature', 'defineSheetMetalFeature'):
+            continue
+        if call['args'] and 'Function' in _unparen(call['args'][0])['kind']:
+            sig = _unparen(call['args'][0])['kind']['Function']
+            params = sig.get('params', [])
+            if len(params) >= 2 and params[0]['name']['name'] == 'context' and params[1]['name']['name'] == 'id':
+                yield sig
+
+def _is_static_child_id(e, id_consts):
+    e = _unparen(e)
+    k = e['kind']
+    if 'Ident' in k:
+        return k['Ident'] in id_consts
+    bop = k.get('Binary')
+    if bop and bop.get('op') == 'Add':
+        lhs, rhs = _unparen(bop['lhs'])['kind'], _unparen(bop['rhs'])['kind']
+        if lhs.get('Ident') == 'id' or (lhs.get('Ident') in id_consts):
+            return 'Str' in rhs and not rhs['Str'].startswith('*')
+    return False
+
+def sites_pattern_name_mismatch(ctx):
+    b, ast, local = ctx['b'], ctx['ast'], ctx['local']
+    if not _has_plain_common_or_geometry(ast) or 'opPattern' in local:
+        return
+    out = []
+    def f(n, k, p, field):
+        if k != 'Call':
+            return
+        c = n['kind']['Call']
+        if _unparen(c['callee'])['kind'].get('Ident') != 'opPattern' or len(c['args']) != 3:
+            return
+        if _unparen(c['args'][0])['kind'].get('Ident') != 'context':
+            return
+        entries = _map_entries(c['args'][2])
+        if entries is None:
+            return
+        by_k = {_entry_key(en): en['value'] for en in entries if _entry_key(en)}
+        tr = _unparen(by_k.get('transforms', {})) if 'transforms' in by_k else None
+        nm = _unparen(by_k.get('instanceNames', {})) if 'instanceNames' in by_k else None
+        if not tr or not nm or 'Array' not in tr['kind'] or 'Array' not in nm['kind']:
+            return
+        if len(tr['kind']['Array']) == len(nm['kind']['Array']):
+            out.append((n['span'], nm['span'], len(nm['kind']['Array'])))
+    walk(ast, f)
+    for call_sp, arr_sp, count in out:
+        if b[arr_sp['end']-1:arr_sp['end']] != b']':
+            continue
+        ins = b', "mutantExtra"' if count > 0 else b'"mutantExtra"'
+        mutated_call = b[call_sp['start']:arr_sp['end']-1] + ins + b[arr_sp['end']-1:call_sp['end']]
+        yield dict(new=b[:call_sp['start']] + mutated_call + b[call_sp['end']:], line=line_of(b, call_sp['start']),
+                   note='opPattern instanceNames appended with extra literal name')
+        if b[call_sp['end']:call_sp['end']+1] == b';':
+            wrapped = b'if (true) {\n        ' + mutated_call + b';\n        }'
+            yield dict(new=b[:call_sp['start']] + wrapped + b[call_sp['end']+1:], line=line_of(b, call_sp['start']) + 1,
+                       note='opPattern literal mismatch wrapped inside `if (true)`')
+
+def sites_query_union_id(ctx):
+    b, ast, local = ctx['b'], ctx['ast'], ctx['local']
+    reserved = {'opBoolean', 'opTransform', 'qCreatedBy', 'EntityType', 'BooleanOperationType', 'identityTransform'}
+    if not _has_plain_common_or_geometry(ast) or (reserved & local):
+        return
+    for sig in _feature_sigs(ast):
+        id_consts = set()
+        def collect_consts(n, k, p, field):
+            if k == 'Const':
+                c = n['kind']['Const']
+                if c.get('init') and _is_static_child_id(c['init'], id_consts):
+                    id_consts.add(c['name']['name'])
+        walk(sig['body'], collect_consts)
+        calls = []
+        def find_unions(n, k, p, field):
+            if k != 'Expr':
+                return
+            ex = n['kind']['Expr']
+            call = _unparen(ex)['kind'].get('Call')
+            if not call or _unparen(call['callee'])['kind'].get('Ident') != 'opBoolean' or len(call['args']) != 3:
+                return
+            if _unparen(call['args'][0])['kind'].get('Ident') != 'context':
+                return
+            if not _is_static_child_id(call['args'][1], id_consts):
+                return
+            entries = _map_entries(call['args'][2])
+            if entries is None:
+                return
+            by_k = {_entry_key(en): en['value'] for en in entries if _entry_key(en)}
+            if 'operationType' not in by_k or not _is_enum_val(by_k['operationType'], 'BooleanOperationType', 'UNION'):
+                return
+            if 'keepTools' in by_k or 'makeSolid' in by_k:
+                return
+            calls.append((n['span'], call['args'][1]['span']))
+        walk(sig['body'], find_unions)
+        for stmt_sp, id_sp in calls:
+            if b[stmt_sp['end']-1:stmt_sp['end']] != b';':
+                continue
+            id_bytes = b[id_sp['start']:id_sp['end']]
+            consumer = b'\n        opTransform(context, id + "mutantMove", { "bodies" : qCreatedBy(' + id_bytes + b', EntityType.BODY), "transform" : identityTransform() });'
+            wrapped_stmt = b'if (true) { ' + b[stmt_sp['start']:stmt_sp['end']] + b' }' + consumer
+            yield dict(new=b[:stmt_sp['start']] + wrapped_stmt + b[stmt_sp['end']:], line=line_of(b, stmt_sp['end']) + 1,
+                       note='conditional UNION id queried by opTransform: %s' % id_bytes.decode('utf8', 'replace'))
+
+_BODY_OPS = {'fCuboid', 'fCylinder', 'fCone', 'fEllipsoid', 'opExtrude', 'opRevolve', 'opSweep', 'opLoft', 'opPattern', 'opThicken', 'opSphere'}
+
+def sites_union_omit_target(ctx):
+    b, ast, local = ctx['b'], ctx['ast'], ctx['local']
+    reserved = {'opBoolean', 'qUnion', 'qCreatedBy', 'EntityType', 'BooleanOperationType'} | _BODY_OPS
+    if not _has_plain_common_or_geometry(ast) or (reserved & local):
+        return
+    for sig in _feature_sigs(ast):
+        id_consts = {}
+        body_ids = set()
+        query_consts = set()
+        for st in sig['body']['stmts']:
+            sk = st['kind']
+            if 'Const' in sk:
+                c = sk['Const']; nm = c['name']['name']; init = c.get('init')
+                if not init:
+                    continue
+                if _is_static_child_id(init, id_consts):
+                    bop = _unparen(init)['kind'].get('Binary')
+                    id_consts[nm] = bop['rhs']['kind']['Str'] if bop else id_consts[_unparen(init)['kind']['Ident']]
+                else:
+                    ic = _unparen(init)['kind'].get('Call')
+                    if ic and _unparen(ic['callee'])['kind'].get('Ident') == 'qCreatedBy' and len(ic['args']) == 2:
+                        if _is_enum_val(ic['args'][1], 'EntityType', 'BODY'):
+                            aid = _unparen(ic['args'][0])['kind']
+                            key_id = id_consts.get(aid.get('Ident')) or (aid.get('Binary', {}).get('rhs', {}).get('kind', {}).get('Str') if aid.get('Binary', {}).get('op') == 'Add' and _unparen(aid['Binary']['lhs'])['kind'].get('Ident') == 'id' else None)
+                            if key_id in body_ids:
+                                query_consts.add(nm)
+            elif 'Expr' in sk:
+                call = _unparen(sk['Expr'])['kind'].get('Call')
+                if not call or len(call['args']) < 3 or _unparen(call['args'][0])['kind'].get('Ident') != 'context':
+                    continue
+                callee = _unparen(call['callee'])['kind'].get('Ident')
+                aid = _unparen(call['args'][1])['kind']
+                key_id = id_consts.get(aid.get('Ident')) or (aid.get('Binary', {}).get('rhs', {}).get('kind', {}).get('Str') if aid.get('Binary', {}).get('op') == 'Add' and _unparen(aid['Binary']['lhs'])['kind'].get('Ident') == 'id' else None)
+                if callee in _BODY_OPS and key_id:
+                    body_ids.add(key_id)
+                elif callee == 'opBoolean':
+                    entries = _map_entries(call['args'][2])
+                    if entries is None:
+                        continue
+                    by_en = {_entry_key(en): en for en in entries if _entry_key(en)}
+                    if 'targets' in by_en or 'targetsAndToolsNeedGrouping' in by_en or 'tools' not in by_en or 'operationType' not in by_en:
+                        continue
+                    if not _is_enum_val(by_en['operationType']['value'], 'BooleanOperationType', 'UNION'):
+                        continue
+                    tools_en = by_en['tools']
+                    tc = _unparen(tools_en['value'])['kind'].get('Call')
+                    if not tc or _unparen(tc['callee'])['kind'].get('Ident') != 'qUnion' or len(tc['args']) != 1:
+                        continue
+                    arr = _unparen(tc['args'][0])['kind'].get('Array')
+                    if not arr or len(arr) < 2:
+                        continue
+                    first = _unparen(arr[0])
+                    ok_first = False
+                    if first['kind'].get('Ident') in query_consts:
+                        ok_first = True
+                    elif 'Call' in first['kind']:
+                        fc = first['kind']['Call']
+                        if _unparen(fc['callee'])['kind'].get('Ident') == 'qCreatedBy' and len(fc['args']) == 2 and _is_enum_val(fc['args'][1], 'EntityType', 'BODY'):
+                            fa = _unparen(fc['args'][0])['kind']
+                            fid = id_consts.get(fa.get('Ident')) or (fa.get('Binary', {}).get('rhs', {}).get('kind', {}).get('Str') if fa.get('Binary', {}).get('op') == 'Add' and _unparen(fa['Binary']['lhs'])['kind'].get('Ident') == 'id' else None)
+                            ok_first = fid in body_ids
+                    if not ok_first:
+                        continue
+                    first_bytes = b[arr[0]['span']['start']:arr[0]['span']['end']]
+                    rest_bytes = b[arr[1]['span']['start']:arr[-1]['span']['end']]
+                    repl = b'"targets" : ' + first_bytes + b', "tools" : qUnion([' + rest_bytes + b'])'
+                    esp = tools_en['span']
+                    yield dict(new=b[:esp['start']] + repl + b[esp['end']:], line=line_of(b, call['callee']['span']['start']),
+                               note='moved first UNION tool into targets without keeping it in tools')
+
+def sites_std_const_collision(ctx):
+    b, ast, local = ctx['b'], ctx['ast'], ctx['local']
+    if not _has_plain_common_or_geometry(ast) or 'LENGTH_BOUNDS' in local or b'LENGTH_BOUNDS' in b:
+        return
+    imps = [it for it in ast['items'] if 'Import' in it['kind']]
+    if not imps:
+        return
+    e = imps[-1]['span']['end']
+    yield dict(new=b[:e] + b'\nexport const LENGTH_BOUNDS = 15;\n' + b[e:], line=line_of(b, e) + 1,
+               note='top-level LENGTH_BOUNDS colliding with imported std symbol')
+
+def sites_changed_duplicate_const(ctx):
+    b, ast = ctx['b'], ctx['ast']
+    seen = set()
+    for it in ast['items']:
+        c = it['kind'].get('Const')
+        if not c or not c.get('init'):
+            continue
+        nm = c['name']['name']
+        if nm in seen:
+            continue
+        seen.add(nm)
+        ic = _unparen(c['init'])['kind'].get('Call')
+        if ic and _unparen(ic['callee'])['kind'].get('Ident') in ('defineFeature', 'defineSheetMetalFeature'):
+            continue
+        if _unparen(c['init'])['kind'].get('Number') == 987654321.0:
+            continue
+        e = it['span']['end']
+        yield dict(new=b[:e] + b'\nexport const ' + nm.encode() + b' = 987654321;\n' + b[e:], line=line_of(b, e) + 1,
+                   note='duplicate top-level const %s with changed initializer' % nm)
+
+def sites_missing_conditional_field(ctx):
+    b, ast, local = ctx['b'], ctx['ast'], ctx['local']
+    if not _has_plain_common_or_geometry(ast) or 'opExtrude' in local:
+        return
+    out = []
+    def f(n, k, p, field):
+        if k != 'Call':
+            return
+        c = n['kind']['Call']
+        if _unparen(c['callee'])['kind'].get('Ident') != 'opExtrude' or len(c['args']) != 3:
+            return
+        entries = _map_entries(c['args'][2])
+        if not entries or len(entries) < 2:
+            return
+        if any('Str' not in _unparen(en['key'])['kind'] and 'Ident' not in _unparen(en['key'])['kind'] for en in entries):
+            return
+        keys = [_entry_key(en) for en in entries]
+        if any(k is None or k.startswith('#') for k in keys) or len(set(keys)) != len(keys):
+            return
+        by_idx = {k: i for i, k in enumerate(keys)}
+        if 'endBound' in by_idx and 'endDepth' in by_idx:
+            if _is_enum_val(entries[by_idx['endBound']]['value'], 'BoundingType', 'BLIND'):
+                out.append((c['args'][2]['span'], entries, by_idx['endDepth']))
+    walk(ast, f)
+    for map_sp, entries, idx in out:
+        if idx + 1 < len(entries):
+            lo, hi = entries[idx]['span']['start'], entries[idx + 1]['span']['start']
+        else:
+            lo, hi = entries[idx - 1]['span']['end'], entries[idx]['span']['end']
+        yield dict(new=b[:lo] + b[hi:], line=line_of(b, map_sp['start']),
+                   note='removed required conditional `endDepth` from BLIND opExtrude')
+
+MIN_SEVERITY = {'changed-duplicate-const': 'warning'}
+
 # class: (generator, expected rules, line tolerance (None = anywhere), provenance). A class with
 # rules=None is a control: the mutant must not produce any new warning or error. The expected
 # severity of an expected rule is its default in the linter's registry (see registry()).
@@ -423,6 +707,12 @@ CLASSES = collections.OrderedDict([
  ('non-ascii-code',        (sites_non_ascii, {'non-ascii-outside-literal'}, (0, 1), 'tokens.html')),
  ('assign-to-const',       (sites_assign_to_const, {'assign-to-constant'}, (0, 1), 'variables.html (Variables and constants); Onshape case 28 [C]: yellow "Cannot assign to constant c."')),
  ('unknown-enum-member',   (sites_unknown_enum_member, {'unknown-enum-member'}, (0, 0), 'top-level.html (Enumeration declarations); Onshape: yellow "Invalid enum access: E.M" (cases 33, check 11)')),
+ ('pattern-name-mismatch', (sites_pattern_name_mismatch, {'pattern-instance-name-count'}, (0, 1), 'library.html#opPattern-Context-Id-map (one distinct non-empty instanceName per transform, including inside control flow)')),
+ ('query-union-id',        (sites_query_union_id, {'invalid-operation-body-query'}, (0, 3), 'library.html#opBoolean-Context-Id-map (UNION preserves earliest tool body identity even when conditional); examples 06, 08, 09, 10')),
+ ('union-omit-target-from-tools', (sites_union_omit_target, {'boolean-union-tools'}, (0, 0), 'library.html#opBoolean-Context-Id-map (UNION operates on tools; omitting target creator leaves bodies unmerged, example 05)')),
+ ('std-const-collision',   (sites_std_const_collision, {'duplicate-imported-top-level'}, (0, 1), 'top-level.html; Onshape 3132: red "Duplicate top level symbol name \'LENGTH_BOUNDS\'" (example 07)')),
+ ('changed-duplicate-const', (sites_changed_duplicate_const, {'duplicate-top-level'}, (0, 1), 'top-level.html; modeling hazard policy: changed duplicate top-level initializer escalates to warning')),
+ ('missing-conditional-field', (sites_missing_conditional_field, {'missing-conditional-definition-field'}, (0, 0), 'library.html#opExtrude-Context-Id-map (endDepth required if endBound is BLIND)')),
 ])
 
 # ---------------------------------------------------------------- classification
@@ -450,7 +740,7 @@ def classify(diags, base_diags, L, cls, default_sev):
         return res
     rule_any = [x for x in new if x['rule'] in rules]
     rule_near = [x for x in rule_any if near(x)]
-    sev_ok = [x for x in rule_near if RANK[x['severity']] >= RANK[default_sev[x['rule']]]]
+    sev_ok = [x for x in rule_near if RANK[x['severity']] >= max(RANK[default_sev[x['rule']]], RANK[MIN_SEVERITY.get(cls, 'info')])]
     any_err = [x for x in new if x['severity'] == 'error']
     res.update(new=[dict(rule=x['rule'], severity=x['severity'], line=x['line'], msg=x['message'][:160]) for x in new[:6]],
                n_new=len(new), detected=bool(new), rule_hit_anywhere=bool(rule_any), rule_hit_at_line=bool(rule_near), severity_ok=bool(sev_ok),
@@ -473,7 +763,8 @@ def summary(results, want):
 def relint():
     """`--relint RUN_DIR`: the recorded mutants (RUN_DIR/mutants, their base copies in RUN_DIR/work-base)
     linted again with the binary in use; the same classification as the run."""
-    recorded = json.load(open(os.path.join(A.relint, 'results.json')))
+    with open(os.path.join(A.relint, 'results.json'), encoding='utf-8') as fh:
+        recorded = json.load(fh)
     default_sev, _ = registry()
     bases, lock = {}, threading.Lock()
 
@@ -491,10 +782,12 @@ def relint():
         return res
     with ThreadPoolExecutor(A.jobs) as ex: results = list(ex.map(run, recorded))
     os.makedirs(A.out, exist_ok=True)
-    json.dump(results, open(os.path.join(A.out, 'results.json'), 'w'), indent=1)
+    with open(os.path.join(A.out, 'results.json'), 'w', encoding='utf-8') as fh:
+        json.dump(results, fh, indent=1)
     want = list(collections.OrderedDict((r['cls'], 1) for r in recorded))
     lines = summary(results, want)
-    open(os.path.join(A.out, 'summary.md'), 'w').write('\n'.join(lines) + '\n')
+    with open(os.path.join(A.out, 'summary.md'), 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
     changed = [(a['status'], b) for a, b in zip(recorded, results) if a['status'] != b['status']]
     print('\nre-linted %d mutants of %s: %d statuses changed' % (len(results), A.relint, len(changed)), file=sys.stderr)
@@ -513,7 +806,9 @@ def load_contexts(clean, stdnames, arities, enums, allnames):
     for p, d in clean:
         ast = dump(p)
         if not ast: continue
-        b = open(p, 'rb').read(); m = mask(b)
+        with open(p, 'rb') as fh:
+            b = fh.read()
+        m = mask(b)
         local = set(re.findall(rb'(?:var|const|function|predicate)\s+([A-Za-z_]\w*)', m)) | set(re.findall(rb'[(,]\s*([A-Za-z_]\w*)\s+is\b', m)) | set(re.findall(rb'\b([A-Za-z_]\w*)\s*(?:=>)', m))
         ctxs[p] = dict(b=b, m=m, ast=ast, base=d, stdnames=stdnames, local={x.decode() for x in local}, arities=arities, enums=enums,
                        allnames=allnames)
@@ -551,8 +846,10 @@ def main(argv=None):
         return relint()
     rnd = random.Random(A.seed)
     os.makedirs(A.out, exist_ok=True)
+    skip_sub = getattr(A, 'skip_path_substr', '')
     files = sorted(os.path.join(dp, f) for dp, _, fn in os.walk(A.base) for f in fn if f.endswith('.fs') and '.git' not in dp
-                   and not (A.skip_dir_prefix and os.path.relpath(dp, A.base).startswith(A.skip_dir_prefix)))
+                   and not (A.skip_dir_prefix and os.path.relpath(dp, A.base).startswith(A.skip_dir_prefix))
+                   and not (skip_sub and skip_sub in os.path.relpath(os.path.join(dp, f), A.base)))
     print('base files:', len(files), file=sys.stderr)
     os.makedirs(os.path.join(A.out, 'work-base'), exist_ok=True)
     def base_info(p):
@@ -564,7 +861,8 @@ def main(argv=None):
     clean = [(p, d) for p, d in infos if d is not None and not any(x['severity'] == 'error' for x in d)]
     print('base files lint-clean of errors:', len(clean), 'of', len(files), file=sys.stderr)
     arities, enums = build_std_knowledge()
-    idx = json.load(open(paths.STD_INDEX))
+    with open(paths.STD_INDEX, encoding='utf-8') as fh:
+        idx = json.load(fh)
     stdnames = {e['name'] for m in idx['modules'].values() for e in m if e['kind'] in ('function', 'predicate')}
     # a name is "std" for misspelling only if it is documented AND defined in the std copy
     stdnames &= set(arities)
@@ -588,17 +886,27 @@ def main(argv=None):
         base_name = os.path.relpath(j['path'], A.base).replace('/', '__')
         mdir = os.path.join(d, '%02d' % j['i']); os.makedirs(mdir, exist_ok=True)
         mp = os.path.join(mdir, base_name)
-        open(mp, 'wb').write(j['site']['new'])
+        with open(mp, 'wb') as fh:
+            fh.write(j['site']['new'])
         diags, rc = lint(mp)
         res = dict(cls=j['cls'], file=os.path.relpath(j['path'], A.base), mutant=os.path.relpath(mp, A.out), line=j['site']['line'], note=j['site']['note'], rc=rc)
         res.update(classify(diags, ctxs[j['path']]['base'], j['site']['line'], j['cls'], default_sev))
         return res
     with ThreadPoolExecutor(A.jobs) as ex: results = list(ex.map(run, jobs))
-    json.dump(results, open(os.path.join(A.out, 'results.json'), 'w'), indent=1)
+    with open(os.path.join(A.out, 'results.json'), 'w', encoding='utf-8') as fh:
+        json.dump(results, fh, indent=1)
     # summary
     lines = summary(results, want)
-    open(os.path.join(A.out, 'summary.md'), 'w').write('\n'.join(lines) + '\n')
+    with open(os.path.join(A.out, 'summary.md'), 'w', encoding='utf-8') as fh:
+        fh.write('\n'.join(lines) + '\n')
     print('\n'.join(lines))
+    if getattr(A, 'require_complete_recall', False):
+        by_cls = collections.defaultdict(list)
+        for r in results:
+            by_cls[r['cls']].append(r)
+        bad_cls = [c for c in want if not by_cls[c] or any(r['status'] != 'hit' for r in by_cls[c])]
+        if bad_cls:
+            sys.exit('incomplete recall in class(es): %s' % ', '.join(bad_cls))
 
 if __name__ == '__main__':
     main()

@@ -228,3 +228,186 @@ fn only_an_effective_enum_supplies_enum_members() {
         assert_eq!(model.enum_members("X").is_some(), expected, "{declarations}");
     }
 }
+
+fn feature_wrap(body: &str) -> String {
+    format!(
+        "{STD}annotation {{ \"Feature Type Name\" : \"Probe\" }}\nexport const probe = defineFeature(function(context is Context, id is Id, definition is map)\n    precondition\n    {{\n        annotation {{ \"Name\" : \"Flag\" }}\n        definition.flag is boolean;\n    }}\n    {{\n{body}\n    }});\n"
+    )
+}
+
+#[test]
+fn operations_control_flow_and_lexical_scope_guardians() {
+    // 1. Literal opPattern cardinality inside if/for/while/try/helper function still fires.
+    let pat_if = feature_wrap(
+        r#"        if (definition.flag) {
+            opPattern(context, id + "p", { "entities" : qNothing(), "transforms" : [identityTransform(), identityTransform()], "instanceNames" : ["a"] });
+        }"#,
+    );
+    assert!(rules(&pat_if).contains(&"pattern-instance-name-count".to_string()));
+
+    let pat_dyn_id_helper = format!(
+        "{STD}export function helper(ctx is Context, opId is Id, count is number) {{\n    for (var i = 0; i < count; i += 1) {{\n        opPattern(ctx, opId + i + \"p\", {{ \"entities\" : qNothing(), \"transforms\" : [identityTransform(), identityTransform()], \"instanceNames\" : [\"a\"] }});\n    }}\n}}\n"
+    );
+    assert!(rules(&pat_dyn_id_helper).contains(&"pattern-instance-name-count".to_string()));
+
+    // 2. Block-local const alias inside if + dynamic-id consumer + query wrapper + pipe.
+    let block_const_union = feature_wrap(
+        r#"        fCylinder(context, id + "a", { "bottomCenter" : vector(0, 0, 0) * meter, "topCenter" : vector(0, 0, 1) * meter, "radius" : 1 * millimeter });
+        fCylinder(context, id + "b", { "bottomCenter" : vector(0, 0, 0) * meter, "topCenter" : vector(0, 0, 1) * meter, "radius" : 1 * millimeter });
+        if (definition.flag) {
+            const fuseId = id + "fuse";
+            opBoolean(context, fuseId, { "tools" : qUnion(qCreatedBy(id + "a", EntityType.BODY), qCreatedBy(id + "b", EntityType.BODY)), "operationType" : BooleanOperationType.UNION });
+            opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(fuseId, EntityType.BODY)->qBodyType(BodyType.SOLID) });
+        }"#,
+    );
+    assert!(rules(&block_const_union).contains(&"invalid-operation-body-query".to_string()));
+
+    // 3. Dominating producers inside the same if branch trigger boolean-union-tools,
+    // while non-dominating conditional or try-wrapped producers stay silent.
+    let dom_if = feature_wrap(
+        r#"        if (definition.flag) {
+            fCuboid(context, id + "base", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+            fCuboid(context, id + "rib", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+            const t = qCreatedBy(id + "base", EntityType.BODY);
+            opBoolean(context, id + "fuse", { "targets" : t, "tools" : qCreatedBy(id + "rib", EntityType.BODY), "operationType" : BooleanOperationType.UNION });
+        }"#,
+    );
+    assert!(rules(&dom_if).contains(&"boolean-union-tools".to_string()));
+
+    let non_dom_if = feature_wrap(
+        r#"        if (definition.flag) {
+            fCuboid(context, id + "base", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        }
+        fCuboid(context, id + "rib", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        opBoolean(context, id + "fuse", { "targets" : qCreatedBy(id + "base", EntityType.BODY), "tools" : qCreatedBy(id + "rib", EntityType.BODY), "operationType" : BooleanOperationType.UNION });"#,
+    );
+    assert!(!rules(&non_dom_if).contains(&"boolean-union-tools".to_string()));
+
+    let try_producer = feature_wrap(
+        r#"        try(fCuboid(context, id + "base", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter }));
+        fCuboid(context, id + "rib", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        opBoolean(context, id + "fuse", { "targets" : qCreatedBy(id + "base", EntityType.BODY), "tools" : qCreatedBy(id + "rib", EntityType.BODY), "operationType" : BooleanOperationType.UNION });"#,
+    );
+    assert!(!rules(&try_producer).contains(&"boolean-union-tools".to_string()));
+
+    // 4. Lexical scoping: inner block const does not leak; var shadows outer const; local const shadows std opPattern.
+    let no_leak = feature_wrap(
+        r#"        const targetId = id + "a";
+        fCuboid(context, id + "a", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        fCuboid(context, id + "b", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        {
+            const targetId = id + "fuse";
+            opBoolean(context, targetId, { "tools" : qUnion([qCreatedBy(id + "a", EntityType.BODY), qCreatedBy(id + "b", EntityType.BODY)]), "operationType" : BooleanOperationType.UNION });
+        }
+        opTransform(context, id + "mv", { "bodies" : qCreatedBy(targetId, EntityType.BODY), "transform" : identityTransform() });"#,
+    );
+    assert!(rules(&no_leak).is_empty(), "{:?}", rules(&no_leak));
+
+    let var_shadows_const = feature_wrap(
+        r#"        fCuboid(context, id + "a", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        fCuboid(context, id + "b", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        opBoolean(context, id + "fuse", { "tools" : qUnion([qCreatedBy(id + "a", EntityType.BODY), qCreatedBy(id + "b", EntityType.BODY)]), "operationType" : BooleanOperationType.UNION });
+        const targetId = id + "fuse";
+        {
+            var targetId = id + "a";
+            opTransform(context, id + "mv", { "bodies" : qCreatedBy(targetId, EntityType.BODY), "transform" : identityTransform() });
+        }"#,
+    );
+    assert!(!rules(&var_shadows_const).contains(&"invalid-operation-body-query".to_string()));
+
+    let local_shadow_op = feature_wrap(
+        r#"        const opPattern = function(c, i, d) {};
+        opPattern(context, id + "p", { "entities" : qNothing(), "transforms" : [identityTransform(), identityTransform()], "instanceNames" : ["a"] });"#,
+    );
+    assert!(!rules(&local_shadow_op).contains(&"pattern-instance-name-count".to_string()));
+
+    // 5. Expression-level try(opBoolean(..., UNION)), opExtrude producer, makeId, and opPattern.entities consumer.
+    let try_union_pattern = feature_wrap(
+        r#"        const extId = id + makeId("ext");
+        opExtrude(context, extId, { "entities" : qNothing(), "direction" : Z_DIRECTION, "endBound" : BoundingType.BLIND, "endDepth" : 1 * millimeter });
+        opExtrude(context, id + "ext2", { "entities" : qNothing(), "direction" : Z_DIRECTION, "endBound" : BoundingType.BLIND, "endDepth" : 1 * millimeter });
+        try(opBoolean(context, id + "fuse", { "tools" : qUnion([qCreatedBy(extId, EntityType.BODY), qCreatedBy(id + "ext2", EntityType.BODY)]), "operationType" : BooleanOperationType.UNION }));
+        opPattern(context, id + "pat", { "entities" : qCreatedBy(id + "fuse", EntityType.BODY), "transforms" : [identityTransform()], "instanceNames" : ["a"] });"#,
+    );
+    assert!(rules(&try_union_pattern).contains(&"invalid-operation-body-query".to_string()));
+}
+
+#[test]
+fn operations_soundness_controls() {
+    // keepTools / makeSolid UNION may create bodies under its own id; dynamic targetsAndToolsNeedGrouping stays silent.
+    let keep_tools_union = feature_wrap(
+        r#"        fCuboid(context, id + "a", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        opBoolean(context, id + "fuse", { "tools" : qCreatedBy(id + "a", EntityType.BODY), "operationType" : BooleanOperationType.UNION, "keepTools" : true });
+        opTransform(context, id + "mv", { "bodies" : qCreatedBy(id + "fuse", EntityType.BODY), "transform" : identityTransform() });"#,
+    );
+    assert!(rules(&keep_tools_union).is_empty(), "{:?}", rules(&keep_tools_union));
+
+    let make_solid_union = feature_wrap(
+        r#"        opBoolean(context, id + "fuse", { "tools" : qNothing(), "operationType" : BooleanOperationType.UNION, "makeSolid" : true });
+        opTransform(context, id + "mv", { "bodies" : qCreatedBy(id + "fuse", EntityType.BODY), "transform" : identityTransform() });"#,
+    );
+    assert!(rules(&make_solid_union).is_empty(), "{:?}", rules(&make_solid_union));
+
+    let dynamic_grouping = feature_wrap(
+        r#"        fCuboid(context, id + "a", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        fCuboid(context, id + "b", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        opBoolean(context, id + "fuse", { "targets" : qCreatedBy(id + "a", EntityType.BODY), "tools" : qCreatedBy(id + "b", EntityType.BODY), "targetsAndToolsNeedGrouping" : definition.flag, "operationType" : BooleanOperationType.UNION });"#,
+    );
+    assert!(!rules(&dynamic_grouping).contains(&"boolean-union-tools".to_string()));
+
+    // Mixed producer kinds across branches join to Opaque -> silent.
+    let mixed_branches = feature_wrap(
+        r#"        if (definition.flag) {
+            opBoolean(context, id + "part", { "tools" : qNothing(), "operationType" : BooleanOperationType.UNION });
+        } else {
+            fCuboid(context, id + "part", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        }
+        opTransform(context, id + "mv", { "bodies" : qCreatedBy(id + "part", EntityType.BODY), "transform" : identityTransform() });"#,
+    );
+    assert!(rules(&mixed_branches).is_empty(), "{:?}", rules(&mixed_branches));
+
+    // Opaque helper taking `id` protects child queries; hierarchical prefix parent matches child; ANY_ID wildcard stays silent.
+    let opaque_helper = feature_wrap(
+        r#"        if (definition.flag) {
+            opBoolean(context, id + "fuse", { "tools" : qNothing(), "operationType" : BooleanOperationType.UNION });
+        } else {
+            makeThings(context, id);
+        }
+        opTransform(context, id + "mv", { "bodies" : qCreatedBy(id + "fuse", EntityType.BODY), "transform" : identityTransform() });"#,
+    ) + "function makeThings(ctx is Context, i is Id) {}\n";
+    assert!(!rules(&opaque_helper).contains(&"invalid-operation-body-query".to_string()));
+
+    let hierarchical_prefix = feature_wrap(
+        r#"        fCuboid(context, id + "group" + "a", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        fCuboid(context, id + "groux", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        opTransform(context, id + "mv", { "bodies" : qCreatedBy(id + "group", EntityType.BODY), "transform" : identityTransform() });"#,
+    );
+    assert!(rules(&hierarchical_prefix).is_empty(), "{:?}", rules(&hierarchical_prefix));
+
+    let any_id_wildcard = feature_wrap(
+        r#"        fCuboid(context, id + "a" + "rib", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        opTransform(context, id + "mv", { "bodies" : qCreatedBy(id + ANY_ID + "rix", EntityType.BODY), "transform" : identityTransform() });"#,
+    );
+    assert!(rules(&any_id_wildcard).is_empty(), "{:?}", rules(&any_id_wildcard));
+
+    // Short unrelated IDs (e.g. "rib" vs "top") must not trigger false near-miss suggestions,
+    // and helper functions must not emit near-miss warnings for caller-owned IDs.
+    let short_unrelated = feature_wrap(
+        r#"        fCuboid(context, id + "rib", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        opTransform(context, id + "mv", { "bodies" : qCreatedBy(id + "top", EntityType.BODY), "transform" : identityTransform() });"#,
+    );
+    assert!(rules(&short_unrelated).is_empty(), "{:?}", rules(&short_unrelated));
+
+    let helper_caller_id = format!(
+        "{STD}export function sub(context is Context, id is Id) {{\n    fCuboid(context, id + \"rib\", {{ \"corner1\" : vector(0, 0, 0) * meter, \"corner2\" : vector(1, 1, 1) * meter }});\n    opTransform(context, id + \"mv\", {{ \"bodies\" : qCreatedBy(id + \"ria\", EntityType.BODY), \"transform\" : identityTransform() }});\n}}\n"
+    );
+    assert!(rules(&helper_caller_id).is_empty(), "{:?}", rules(&helper_caller_id));
+
+    // Defensive isQueryEmpty(context, qCreatedBy(unionId, EntityType.BODY)) check stays silent.
+    let defensive_empty = feature_wrap(
+        r#"        fCuboid(context, id + "a", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });
+        opBoolean(context, id + "fuse", { "tools" : qCreatedBy(id + "a", EntityType.BODY), "operationType" : BooleanOperationType.UNION });
+        if (!isQueryEmpty(context, qCreatedBy(id + "fuse", EntityType.BODY))) {}"#,
+    );
+    assert!(rules(&defensive_empty).is_empty(), "{:?}", rules(&defensive_empty));
+}

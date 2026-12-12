@@ -11,7 +11,9 @@ Every invocation stores a self-contained record under
 * ``exit-code.txt`` -- the process exit status
 * ``report.md``     -- the same facts rendered for reading
 
-``INDEX.md`` in the log folder is appended with one line per run.
+``INDEX.md`` in the log folder is appended with one line per run. A persistent
+``.run_lint.lock`` file in the same folder serializes run-index allocation and
+INDEX updates; it is not a run directory and must be left in place.
 
 Usage::
 
@@ -25,7 +27,9 @@ The module defaults to ``examples/orca/orca-hand-core.fs``.
 """
 
 import argparse
+import contextlib
 import datetime
+import fcntl
 import os
 import shutil
 import subprocess
@@ -55,6 +59,18 @@ def next_index():
         if head.isdigit():
             indices.append(int(head))
     return (max(indices) + 1) if indices else 1
+
+
+@contextlib.contextmanager
+def log_lock():
+    """Serialize index allocation and index updates across linter processes."""
+    os.makedirs(LOG_ROOT, exist_ok=True)
+    with open(os.path.join(LOG_ROOT, ".run_lint.lock"), "a") as handle:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
 def snapshot_inputs(args, run_dir):
@@ -88,9 +104,10 @@ def main():
         argv = list(DEFAULT_ARGS)
 
     fscript = find_fscript()
-    index = next_index()
-    run_dir = os.path.join(LOG_ROOT, f"{index:03d}-{ns.slug}")
-    os.makedirs(run_dir, exist_ok=True)
+    with log_lock():
+        index = next_index()
+        run_dir = os.path.join(LOG_ROOT, f"{index:03d}-{ns.slug}")
+        os.makedirs(run_dir, exist_ok=True)
 
     stamp = datetime.datetime.now().isoformat(timespec="seconds")
 
@@ -139,12 +156,13 @@ def main():
         "exact command, a snapshot of every input file, and the verbatim output.\n\n"
         "| # | slug | exit | summary |\n|---:|---|---:|---|\n"
     )
-    if not os.path.exists(index_path):
-        with open(index_path, "w") as handle:
-            handle.write(header)
-    first = summary.splitlines()[0] if summary else "(no output)"
-    with open(index_path, "a") as handle:
-        handle.write(f"| {index:03d} | [{ns.slug}]({index:03d}-{ns.slug}/report.md) | {proc.returncode} | {first} |\n")
+    with log_lock():
+        if not os.path.exists(index_path):
+            with open(index_path, "w") as handle:
+                handle.write(header)
+        first = summary.splitlines()[0] if summary else "(no output)"
+        with open(index_path, "a") as handle:
+            handle.write(f"| {index:03d} | [{ns.slug}]({index:03d}-{ns.slug}/report.md) | {proc.returncode} | {first} |\n")
 
     print(f"run {index:03d}-{ns.slug} -> exit {proc.returncode}")
     print(summary)

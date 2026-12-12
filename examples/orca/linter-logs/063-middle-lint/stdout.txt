@@ -1,0 +1,14 @@
+examples/orca/fingers/middle/orca-middle-finger.fs:217:17: error[syntax-error]: expected `)`, found `,`
+      (6.558789131, (-3.964, 9.5735868598, -9, 9, 2)),
+                  ^
+  = https://cad.onshape.com/FsDoc/syntax.html (doc-derived)
+examples/orca/fingers/middle/orca-middle-finger.fs:223:9: error[syntax-error]: expected `)`, found `,`
+      (6.3, (-2.116, 8, -5, 5, 1.5)),
+          ^
+  = https://cad.onshape.com/FsDoc/syntax.html (doc-derived)
+examples/orca/fingers/middle/orca-middle-finger.fs:227:37: error[syntax-error]: expected `)`, found `,`
+  const MIDDLE_DISTAL_SKIN_CAP = (-7.9, -6.8, -3.5, 3.5, 0.5);
+                                      ^
+  = https://cad.onshape.com/FsDoc/syntax.html (doc-derived)
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 3 error(s), 0 warning(s), 0 info (1 file(s) had syntax errors; their semantic findings come from the recovered tree, filtered near the errors)

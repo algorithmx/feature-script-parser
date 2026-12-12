@@ -1,0 +1,6 @@
+examples/orca/fingers/index/orca-index-finger.fs:11:7: warning[unused-declaration]: Unused declaration: INDEX_BORE_CLEARANCE
+  const INDEX_BORE_CLEARANCE = 1 * millimeter;
+        ^^^^^^^^^^^^^^^^^^^^
+  = https://cad.onshape.com/FsDoc/top-level.html (convention)
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 0 error(s), 1 warning(s), 0 info

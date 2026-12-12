@@ -1,0 +1,6 @@
+examples/orca/fingers/middle/orca-middle-finger.fs:329:10: warning[unused-declaration]: Unused declaration: MIDDLE_extrudeYZ
+  function MIDDLE_extrudeYZ(context is Context, solidId is Id, offset is Vector,
+           ^^^^^^^^^^^^^^^^
+  = https://cad.onshape.com/FsDoc/top-level.html (convention)
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 0 error(s), 1 warning(s), 0 info

@@ -1,0 +1,10 @@
+examples/orca/fingers/middle/orca-middle-finger.fs:217:17: error[syntax-error]: expected `)`, found `,`
+      (6.558789131, (-3.964, 9.5735868598, -9, 9, 2)),
+                  ^
+examples/orca/fingers/middle/orca-middle-finger.fs:223:9: error[syntax-error]: expected `)`, found `,`
+      (6.3, (-2.116, 8, -5, 5, 1.5)),
+          ^
+examples/orca/fingers/middle/orca-middle-finger.fs:227:37: error[syntax-error]: expected `)`, found `,`
+  const MIDDLE_DISTAL_SKIN_CAP = (-7.9, -6.8, -3.5, 3.5, 0.5);
+                                      ^
+1 files, 0 ok, 1 failed

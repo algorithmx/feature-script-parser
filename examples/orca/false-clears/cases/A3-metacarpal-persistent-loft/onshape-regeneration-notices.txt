@@ -1,0 +1,16 @@
+Onshape regeneration notices — Part Studio 19 (metacarpal after winding normalization)
+Session: sess_92326874-c2d5-4e40-a0ee-288da3d19352, MSG 0734, 2026-12-12 13:08:12
+callID: call_b218a72c7e714642
+Source bytes: linter-logs/135-all-fingers-thumbfix-lint/input-orca-fingers.fs
+sha256: 14c46c08655ba66f2feb517b0df73c8b4546c5707b320296b2cf85b4807cbf94
+Local verdict on same bytes: fscript check exit 0; fscript lint --std onshape-std-library-mirror --max-warnings 0 -> 0 errors, 0 warnings, 0 info
+
+--- verbatim notice rows (DOM) ---
+@opLoft: LOFT_INVALID
+1134:12 onshape/std/geomOperations.fs (const opLoft)
+3446:9 Feature Studio 5 (THUMB_loft)
+3521:24 Feature Studio 5 (const orcaThumbMetacarpalBody)
+61:17 onshape/std/feature.fs (defineFeature)
+Part Studio 19 (ORCA Thumb Metacarpal Body 1)
+
+Parts (0)

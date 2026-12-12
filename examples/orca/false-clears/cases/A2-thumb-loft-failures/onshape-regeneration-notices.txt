@@ -1,0 +1,37 @@
+Onshape regeneration notices — Part Studio 18 (four thumb features)
+Session: sess_92326874-c2d5-4e40-a0ee-288da3d19352, MSG 0699, 2026-12-12 12:29:44
+callID: call_b2fafc29b22c85ca
+Source bytes: linter-logs/131-all-fingers-runtimefix-lint/input-orca-fingers.fs
+sha256: 9f0cea96e5abba2e941751f42e74354ca582fedfbc4c027e5fb5969840d69c32
+Local verdict on same bytes: fscript check exit 0; fscript lint --std onshape-std-library-mirror --max-warnings 0 -> 0 errors, 0 warnings, 0 info
+
+--- verbatim notice rows (DOM) ---
+@opLoft: LOFT_INVALID
+1134:12 onshape/std/geomOperations.fs (const opLoft)
+3450:9 Feature Studio 5 (THUMB_loft)
+3529:24 Feature Studio 5 (const orcaThumbMetacarpalBody)
+61:17 onshape/std/feature.fs (defineFeature)
+Part Studio 18 (ORCA Thumb Metacarpal Body 1)
+
+@opLoft: LOFT_DIRECTION_ERROR
+1134:12 onshape/std/geomOperations.fs (const opLoft)
+3450:9 Feature Studio 5 (THUMB_loft)
+3585:26 Feature Studio 5 (const orcaThumbTrapezialBody)
+61:17 onshape/std/feature.fs (defineFeature)
+Part Studio 18 (ORCA Thumb Trapezial Body 1)
+
+@opLoft: LOFT_INVALID
+1134:12 onshape/std/geomOperations.fs (const opLoft)
+3450:9 Feature Studio 5 (THUMB_loft)
+3612:24 Feature Studio 5 (const orcaThumbDistalBody)
+61:17 onshape/std/feature.fs (defineFeature)
+Part Studio 18 (ORCA Thumb Distal Body 1)
+
+@opLoft: LOFT_FAILED
+1134:12 onshape/std/geomOperations.fs (const opLoft)
+3450:9 Feature Studio 5 (THUMB_loft)
+3672:25 Feature Studio 5 (const orcaThumbDistalSkin)
+61:17 onshape/std/feature.fs (defineFeature)
+Part Studio 18 (ORCA Thumb Distal Skin 1)
+
+Parts (13)

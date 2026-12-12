@@ -1,0 +1,696 @@
+[
+ {
+  "id": "base/fixtures/annotation_locals.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/annotation_locals.fs"
+ },
+ {
+  "id": "base/fixtures/compound_assignment.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/compound_assignment.fs"
+ },
+ {
+  "id": "base/fixtures/exported_enum_parameter.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/exported_enum_parameter.fs"
+ },
+ {
+  "id": "base/fixtures/fake_extrude.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/fake_extrude.fs"
+ },
+ {
+  "id": "base/fixtures/fillet_everything.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/fillet_everything.fs"
+ },
+ {
+  "id": "base/fixtures/language.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/language.fs"
+ },
+ {
+  "id": "base/fixtures/namespaced_import.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/namespaced_import.fs"
+ },
+ {
+  "id": "base/fixtures/onshape_checks_01_09_accepted.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/onshape_checks_01_09_accepted.fs"
+ },
+ {
+  "id": "base/fixtures/onshape_checks_3132_accepted.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/onshape_checks_3132_accepted.fs"
+ },
+ {
+  "id": "base/fixtures/operators.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/operators.fs"
+ },
+ {
+  "id": "base/fixtures/outer_binding_and_hints.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/outer_binding_and_hints.fs"
+ },
+ {
+  "id": "base/fixtures/sketch_coverage.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/sketch_coverage.fs"
+ },
+ {
+  "id": "base/fixtures/slot.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/slot.fs"
+ },
+ {
+  "id": "base/fixtures/soda_lookup_table.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/soda_lookup_table.fs"
+ },
+ {
+  "id": "base/fixtures/throw_index_pipe_ternary.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/throw_index_pipe_ternary.fs"
+ },
+ {
+  "id": "base/fixtures/ui_parameters.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/differential-base/fixtures/ui_parameters.fs"
+ },
+ {
+  "id": "m/delete-semicolon/00/fixtures__onshape_checks_3132_accepted.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/delete-semicolon/00/fixtures__onshape_checks_3132_accepted.fs",
+  "cls": "delete-semicolon",
+  "line": 41,
+  "base": "fixtures/onshape_checks_3132_accepted.fs"
+ },
+ {
+  "id": "m/delete-semicolon/01/fixtures__soda_lookup_table.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/delete-semicolon/01/fixtures__soda_lookup_table.fs",
+  "cls": "delete-semicolon",
+  "line": 52,
+  "base": "fixtures/soda_lookup_table.fs"
+ },
+ {
+  "id": "m/delete-semicolon/02/checks__13-at-builtins-in-user-code.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/delete-semicolon/02/checks__13-at-builtins-in-user-code.fs",
+  "cls": "delete-semicolon",
+  "line": 21,
+  "base": "checks/13-at-builtins-in-user-code.fs"
+ },
+ {
+  "id": "m/delete-semicolon/03/fixtures__sketch_coverage.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/delete-semicolon/03/fixtures__sketch_coverage.fs",
+  "cls": "delete-semicolon",
+  "line": 25,
+  "base": "fixtures/sketch_coverage.fs"
+ },
+ {
+  "id": "m/unbalanced-brace/00/fixtures__outer_binding_and_hints.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unbalanced-brace/00/fixtures__outer_binding_and_hints.fs",
+  "cls": "unbalanced-brace",
+  "line": 12,
+  "base": "fixtures/outer_binding_and_hints.fs"
+ },
+ {
+  "id": "m/unbalanced-brace/01/fixtures__onshape_checks_01_09_accepted.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unbalanced-brace/01/fixtures__onshape_checks_01_09_accepted.fs",
+  "cls": "unbalanced-brace",
+  "line": 24,
+  "base": "fixtures/onshape_checks_01_09_accepted.fs"
+ },
+ {
+  "id": "m/unbalanced-brace/02/fixtures__operators.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unbalanced-brace/02/fixtures__operators.fs",
+  "cls": "unbalanced-brace",
+  "line": 21,
+  "base": "fixtures/operators.fs"
+ },
+ {
+  "id": "m/unbalanced-brace/03/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unbalanced-brace/03/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+  "cls": "unbalanced-brace",
+  "line": 43,
+  "base": "checks/07-unexported-unannotated-feature-and-dead-code.fs"
+ },
+ {
+  "id": "m/reserved-word/00/checks__03-function-precondition-const-and-cfor.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/reserved-word/00/checks__03-function-precondition-const-and-cfor.fs",
+  "cls": "reserved-word",
+  "line": 27,
+  "base": "checks/03-function-precondition-const-and-cfor.fs"
+ },
+ {
+  "id": "m/reserved-word/01/fixtures__language.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/reserved-word/01/fixtures__language.fs",
+  "cls": "reserved-word",
+  "line": 31,
+  "base": "fixtures/language.fs"
+ },
+ {
+  "id": "m/reserved-word/02/checks__10-enum-trailing-comma.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/reserved-word/02/checks__10-enum-trailing-comma.fs",
+  "cls": "reserved-word",
+  "line": 34,
+  "base": "checks/10-enum-trailing-comma.fs"
+ },
+ {
+  "id": "m/reserved-word/03/fixtures__fake_extrude.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/reserved-word/03/fixtures__fake_extrude.fs",
+  "cls": "reserved-word",
+  "line": 43,
+  "base": "fixtures/fake_extrude.fs"
+ },
+ {
+  "id": "m/misspelled-std-fn/00/checks__17d-std-enum-parameter-export-import.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/misspelled-std-fn/00/checks__17d-std-enum-parameter-export-import.fs",
+  "cls": "misspelled-std-fn",
+  "line": 18,
+  "base": "checks/17d-std-enum-parameter-export-import.fs"
+ },
+ {
+  "id": "m/misspelled-std-fn/01/checks__45-part-studio-import.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/misspelled-std-fn/01/checks__45-part-studio-import.fs",
+  "cls": "misspelled-std-fn",
+  "line": 17,
+  "base": "checks/45-part-studio-import.fs"
+ },
+ {
+  "id": "m/misspelled-std-fn/02/fixtures__slot.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/misspelled-std-fn/02/fixtures__slot.fs",
+  "cls": "misspelled-std-fn",
+  "line": 18,
+  "base": "fixtures/slot.fs"
+ },
+ {
+  "id": "m/misspelled-std-fn/03/checks__09b-legacy-minmax-bound-spec-v347.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/misspelled-std-fn/03/checks__09b-legacy-minmax-bound-spec-v347.fs",
+  "cls": "misspelled-std-fn",
+  "line": 19,
+  "base": "checks/09b-legacy-minmax-bound-spec-v347.fs"
+ },
+ {
+  "id": "m/wrong-arity/00/checks__20f-query-filter-cutoff-255.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/wrong-arity/00/checks__20f-query-filter-cutoff-255.fs",
+  "cls": "wrong-arity",
+  "line": 11,
+  "base": "checks/20f-query-filter-cutoff-255.fs"
+ },
+ {
+  "id": "m/wrong-arity/01/fixtures__ui_parameters.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/wrong-arity/01/fixtures__ui_parameters.fs",
+  "cls": "wrong-arity",
+  "line": 44,
+  "base": "fixtures/ui_parameters.fs"
+ },
+ {
+  "id": "m/wrong-arity/02/checks__06-version-gated-undeclared-parameter.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/wrong-arity/02/checks__06-version-gated-undeclared-parameter.fs",
+  "cls": "wrong-arity",
+  "line": 22,
+  "base": "checks/06-version-gated-undeclared-parameter.fs"
+ },
+ {
+  "id": "m/wrong-arity/03/checks__22-exported-enum-parameter.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/wrong-arity/03/checks__22-exported-enum-parameter.fs",
+  "cls": "wrong-arity",
+  "line": 15,
+  "base": "checks/22-exported-enum-parameter.fs"
+ },
+ {
+  "id": "m/unitless-existing/00/fixtures__ui_parameters.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unitless-existing/00/fixtures__ui_parameters.fs",
+  "cls": "unitless-existing",
+  "line": 30,
+  "base": "fixtures/ui_parameters.fs"
+ },
+ {
+  "id": "m/degree-existing/00/fixtures__ui_parameters.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/degree-existing/00/fixtures__ui_parameters.fs",
+  "cls": "degree-existing",
+  "line": 30,
+  "base": "fixtures/ui_parameters.fs"
+ },
+ {
+  "id": "m/unitless-inline/00/fixtures__annotation_locals.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unitless-inline/00/fixtures__annotation_locals.fs",
+  "cls": "unitless-inline",
+  "line": 12,
+  "base": "fixtures/annotation_locals.fs"
+ },
+ {
+  "id": "m/unitless-inline/01/fixtures__fake_extrude.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unitless-inline/01/fixtures__fake_extrude.fs",
+  "cls": "unitless-inline",
+  "line": 15,
+  "base": "fixtures/fake_extrude.fs"
+ },
+ {
+  "id": "m/unitless-inline/02/fixtures__fillet_everything.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unitless-inline/02/fixtures__fillet_everything.fs",
+  "cls": "unitless-inline",
+  "line": 12,
+  "base": "fixtures/fillet_everything.fs"
+ },
+ {
+  "id": "m/unitless-inline/03/fixtures__slot.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unitless-inline/03/fixtures__slot.fs",
+  "cls": "unitless-inline",
+  "line": 18,
+  "base": "fixtures/slot.fs"
+ },
+ {
+  "id": "m/degree-inline/00/fixtures__annotation_locals.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/degree-inline/00/fixtures__annotation_locals.fs",
+  "cls": "degree-inline",
+  "line": 12,
+  "base": "fixtures/annotation_locals.fs"
+ },
+ {
+  "id": "m/degree-inline/01/fixtures__fillet_everything.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/degree-inline/01/fixtures__fillet_everything.fs",
+  "cls": "degree-inline",
+  "line": 12,
+  "base": "fixtures/fillet_everything.fs"
+ },
+ {
+  "id": "m/degree-inline/02/fixtures__ui_parameters.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/degree-inline/02/fixtures__ui_parameters.fs",
+  "cls": "degree-inline",
+  "line": 44,
+  "base": "fixtures/ui_parameters.fs"
+ },
+ {
+  "id": "m/degree-inline/03/fixtures__slot.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/degree-inline/03/fixtures__slot.fs",
+  "cls": "degree-inline",
+  "line": 18,
+  "base": "fixtures/slot.fs"
+ },
+ {
+  "id": "m/remove-export/00/checks__20f-query-filter-cutoff-255.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/remove-export/00/checks__20f-query-filter-cutoff-255.fs",
+  "cls": "remove-export",
+  "line": 11,
+  "base": "checks/20f-query-filter-cutoff-255.fs"
+ },
+ {
+  "id": "m/remove-export/01/fixtures__fake_extrude.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/remove-export/01/fixtures__fake_extrude.fs",
+  "cls": "remove-export",
+  "line": 9,
+  "base": "fixtures/fake_extrude.fs"
+ },
+ {
+  "id": "m/remove-export/02/checks__14-skconstraint-undocumented-fields.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/remove-export/02/checks__14-skconstraint-undocumented-fields.fs",
+  "cls": "remove-export",
+  "line": 14,
+  "base": "checks/14-skconstraint-undocumented-fields.fs"
+ },
+ {
+  "id": "m/remove-export/03/checks__06-version-gated-undeclared-parameter.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/remove-export/03/checks__06-version-gated-undeclared-parameter.fs",
+  "cls": "remove-export",
+  "line": 28,
+  "base": "checks/06-version-gated-undeclared-parameter.fs"
+ },
+ {
+  "id": "m/remove-precondition/00/checks__03-function-precondition-const-and-cfor.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/remove-precondition/00/checks__03-function-precondition-const-and-cfor.fs",
+  "cls": "remove-precondition",
+  "line": 51,
+  "base": "checks/03-function-precondition-const-and-cfor.fs"
+ },
+ {
+  "id": "m/remove-precondition/01/fixtures__namespaced_import.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/remove-precondition/01/fixtures__namespaced_import.fs",
+  "cls": "remove-precondition",
+  "line": 9,
+  "base": "fixtures/namespaced_import.fs"
+ },
+ {
+  "id": "m/remove-precondition/02/fixtures__onshape_checks_3132_accepted.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/remove-precondition/02/fixtures__onshape_checks_3132_accepted.fs",
+  "cls": "remove-precondition",
+  "line": 24,
+  "base": "fixtures/onshape_checks_3132_accepted.fs"
+ },
+ {
+  "id": "m/remove-precondition/03/fixtures__exported_enum_parameter.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/remove-precondition/03/fixtures__exported_enum_parameter.fs",
+  "cls": "remove-precondition",
+  "line": 13,
+  "base": "fixtures/exported_enum_parameter.fs"
+ },
+ {
+  "id": "m/new-map/00/fixtures__language.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/new-map/00/fixtures__language.fs",
+  "cls": "new-map",
+  "line": 58,
+  "base": "fixtures/language.fs"
+ },
+ {
+  "id": "m/top-level-var/00/fixtures__namespaced_import.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/top-level-var/00/fixtures__namespaced_import.fs",
+  "cls": "top-level-var",
+  "line": 6,
+  "base": "fixtures/namespaced_import.fs"
+ },
+ {
+  "id": "m/top-level-var/01/fixtures__operators.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/top-level-var/01/fixtures__operators.fs",
+  "cls": "top-level-var",
+  "line": 22,
+  "base": "fixtures/operators.fs"
+ },
+ {
+  "id": "m/top-level-var/02/fixtures__soda_lookup_table.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/top-level-var/02/fixtures__soda_lookup_table.fs",
+  "cls": "top-level-var",
+  "line": 37,
+  "base": "fixtures/soda_lookup_table.fs"
+ },
+ {
+  "id": "m/top-level-var/03/checks__20d-removed-std-name-cutoff-1521.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/top-level-var/03/checks__20d-removed-std-name-cutoff-1521.fs",
+  "cls": "top-level-var",
+  "line": 11,
+  "base": "checks/20d-removed-std-name-cutoff-1521.fs"
+ },
+ {
+  "id": "m/bare-throw/00/fixtures__language.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/bare-throw/00/fixtures__language.fs",
+  "cls": "bare-throw",
+  "line": 93,
+  "base": "fixtures/language.fs"
+ },
+ {
+  "id": "m/bare-throw/01/fixtures__throw_index_pipe_ternary.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/bare-throw/01/fixtures__throw_index_pipe_ternary.fs",
+  "cls": "bare-throw",
+  "line": 50,
+  "base": "fixtures/throw_index_pipe_ternary.fs"
+ },
+ {
+  "id": "m/bare-throw/02/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/bare-throw/02/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+  "cls": "bare-throw",
+  "line": 26,
+  "base": "checks/07-unexported-unannotated-feature-and-dead-code.fs"
+ },
+ {
+  "id": "m/bare-throw/03/fixtures__throw_index_pipe_ternary.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/bare-throw/03/fixtures__throw_index_pipe_ternary.fs",
+  "cls": "bare-throw",
+  "line": 38,
+  "base": "fixtures/throw_index_pipe_ternary.fs"
+ },
+ {
+  "id": "m/control-reformat/00/checks__17-enum-parameter-export-closure.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/control-reformat/00/checks__17-enum-parameter-export-closure.fs",
+  "cls": "control-reformat",
+  "line": 26,
+  "base": "checks/17-enum-parameter-export-closure.fs"
+ },
+ {
+  "id": "m/control-reformat/01/checks__20f-query-filter-cutoff-255.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/control-reformat/01/checks__20f-query-filter-cutoff-255.fs",
+  "cls": "control-reformat",
+  "line": 18,
+  "base": "checks/20f-query-filter-cutoff-255.fs"
+ },
+ {
+  "id": "m/control-reformat/02/checks__09b-legacy-minmax-bound-spec-v347.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/control-reformat/02/checks__09b-legacy-minmax-bound-spec-v347.fs",
+  "cls": "control-reformat",
+  "line": 16,
+  "base": "checks/09b-legacy-minmax-bound-spec-v347.fs"
+ },
+ {
+  "id": "m/control-reformat/03/fixtures__ui_parameters.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/control-reformat/03/fixtures__ui_parameters.fs",
+  "cls": "control-reformat",
+  "line": 27,
+  "base": "fixtures/ui_parameters.fs"
+ },
+ {
+  "id": "m/bad-escape-q/00/fixtures__fake_extrude.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/bad-escape-q/00/fixtures__fake_extrude.fs",
+  "cls": "bad-escape-\\q",
+  "line": 43,
+  "base": "fixtures/fake_extrude.fs"
+ },
+ {
+  "id": "m/bad-escape-q/01/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/bad-escape-q/01/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+  "cls": "bad-escape-\\q",
+  "line": 51,
+  "base": "checks/07-unexported-unannotated-feature-and-dead-code.fs"
+ },
+ {
+  "id": "m/bad-escape-q/02/fixtures__throw_index_pipe_ternary.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/bad-escape-q/02/fixtures__throw_index_pipe_ternary.fs",
+  "cls": "bad-escape-\\q",
+  "line": 12,
+  "base": "fixtures/throw_index_pipe_ternary.fs"
+ },
+ {
+  "id": "m/bad-escape-q/03/checks__03-function-precondition-const-and-cfor.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/bad-escape-q/03/checks__03-function-precondition-const-and-cfor.fs",
+  "cls": "bad-escape-\\q",
+  "line": 41,
+  "base": "checks/03-function-precondition-const-and-cfor.fs"
+ },
+ {
+  "id": "m/duplicate-enum-member/00/checks__10-enum-trailing-comma.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/duplicate-enum-member/00/checks__10-enum-trailing-comma.fs",
+  "cls": "duplicate-enum-member",
+  "line": 22,
+  "base": "checks/10-enum-trailing-comma.fs"
+ },
+ {
+  "id": "m/duplicate-enum-member/01/fixtures__language.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/duplicate-enum-member/01/fixtures__language.fs",
+  "cls": "duplicate-enum-member",
+  "line": 12,
+  "base": "fixtures/language.fs"
+ },
+ {
+  "id": "m/duplicate-enum-member/02/fixtures__onshape_checks_3132_accepted.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/duplicate-enum-member/02/fixtures__onshape_checks_3132_accepted.fs",
+  "cls": "duplicate-enum-member",
+  "line": 15,
+  "base": "fixtures/onshape_checks_3132_accepted.fs"
+ },
+ {
+  "id": "m/duplicate-enum-member/03/fixtures__ui_parameters.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/duplicate-enum-member/03/fixtures__ui_parameters.fs",
+  "cls": "duplicate-enum-member",
+  "line": 13,
+  "base": "fixtures/ui_parameters.fs"
+ },
+ {
+  "id": "m/assign-in-precondition/00/fixtures__fillet_everything.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/assign-in-precondition/00/fixtures__fillet_everything.fs",
+  "cls": "assign-in-precondition",
+  "line": 11,
+  "base": "fixtures/fillet_everything.fs"
+ },
+ {
+  "id": "m/assign-in-precondition/01/fixtures__fake_extrude.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/assign-in-precondition/01/fixtures__fake_extrude.fs",
+  "cls": "assign-in-precondition",
+  "line": 12,
+  "base": "fixtures/fake_extrude.fs"
+ },
+ {
+  "id": "m/assign-in-precondition/02/checks__45-part-studio-import.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/assign-in-precondition/02/checks__45-part-studio-import.fs",
+  "cls": "assign-in-precondition",
+  "line": 20,
+  "base": "checks/45-part-studio-import.fs"
+ },
+ {
+  "id": "m/assign-in-precondition/03/fixtures__exported_enum_parameter.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/assign-in-precondition/03/fixtures__exported_enum_parameter.fs",
+  "cls": "assign-in-precondition",
+  "line": 16,
+  "base": "fixtures/exported_enum_parameter.fs"
+ },
+ {
+  "id": "m/var-in-precondition/00/fixtures__outer_binding_and_hints.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/var-in-precondition/00/fixtures__outer_binding_and_hints.fs",
+  "cls": "var-in-precondition",
+  "line": 18,
+  "base": "fixtures/outer_binding_and_hints.fs"
+ },
+ {
+  "id": "m/var-in-precondition/01/fixtures__onshape_checks_01_09_accepted.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/var-in-precondition/01/fixtures__onshape_checks_01_09_accepted.fs",
+  "cls": "var-in-precondition",
+  "line": 38,
+  "base": "fixtures/onshape_checks_01_09_accepted.fs"
+ },
+ {
+  "id": "m/var-in-precondition/02/checks__01-setattribute-name-optional.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/var-in-precondition/02/checks__01-setattribute-name-optional.fs",
+  "cls": "var-in-precondition",
+  "line": 39,
+  "base": "checks/01-setattribute-name-optional.fs"
+ },
+ {
+  "id": "m/var-in-precondition/03/checks__44-lookup-table-valid-form.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/var-in-precondition/03/checks__44-lookup-table-valid-form.fs",
+  "cls": "var-in-precondition",
+  "line": 45,
+  "base": "checks/44-lookup-table-valid-form.fs"
+ },
+ {
+  "id": "m/undeclared-variable/00/fixtures__language.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/undeclared-variable/00/fixtures__language.fs",
+  "cls": "undeclared-variable",
+  "line": 81,
+  "base": "fixtures/language.fs"
+ },
+ {
+  "id": "m/undeclared-variable/01/checks__06-version-gated-undeclared-parameter.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/undeclared-variable/01/checks__06-version-gated-undeclared-parameter.fs",
+  "cls": "undeclared-variable",
+  "line": 18,
+  "base": "checks/06-version-gated-undeclared-parameter.fs"
+ },
+ {
+  "id": "m/undeclared-variable/02/fixtures__throw_index_pipe_ternary.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/undeclared-variable/02/fixtures__throw_index_pipe_ternary.fs",
+  "cls": "undeclared-variable",
+  "line": 12,
+  "base": "fixtures/throw_index_pipe_ternary.fs"
+ },
+ {
+  "id": "m/undeclared-variable/03/fixtures__operators.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/undeclared-variable/03/fixtures__operators.fs",
+  "cls": "undeclared-variable",
+  "line": 74,
+  "base": "fixtures/operators.fs"
+ },
+ {
+  "id": "m/assign-undeclared/00/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/assign-undeclared/00/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+  "cls": "assign-undeclared",
+  "line": 24,
+  "base": "checks/07-unexported-unannotated-feature-and-dead-code.fs"
+ },
+ {
+  "id": "m/assign-undeclared/01/checks__01-setattribute-name-optional.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/assign-undeclared/01/checks__01-setattribute-name-optional.fs",
+  "cls": "assign-undeclared",
+  "line": 19,
+  "base": "checks/01-setattribute-name-optional.fs"
+ },
+ {
+  "id": "m/assign-undeclared/02/checks__10-enum-trailing-comma.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/assign-undeclared/02/checks__10-enum-trailing-comma.fs",
+  "cls": "assign-undeclared",
+  "line": 32,
+  "base": "checks/10-enum-trailing-comma.fs"
+ },
+ {
+  "id": "m/assign-undeclared/03/fixtures__throw_index_pipe_ternary.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/assign-undeclared/03/fixtures__throw_index_pipe_ternary.fs",
+  "cls": "assign-undeclared",
+  "line": 18,
+  "base": "fixtures/throw_index_pipe_ternary.fs"
+ },
+ {
+  "id": "m/increment-operator/00/fixtures__onshape_checks_01_09_accepted.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/increment-operator/00/fixtures__onshape_checks_01_09_accepted.fs",
+  "cls": "increment-operator",
+  "line": 20,
+  "base": "fixtures/onshape_checks_01_09_accepted.fs"
+ },
+ {
+  "id": "m/increment-operator/01/fixtures__language.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/increment-operator/01/fixtures__language.fs",
+  "cls": "increment-operator",
+  "line": 81,
+  "base": "fixtures/language.fs"
+ },
+ {
+  "id": "m/increment-operator/02/checks__03-function-precondition-const-and-cfor.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/increment-operator/02/checks__03-function-precondition-const-and-cfor.fs",
+  "cls": "increment-operator",
+  "line": 17,
+  "base": "checks/03-function-precondition-const-and-cfor.fs"
+ },
+ {
+  "id": "m/non-ascii-code/00/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/non-ascii-code/00/checks__07-unexported-unannotated-feature-and-dead-code.fs",
+  "cls": "non-ascii-code",
+  "line": 29,
+  "base": "checks/07-unexported-unannotated-feature-and-dead-code.fs"
+ },
+ {
+  "id": "m/non-ascii-code/01/checks__13-at-builtins-in-user-code.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/non-ascii-code/01/checks__13-at-builtins-in-user-code.fs",
+  "cls": "non-ascii-code",
+  "line": 34,
+  "base": "checks/13-at-builtins-in-user-code.fs"
+ },
+ {
+  "id": "m/non-ascii-code/02/checks__45-part-studio-import.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/non-ascii-code/02/checks__45-part-studio-import.fs",
+  "cls": "non-ascii-code",
+  "line": 20,
+  "base": "checks/45-part-studio-import.fs"
+ },
+ {
+  "id": "m/non-ascii-code/03/checks__14-skconstraint-undocumented-fields.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/non-ascii-code/03/checks__14-skconstraint-undocumented-fields.fs",
+  "cls": "non-ascii-code",
+  "line": 19,
+  "base": "checks/14-skconstraint-undocumented-fields.fs"
+ },
+ {
+  "id": "m/assign-to-const/00/checks__01-setattribute-name-optional.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/assign-to-const/00/checks__01-setattribute-name-optional.fs",
+  "cls": "assign-to-const",
+  "line": 22,
+  "base": "checks/01-setattribute-name-optional.fs"
+ },
+ {
+  "id": "m/assign-to-const/01/checks__10-enum-trailing-comma.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/assign-to-const/01/checks__10-enum-trailing-comma.fs",
+  "cls": "assign-to-const",
+  "line": 35,
+  "base": "checks/10-enum-trailing-comma.fs"
+ },
+ {
+  "id": "m/assign-to-const/02/fixtures__throw_index_pipe_ternary.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/assign-to-const/02/fixtures__throw_index_pipe_ternary.fs",
+  "cls": "assign-to-const",
+  "line": 21,
+  "base": "fixtures/throw_index_pipe_ternary.fs"
+ },
+ {
+  "id": "m/assign-to-const/03/checks__03-function-precondition-const-and-cfor.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/assign-to-const/03/checks__03-function-precondition-const-and-cfor.fs",
+  "cls": "assign-to-const",
+  "line": 40,
+  "base": "checks/03-function-precondition-const-and-cfor.fs"
+ },
+ {
+  "id": "m/unknown-enum-member/00/fixtures__fake_extrude.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unknown-enum-member/00/fixtures__fake_extrude.fs",
+  "cls": "unknown-enum-member",
+  "line": 12,
+  "base": "fixtures/fake_extrude.fs"
+ },
+ {
+  "id": "m/unknown-enum-member/01/checks__22-exported-enum-parameter.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unknown-enum-member/01/checks__22-exported-enum-parameter.fs",
+  "cls": "unknown-enum-member",
+  "line": 23,
+  "base": "checks/22-exported-enum-parameter.fs"
+ },
+ {
+  "id": "m/unknown-enum-member/02/checks__01-setattribute-name-optional.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unknown-enum-member/02/checks__01-setattribute-name-optional.fs",
+  "cls": "unknown-enum-member",
+  "line": 42,
+  "base": "checks/01-setattribute-name-optional.fs"
+ },
+ {
+  "id": "m/unknown-enum-member/03/fixtures__slot.fs",
+  "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/mutation-p2b/mutants/unknown-enum-member/03/fixtures__slot.fs",
+  "cls": "unknown-enum-member",
+  "line": 25,
+  "base": "fixtures/slot.fs"
+ }
+]

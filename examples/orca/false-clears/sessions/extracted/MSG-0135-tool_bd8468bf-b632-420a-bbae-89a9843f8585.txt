@@ -1,0 +1,166 @@
+message_seq: 135
+time: 2026-12-11 08:14:30
+tool: Read
+callID: tool_bd8468bf-b632-420a-bbae-89a9843f8585
+status: completed
+--- INPUT ---
+{"file_path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/.agents/skills/featurescript-cad/references/verification.md"}
+--- OUTPUT (notice-bearing) ---
+1	# FeatureScript verification and debugging
+2	
+3	## Contents
+4	
+5	- Verification levels
+6	- Onshape feedback loop
+7	- Errors and diagnostics
+8	- Regression matrix
+9	- Advanced regression matrix
+10	- Common failures
+11	- Delivery wording
+12	- Source lookup
+13	
+14	## Verification levels
+15	
+16	Report only the highest level actually completed:
+17	
+18	1. **Source-reviewed:** inspected text and compared APIs with references.
+19	2. **Sanity-checked:** ran a text-level structural checker; no compiler claim.
+20	3. **Analyzed in Feature Studio:** Onshape's static analysis reports no relevant errors in the current, uncommitted text.
+21	4. **Regenerated in Onshape:** committed code ran in a Part Studio without unexpected execution errors.
+22	5. **Regression-tested:** nominal, boundary, upstream-change, multi-instance, and required pattern cases passed.
+23	
+24	Never convert level 1 or 2 into “works,” “production-ready,” or “fully tested.” Functional correctness requires Onshape execution and geometric inspection.
+25	
+26	## Onshape feedback loop
+27	
+28	1. Create or open a clean Part Studio alongside the Feature Studio.
+29	2. Paste the code, retaining the generated version header and imports.
+30	3. Use Feature Studio static analysis and hover/autocomplete documentation before committing. Resolve parse errors, unknown symbols, and precondition warnings.
+31	4. Commit one coherent change. Remember that execution uses committed code, while static analysis reflects current text.
+32	5. Insert or edit the feature in the Part Studio and inspect both geometry and FeatureScript notices.
+33	6. Monitor the Part Studio from the Feature Studio to see execution feedback and runtime type-check warnings alongside code.
+34	7. Use `debug(context, queryOrGeometry)` for temporary visual inspection while the feature dialog is open. Use `println` for values and counts.
+35	8. Profile representative models before optimizing. Inspect operation call counts and regeneration timing; ensure an early exception is not creating a misleading speed improvement.
+36	9. Remove incidental debug output before delivery unless it provides lasting user value.
+37	
+38	## Errors and diagnostics
+39	
+40	Fail the whole feature when its contract cannot be fulfilled:
+41	
+42	```featurescript
+43	if (definition.holeDiameter >= definition.width)
+44	{
+45	    throw regenError("Hole diameter must be smaller than the part width.", ["holeDiameter", "width"]);
+46	}
+47	```
+48	
+49	Use a query overload to highlight problematic geometry:
+50	
+51	```featurescript
+52	try
+53	{
+54	    opFillet(context, id + "fillet", filletDefinition);
+55	}
+56	catch
+57	{
+58	    throw regenError("Failed to blend the rib into the selected part.", definition.ribEdges);
+59	}
+60	```
+61	
+62	A thrown `regenError` rolls back the feature's context changes. Use `reportFeatureWarning` for partial success that leaves a usable result and `reportFeatureInfo` for non-failure information. Include actionable messages and associate the responsible dialog parameters where possible.
+63	
+64	Use expression `try(...)` when a failed calculation legitimately produces an optional value; it returns `undefined`, which must then be handled. Use statement `try { ... } catch { ... }` only when continuing or translating the error is intentional. Avoid broad catches that hide kernel defects.
+65	
+66	Keep `try silent` around a small, expected-failure evaluation only. It suppresses exception reporting and can make regeneration difficult to diagnose.
+67	
+68	Use temporary diagnostics deliberately:
+69	
+70	```featurescript
+71	println("Tool count: " ~ evaluateQueryCount(context, toolQuery));
+72	debug(context, toolQuery);
+73	startTimer("slot-build");
+74	buildSlotTools();
+75	printTimer("slot-build");
+76	```
+77	
+78	Do not depend on printed query ordering to infer geometric identity.
+79	
+80	## Regression matrix
+81	
+82	Test the rows relevant to the feature contract in a clean Part Studio:
+83	
+84	| Category | Cases |
+85	|---|---|
+86	| Nominal | Default inputs and one typical non-default input |
+87	| Bounds | Minimum, maximum, near-zero, and values immediately outside allowed limits |
+88	| Quantity checks | Mixed millimeter/inch inputs, expressions, incompatible units rejected |
+89	| References | Empty, single, multiple, wrong type, deleted, or upstream-split references |
+90	| Geometry | Coincident, tangent, disjoint, non-intersecting, and degenerate cases relevant to the operation |
+91	| Placement | Different sketch planes, reversed normals, off-part placement, and negative directions where allowed |
+92	| Regeneration | Edit upstream dimensions and topology; move rollback; suppress and restore upstream features |
+93	| Repetition | Two feature instances, looped instances, and repeated edit/regenerate cycles |
+94	| Patterns | Feature-pattern instances when pattern support is claimed |
+95	| Cleanup | No unintended sketch, sheet, wire, or consumed-tool bodies remain |
+96	| Performance | Representative large query sets and pattern counts; no accidental quadratic loop structure |
+97	
+98	Inspect resulting body counts and geometry, not merely the absence of red errors. A no-op boolean or empty query can complete without creating the intended shape.
+99	
+100	## Advanced regression matrix
+101	
+102	Add the rows matching each advanced capability:
+103	
+104	| Capability | Required cases |
+105	|---|---|
+106	| Subfeature delegation | Propagated info/warning/error, highlighted parent parameters, and preserved return values |
+107	| New-body post-processing | New/Add/Remove/Intersect, default and explicit scopes, empty scope, disjoint tools, and error reconstruction |
+108	| Per-entity operations | Mixed success/failure, total failure, selection reorder/removal, and stable downstream references |
+109	| Nested patterns | No references patterned, some references patterned, all references patterned, and nested feature patterns |
+110	| Loft | Profile order/orientation, vertex transitions, guide intersections, alignment, twist, and end continuity |
+111	| Sweep | Connected/disconnected paths, orientation modes, lock direction/faces, twist direction, and path parameterization |
+112	| Surfaces | Trimming, open/closed profiles, boundary continuity, self-intersection, isocurves, and visual surface quality |
+113	| Interactive UI | Dialog versus manipulator parity, drag direction, zero crossing, callback repetition, and no persistent callback mutations |
+114	| Compatibility | Existing saved definitions, hidden legacy enum values, old parameter sets, and deliberate version branches |
+115	| Attributes/derived contexts | Split/pattern propagation, merge precedence, query tracking, and source-context consumption |
+116	| Specialized geometry | Mesh rejection/handling and formed/flat sheet-metal behavior whenever claimed |
+117	
+118	Profile at least one realistic complex model and one stress case. Compare body counts and geometry alongside timings so an early failure is not mistaken for an optimization.
+119	
+120	## Common failures
+121	
+122	| Symptom | Inspect |
+123	|---|---|
+124	| Feature is absent from the custom-feature menu | Required feature annotation, exported constant, and statically analyzable precondition |
+125	| Code looks correct but notices are stale | Commit the Feature Studio and monitor the target Part Studio |
+126	| `CANNOT_RESOLVE_ENTITIES` | Query cardinality, deleted upstream entities, over-narrow filters, and wrong creation ID |
+127	| Second loop or feature instance fails | Duplicate IDs or non-contiguous parent history |
+128	| Unit mismatch | Bare numeric lengths/angles, positions versus directions, and incorrect vector multiplication |
+129	| Dialog allows a selection but regeneration fails | Client-side filter assumptions; validate runtime type and count |
+130	| Extra surfaces or sketch bodies appear | Missing cleanup or deletion query scoped too broadly/narrowly |
+131	| Boolean has no visible effect | Empty tools/targets, disjoint geometry, consumed tools, or incorrect operation type |
+132	| Patterned feature appears in the wrong location | Missing dependency in `references`, incorrect remainder transform, or transform applied at the wrong operation stage |
+133	| Subfeature failure has poor parent diagnostics | Missing `callSubfeatureAndProcessStatus`, parameter remapping, or error-entity propagation |
+134	| Downstream geometry jumps after selections change | Array-index IDs instead of `forEachEntity` or other entity-linked disambiguation |
+135	| Loft twists or aligns unexpectedly | Profile order/orientation, missing connections, or inconsistent guide/profile intersections |
+136	| Existing feature instances break after an update | Renamed parameter keys, removed enum values, changed IDs, or defaults that alter old behavior |
+137	| Geometry compares unequal unexpectedly | Exact floating-point comparison instead of `tolerantEquals` |
+138	| An exception disappears mysteriously | Overly broad `try`, `catch`, or `try silent` |
+139	| Editing logic has no geometric side effect | Callback context is rolled back by design; update the definition instead |
+140	
+141	## Delivery wording
+142	
+143	Use precise status language:
+144	
+145	- “Source-reviewed and sanity-checked; compile and regeneration still need to be run in your Feature Studio.”
+146	- “Onshape static analysis passed; Part Studio regeneration has not yet been tested.”
+147	- “Regenerated successfully with nominal inputs; boundary and pattern cases remain untested.”
+148	- “Passed the stated regression matrix in Onshape.”
+149	
+150	Include the target FeatureScript version when known, any remaining assumptions, and the smallest failing test case when reporting a defect. Do not hide untested manufacturing or geometric limitations behind generic confidence.
+151	
+152	## Source lookup
+153	
+154	- [Debugging in Feature Studios](https://cad.onshape.com/FsDoc/debugging-in-feature-studios.html)
+155	- [Feature output and error handling](https://cad.onshape.com/FsDoc/output.html)
+156	- [Exception handling](https://cad.onshape.com/FsDoc/exceptions.html)
+157	- [Standard Library `error.fs`](https://cad.onshape.com/FsDoc/library.html#module-error.fs)
+158	

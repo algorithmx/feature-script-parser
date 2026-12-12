@@ -1,0 +1,41 @@
+message_seq: 145
+time: 2026-12-11 08:16:16
+tool: Bash
+callID: tool_dcb84d69-c2a5-4c68-aeb3-918055e90199
+status: completed
+--- INPUT ---
+{"command": "cd /home/dabajabaza/Documents/Workspace/feature-script-parser && python3 - <<'EOF'\nimport json\nd=json.load(open('runs/onshape/captures/orca-hand-core.json'))\nprint(\"keys:\", list(d.keys()))\nfor k,v in d.items():\n    if k in ('timing','frames'): continue\n    s=json.dumps(v)[:800]\n    print(f\"\\n{k}: {s}\")\nEOF", "description": "Inspect Onshape capture structure"}
+--- OUTPUT (notice-bearing) ---
+keys: ['date', 'method', 'file', 'sha256', 'header_version', 'bufEqual', 'id', 'lines', 'stale', 'unchanged', 'completion', 'errorBubble', 'timing', 'expanded', 'paneOpen', 'raw', 'sets']
+
+date: "2026-12-11T00:16:13.636Z"
+
+method: "tools/onshape harness: buffer set, uncommitted; notices panel DOM"
+
+file: "/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/orca/orca-hand-core.fs"
+
+sha256: "1a0edd5fdb9563e736e5013a74f2694cf08fe6bda79569882e026058c3d07ea1"
+
+header_version: 3132
+
+bufEqual: true
+
+id: 1
+
+lines: 446
+
+stale: false
+
+unchanged: false
+
+completion: "settled"
+
+errorBubble: null
+
+expanded: 0
+
+paneOpen: true
+
+raw: "FeatureScript notices\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9"
+
+sets: [{"element": "Part Studio 1", "notices": [], "subtitle": "", "text": "Monitor\n  Part Studio 1"}, {"element": "Part Studio 10", "notices": [], "subtitle": "", "text": "Monitor\n  Part Studio 10"}, {"element": "Part Studio 11", "notices": [], "subtitle": "", "text": "Monitor\n  Part Studio 11"}, {"element": "Part Studio 12", "notices": [], "subtitle": "", "text": "Monitor\n  Part Studio 12"}, {"element": "Part Studio 13", "notices": [], "subtitle": "", "text": "Monitor\n  Part Studio 13"}, {"element": "Part Studio 14", "notices": [], "subtitle": "", "text": "Monitor\n  Part Studio 14"}, {"element": "Part Studio 15", "notices": [], "subtitle": "", "text": "Monitor\n  Part Studio 15"}, {"element": "Part Studio 2", "notices": [], "subtitle": "", "text": "Monitor\n  Part Studio 2"}, {"element":

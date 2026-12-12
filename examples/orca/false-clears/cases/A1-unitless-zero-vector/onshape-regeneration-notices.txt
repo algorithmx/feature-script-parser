@@ -1,0 +1,18 @@
+Onshape regeneration notices — Part Studio 17 (ORCA Index Proximal Body 1)
+Session: sess_92326874-c2d5-4e40-a0ee-288da3d19352, MSG 0665, 2026-12-12 12:19:11
+callID: call_baa5b69db82a2de9
+Source bytes: linter-logs/123-all-fingers-completion/input-orca-fingers.fs
+sha256: c50b2080606a752f16720ceca12a48ad84836f719315d9588f222a2bab847545
+Local verdict on same bytes: fscript check exit 0; fscript lint --std onshape-std-library-mirror --max-warnings 0 -> 0 errors, 0 warnings, 0 info
+Onshape static analysis on same bytes: zero notices (runs/onshape/captures/orca-fingers-static.json)
+
+--- verbatim notice rows (DOM) ---
+Can not add number and ValueWithUnits (map).
+169:9 onshape/std/vector.fs (operator+)
+314:19 Feature Studio 5 (INDEX_extrude)
+330:5 Feature Studio 5 (INDEX_extrudeXZ)
+438:9 Feature Studio 5 (const orcaIndexProximalBody)
+61:17 onshape/std/feature.fs (defineFeature)
+Part Studio 17 (ORCA Index Proximal Body 1)
+
+Parts (0)

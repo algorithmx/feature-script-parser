@@ -1,0 +1,564 @@
+{
+ "schema": 1,
+ "started": "2026-12-10T13:01:22.183Z",
+ "records": {
+  "ex01": {
+   "date": "2026-12-10T13:01:22.184Z",
+   "id": 1,
+   "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/example-01-hex-bolt.fs",
+   "sha256": "c78eedd34af780a79522fe533636a7d51f352f1cbe5a6ed63cea33c1bd5e1f0e",
+   "header_version": 3132,
+   "attempt": 1,
+   "bufEqual": true,
+   "lines": 143,
+   "stale": false,
+   "unchanged": false,
+   "completion": "settled",
+   "errorBubble": null,
+   "timing": {
+    "elapsed": 2703,
+    "endAfterMs": 921,
+    "errorBubble": null,
+    "frames": {
+     "in": [
+      [
+       206,
+       263
+      ],
+      [
+       212,
+       257
+      ],
+      [
+       581,
+       18
+      ],
+      [
+       715,
+       57
+      ],
+      [
+       719,
+       12
+      ],
+      [
+       914,
+       5552
+      ],
+      [
+       918,
+       64
+      ],
+      [
+       919,
+       49
+      ],
+      [
+       920,
+       3843
+      ],
+      [
+       921,
+       2068
+      ],
+      [
+       921,
+       83
+      ],
+      [
+       921,
+       18
+      ],
+      [
+       1321,
+       255
+      ]
+     ],
+     "out": [
+      [
+       5,
+       90
+      ],
+      [
+       6,
+       84
+      ],
+      [
+       379,
+       26
+      ],
+      [
+       512,
+       5622
+      ],
+      [
+       914,
+       82
+      ]
+     ]
+    },
+    "inFrames": 13,
+    "outFrames": 5,
+    "phase": "settled",
+    "replies": 11,
+    "requestAfterMs": 512,
+    "sinceEndMs": 1782
+   },
+   "expanded": 0,
+   "paneOpen": true,
+   "raw": "FeatureScript notices\nMonitor\n  Part Studio 1",
+   "sets": [
+    {
+     "element": "Part Studio 1",
+     "notices": [],
+     "subtitle": "",
+     "text": "Monitor\n  Part Studio 1"
+    }
+   ]
+  },
+  "ex02": {
+   "date": "2026-12-10T13:01:25.299Z",
+   "id": 2,
+   "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/example-02-l-bracket.fs",
+   "sha256": "352bdc3dbcfd716dc056479e35c6e353179ec59823cd82cd195c4e5e9fab5a79",
+   "header_version": 3132,
+   "attempt": 1,
+   "bufEqual": true,
+   "lines": 200,
+   "stale": false,
+   "unchanged": false,
+   "completion": "settled",
+   "errorBubble": null,
+   "timing": {
+    "elapsed": 2705,
+    "endAfterMs": 741,
+    "errorBubble": null,
+    "frames": {
+     "in": [
+      [
+       203,
+       263
+      ],
+      [
+       207,
+       257
+      ],
+      [
+       735,
+       58
+      ],
+      [
+       738,
+       8847
+      ],
+      [
+       741,
+       12
+      ],
+      [
+       741,
+       64
+      ],
+      [
+       810,
+       49
+      ],
+      [
+       814,
+       6534
+      ],
+      [
+       818,
+       2255
+      ],
+      [
+       819,
+       83
+      ],
+      [
+       819,
+       18
+      ],
+      [
+       939,
+       255
+      ],
+      [
+       2463,
+       18
+      ]
+     ],
+     "out": [
+      [
+       3,
+       90
+      ],
+      [
+       4,
+       84
+      ],
+      [
+       526,
+       8195
+      ],
+      [
+       526,
+       744
+      ],
+      [
+       738,
+       82
+      ],
+      [
+       2259,
+       26
+      ]
+     ]
+    },
+    "inFrames": 13,
+    "outFrames": 6,
+    "phase": "settled",
+    "replies": 11,
+    "requestAfterMs": 526,
+    "sinceEndMs": 1964
+   },
+   "expanded": 0,
+   "paneOpen": true,
+   "raw": "FeatureScript notices\nMonitor\n  Part Studio 1",
+   "sets": [
+    {
+     "element": "Part Studio 1",
+     "notices": [],
+     "subtitle": "",
+     "text": "Monitor\n  Part Studio 1"
+    }
+   ]
+  },
+  "ex03": {
+   "date": "2026-12-10T13:01:28.420Z",
+   "id": 3,
+   "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/example-03-v-groove-pulley.fs",
+   "sha256": "c22e6a99cc7ea5e80889133790070eb2f89b085c907991398b08cc2b10db2b0b",
+   "header_version": 3132,
+   "attempt": 1,
+   "bufEqual": true,
+   "lines": 161,
+   "stale": false,
+   "unchanged": false,
+   "completion": "settled",
+   "errorBubble": null,
+   "timing": {
+    "elapsed": 2509,
+    "endAfterMs": 1020,
+    "errorBubble": null,
+    "frames": {
+     "in": [
+      [
+       202,
+       265
+      ],
+      [
+       207,
+       257
+      ],
+      [
+       743,
+       59
+      ],
+      [
+       747,
+       5513
+      ],
+      [
+       752,
+       12
+      ],
+      [
+       752,
+       64
+      ],
+      [
+       816,
+       49
+      ],
+      [
+       822,
+       4597
+      ],
+      [
+       1017,
+       3668
+      ],
+      [
+       1020,
+       83
+      ],
+      [
+       1020,
+       18
+      ],
+      [
+       1021,
+       255
+      ]
+     ],
+     "out": [
+      [
+       3,
+       92
+      ],
+      [
+       4,
+       84
+      ],
+      [
+       538,
+       5597
+      ],
+      [
+       747,
+       82
+      ]
+     ]
+    },
+    "inFrames": 12,
+    "outFrames": 4,
+    "phase": "settled",
+    "replies": 10,
+    "requestAfterMs": 538,
+    "sinceEndMs": 1489
+   },
+   "expanded": 0,
+   "paneOpen": true,
+   "raw": "FeatureScript notices\nMonitor\n  Part Studio 1",
+   "sets": [
+    {
+     "element": "Part Studio 1",
+     "notices": [],
+     "subtitle": "",
+     "text": "Monitor\n  Part Studio 1"
+    }
+   ]
+  },
+  "ex04": {
+   "date": "2026-12-10T13:01:31.341Z",
+   "id": 4,
+   "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/example-04-keyed-shaft-collar.fs",
+   "sha256": "35ec78ca22c1c2b2b2b4286bacc47df31ffbc3791736b3413bb18604261ec521",
+   "header_version": 3132,
+   "attempt": 1,
+   "bufEqual": true,
+   "lines": 154,
+   "stale": false,
+   "unchanged": false,
+   "completion": "settled",
+   "errorBubble": null,
+   "timing": {
+    "elapsed": 2507,
+    "endAfterMs": 1425,
+    "errorBubble": null,
+    "frames": {
+     "in": [
+      [
+       1373,
+       263
+      ],
+      [
+       1379,
+       257
+      ],
+      [
+       1389,
+       12
+      ],
+      [
+       1391,
+       60
+      ],
+      [
+       1393,
+       5413
+      ],
+      [
+       1396,
+       64
+      ],
+      [
+       1425,
+       18
+      ],
+      [
+       1525,
+       48
+      ],
+      [
+       1714,
+       4165
+      ],
+      [
+       1731,
+       4096
+      ],
+      [
+       1734,
+       83
+      ],
+      [
+       1734,
+       18
+      ],
+      [
+       1886,
+       255
+      ]
+     ],
+     "out": [
+      [
+       3,
+       90
+      ],
+      [
+       4,
+       84
+      ],
+      [
+       118,
+       5497
+      ],
+      [
+       1220,
+       26
+      ],
+      [
+       1393,
+       82
+      ]
+     ]
+    },
+    "inFrames": 13,
+    "outFrames": 5,
+    "phase": "settled",
+    "replies": 13,
+    "requestAfterMs": 118,
+    "sinceEndMs": 1082
+   },
+   "expanded": 0,
+   "paneOpen": true,
+   "raw": "FeatureScript notices\nMonitor\n  Part Studio 1",
+   "sets": [
+    {
+     "element": "Part Studio 1",
+     "notices": [],
+     "subtitle": "",
+     "text": "Monitor\n  Part Studio 1"
+    }
+   ]
+  },
+  "ex05": {
+   "date": "2026-12-10T13:01:34.261Z",
+   "id": 5,
+   "path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/example-05-heatsink.fs",
+   "sha256": "2164125aeb4c423583bb737ef13c1a988c314019fca4d3b883a80c6bf9578164",
+   "header_version": 3132,
+   "attempt": 1,
+   "bufEqual": true,
+   "lines": 159,
+   "stale": false,
+   "unchanged": false,
+   "completion": "settled",
+   "errorBubble": null,
+   "timing": {
+    "elapsed": 2705,
+    "endAfterMs": 1001,
+    "errorBubble": null,
+    "frames": {
+     "in": [
+      [
+       205,
+       263
+      ],
+      [
+       210,
+       257
+      ],
+      [
+       909,
+       61
+      ],
+      [
+       910,
+       12
+      ],
+      [
+       911,
+       5537
+      ],
+      [
+       911,
+       64
+      ],
+      [
+       911,
+       49
+      ],
+      [
+       977,
+       4343
+      ],
+      [
+       998,
+       2301
+      ],
+      [
+       1001,
+       83
+      ],
+      [
+       1001,
+       18
+      ],
+      [
+       1140,
+       255
+      ]
+     ],
+     "out": [
+      [
+       3,
+       90
+      ],
+      [
+       4,
+       84
+      ],
+      [
+       527,
+       5611
+      ],
+      [
+       911,
+       82
+      ]
+     ]
+    },
+    "inFrames": 12,
+    "outFrames": 4,
+    "phase": "settled",
+    "replies": 10,
+    "requestAfterMs": 527,
+    "sinceEndMs": 1704
+   },
+   "expanded": 0,
+   "paneOpen": true,
+   "raw": "FeatureScript notices\nMonitor\n  Part Studio 1",
+   "sets": [
+    {
+     "element": "Part Studio 1",
+     "notices": [],
+     "subtitle": "",
+     "text": "Monitor\n  Part Studio 1"
+    }
+   ]
+  }
+ }
+}

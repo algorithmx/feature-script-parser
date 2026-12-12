@@ -1,0 +1,23 @@
+Onshape regeneration rejections — tools-only UNION targeted by qCreatedBy
+Files: examples/example-06-bolted-flange.fs, example-08-p-clip.fs, example-09-lofted-gusset.fs,
+      example-10-mirrored-bracket.fs (merged as examples/all-examples-2.fs, Feature Studio 3
+      e4fac1fb2b70ac7bb6abc417, post-fix sha256
+      e9d82fa88e00e3cd65b4b0884712f1618aae8a479960dc2d3189eabe71d71011)
+Pre-fix bytes not preserved; target expressions quoted from docs/EXAMPLE_ROUND_FINDINGS.md (F7)
+and the per-example notes.
+
+Local verdict on pre-fix bytes: fscript lint --std onshape-std-library-mirror --max-warnings 0
+  -> 1 file(s): 0 error(s), 0 warning(s), 0 info   (exit 0) for each file
+Onshape static analysis: no notices for Feature Studio 3
+Onshape regeneration: first insertion gave Parts (0), dialog confirm disabled.
+
+--- verbatim Onshape error (one block per feature, identical shape) ---
+@opBoolean: CANNOT_RESOLVE_ENTITIES
+    onshape/std/geomOperations.fs (const opBoolean)
+    Feature Studio 3 (const <feature>)
+
+Pre-fix targets:
+  06: qCreatedBy(id + "fuse")     -> fixed to qCreatedBy(flangeId, EntityType.BODY)
+  08: qCreatedBy(id + "merge")    -> fixed to qCreatedBy(id + "band", EntityType.BODY)
+  09: qCreatedBy(id + "fuse")     -> fixed to qCreatedBy(id + "base", EntityType.BODY)
+  10: qCreatedBy(fusedId, ...)    -> fixed to qCreatedBy(extrudeId, EntityType.BODY)

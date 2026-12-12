@@ -1,0 +1,153 @@
+message_seq: 310
+time: 2026-12-11 12:17:24
+tool: Read
+callID: tool_vxrxN1y4zefjJZRCBTNV73cB
+status: completed
+--- INPUT ---
+{"file_path": "/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/notes/orca-onshape-verification.md"}
+--- OUTPUT (notice-bearing) ---
+1	# ORCA module — Onshape cloud verification and linter divergence notes
+2	
+3	- **Date:** 2026-12-11
+4	- **Module:** [`examples/orca/orca-hand-core.fs`](../orca/orca-hand-core.fs),
+5	  sha256 `1a0edd5fdb9563e736e5013a74f2694cf08fe6bda79569882e026058c3d07ea1`,
+6	  header `FeatureScript 3132`, 446 lines
+7	- **Captures:** `runs/onshape/captures/orca-hand-core.json` (round 1 module),
+8	  `runs/onshape/captures/orca-hand-core-r2.json` (round 2 module, six features,
+9	  sha256 `58496da8…`, also zero notices) and
+10	  `runs/onshape/captures/orca-control-broken.json` (positive control), produced
+11	  by `tools/onshape/driver.mjs` (git-ignored staging data)
+12	
+13	## 1. Cloud run
+14	
+15	| Fact | Value |
+16	|---|---|
+17	| Account / document | Yunlong Lian · `fs-linter-verification` (`f97f47ee4e1ec6b821897ec3`) |
+18	| Studio | Feature Studio 1 (`b74348fe8f9f7332da84bef5`) |
+19	| Method | exact file bytes placed in the studio's **uncommitted** Ace buffer; Onshape recompiled; notices panel read from the DOM |
+20	| Completion | `settled`; `bufEqual: true`; 2705 ms |
+21	| Header version | 3132 (matches the linter's version-aware analysis) |
+22	| FeatureScript notices | **none** — zero errors, warnings, infos |
+23	| Buffer afterwards | restored byte-for-byte to the committed source (`nowEqual: true`) |
+24	
+25	**Positive control.** A copy of the module with `const BORE_CLEARANCE` replaced
+26	by the reserved word `case` was run through the same path in the same session:
+27	Onshape produced a `Feature Studio 1` group with an error at 22:1,
+28	`extraneous input 'case' expecting {<EOF>, 'annotation', 'export', 'enum', 'type',
+29	'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}`
+30	(capture `orca-control-broken.json`). The clean result above is therefore not a
+31	silent read failure.
+32	
+33	This is **verification level 3 — analyzed in Feature Studio** (static analysis
+34	passed). It agrees exactly with `fscript lint --std onshape-std-library-mirror`:
+35	both report nothing.
+36	
+37	## 2. Syntax errors Onshape catches but the linter misses
+38	
+39	**None were found — for this module or in the repository's empirical studies.**
+40	
+41	Two sources were checked:
+42	
+43	1. **This module.** Every construct the linter accepted was also accepted by
+44	   Onshape: top-level `function … returns array`, nested-array indexing,
+45	   `"tooth" ~ i` operation-id expressions, quantity `min(a, min(b, c))`,
+46	   annotation strings with unit text, and the feature set as a whole. Zero
+47	   notices came back.
+48	2. **The repository's differential studies** (`tests/onshape/differential/`):
+49	   - `2b-mutants`: 90 deliberate mutants of 25 syntax/semantic classes, each
+50	     compiled in Onshape and linted. Of the 82 observable mutants, **72 were
+51	     reported by both** and **10 were reported only by the linter**. The
+52	     reverse case — Onshape reporting a syntax error the linter missed — was
+53	     **0**.
+54	   - `2a-corpus`: 49 third-party Feature Studios opened read-only, Onshape
+55	     notices compared with linter findings. The scorecard row
+56	     *"Onshape-only notices, no linter finding"* is **0**.
+57	
+58	So for syntax specifically, the linter is calibrated to Onshape 3132 and, if
+59	anything, is stricter. The divergence runs in the other direction.
+60	
+61	## 3. The actual Onshape-vs-linter divergences (for reference)
+62	
+63	These are the classes where the two disagree, all **linter-stricter**:
+64	
+65	| Class | Onshape | Linter |
+66	|---|---|---|
+67	| Wrong-dimension bound spec (`(degree)` in a length spec, length in `isInteger`) | accepts statically; fails at **runtime** with `Precondition failed (...)` | error (`bound-spec-unit-dimension`) — "beyond Onshape static" |
+68	| Non-integer `IntegerBoundSpec` values | accepts statically; runtime failure | error (`bound-spec-integer`) |
+69	| Precondition/dialog problems (missing bounds, bad query filter, unknown enum member in a precondition) | **yellow** warning, but the feature is then **hidden** from the Part Studio | error (HIDES FEATURE) |
+70	| `undeclared-variable`, `call-argument-type`, `return-type-mismatch` outside preconditions | yellow, and in ordinary function bodies often **no static marker at all** | error/warning |
+71	| Reformat-only changes (whitespace/line breaks) | silent | silent (control class) |
+72	
+73	Message and line differences that remain even when both report:
+74	
+75	- Missing semicolon: Onshape says `Incomplete expression statement` or
+76	  `Invalid expression (missing operator?)`; the linter names its own rule and
+77	  may point at a different line.
+78	- Unbalanced brace: Onshape's notice lands elsewhere in the file; the linter
+79	  reports at the brace.
+80	- `degree-inline` / `unitless-inline`: Onshape is silent, the linter reports.
+81	
+82	## 4. What is still unverified
+83	
+84	Static analysis is not execution. The following can only be settled by
+85	regeneration in a Part Studio (level 4):
+86	
+87	- Whether each feature produces exactly one solid body at default parameters.
+88	- Runtime precondition behaviour (unit specs, bound checks) — the classes in
+89	  section 3 that Onshape only checks at run time.
+90	- Boolean robustness: the gear bores, the spacer pockets, and the blank's
+91	  all-edge fillet.
+92	- Geometric comparison against the STEP volumes recorded in
+93	  [`orca-step-conversion.md`](orca-step-conversion.md).
+94	
+95	## 5. Round 3 — committed, inserted, regenerated
+96	
+97	| Fact | Value |
+98	|---|---|
+99	| Feature Studio 1 committed source | sha256 `90eeffaa7a221ed9b369cf776adb27434cea3bd19312b27e18ae1460ea07318e` (equals `examples/orca/orca-hand-core.fs`) |
+100	| Document version | **`ORCA core v1`** created in `fs-linter-verification` so the features can be inserted |
+101	| Features exposed | all six, via *Add custom features* → Feature Studio 1 → workspace tool *Custom features in this workspace* |
+102	| Insertion target | Part Studio 15 (`b0ddc6fd7a9710c42920970b`) |
+103	| Regeneration result | each instance appears in the feature tree and the body count rose from 1 to 7 (six ORCA bodies plus the studio's pre-existing part); after removing the placeholder blank the count is 6 |
+104	| Notices in the Part Studio | none observed |
+105	
+106	This is **verification level 4 — regenerated in Onshape** for all six features at
+107	default parameters. Screenshots:
+108	
+109	- [`examples/orca/visual/onshape/orca-layout.png`](../orca/visual/onshape/orca-layout.png)
+110	  — **current**: five instances re-inserted with real offsets
+111	  (gear 0, spacer −45, pinion +45, ring +90, pulley −90 mm), fit view.
+112	- [`examples/orca/visual/render/row.png`](../orca/visual/render/row.png)
+113	  — shaded offline render of the same five modelled solids in the same order,
+114	    independent of the Part Studio.
+115	- [`examples/orca/visual/onshape/part-studio-15-orca.png`](../orca/visual/onshape/part-studio-15-orca.png)
+116	  and [`…-part-studio-15.png`](part-studio-15.png) — superseded earlier states
+117	  (overlapping instances; the second includes the placeholder blank).
+118	
+119	The five instances were inserted one at a time through the workspace
+120	*Custom features* menu with explicit `Offset X` values, then framed with the
+121	Part Studio fit command; the feature tree lists all five and the body count is
+122	six (five ORCA bodies plus the studio's pre-existing part). The placeholder
+123	`orcaCarpalBlank` is intentionally not in this layout.
+124	
+125	## 6. How to reproduce
+126	
+127	```
+128	# static analysis through the project harness (uncommitted buffer)
+129	node_repl js:
+130	  const browser = await agent.browsers.get("iab");
+131	  const h = await import(pathToFileURL("<repo>/tools/onshape/driver.mjs").href);
+132	  const tab = await h.studioTab(browser, "featureStudio1");
+133	  const rec = await h.runFile(tab, "<repo>/examples/orca/orca-hand-core.fs");
+134	  await h.saveJson("<repo>/runs/onshape/captures/orca-hand-core.json", rec);
+135	  await h.restore(tab, h.SESSION.elements.featureStudio1);
+136	```
+137	
+138	Offline gate (also logged):
+139	
+140	```
+141	python3 examples/orca/tools/run_lint.py core-final-gate
+142	# -> lint examples/orca/orca-hand-core.fs --std onshape-std-library-mirror --max-warnings 0
+143	# -> exit 0, 0 errors / 0 warnings / 0 info
+144	```
+145	

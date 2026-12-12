@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-11",
+  "document": "fs-linter-verification",
+  "document_id": "f97f47ee4e1ec6b821897ec3",
+  "workspace_id": "0290c4eeaaaaec0dd3d41577",
+  "feature_studio": {
+    "element_id": "b74348fe8f9f7332da84bef5",
+    "module_sha256": "90eeffaa7a221ed9b369cf776adb27434cea3bd19312b27e18ae1460ea07318e",
+    "static_analysis_capture": "runs/onshape/captures/orca-current-visual-debug.json",
+    "static_analysis_notices": 0
+  },
+  "part_studio": {
+    "name": "Part Studio 16",
+    "element_id": "408b5b959c90c610c4468faa",
+    "url": "https://cad.onshape.com/documents/f97f47ee4e1ec6b821897ec3/w/0290c4eeaaaaec0dd3d41577/e/408b5b959c90c610c4468faa",
+    "features_count_including_default_geometry": 10,
+    "parts_count": 6,
+    "construction_planes_hidden": ["Top", "Front", "Right"],
+    "layout_kind": "non-assembly review layout; original local geometry preserved and translated only",
+    "instances": [
+      {"feature": "ORCA 42T Drive Gear 1", "part": "Part 1", "offset_mm": [90, 0, 0]},
+      {"feature": "ORCA 23T Pinion 1", "part": "Part 2", "offset_mm": [130, 0, 0]},
+      {"feature": "ORCA Carpal Core Blank 1", "part": "Part 3", "offset_mm": [0, 0, 0]},
+      {"feature": "ORCA Spacer Flange 8x4x3 1", "part": "Part 4", "offset_mm": [165, 0, 0]},
+      {"feature": "ORCA Ratchet Ring 30T 1", "part": "Part 5", "offset_mm": [95, 45, 0]},
+      {"feature": "ORCA Pulley Flange 1", "part": "Part 6", "offset_mm": [135, 45, 0]}
+    ],
+    "runtime_errors_observed": 0,
+    "overview_screenshot": "examples/orca/visual/onshape-part-studio-16-overview.png",
+    "detail_screenshot": "examples/orca/visual/onshape-part-studio-16-detail.png"
+  },
+  "linter_log": "examples/orca/linter-logs/021-r4-final-verification",
+  "verification_level": 4,
+  "notes": "Dedicated clean visualization created because the earlier Part Studio 15 layout overlapped. Existing Part Studios were not edited."
+}

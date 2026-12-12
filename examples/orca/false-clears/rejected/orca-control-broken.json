@@ -1,0 +1,223 @@
+{
+ "date": "2026-12-11T00:19:23.837Z",
+ "method": "tools/onshape harness: buffer set, uncommitted; notices panel DOM",
+ "file": "/home/dabajabaza/Documents/Workspace/feature-script-parser/runs/onshape/control-broken.fs",
+ "sha256": "793adf081dc579c84fe0b5b37cbdc4e2dcf3a7b3218dbdd94f52ed025334fbc4",
+ "header_version": 3132,
+ "bufEqual": true,
+ "id": 1,
+ "lines": 446,
+ "stale": false,
+ "unchanged": false,
+ "completion": "settled",
+ "errorBubble": null,
+ "timing": {
+  "elapsed": 2593,
+  "endAfterMs": 867,
+  "errorBubble": null,
+  "frames": {
+   "in": [
+    [
+     194,
+     378
+    ],
+    [
+     200,
+     372
+    ],
+    [
+     707,
+     12
+    ],
+    [
+     712,
+     59
+    ],
+    [
+     715,
+     17597
+    ],
+    [
+     715,
+     64
+    ],
+    [
+     727,
+     48
+    ],
+    [
+     864,
+     892231
+    ],
+    [
+     865,
+     320
+    ],
+    [
+     865,
+     83
+    ],
+    [
+     867,
+     18
+    ],
+    [
+     901,
+     370
+    ],
+    [
+     1928,
+     18
+    ]
+   ],
+   "out": [
+    [
+     5,
+     90
+    ],
+    [
+     7,
+     84
+    ],
+    [
+     518,
+     8195
+    ],
+    [
+     518,
+     8195
+    ],
+    [
+     518,
+     1281
+    ],
+    [
+     715,
+     82
+    ],
+    [
+     1743,
+     26
+    ]
+   ]
+  },
+  "inFrames": 13,
+  "outFrames": 7,
+  "phase": "settled",
+  "replies": 11,
+  "requestAfterMs": 518,
+  "sinceEndMs": 1726
+ },
+ "expanded": 0,
+ "paneOpen": true,
+ "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nextraneous input 'case' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}\n\n\t\t22:1   \t\nFeature Studio 1\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+ "sets": [
+  {
+   "element": "Feature Studio 1",
+   "notices": [
+    {
+     "col": 1,
+     "detail": [
+      "Feature Studio 1"
+     ],
+     "line": 22,
+     "message": "extraneous input 'case' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}",
+     "severity": "error",
+     "text": "extraneous input 'case' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} 22:1 Feature Studio 1"
+    }
+   ],
+   "subtitle": "",
+   "text": "Feature Studio 1\n\t\n\t\nextraneous input 'case' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}\n\n\t\t22:1   \t\nFeature Studio 1"
+  },
+  {
+   "element": "Part Studio 1",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 1"
+  },
+  {
+   "element": "Part Studio 10",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 10"
+  },
+  {
+   "element": "Part Studio 11",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 11"
+  },
+  {
+   "element": "Part Studio 12",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 12"
+  },
+  {
+   "element": "Part Studio 13",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 13"
+  },
+  {
+   "element": "Part Studio 14",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 14"
+  },
+  {
+   "element": "Part Studio 15",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 15"
+  },
+  {
+   "element": "Part Studio 2",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 2"
+  },
+  {
+   "element": "Part Studio 3",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 3"
+  },
+  {
+   "element": "Part Studio 4",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 4"
+  },
+  {
+   "element": "Part Studio 5",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 5"
+  },
+  {
+   "element": "Part Studio 6",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 6"
+  },
+  {
+   "element": "Part Studio 7",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 7"
+  },
+  {
+   "element": "Part Studio 8",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 8"
+  },
+  {
+   "element": "Part Studio 9",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 9"
+  }
+ ]
+}

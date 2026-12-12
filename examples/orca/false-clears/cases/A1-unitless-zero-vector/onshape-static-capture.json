@@ -1,0 +1,284 @@
+{
+ "date": "2026-12-12T04:12:44.526Z",
+ "method": "tools/onshape harness: buffer set, uncommitted; notices panel DOM",
+ "file": "/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/orca/orca-fingers.fs",
+ "sha256": "c50b2080606a752f16720ceca12a48ad84836f719315d9588f222a2bab847545",
+ "header_version": 3132,
+ "bufEqual": true,
+ "id": 1,
+ "lines": 3675,
+ "stale": false,
+ "unchanged": false,
+ "completion": "settled",
+ "errorBubble": null,
+ "timing": {
+  "elapsed": 2692,
+  "endAfterMs": 1380,
+  "errorBubble": null,
+  "frames": {
+   "in": [
+    [
+     216,
+     494
+    ],
+    [
+     222,
+     486
+    ],
+    [
+     1007,
+     57
+    ],
+    [
+     1379,
+     185266
+    ],
+    [
+     1380,
+     64
+    ],
+    [
+     1380,
+     12
+    ],
+    [
+     1380,
+     49
+    ],
+    [
+     1436,
+     166308
+    ],
+    [
+     1800,
+     69544
+    ],
+    [
+     1800,
+     83
+    ],
+    [
+     1801,
+     18
+    ],
+    [
+     1802,
+     484
+    ]
+   ],
+   "out": [
+    [
+     17,
+     92
+    ],
+    [
+     24,
+     84
+    ],
+    [
+     771,
+     8195
+    ],
+    [
+     771,
+     8195
+    ],
+    [
+     771,
+     8195
+    ],
+    [
+     771,
+     8195
+    ],
+    [
+     771,
+     8195
+    ],
+    [
+     771,
+     8195
+    ],
+    [
+     771,
+     8195
+    ],
+    [
+     771,
+     8195
+    ],
+    [
+     771,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     8195
+    ],
+    [
+     772,
+     5126
+    ],
+    [
+     1379,
+     82
+    ]
+   ]
+  },
+  "inFrames": 12,
+  "outFrames": 26,
+  "phase": "settled",
+  "replies": 10,
+  "requestAfterMs": 771,
+  "sinceEndMs": 1313
+ },
+ "expanded": 0,
+ "paneOpen": true,
+ "raw": "FeatureScript notices\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+ "sets": [
+  {
+   "element": "Part Studio 1",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 1"
+  },
+  {
+   "element": "Part Studio 10",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 10"
+  },
+  {
+   "element": "Part Studio 11",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 11"
+  },
+  {
+   "element": "Part Studio 12",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 12"
+  },
+  {
+   "element": "Part Studio 13",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 13"
+  },
+  {
+   "element": "Part Studio 14",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 14"
+  },
+  {
+   "element": "Part Studio 15",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 15"
+  },
+  {
+   "element": "Part Studio 16",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 16"
+  },
+  {
+   "element": "Part Studio 2",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 2"
+  },
+  {
+   "element": "Part Studio 3",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 3"
+  },
+  {
+   "element": "Part Studio 4",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 4"
+  },
+  {
+   "element": "Part Studio 5",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 5"
+  },
+  {
+   "element": "Part Studio 6",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 6"
+  },
+  {
+   "element": "Part Studio 7",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 7"
+  },
+  {
+   "element": "Part Studio 8",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 8"
+  },
+  {
+   "element": "Part Studio 9",
+   "notices": [],
+   "subtitle": "",
+   "text": "Monitor\n  Part Studio 9"
+  }
+ ]
+}

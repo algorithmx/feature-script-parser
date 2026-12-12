@@ -1,0 +1,13 @@
+Onshape static-analysis rejection of example-07 (first revision)
+Source bytes: pre-fix revision not preserved by the old linter-log harness; snippet quoted from
+examples/notes/example-07-drafted-enclosure.md and docs/EXAMPLE_ROUND_FINDINGS.md (F6).
+
+Local verdict on pre-fix bytes: fscript lint --std onshape-std-library-mirror --max-warnings 0
+  -> std library: onshape-std-library-mirror (FeatureScript 2960)
+  -> 1 file(s): 0 error(s), 0 warning(s), 0 info   (exit 0)
+
+--- verbatim Onshape error ---
+error 250:7 Duplicate top level symbol name 'LENGTH_BOUNDS'
+(plus accompanying Unused declaration / Multiple declarations markers)
+
+Delivered fixed file sha256: de0fffb0dd77635996557e027ec1ab1cd3739ba9c1cc003a8bc9f862c5a52d98

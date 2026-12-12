@@ -1,0 +1,14 @@
+Onshape regeneration notices — Part Studio 21 (trapezial hollow/stalk boolean)
+Session: sess_92326874-c2d5-4e40-a0ee-288da3d19352, MSG 0796, 2026-12-12 13:50:10
+callID: call_ba5cb33839c80071
+Source bytes: linter-logs/153-all-fingers-cavity-lint/input-orca-fingers.fs
+sha256: 4dbd7a207df389d502891ce5b36c23f4a030e4a702785eab8bcc69c39088f690
+Local verdict on same bytes: fscript check exit 0; fscript lint --std onshape-std-library-mirror --max-warnings 0 -> 0 errors, 0 warnings, 0 info
+
+--- verbatim notice rows (DOM) ---
+@opBoolean: BOOLEAN_NON_MANIFOLD_RESULT
+154:12 onshape/std/geomOperations.fs (const opBoolean)
+3516:5 Feature Studio 5 (THUMB_subtractBodies)
+3600:9 Feature Studio 5 (const orcaThumbTrapezialBody)
+61:17 onshape/std/feature.fs (defineFeature)
+Part Studio 21 (ORCA Thumb Trapezial Body 1)

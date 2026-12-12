@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>ORCA pinky-finger reconstruction comparison</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:24px;background:#fafafa;color:#111}
+.grid{display:flex;flex-wrap:wrap;gap:18px}figure{margin:0;background:white;border:1px solid #ddd;padding:8px}
+figcaption{max-width:520px;font-size:12px;color:#555}table{border-collapse:collapse;background:white}
+td,th{border:1px solid #ddd;padding:6px 9px;font-size:13px}.n{text-align:right;font-variant-numeric:tabular-nums}
+.note{max-width:1100px;line-height:1.5}code{background:#eef;padding:1px 4px}
+</style></head><body><h1>ORCA pinky-finger reconstruction</h1>
+<p class="note">Orange lines are measured STEP sections; dashed blue lines are the same sections
+through the OpenCASCADE mirror of the FeatureScript operations. Volumes compare one physical part.
+Bounding-box acceptance uses the measured envelopes described in WORK_NOTE.md; conservative
+extractor boxes and deviations are also retained. Source-fidelity deviations are independent of
+the mirror-derived regression deltas.</p>
+<table><tr><th>feature</th><th>STEP mm³ (one solid)</th><th>model mm³</th><th>source Δ</th>
+<th>mirror ΔV mm³</th><th>max tight bbox Δ mm</th><th>source solids</th></tr><tr><td><code>orcaPinkyProximalBody</code></td><td class='n'>5040.836</td><td class='n'>4273.859</td><td class='n'>-15.215%</td><td class='n'>+0.000000000</td><td class='n'>0.000700</td><td>1</td></tr><tr><td><code>orcaPinkyProximalSkin</code></td><td class='n'>3387.972</td><td class='n'>3453.869</td><td class='n'>+1.945%</td><td class='n'>+0.000000000</td><td class='n'>0.000193</td><td>1</td></tr></table>
+<div class="grid"><figure><img src="compare_orcaPinkyProximalBody.svg" width="520"><figcaption>Pinky proximal body — mid Y section (XZ)</figcaption></figure><figure><img src="compare_orcaPinkyProximalSkin.svg" width="520"><figcaption>Pinky proximal skin — measured Z section (XY)</figcaption></figure></div></body></html>

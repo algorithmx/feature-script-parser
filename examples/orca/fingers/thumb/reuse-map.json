@@ -1,0 +1,46 @@
+{
+  "schema": "orca-reuse-map/1",
+  "owner_module": "examples/orca/fingers/thumb/orca-thumb-finger.fs",
+  "owner_prefix": "THUMB_",
+  "owned": [
+    {
+      "step_definition": "R-T-AP-NoSensor v12",
+      "feature": "orcaThumbMetacarpalBody"
+    },
+    {
+      "step_definition": "T-TP-Exp v52",
+      "feature": "orcaThumbTrapezialBody"
+    },
+    {
+      "step_definition": "R-T-DP-NoSensor v19",
+      "feature": "orcaThumbDistalBody"
+    },
+    {
+      "step_definition": "T-DP-Skin v24",
+      "feature": "orcaThumbDistalSkin"
+    }
+  ],
+  "reused": [
+    {
+      "chain_slot": "proximalBody",
+      "chain_slot_definition": "P-PP-Assembly v16",
+      "feature": "orcaPinkyProximalBody",
+      "step_definition": "R-P-PP v22",
+      "source_module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+      "local_duplicate": false
+    },
+    {
+      "chain_slot": "proximalSkin",
+      "chain_slot_definition": "P-PP-Assembly v16",
+      "feature": "orcaPinkyProximalSkin",
+      "step_definition": "P-PP-Skin v2",
+      "source_module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+      "local_duplicate": false
+    }
+  ],
+  "notes": [
+    "The thumb module defines only the four owned features.",
+    "The thumb proximal assembly P-PP-Assembly v16 reuses orcaPinkyProximalBody and orcaPinkyProximalSkin from the pinky module; no local duplicate proximal part features are declared.",
+    "The reused symbols are referenced by name only and are not imported, edited, or redefined by this module."
+  ]
+}

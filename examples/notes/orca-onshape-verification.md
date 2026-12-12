@@ -163,6 +163,35 @@ This remains **verification level 4** at nominal geometry parameters, now with a
 visually verified, non-overlapping layout. Boundary-value and regression-matrix
 testing is still outstanding.
 
+## 6.2 All-five-fingers module — cloud verified (level 4)
+
+The final 17-feature finger module ([`examples/orca/orca-fingers.fs`](../orca/orca-fingers.fs),
+sha256 `ef4c1cdd9976d3c9ee0d56962fa243fcc14a059004397da91f184743ea3f992f`)
+was committed to **Feature Studio 5** (`bd4b853cbf38d05a87ca8b9e`). Static analysis of
+the exact bytes is clean, gates `160-all-fingers-solid-check`, `161-all-fingers-solid-lint`
+and `162-all-fingers-live-final` record fscript exit 0, and every mirror produces one
+valid single-shell solid.
+
+Live regeneration:
+
+- **Part Studio 18** now contains **17 parts** after the fixes propagated.
+- **Part Studio 23** contains the final trapezial body with an empty notice group.
+- The exact bytes were compiled without FeatureStudio notices before insertion.
+
+Cloud-only defects found and fixed during this stage:
+
+- mixed unitless/length vector origins in index/middle/pinky (`Can not add number and ValueWithUnits`);
+- thumb loft failures from self-intersecting cavities, inconsistent winding/start order,
+  and a disconnected cavity island;
+- non-manifold boolean topology in the trapezial hollow/stalk construction, replaced with
+  a documented solid measured-section loft fallback.
+
+All five fingers therefore regenerate at default geometry parameters. Index/middle/pinky
+tools-only-UNION attribution is confirmed by their successful live regenerations and
+subsequent boolean operations. Remaining risk is boundary parameters beyond the swept
+ranges, repeated instances, patterns and upstream topology edits. Part Studio 18 also has
+an unrelated older `Linear pattern 1` notice (`PATTERN_SELECT_PARTS`) from a previous example.
+
 ## 7. How to reproduce
 
 ```

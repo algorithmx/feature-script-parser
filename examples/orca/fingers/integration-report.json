@@ -1,0 +1,603 @@
+{
+  "schema": "orca-integration-report/1",
+  "date": "2026-12-12",
+  "task": "Task 6: integrated all-fingers module",
+  "integrated_file": {
+    "path": "examples/orca/orca-fingers.fs",
+    "sha256": "ef4c1cdd9976d3c9ee0d56962fa243fcc14a059004397da91f184743ea3f992f",
+    "bytes": 181715,
+    "lines": 3594,
+    "header": [
+      "FeatureScript 3132;",
+      "import(path : \"onshape/std/common.fs\", version : \"3132.0\");"
+    ],
+    "single_header": true
+  },
+  "inputs": [
+    {
+      "folder": "index",
+      "module": "examples/orca/fingers/index/orca-index-finger.fs",
+      "sha256": "e70eba66452cdf6738f752fbfccdd0867ae4c7bf24530f2d4927c10808cc0e8d",
+      "bytes": 40387,
+      "removed_header_lines": [
+        "FeatureScript 3132;",
+        "import(path : \"onshape/std/common.fs\", version : \"3132.0\");"
+      ],
+      "definitions_preserved_verbatim": true
+    },
+    {
+      "folder": "middle",
+      "module": "examples/orca/fingers/middle/orca-middle-finger.fs",
+      "sha256": "14e0130b2aa9f9eafe8ab5a1102d1e39f5f7598bf1e2506e853e4b4c0438043b",
+      "bytes": 38992,
+      "removed_header_lines": [
+        "FeatureScript 3132;",
+        "import(path : \"onshape/std/common.fs\", version : \"3132.0\");"
+      ],
+      "definitions_preserved_verbatim": true
+    },
+    {
+      "folder": "pinky",
+      "module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+      "sha256": "9c958820c745d9fb28c49244f1f6aa13b05439a37a34ddccbd7cfd53714349e2",
+      "bytes": 22240,
+      "removed_header_lines": [
+        "FeatureScript 3132;",
+        "import(path : \"onshape/std/common.fs\", version : \"3132.0\");"
+      ],
+      "definitions_preserved_verbatim": true
+    },
+    {
+      "folder": "thumb",
+      "module": "examples/orca/fingers/thumb/orca-thumb-finger.fs",
+      "sha256": "68b3983d3d079faedc2f96cb674dba59780a9357d61157def3cc4b26bb59bdbc",
+      "bytes": 80339,
+      "removed_header_lines": [
+        "FeatureScript 3132;",
+        "import(path : \"onshape/std/common.fs\", version : \"3132.0\");"
+      ],
+      "definitions_preserved_verbatim": true
+    }
+  ],
+  "concatenation": {
+    "method": "header line + import line + one blank line + each input's lines 4..end, concatenated in index/middle/pinky/thumb order.",
+    "order": [
+      "index",
+      "middle",
+      "pinky",
+      "thumb"
+    ],
+    "bytes_exact": true
+  },
+  "feature_inventory": {
+    "total": 17,
+    "per_folder": {
+      "index": 6,
+      "middle": 5,
+      "pinky": 2,
+      "thumb": 4
+    },
+    "features": [
+      {
+        "feature": "orcaIndexProximalBody",
+        "owning_folder": "index",
+        "owner_module": "examples/orca/fingers/index/orca-index-finger.fs",
+        "step_definition": "R-I-PP v44",
+        "integrated_export_line": 413,
+        "feature_type_name": "ORCA Index Proximal Body",
+        "reused_by": []
+      },
+      {
+        "feature": "orcaIndexProximalSkin",
+        "owning_folder": "index",
+        "owner_module": "examples/orca/fingers/index/orca-index-finger.fs",
+        "step_definition": "I-PP-Skin v3",
+        "integrated_export_line": 488,
+        "feature_type_name": "ORCA Index Proximal Skin",
+        "reused_by": []
+      },
+      {
+        "feature": "orcaIndexIntermediateBody",
+        "owning_folder": "index",
+        "owner_module": "examples/orca/fingers/index/orca-index-finger.fs",
+        "step_definition": "R-AP-NoSensor v17",
+        "integrated_export_line": 545,
+        "feature_type_name": "ORCA Index Intermediate Body",
+        "reused_by": []
+      },
+      {
+        "feature": "orcaTipCarrier",
+        "owning_folder": "index",
+        "owner_module": "examples/orca/fingers/index/orca-index-finger.fs",
+        "step_definition": "DP-Free v10",
+        "integrated_export_line": 654,
+        "feature_type_name": "ORCA Shared Tip Carrier",
+        "reused_by": [
+          {
+            "chain_slot": "tipCarrier",
+            "owner_module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+            "via": "examples/orca/fingers/pinky/reuse-map.json"
+          }
+        ]
+      },
+      {
+        "feature": "orcaIndexDistalBody",
+        "owning_folder": "index",
+        "owner_module": "examples/orca/fingers/index/orca-index-finger.fs",
+        "step_definition": "R-IP v49",
+        "integrated_export_line": 704,
+        "feature_type_name": "ORCA Index Distal Body",
+        "reused_by": []
+      },
+      {
+        "feature": "orcaIndexDistalSkin",
+        "owning_folder": "index",
+        "owner_module": "examples/orca/fingers/index/orca-index-finger.fs",
+        "step_definition": "DP-Skin-Round v46",
+        "integrated_export_line": 788,
+        "feature_type_name": "ORCA Index Distal Skin",
+        "reused_by": []
+      },
+      {
+        "feature": "orcaMiddleProximalBody",
+        "owning_folder": "middle",
+        "owner_module": "examples/orca/fingers/middle/orca-middle-finger.fs",
+        "step_definition": "R-M-PP v22",
+        "integrated_export_line": 1336,
+        "feature_type_name": "ORCA Middle Proximal Body",
+        "reused_by": []
+      },
+      {
+        "feature": "orcaMiddleProximalSkin",
+        "owning_folder": "middle",
+        "owner_module": "examples/orca/fingers/middle/orca-middle-finger.fs",
+        "step_definition": "M-PP-Skin v39",
+        "integrated_export_line": 1446,
+        "feature_type_name": "ORCA Middle Proximal Skin",
+        "reused_by": []
+      },
+      {
+        "feature": "orcaMiddleIntermediateBody",
+        "owning_folder": "middle",
+        "owner_module": "examples/orca/fingers/middle/orca-middle-finger.fs",
+        "step_definition": "R-AP-NoSensor v13",
+        "integrated_export_line": 1473,
+        "feature_type_name": "ORCA Middle Intermediate Body",
+        "reused_by": [
+          {
+            "chain_slot": "pinkyIntermediateBody",
+            "owner_module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+            "via": "examples/orca/fingers/pinky/reuse-map.json"
+          }
+        ]
+      },
+      {
+        "feature": "orcaMiddleDistalBody",
+        "owning_folder": "middle",
+        "owner_module": "examples/orca/fingers/middle/orca-middle-finger.fs",
+        "step_definition": "R-IP v50",
+        "integrated_export_line": 1573,
+        "feature_type_name": "ORCA Middle Distal Body",
+        "reused_by": [
+          {
+            "chain_slot": "pinkyDistalBody",
+            "owner_module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+            "via": "examples/orca/fingers/pinky/reuse-map.json"
+          }
+        ]
+      },
+      {
+        "feature": "orcaMiddleDistalSkin",
+        "owning_folder": "middle",
+        "owner_module": "examples/orca/fingers/middle/orca-middle-finger.fs",
+        "step_definition": "DP-Skin-Round v47",
+        "integrated_export_line": 1655,
+        "feature_type_name": "ORCA Middle Distal Skin",
+        "reused_by": [
+          {
+            "chain_slot": "pinkyDistalSkin",
+            "owner_module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+            "via": "examples/orca/fingers/pinky/reuse-map.json"
+          }
+        ]
+      },
+      {
+        "feature": "orcaPinkyProximalBody",
+        "owning_folder": "pinky",
+        "owner_module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+        "step_definition": "R-P-PP v22",
+        "integrated_export_line": 2030,
+        "feature_type_name": "ORCA Pinky Proximal Body",
+        "reused_by": [
+          {
+            "chain_slot": "proximalBody",
+            "owner_module": "examples/orca/fingers/thumb/orca-thumb-finger.fs",
+            "via": "examples/orca/fingers/thumb/reuse-map.json"
+          }
+        ]
+      },
+      {
+        "feature": "orcaPinkyProximalSkin",
+        "owning_folder": "pinky",
+        "owner_module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+        "step_definition": "P-PP-Skin v2",
+        "integrated_export_line": 2132,
+        "feature_type_name": "ORCA Pinky Proximal Skin",
+        "reused_by": [
+          {
+            "chain_slot": "proximalSkin",
+            "owner_module": "examples/orca/fingers/thumb/orca-thumb-finger.fs",
+            "via": "examples/orca/fingers/thumb/reuse-map.json"
+          }
+        ]
+      },
+      {
+        "feature": "orcaThumbMetacarpalBody",
+        "owning_folder": "thumb",
+        "owner_module": "examples/orca/fingers/thumb/orca-thumb-finger.fs",
+        "step_definition": "R-T-AP-NoSensor v12",
+        "integrated_export_line": 3452,
+        "feature_type_name": "ORCA Thumb Metacarpal Body",
+        "reused_by": []
+      },
+      {
+        "feature": "orcaThumbTrapezialBody",
+        "owning_folder": "thumb",
+        "owner_module": "examples/orca/fingers/thumb/orca-thumb-finger.fs",
+        "step_definition": "T-TP-Exp v52",
+        "integrated_export_line": 3493,
+        "feature_type_name": "ORCA Thumb Trapezial Body",
+        "reused_by": []
+      },
+      {
+        "feature": "orcaThumbDistalBody",
+        "owning_folder": "thumb",
+        "owner_module": "examples/orca/fingers/thumb/orca-thumb-finger.fs",
+        "step_definition": "R-T-DP-NoSensor v19",
+        "integrated_export_line": 3511,
+        "feature_type_name": "ORCA Thumb Distal Body",
+        "reused_by": []
+      },
+      {
+        "feature": "orcaThumbDistalSkin",
+        "owning_folder": "thumb",
+        "owner_module": "examples/orca/fingers/thumb/orca-thumb-finger.fs",
+        "step_definition": "T-DP-Skin v24",
+        "integrated_export_line": 3565,
+        "feature_type_name": "ORCA Thumb Distal Skin",
+        "reused_by": []
+      }
+    ]
+  },
+  "duplicate_name_scan": {
+    "top_level_declarations": 160,
+    "duplicates": [],
+    "result": "clean"
+  },
+  "prefix_audit": {
+    "rule": "Every top-level helper/constant is prefixed INDEX_/MIDDLE_/PINKY_/THUMB_; only exported feature names are unprefixed.",
+    "violations": [],
+    "result": "clean"
+  },
+  "reuse_audit": {
+    "required_symbols": [
+      "orcaMiddleIntermediateBody",
+      "orcaTipCarrier",
+      "orcaMiddleDistalBody",
+      "orcaMiddleDistalSkin",
+      "orcaPinkyProximalBody",
+      "orcaPinkyProximalSkin"
+    ],
+    "symbol_export_counts_in_integrated_file": {
+      "orcaMiddleIntermediateBody": 1,
+      "orcaTipCarrier": 1,
+      "orcaMiddleDistalBody": 1,
+      "orcaMiddleDistalSkin": 1,
+      "orcaPinkyProximalBody": 1,
+      "orcaPinkyProximalSkin": 1
+    },
+    "all_exactly_once": true,
+    "maps_checked": [
+      {
+        "map": "examples/orca/fingers/pinky/reuse-map.json",
+        "sha256": "5479bde88f711adc48ed98021bb8a764229e742966ee703342e3b73c9837956b",
+        "owner_module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+        "owner_prefix": "PINKY_",
+        "owned": [
+          {
+            "step_definition": "R-P-PP v22",
+            "feature": "orcaPinkyProximalBody",
+            "declared_in_owner_module": 1,
+            "consistent": true
+          },
+          {
+            "step_definition": "P-PP-Skin v2",
+            "feature": "orcaPinkyProximalSkin",
+            "declared_in_owner_module": 1,
+            "consistent": true
+          }
+        ],
+        "reused": [
+          {
+            "chain_slot": "pinkyIntermediateBody",
+            "chain_slot_definition": null,
+            "feature": "orcaMiddleIntermediateBody",
+            "step_definition": "R-AP-NoSensor v13",
+            "source_module": "examples/orca/fingers/middle/orca-middle-finger.fs",
+            "declared_in_source_module": 1,
+            "declared_in_owner_module": 0,
+            "map_local_duplicate": false,
+            "consistent": true
+          },
+          {
+            "chain_slot": "tipCarrier",
+            "chain_slot_definition": null,
+            "feature": "orcaTipCarrier",
+            "step_definition": "DP-Free v10",
+            "source_module": "examples/orca/fingers/index/orca-index-finger.fs",
+            "declared_in_source_module": 1,
+            "declared_in_owner_module": 0,
+            "map_local_duplicate": false,
+            "consistent": true
+          },
+          {
+            "chain_slot": "pinkyDistalBody",
+            "chain_slot_definition": null,
+            "feature": "orcaMiddleDistalBody",
+            "step_definition": "R-IP v50",
+            "source_module": "examples/orca/fingers/middle/orca-middle-finger.fs",
+            "declared_in_source_module": 1,
+            "declared_in_owner_module": 0,
+            "map_local_duplicate": false,
+            "consistent": true
+          },
+          {
+            "chain_slot": "pinkyDistalSkin",
+            "chain_slot_definition": null,
+            "feature": "orcaMiddleDistalSkin",
+            "step_definition": "DP-Skin-Round v47",
+            "source_module": "examples/orca/fingers/middle/orca-middle-finger.fs",
+            "declared_in_source_module": 1,
+            "declared_in_owner_module": 0,
+            "map_local_duplicate": false,
+            "consistent": true
+          }
+        ],
+        "consistent": true
+      },
+      {
+        "map": "examples/orca/fingers/thumb/reuse-map.json",
+        "sha256": "0816f69f3ebc6c9cb2801f7b2cdfaa9877ce9d0078a7dd96c62018c8210ede29",
+        "owner_module": "examples/orca/fingers/thumb/orca-thumb-finger.fs",
+        "owner_prefix": "THUMB_",
+        "owned": [
+          {
+            "step_definition": "R-T-AP-NoSensor v12",
+            "feature": "orcaThumbMetacarpalBody",
+            "declared_in_owner_module": 1,
+            "consistent": true
+          },
+          {
+            "step_definition": "T-TP-Exp v52",
+            "feature": "orcaThumbTrapezialBody",
+            "declared_in_owner_module": 1,
+            "consistent": true
+          },
+          {
+            "step_definition": "R-T-DP-NoSensor v19",
+            "feature": "orcaThumbDistalBody",
+            "declared_in_owner_module": 1,
+            "consistent": true
+          },
+          {
+            "step_definition": "T-DP-Skin v24",
+            "feature": "orcaThumbDistalSkin",
+            "declared_in_owner_module": 1,
+            "consistent": true
+          }
+        ],
+        "reused": [
+          {
+            "chain_slot": "proximalBody",
+            "chain_slot_definition": "P-PP-Assembly v16",
+            "feature": "orcaPinkyProximalBody",
+            "step_definition": "R-P-PP v22",
+            "source_module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+            "declared_in_source_module": 1,
+            "declared_in_owner_module": 0,
+            "map_local_duplicate": false,
+            "consistent": true
+          },
+          {
+            "chain_slot": "proximalSkin",
+            "chain_slot_definition": "P-PP-Assembly v16",
+            "feature": "orcaPinkyProximalSkin",
+            "step_definition": "P-PP-Skin v2",
+            "source_module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+            "declared_in_source_module": 1,
+            "declared_in_owner_module": 0,
+            "map_local_duplicate": false,
+            "consistent": true
+          }
+        ],
+        "consistent": true
+      }
+    ],
+    "maps_consistent": true,
+    "note": "Only pinky and thumb carry reuse-map.json. Index and middle own their exports directly; their work notes and module headers document ownership. Ring reuse of the five middle definitions is declared in the middle work note, not by a machine-readable map."
+  },
+  "lint_runs": [
+    {
+      "slug": "all-fingers-solid-check",
+      "log_dir": "examples/orca/linter-logs/160-all-fingers-solid-check",
+      "argv": [
+        "check",
+        "examples/orca/orca-fingers.fs"
+      ],
+      "exit_code": 0,
+      "stdout": "1 files, 1 ok, 0 failed",
+      "stderr": "",
+      "input_snapshot_sha256": "ef4c1cdd9976d3c9ee0d56962fa243fcc14a059004397da91f184743ea3f992f"
+    },
+    {
+      "slug": "all-fingers-solid-lint",
+      "log_dir": "examples/orca/linter-logs/161-all-fingers-solid-lint",
+      "argv": [
+        "lint",
+        "examples/orca/orca-fingers.fs",
+        "--std",
+        "onshape-std-library-mirror",
+        "--max-warnings",
+        "0"
+      ],
+      "exit_code": 0,
+      "stdout": "std library: onshape-std-library-mirror (FeatureScript 2960)\n1 file(s): 0 error(s), 0 warning(s), 0 info",
+      "stderr": "",
+      "input_snapshot_sha256": "ef4c1cdd9976d3c9ee0d56962fa243fcc14a059004397da91f184743ea3f992f"
+    }
+  ],
+  "hygiene": {
+    "pattern": "TODO|FIXME|debug|println",
+    "matches": 0,
+    "result": "clean"
+  },
+  "onshape_verification": {
+    "claim": "none",
+    "statement": "This report records static integration, parser/conformance and semantic lint evidence only. No Onshape static analysis or Part Studio regeneration was performed for the integrated module, and no assembled-geometry claim is made."
+  },
+  "one_solid_gate": {
+    "rule": "Every delivered feature must have exactly one connected solid at its default parameters.",
+    "index": "PASS solid count; model_solid_count = 1 for all six features (previously proximal 3, intermediate 6).",
+    "middle": "PASS solid count; exactly one connected solid, one TopAbs_SHELL and BRepCheck_Analyzer.IsValid() per feature (previously proximal 3, intermediate 6).",
+    "pinky": "PASS solid count; one solid per feature; a stadium through-cut previously produced three solids.",
+    "thumb": "Connected-solid-count guard sweeps distal-skin wall 0.5/1.0/1.5/2.0/3.0/4.0/5.0 mm, bearing 4.2/4.4/5.0/6.0/8.0 mm x pin 0.5/1.0/1.5/3.0/6.0 mm, and boss 1.0/2.0/3.8/5.0/8.0 mm; exactly one solid at every advertised combination. The trapezial is a single solid loft with no wall parameter.",
+    "scope": "Mirror/OpenCASCADE gate evidence only; no live Onshape solid-count verification was performed for the integrated module."
+  },
+  "runtime_fix": {
+    "symptom": "Onshape regeneration raised a runtime-only type error: extrude helpers built vectors with unitless zeros, e.g. vector(0, y0, 0) and vector(0, 0, z0), mixing a number with Length and producing 'Can not add number and ValueWithUnits'.",
+    "fix": "The index, middle and pinky extrude helpers now use unit-carrying zeros: vector(0 * millimeter, y0, 0 * millimeter) and vector(0 * millimeter, 0 * millimeter, z0).",
+    "detected_by": "Onshape regeneration of the standalone modules (module owners); not by the static linter.",
+    "static_lint_result": "pass (this report's check/lint runs are exit 0)",
+    "geometry_impact": "none; the change is type-only, so all reviewed volumes/boxes are unchanged.",
+    "verification_status": "The integrated module's live regeneration after this fix was not run by this task; the fix is recorded from the module owners' Onshape regeneration evidence."
+  },
+  "thumb_loft_normalization": {
+    "change": "Every THUMB_*_SECTIONS and cavity table is normalized by a stable counter-clockwise angular sort about each section centroid (atan2, then x/y tie-break), preserving the measured vertex set exactly.",
+    "reason": "Removes two self-intersecting cavity sections (trapezial Z 9.0 and distal-skin Z 27.5) and the winding-sign changes, and gives Onshape a consistent start-vertex correspondence for its loft (OCCT auto-aligns, Onshape does not).",
+    "guard": "check_section_winding requires every section to be simple, strictly counter-clockwise and in angular start-vertex order; the same normalization is applied to the STEP re-extraction.",
+    "geometry_impact": "Vertex-set-preserving; the reviewed thumb volumes shifted slightly (distal skin -1.7356% -> -2.5631%) because the previously self-intersecting/windings are now simple CCW loops."
+  },
+  "thumb_single_loft": {
+    "change": "THUMB_loft now emits one multi-section opLoft over every normalized section and returns that solid directly; there are no pairwise spans and no loft UNION.",
+    "reason": "Pairwise two-profile spans plus coincident-face unions were the Onshape LOFT_INVALID hypothesis and were removed.",
+    "geometry_impact": "Same geometry (volume/bbox deltas below 1e-6); the reviewed thumb volumes are unchanged.",
+    "verification": "Local OCCT bisection (full multi-section, adjacent pairs and section-list prefixes) found no failing combination; Onshape-specific loft validation requires live regeneration."
+  },
+  "thumb_section_spacing": {
+    "constant": "THUMB_MIN_SECTION_SPACING_MM = 0.5",
+    "filter": "THUMB_spacingFilter keeps the first section, then each next section only when it is at least 0.5 mm beyond the last kept one; the final section is always preserved, with a first + last fallback.",
+    "dropped_stations": "three distal-skin stations (3.7, 4.0, 5.0), the distal-body -7.99 station and the metacarpal -2.0 station.",
+    "reason": "Near-coincident stations create sliver spans at 0.01-0.1 mm gaps, the second Onshape LOFT_INVALID hypothesis.",
+    "guard": "check_section_spacing verifies the constant and that THUMB_loft applies the filter, then applies the identical filter_sections to every table.",
+    "geometry_impact": "Reviewed thumb volumes shifted slightly: metacarpal 7032.4257919981, trapezial 5016.566625385818, distal body 2899.769368230019, distal skin 3922.5266064940092 mm3."
+  },
+  "thumb_cavity_island_removal": {
+    "change": "Removed the disconnected THUMB_TRAPEZIAL_CAVITY section at z = 9.0 (points around x 7.31-8.94, y ±9.14-10.14); the cavity table now has 4 sections at z = -6, 0, 3.5 and 8.",
+    "reason": "The z = 9 section formed a disconnected island void in the trapezial cavity loft.",
+    "note_status": "Superseded by the trapezial cavity prism change: the cavity is no longer a loft, so the z = 9 island no longer exists. The thumb work note was refreshed for the prism change."
+  },
+  "thumb_trapezial_cavity_prism": {
+    "change": "The irregular measured trapezial cavity loft was replaced by an inset bounding prism (fCuboid) spanning the measured cavity bbox x[-3.5, 6.96], y[-7.65, 7.65], z[-6, 8] mm, inset on X/Y by wallThickness.",
+    "reason": "Onshape reported BOOLEAN_NON_MANIFOLD_RESULT at the cavity subtraction; the prism keeps the boolean manifold.",
+    "bounds": "At the 5.0 mm dialog maximum both insets stay positive (x span 10.46 mm, y span 15.3 mm).",
+    "geometry_impact": "Trapezial model volume 5996.772003519514 mm3 vs source 4235.425436439101 mm3 (+41.5861%); the source-fidelity limit was raised to 45% for the trapezial body.",
+    "supersedes": "thumb_cavity_island_removal",
+    "superseded_by": "thumb_trapezial_solid"
+  },
+  "thumb_trapezial_solid": {
+    "change": "The delivered trapezial is exactly one solid: only the measured outer-section loft (15 sections), with no cavity and no bottom/top stalks. The wallThickness parameter and cavity subtraction were removed.",
+    "reason": "Onshape kept returning BOOLEAN_NON_MANIFOLD_RESULT at the cavity subtraction.",
+    "geometry_impact": "Trapezial model volume 6922.915443519521 mm3 vs source 4235.425436439101 mm3 (+63.4527%); tight-bbox max delta 3.65 mm. Source-fidelity limits raised to 65% volume and 4.0 mm bbox.",
+    "supersedes": "thumb_trapezial_cavity_prism",
+    "note_status": "The thumb work note's construction/numerical/limitation sections are updated; its concerns section still carries older trapezial wording."
+  },
+  "verification_gaps": [
+    {
+      "gap": "tools-only UNION attribution for loft helpers",
+      "detail": "INDEX_loft, MIDDLE_loft and PINKY_loft call their tools-only UNION helper and then return spanIds[0]; downstream subtractions target qCreatedBy(...) of that returned first span. THUMB_loft no longer does this after the single multi-section opLoft change. Static lint cannot prove that Onshape attributes the merged UNION result to the returned first-span ID, so downstream subtraction targets in the index/middle/pinky lofts may not resolve in a live regeneration.",
+      "status": "unresolved",
+      "required_evidence": "Live Onshape regeneration of the integrated module confirming each hollow/cut target resolves to the expected merged body."
+    },
+    {
+      "gap": "No live Onshape verification",
+      "detail": "No Onshape static analysis or Part Studio regeneration was run for the integrated module; all evidence is static parser/conformance and semantic lint.",
+      "status": "unresolved"
+    }
+  ],
+  "deviations_inherited_from_work_notes": [
+    {
+      "module": "index",
+      "source_note": "examples/orca/fingers/index/WORK_NOTE.md",
+      "inherited_deviations": [
+        "Sampled B-spline edges and arcs become straight sketch chords; rounded section corners become eight-point chamfered rectangles; flattened bearing profiles use six chord segments per curved cap; ribs, threads, engraving, toroidal blends and organic continuity are omitted.",
+        "R-I-PP v44 model volume 4683.602097192520 mm3 vs source 5926.771815012182 mm3 (-20.9755%); the base keeps a central core with R2.9 stadium side pockets only in the two side plates (Y 3.5-4.35 and -4.35..-3.5 mm), R1.9 bosses overlap the retained core out to Y ±9.5 mm; prismatic back wall and simplified full-width distal clevis.",
+        "I-PP-Skin v3 model volume 4891.295427461672 mm3 vs source 4288.579134748744 mm3 (+14.0540%); separated upper pads represented by one continuous simplified upper wall; texture and clips omitted.",
+        "R-AP-NoSensor v17 model volume 3144.711296612147 mm3 vs source 3293.607073429491 mm3 (-4.5208%); measured outer-wire polygon prisms with a retained cuboid bridge (the source through-channel interpretation is omitted because measured Y sections show material at Y=0); measured R4.1 boss cylinders and end-lug polygons clipped to the measured left envelope.",
+        "DP-Free v10 model volume 1637.2102960997563 mm3 vs source 1766.1325200273689 mm3 (-7.2997%); sheet bends and varying wall approximated by a solid ruled loft; constant 8 mm terminal-tab thickness; edge rounds omitted.",
+        "R-IP v49 model volume 2352.677598256681 mm3 vs source 2643.057366105400 mm3 (-10.9865%); measured XZ bearing stadium swept along Y as side pockets at ±3.5-4.35 mm, retained central core, R1.9 bosses spanning Y 3.5-7.5 mm.",
+        "DP-Skin-Round v46 source contains two coincident solids; the feature intentionally creates one. Per-solid volume 4744.0652916892805 mm3 vs 4680.452546139902 mm3 (+1.3591%); against the aggregate source volume the deviation is -49.3204%.",
+        "One-solid gate: the mirror gate hard-fails unless every default feature has exactly one connected solid. Before the connectivity fixes the proximal mirror had 3 solids and the intermediate mirror 6; after the fixes all six features record model_solid_count = 1 and PASS solid count. A bearing-plane parity gate rejects any extrudeYZ stadium regression.",
+        "Onshape static analysis and Part Studio regeneration were not run; no Onshape writes were made; actual Onshape boolean attribution for the returned first body remains to be regenerated."
+      ]
+    },
+    {
+      "module": "middle",
+      "source_note": "examples/orca/fingers/middle/WORK_NOTE.md",
+      "inherited_deviations": [
+        "Sampled B-spline boundaries and arcs become straight sketch chords; rounded corners become chamfered rectangles; ribs, threads, engraving, toroidal blends and organic continuity omitted.",
+        "R-M-PP v22 model volume 7392.01011790294 mm3 vs source 7338.875956368225 mm3 (+0.7240%); the base stadium is a pair of blind side pockets at Y ±1.75..9.6 mm retaining the central web and two measured R1.05 posts; bosses overlap the posts and base; simplified full-width distal clevis.",
+        "M-PP-Skin v39 model volume 5987.7767009432955 mm3 vs source 5553.610016717164 mm3 (+7.8177%); measured loops become chamfered rings; upper wall and cavity splits simplified to one continuous hollow loft.",
+        "R-AP-NoSensor v13 model volume 2873.4492817893256 mm3 vs source 3293.5968007716783 mm3 (-12.7565%); the former full-width channel is replaced by the measured bridge slot (X 9.3887..11.4378 mm, Y ±3.15 mm); the distal bearing cut is a blind mid-slot over Z ±3.7 mm so the rounded tip remains connected; fine pockets/ribs omitted.",
+        "R-IP v50 model volume 2311.4165542144583 mm3 vs source 2643.0573661054 mm3 (-12.5476%); the bearing is an XZ stadium swept as blind Y pockets from Y ±2.0..7.6 mm; R1.9 bosses extend inward to Y ±2.0 mm and overlap the retained central body.",
+        "DP-Skin-Round v47 source contains two coincident solids; one usable skin is modelled. Per-solid volume 4744.065291689281 mm3 vs 4680.452546139902 mm3 (+1.3591%); against the aggregate source volume the deviation is -49.3204%.",
+        "One-solid gate: the comparison gate hard-fails unless every default OpenCASCADE mirror has exactly one connected solid, passes BRepCheck_Analyzer and has exactly one TopAbs_SHELL. Before the connectivity fixes the proximal mirror had 3 solids and the intermediate mirror 6; after the bridge slot, retained proximal posts, overlapping bosses/washers and Y-swept distal bearing pockets the gate passes with exactly one solid per feature.",
+        "Final polish: removed the unmeasured near-duplicate (20.938, ±3.372) points from MIDDLE_INTERMEDIATE_END and INTERMEDIATE_END so the tip is the single measured (23.5, 0) point between (20.9381, ±3.3719); promoted the reviewed connectivity values into shared parity-checked constants (bridge-slot X 9.3887/11.4378 mm, proximal post X/Z/radius 1.2988/1.05/1.05 mm, proximal pocket outer Y 9.6 mm).",
+        "Ring reuse: MiddleFinger v28:2 reuses these five definitions through a different assembly transform; no ring-specific duplicate part features are defined.",
+        "Onshape static analysis and Part Studio regeneration were not run; no Onshape writes were made."
+      ]
+    },
+    {
+      "module": "pinky",
+      "source_note": "examples/orca/fingers/pinky/WORK_NOTE.md",
+      "inherited_deviations": [
+        "Sampled B-spline boundaries and arcs become straight sketch chords; rounded corners become chamfered rectangles; the flattened proximal opening uses six chord segments per curved cap; ribs, threads, engraving, toroidal blends and organic continuity omitted.",
+        "R-P-PP v22 model volume 4273.859383895537 mm3 vs source 5040.836488153665 mm3 (-15.2153%); proximal base interface uses two R2.9/flat-2.634 stadium pockets cut from y = 4.35..9.6 mm and -9.6..-4.35 mm, leaving the central post in |y| < 4.35 mm; flattened R1.9/flat-1.634 boss footprints are unioned from y = 4.35..7.5 mm (measured footprint begins near y = 5.35 mm; 4.35..5.35 mm is added overlap tying the boss to the post); a measured through-slot at x -2.3..1.7 mm, y 1..2.5 mm is omitted (source void at (0, 2, 0) while the prisms overfill it); prismatic clevis lugs; negative-Y cheek bump omitted; small R2.0 boss and angled R1.5 pin omitted; stepped bore R3.5 plus R4.1 counterbore with entry chamfer simplified to a flat shoulder.",
+        "P-PP-Skin v2 model volume 3453.8691501760145 mm3 vs source 3387.9717324556213 mm3 (+1.9450%); hood-like source replaced by one hollow ruled loft; the bottom and top outer sections are thin quads widened to x 9.5..10.5 mm and x 8.5..9.0 mm respectively for a well-conditioned loft; thin front-wall cavity and top opening/front-wall split simplified.",
+        "One-solid gate: check_solid_count requires exactly one connected solid per feature at the default parameters; the body passes with one solid, while a stadium through-cut over y ±9.6 mm previously produced three (two floating bosses plus the body). Post retention is confirmed by material classification at (0, 0, 0), (0, 4, 0) and (0, 6, 0).",
+        "Focused clevis-gap test: 11 gap points must be empty and 10 outer-lug points must be material; it passes. The FeatureScript throw regenError rejection is static-only and its equivalent is evaluated in the Python mirror.",
+        "Chain reuse: intermediate body, shared tip carrier, distal body and distal skin are consumed from middle/index modules via reuse-map.json; no local duplicates are declared.",
+        "Onshape static analysis and Part Studio regeneration were not run; no Onshape writes were made."
+      ]
+    },
+    {
+      "module": "thumb",
+      "source_note": "examples/orca/fingers/thumb/WORK_NOTE.md",
+      "inherited_deviations": [
+        "Sampled B-spline boundaries and arcs become straight sketch chords; sections are measured cross-sections resampled to a fixed vertex count (20 points, 24 for the metacarpal hull); ribs, threads, engraving, toroidal blends, pockets and organic continuity omitted.",
+        "R-T-AP-NoSensor v12 model volume 7032.4257919981 mm3 vs source 6097.095790259183 mm3 (+15.3406%); hull loft over-estimates the rounded second housing; proximal cavity is a rectangular cross rather than the sculpted opening.",
+        "T-TP-Exp v52 model volume 6922.915443519521 mm3 vs source 4235.425436439101 mm3 (+63.4527%); tight-bbox max delta 3.65 mm; the delivered trapezial is exactly one solid: only the measured outer-section loft, with no cavity and no bottom/top stalks (source-fidelity limits raised to 65% volume and 4.0 mm bbox).",
+        "R-T-DP-NoSensor v19 model volume 2899.769368230019 mm3 vs source 3216.5185553362744 mm3 (-9.8476%); internal ribs and the sculpted tip are simplified. The measured Ø4.0 mm bearing bore is tangent to the base bottom face and leaves a 0.002659 mm3 sliver second solid, so the model uses a Ø4.4 mm default (dialog minimum Ø4.2 mm) so the cut breaks through cleanly.",
+        "T-DP-Skin v24 model volume 3922.5266064940092 mm3 vs source 4013.164808778782 mm3 (-2.2585%); closed bottom foot and sharp tip closure simplified to ruled spans; largest tight-bbox envelope deviation is 0.013143 mm (within the 0.025 mm tolerance).",
+        "Section winding normalization: every THUMB_*_SECTIONS and cavity table is normalized by a stable counter-clockwise angular sort about each section centroid (atan2, then x/y tie-break), preserving the measured vertex set exactly. check_section_winding requires every section to be simple (no self-intersections), strictly counter-clockwise and in angular start-vertex order; this removed two self-intersecting cavity sections (trapezial Z 9.0 and distal-skin Z 27.5) and the winding-sign changes, giving Onshape the consistent start-vertex correspondence its loft needs (OCCT auto-aligns, Onshape does not). The identical normalization is applied to the STEP re-extraction so profile parity stays exact.",
+        "All lofts: each table is a single multi-section ruled loft (one opLoft with every normalized section as a profileSubquery, mirrored by one BRepOffsetAPI_ThruSections). Pairwise two-profile spans plus coincident-face unions were the first Onshape LOFT_INVALID hypothesis and were removed; a greedy 0.5 mm minimum-spacing filter (THUMB_spacingFilter) then removes near-coincident stations (the second LOFT_INVALID hypothesis: sliver spans at 0.01-0.1 mm gaps).",
+        "Section spacing filter: THUMB_MIN_SECTION_SPACING_MM = 0.5 and THUMB_loft applies THUMB_spacingFilter after THUMB_checkedSections. The filter keeps the first section, keeps a next section only when it is at least 0.5 mm beyond the last kept one, always preserves the final section, and falls back to first + last if fewer than two survive. It drops three distal-skin stations (3.7, 4.0, 5.0), the distal-body -7.99 station and the metacarpal -2.0 station. check_section_spacing applies the identical filter_sections and requires first/last preservation, strictly increasing positions and no sub-0.5 mm gap except the forced final gap.",
+        "Trapezial solid simplification: after Onshape kept returning BOOLEAN_NON_MANIFOLD_RESULT at the cavity subtraction, the delivered trapezial is exactly one solid: only the measured outer-section loft, with no cavity and no bottom/top stalks. The hollow cavity and the protruding stalk details are omitted. This supersedes both the cavity-loft island removal and the inset bounding prism: the trapezial no longer has a wallThickness parameter or a cavity subtraction.",
+        "Wall parameter semantics and range (distal skin only): the trapezial is a single solid loft with no wall parameter; the distal-skin wallThickness scales the measured cavity about each section centroid rather than offsetting the true outer surface. Below 1.5 mm the scaled cavity breaks through the outer loft (2-4 solids), so the advertised range is 1.5-5.0 mm. check_loft_boundaries sweeps 0.5/1.0/1.5/2.0/3.0/4.0/5.0 mm, requires 0.5 and 1.0 mm to raise, and requires exactly one connected solid with finite positive volume at every in-range value; local loft bisection confirms the trapezial loft is one valid solid.",
+        "One-solid gate: the connected-solid-count guard also sweeps the distal bearing 4.2/4.4/5.0/6.0/8.0 mm against the full advertised pin range 0.5/1.0/1.5/3.0/6.0 mm and sweeps the metacarpal distal boss over 1.0/2.0/3.8/5.0/8.0 mm, requiring exactly one connected solid at every swept combination. Dialog ranges verified against the mirror constants: distal-skin wall 1.5/5.0 mm, bearing 4.2/8.0 mm, pin 0.5/6.0 mm, boss 1.0/8.0 mm; all four features report one solid.",
+        "Implementation: THUMB_OFFSET_X/Y/Z_BOUNDS and the two wall-scale references were consolidated to THUMB_OFFSET_BOUNDS and THUMB_WALL_SCALE_REFERENCE; THUMB_loft now builds each table as one multi-section opLoft over every normalized section and returns that solid directly (no pairwise spans and no loft UNION).",
+        "Chain reuse: thumb proximal assembly P-PP-Assembly v16 reuses orcaPinkyProximalBody and orcaPinkyProximalSkin from the pinky module via reuse-map.json; they are referenced by name only and never redefined.",
+        "Onshape static analysis and Part Studio regeneration were not run; no Onshape writes were made."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>ORCA index-finger reconstruction comparison</title>
+<style>
+body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:24px;background:#fafafa;color:#111}
+.grid{display:flex;flex-wrap:wrap;gap:18px}figure{margin:0;background:white;border:1px solid #ddd;padding:8px}
+figcaption{max-width:520px;font-size:12px;color:#555}table{border-collapse:collapse;background:white}
+td,th{border:1px solid #ddd;padding:6px 9px;font-size:13px}.n{text-align:right;font-variant-numeric:tabular-nums}
+.note{max-width:1100px;line-height:1.5}code{background:#eef;padding:1px 4px}
+</style></head><body><h1>ORCA index-finger reconstruction</h1>
+<p class="note">Orange lines are measured STEP sections; dashed blue lines are the same sections
+through the OpenCASCADE mirror of the FeatureScript operations. Volumes compare one physical part.
+The distal-skin source definition contains two coincident solids, so its aggregate JSON volume is
+reported separately in <code>comparison_stats.json</code>. Bounding-box acceptance uses tight
+<code>BRepBndLib.AddOptimal</code> boxes; conservative extractor boxes and deviations are also retained.
+Source-fidelity deviations are independent of the pinned intended-mirror regression deltas.</p>
+<table><tr><th>feature</th><th>STEP mm³ (one solid)</th><th>model mm³</th><th>source Δ</th>
+<th>mirror ΔV mm³</th><th>max tight bbox Δ mm</th><th>model solids</th><th>source solids</th></tr><tr><td><code>orcaIndexProximalBody</code></td><td class='n'>5926.772</td><td class='n'>4683.602</td><td class='n'>-20.975%</td><td class='n'>+0.000000000</td><td class='n'>0.000000</td><td>1</td><td>1</td></tr><tr><td><code>orcaIndexProximalSkin</code></td><td class='n'>4288.579</td><td class='n'>4891.295</td><td class='n'>+14.054%</td><td class='n'>+0.000000000</td><td class='n'>0.000000</td><td>1</td><td>1</td></tr><tr><td><code>orcaIndexIntermediateBody</code></td><td class='n'>3293.607</td><td class='n'>3144.711</td><td class='n'>-4.521%</td><td class='n'>+0.000000000</td><td class='n'>0.000042</td><td>1</td><td>1</td></tr><tr><td><code>orcaTipCarrier</code></td><td class='n'>1766.133</td><td class='n'>1637.210</td><td class='n'>-7.300%</td><td class='n'>+0.000000000</td><td class='n'>0.000000</td><td>1</td><td>1</td></tr><tr><td><code>orcaIndexDistalBody</code></td><td class='n'>2643.057</td><td class='n'>2352.678</td><td class='n'>-10.987%</td><td class='n'>+0.000000000</td><td class='n'>0.000000</td><td>1</td><td>1</td></tr><tr><td><code>orcaIndexDistalSkin</code></td><td class='n'>4680.453</td><td class='n'>4744.065</td><td class='n'>+1.359%</td><td class='n'>+0.000000000</td><td class='n'>0.000000</td><td>1</td><td>2</td></tr></table>
+<div class="grid"><figure><img src="compare_orcaIndexProximalBody.svg" width="520"><figcaption>Proximal body — mid Y section (XZ)</figcaption></figure><figure><img src="compare_orcaIndexProximalSkin.svg" width="520"><figcaption>Proximal skin — measured Z section (XY)</figcaption></figure><figure><img src="compare_orcaIndexIntermediateBody.svg" width="520"><figcaption>Intermediate body — mid Y section (XZ)</figcaption></figure><figure><img src="compare_orcaTipCarrier.svg" width="520"><figcaption>Shared tip carrier — joint-near X section (YZ)</figcaption></figure><figure><img src="compare_orcaIndexDistalBody.svg" width="520"><figcaption>Distal body — mid Y section (XZ)</figcaption></figure><figure><img src="compare_orcaIndexDistalSkin.svg" width="520"><figcaption>Distal skin — measured Z section (XY)</figcaption></figure></div></body></html>

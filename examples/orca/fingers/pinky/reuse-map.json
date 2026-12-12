@@ -1,0 +1,50 @@
+{
+  "schema": "orca-reuse-map/1",
+  "owner_module": "examples/orca/fingers/pinky/orca-pinky-finger.fs",
+  "owner_prefix": "PINKY_",
+  "owned": [
+    {
+      "step_definition": "R-P-PP v22",
+      "feature": "orcaPinkyProximalBody"
+    },
+    {
+      "step_definition": "P-PP-Skin v2",
+      "feature": "orcaPinkyProximalSkin"
+    }
+  ],
+  "reused": [
+    {
+      "chain_slot": "pinkyIntermediateBody",
+      "feature": "orcaMiddleIntermediateBody",
+      "step_definition": "R-AP-NoSensor v13",
+      "source_module": "examples/orca/fingers/middle/orca-middle-finger.fs",
+      "local_duplicate": false
+    },
+    {
+      "chain_slot": "tipCarrier",
+      "feature": "orcaTipCarrier",
+      "step_definition": "DP-Free v10",
+      "source_module": "examples/orca/fingers/index/orca-index-finger.fs",
+      "local_duplicate": false
+    },
+    {
+      "chain_slot": "pinkyDistalBody",
+      "feature": "orcaMiddleDistalBody",
+      "step_definition": "R-IP v50",
+      "source_module": "examples/orca/fingers/middle/orca-middle-finger.fs",
+      "local_duplicate": false
+    },
+    {
+      "chain_slot": "pinkyDistalSkin",
+      "feature": "orcaMiddleDistalSkin",
+      "step_definition": "DP-Skin-Round v47",
+      "source_module": "examples/orca/fingers/middle/orca-middle-finger.fs",
+      "local_duplicate": false
+    }
+  ],
+  "notes": [
+    "The pinky module defines only the two owned proximal features.",
+    "The pinky intermediate body, tip carrier, distal body and distal skin are consumed from the middle/index modules; no local duplicate part features are declared.",
+    "The shared tip carrier is owned only by the index module."
+  ]
+}

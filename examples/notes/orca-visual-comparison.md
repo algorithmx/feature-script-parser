@@ -35,6 +35,36 @@ These are actual Onshape Part Studio captures, not offline overlays. See
 [`orca-onshape-verification.md`](orca-onshape-verification.md) for the offsets
 and evidence record.
 
+## All-five-fingers Onshape verification (round 6)
+
+The final 17-feature module was compiled in Feature Studio 5 from its exact committed
+bytes and regenerated in Part Studio 18 into **17 parts**. The last failing trapezial
+body was separately checked in Part Studio 23 and produced no notices.
+
+- [Part Studio 18 overview](../orca/visual/onshape-part-studio-18-overview.png)
+- Final module sha256 `ef4c1cdd9976d3c9ee0d56962fa243fcc14a059004397da91f184743ea3f992f`
+- Gates: `160-all-fingers-solid-check`, `161-all-fingers-solid-lint`, `162-all-fingers-live-final`
+
+Part Studio 18 also contains an unrelated older `Linear pattern 1` notice
+(`PATTERN_SELECT_PARTS`) from a previous example, not from the finger module.
+
+## All-five-fingers offline reconstruction (round 5)
+
+The finger round reconstructed **17 unique features** across index, middle/ring,
+pinky and thumb from measured STEP geometry. Each feature has an OpenCASCADE
+mirror, section overlays, profile/primitive/operation parity checks and a hard
+one-valid-single-shell-solid gate.
+
+- Integrated module: [`examples/orca/orca-fingers.fs`](../orca/orca-fingers.fs),
+  sha256 `c50b2080606a752f16720ceca12a48ad84836f719315d9588f222a2bab847545`
+- Logged gates: `all-fingers-polish-check` run 121 and `all-fingers-polish-lint`
+  run 122, both fscript exit 0.
+- Inventory and final deviations: [`examples/orca/fingers/README.md`](../orca/fingers/README.md)
+- Machine-readable audit: [`integration-report.json`](../orca/fingers/integration-report.json)
+
+These are offline mirrors, not Onshape kernel results. The earlier six-feature
+core still has the Onshape captures below; no all-fingers Onshape claim is made.
+
 ## Results
 
 | feature | STEP volume mm³ | model volume mm³ | Δ | STEP bbox | model bbox |
@@ -96,7 +126,10 @@ row layout used in the Part Studio, and `gear42.png`, `pinion23.png`,
 
 ## What this does not prove
 
-Onshape's own kernel and regeneration are still unverified (level 4 pending);
-see [`orca-onshape-verification.md`](ora-onshape-verification.md). A matching
-volume here does not guarantee the feature regenerates into one clean body in a
-Part Studio.
+For the original six-feature core module, Onshape regeneration was verified in
+Part Studio 16 (see above and
+[`orca-onshape-verification.md`](ora-onshape-verification.md)). The 17-feature
+finger module has **not** been compiled or regenerated in Onshape: the last
+cloud attempt returned a sign-in page. A matching mirror volume or solid count
+does not guarantee Onshape kernel behaviour, loft resolution or downstream
+boolean target attribution for the finger features.

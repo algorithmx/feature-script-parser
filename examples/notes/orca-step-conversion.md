@@ -408,3 +408,34 @@ one-to-one to the hierarchy above; the existing spacer is reused rather than
 duplicated. “Complete finger chain” means the three phalange groups and their
 skins, not actuation or a kinematic assembly. Exploded review is required;
 assembled placement is conditional on verified transforms.
+
+### 8.1 Scope expansion — all five fingers delivered
+
+The user subsequently asked for all five fingers, so the round was expanded to
+**17 unique finger definitions**. Ring reuses the middle geometry; the thumb
+reuses the pinky proximal body/skin; the pinky and middle share intermediate
+and distal parts where STEP uses the same definitions.
+
+| Module | Unique exports | Final logged gates | Review |
+|---|---:|---|---|
+| index | 6 (includes shared tip carrier) | 105 check / 106 lint | Approved after connectivity and bearing-plane fixes |
+| middle/ring | 5 | 111 check / 112 lint | Approved after connectivity, boundary and polish fixes |
+| pinky | 2 | 107 check / 108 lint | Approved after connectivity, slot, boss and probe fixes |
+| thumb | 4 | 119 check / 120 lint | Approved after wall-range and evidence-hardening fixes |
+| integrated | 17 | 121 check / 122 lint | Approved byte-exact polished rebuild |
+
+Final integrated module: [`examples/orca/orca-fingers.fs`](../orca/orca-fingers.fs),
+sha256 `ef4c1cdd9976d3c9ee0d56962fa243fcc14a059004397da91f184743ea3f992f`,
+committed to Feature Studio 5 (`bd4b853cbf38d05a87ca8b9e`). Central inventory and
+deviation table: [`examples/orca/fingers/README.md](../orca/fingers/README.md);
+machine-readable audit: [`integration-report.json`](../orca/fingers/integration-report.json).
+
+Every feature’s OpenCASCADE mirror produces exactly one valid single-shell solid.
+The final logged gate is `162-all-fingers-live-final` (exit 0). **Onshape cloud
+verification is complete:** Part Studio 18 has **17 parts**, and the final trapezial
+body regenerated in Part Studio 23 with an empty notice group. Cloud execution also
+caught and fixed a mixed-unit vector runtime error, thumb loft winding/self-intersection
+failures, a disconnected cavity island, and non-manifold trapezial boolean topology.
+Index/middle/pinky tools-only-UNION attribution is confirmed by their successful live
+regeneration and downstream booleans. Remaining risk is boundary parameters beyond the
+swept ranges, repeated instances, patterns and upstream topology edits.

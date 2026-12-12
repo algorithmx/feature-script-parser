@@ -1,0 +1,262 @@
+[
+  {
+    "name": "orcaThumbMetacarpalBody",
+    "source": "R-T-AP-NoSensor v12",
+    "source_solid_count": 1,
+    "source_aggregate_volume_mm3": 6097.095790259183,
+    "step_volume_mm3": 6097.095790259183,
+    "model_volume_mm3": 7032.4257919981,
+    "volume_delta_pct": 15.340582367644865,
+    "step_tight_bbox_mm": [
+      -2.13541575047471,
+      -10.078666283956517,
+      -10.51661079057081,
+      33.5000001,
+      10.078666283956517,
+      10.51661079057081
+    ],
+    "step_conservative_bbox_mm": [
+      -2.13541575047471,
+      -10.078666283956517,
+      -10.51661079057081,
+      33.5000001,
+      10.078666283956517,
+      10.51661079057081
+    ],
+    "model_bbox_mm": [
+      -2.1350000999999996,
+      -10.0772411,
+      -10.516650070759,
+      33.5000001,
+      10.0772411,
+      10.516650070759004
+    ],
+    "bbox_delta_mm": [
+      0.00041565047471037175,
+      0.0014251839565169178,
+      -3.9280188190105036e-05,
+      0.0,
+      -0.0014251839565169178,
+      3.928018819365775e-05
+    ],
+    "max_abs_bbox_delta_mm": 0.0014251839565169178,
+    "source_fidelity_volume_tolerance_pct": 25.0,
+    "source_fidelity_bbox_tolerance_mm": 0.025,
+    "mirror_expected_volume_mm3": 7032.4257919981,
+    "mirror_volume_delta_mm3": 0.0,
+    "mirror_volume_tolerance_mm3": 0.001,
+    "mirror_expected_bbox_mm": [
+      -2.1350001,
+      -10.0772411,
+      -10.5166501,
+      33.5000001,
+      10.0772411,
+      10.5166501
+    ],
+    "mirror_bbox_delta_mm": [
+      4.440892098500626e-16,
+      0.0,
+      2.924099895551535e-08,
+      0.0,
+      0.0,
+      -2.9240995402801673e-08
+    ],
+    "mirror_max_abs_bbox_delta_mm": 2.924099895551535e-08,
+    "mirror_bbox_tolerance_mm": 1e-06
+  },
+  {
+    "name": "orcaThumbTrapezialBody",
+    "source": "T-TP-Exp v52",
+    "source_solid_count": 1,
+    "source_aggregate_volume_mm3": 4235.425436439101,
+    "step_volume_mm3": 4235.425436439101,
+    "model_volume_mm3": 6922.915443519521,
+    "volume_delta_pct": 63.45265776511712,
+    "step_tight_bbox_mm": [
+      -4.5000001,
+      -12.5000001,
+      -15.6500001,
+      9.0000001000002,
+      12.5000001,
+      22.65
+    ],
+    "step_conservative_bbox_mm": [
+      -4.5000001,
+      -12.5000001,
+      -15.6500001,
+      9.0000001000002,
+      12.5000001,
+      22.65
+    ],
+    "model_bbox_mm": [
+      -4.4997111,
+      -12.5000001,
+      -12.0000001,
+      9.0000001,
+      12.5000001,
+      19.0000001
+    ],
+    "bbox_delta_mm": [
+      0.0002890000000004278,
+      0.0,
+      3.6500000000000004,
+      -2.007283228522283e-13,
+      0.0,
+      -3.6499998999999974
+    ],
+    "max_abs_bbox_delta_mm": 3.6500000000000004,
+    "source_fidelity_volume_tolerance_pct": 65.0,
+    "source_fidelity_bbox_tolerance_mm": 4.0,
+    "mirror_expected_volume_mm3": 6922.915443519521,
+    "mirror_volume_delta_mm3": 0.0,
+    "mirror_volume_tolerance_mm3": 0.001,
+    "mirror_expected_bbox_mm": [
+      -4.4997111,
+      -12.5000001,
+      -12.0000001,
+      9.0000001,
+      12.5000001,
+      19.0000001
+    ],
+    "mirror_bbox_delta_mm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "mirror_max_abs_bbox_delta_mm": 0.0,
+    "mirror_bbox_tolerance_mm": 1e-06
+  },
+  {
+    "name": "orcaThumbDistalBody",
+    "source": "R-T-DP-NoSensor v19",
+    "source_solid_count": 1,
+    "source_aggregate_volume_mm3": 3216.5185553362744,
+    "step_volume_mm3": 3216.5185553362744,
+    "model_volume_mm3": 2899.769368230019,
+    "volume_delta_pct": -9.847578419243423,
+    "step_tight_bbox_mm": [
+      -8.001243058448269,
+      -7.5,
+      -8.000000100022698,
+      8.000001956348747,
+      7.5,
+      30.734369174507904
+    ],
+    "step_conservative_bbox_mm": [
+      -8.001243058448269,
+      -7.5,
+      -8.000000100022698,
+      8.000001956348747,
+      7.5,
+      30.734369174507904
+    ],
+    "model_bbox_mm": [
+      -8.0012081,
+      -7.5000001,
+      -8.0000001,
+      8.0000001,
+      7.5000001,
+      30.734000100000003
+    ],
+    "bbox_delta_mm": [
+      3.495844826950645e-05,
+      -1.0000000028043132e-07,
+      2.26982876938564e-11,
+      -1.8563487476086493e-06,
+      1.0000000028043132e-07,
+      -0.00036907450790124585
+    ],
+    "max_abs_bbox_delta_mm": 0.00036907450790124585,
+    "source_fidelity_volume_tolerance_pct": 20.0,
+    "source_fidelity_bbox_tolerance_mm": 0.025,
+    "mirror_expected_volume_mm3": 2899.769368230019,
+    "mirror_volume_delta_mm3": 0.0,
+    "mirror_volume_tolerance_mm3": 0.001,
+    "mirror_expected_bbox_mm": [
+      -8.0012081,
+      -7.5000001,
+      -8.0000001,
+      8.0000001,
+      7.5000001,
+      30.7340001
+    ],
+    "mirror_bbox_delta_mm": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      3.552713678800501e-15
+    ],
+    "mirror_max_abs_bbox_delta_mm": 3.552713678800501e-15,
+    "mirror_bbox_tolerance_mm": 1e-06
+  },
+  {
+    "name": "orcaThumbDistalSkin",
+    "source": "T-DP-Skin v24",
+    "source_solid_count": 1,
+    "source_aggregate_volume_mm3": 4013.164808778782,
+    "step_volume_mm3": 4013.164808778782,
+    "model_volume_mm3": 3922.5266064940092,
+    "volume_delta_pct": -2.2585218051972893,
+    "step_tight_bbox_mm": [
+      -6.359575958419218,
+      -9.637386105701216,
+      3.6071131805374836,
+      10.947768261773126,
+      9.637386224796687,
+      30.388306229501882
+    ],
+    "step_conservative_bbox_mm": [
+      -6.359575958419218,
+      -9.637386105701216,
+      3.6071131805374836,
+      10.947768261773126,
+      9.637386224796687,
+      30.388306229501882
+    ],
+    "model_bbox_mm": [
+      -6.3595531,
+      -9.6242431,
+      3.6070999,
+      10.946304099999999,
+      9.6251871,
+      30.388300100000002
+    ],
+    "bbox_delta_mm": [
+      2.2858419217897108e-05,
+      0.013143005701216737,
+      -1.328053748350655e-05,
+      -0.0014641617731268042,
+      -0.0121991247966875,
+      -6.129501880280941e-06
+    ],
+    "max_abs_bbox_delta_mm": 0.013143005701216737,
+    "source_fidelity_volume_tolerance_pct": 15.0,
+    "source_fidelity_bbox_tolerance_mm": 0.025,
+    "mirror_expected_volume_mm3": 3922.5266064940092,
+    "mirror_volume_delta_mm3": 0.0,
+    "mirror_volume_tolerance_mm3": 0.001,
+    "mirror_expected_bbox_mm": [
+      -6.3595531,
+      -9.6242431,
+      3.6070999,
+      10.9463041,
+      9.6251871,
+      30.3883001
+    ],
+    "mirror_bbox_delta_mm": [
+      0.0,
+      0.0,
+      0.0,
+      -1.7763568394002505e-15,
+      0.0,
+      3.552713678800501e-15
+    ],
+    "mirror_max_abs_bbox_delta_mm": 3.552713678800501e-15,
+    "mirror_bbox_tolerance_mm": 1e-06
+  }
+]

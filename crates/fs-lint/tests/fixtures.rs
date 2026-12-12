@@ -169,3 +169,31 @@ fn every_documented_sketch_symbol_is_referenced_by_a_fixture() {
         .collect();
     assert!(missing.is_empty(), "documented sketch.fs symbols referenced by no fixture: {missing:?}");
 }
+
+/// Every active (non-`allow_by_default`) rule in `RULES` must have at least one
+/// positive `// expect:` or `// expect-std:` assertion in `tests/fixtures/` so a
+/// registered rule cannot silently go dead without breaking the fixture gate.
+/// Only `analysis-budget-exhausted` is exempt because it requires a synthetic
+/// evaluation/wall-clock budget (tested in `crates/fs-lint/tests/hardening.rs`).
+#[test]
+fn every_active_rule_is_exercised_by_a_fail_fixture() {
+    let mut covered = std::collections::HashSet::new();
+    for kind in ["fail", "std/fail"] {
+        for p in fixtures(kind) {
+            let src = std::fs::read_to_string(&p).unwrap();
+            for line in src.lines() {
+                let exp = line.strip_prefix("// expect: ").or_else(|| line.strip_prefix("// expect-std: "));
+                if let Some((rule, _)) = exp.and_then(|s| s.split_once(" @ ")) {
+                    covered.insert(rule.trim().to_string());
+                }
+            }
+        }
+    }
+    let missing: Vec<&str> = fs_analysis::rules::RULES
+        .iter()
+        .filter(|r| !r.allow_by_default && r.id != "analysis-budget-exhausted")
+        .map(|r| r.id)
+        .filter(|id| !covered.contains(*id))
+        .collect();
+    assert!(missing.is_empty(), "active rules with no `// expect:` coverage in tests/fixtures/{{fail,std/fail}}: {missing:?}");
+}

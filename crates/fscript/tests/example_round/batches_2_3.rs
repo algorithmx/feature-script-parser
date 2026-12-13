@@ -188,6 +188,18 @@ fn std_collision_is_reported_at_the_enclosure_declaration() {
         .collect();
     assert!(missing.is_empty(), "no collision at the local declaration in {missing:?}; exit {exit}, {ds:?}");
     assert_eq!(exit, 1);
+
+    // Self-contained --no-std mode must also detect the collision via StdIndex
+    // without falsely flagging narrower imports like units.fs.
+    let nostd = s.json(&["lint", "--no-std", "--format", "json", "enclosure.fs"], 1);
+    let nostd_ds = nostd["diagnostics"].as_array().unwrap();
+    assert!(collision_at(nostd_ds, "enclosure.fs", &original, "LENGTH_BOUNDS"), "{nostd:?}");
+    s.write(
+        "narrow_nostd.fs",
+        "FeatureScript 3132;\nimport(path : \"onshape/std/units.fs\", version : \"3132.0\");\nexport const LENGTH_BOUNDS = 15 * millimeter;",
+    );
+    let narrow = s.json(&["lint", "--no-std", "--format", "json", "narrow_nostd.fs"], 0);
+    assert!(!narrow["diagnostics"].as_array().unwrap().iter().any(|d| d["rule"] == "duplicate-imported-top-level"), "{narrow:?}");
 }
 
 #[test]
@@ -404,6 +416,92 @@ fn conditional_union_producer_is_diagnosed_for_transform() {
         assert_eq!(ds_3132.len(), 1, "{ds_3132:?}");
         assert_eq!(ds_3132[0]["rule"], "invalid-operation-body-query", "{ds_3132:?}");
     }
+}
+
+#[test]
+fn helper_mediated_union_and_loft_provenance() {
+    let s = Studio::new("helper-provenance");
+    let helpers = r#"FeatureScript 3132;
+import(path : "onshape/std/common.fs", version : "3132.0");
+
+function helperUnion(context is Context, unionId is Id, bodyIds is array)
+{
+    var tools = [];
+    for (var i = 0; i < size(bodyIds); i += 1)
+    {
+        tools = append(tools, qCreatedBy(bodyIds[i], EntityType.BODY));
+    }
+    opBoolean(context, unionId + "boolean", {
+        "tools" : qUnion(tools),
+        "operationType" : BooleanOperationType.UNION
+    });
+}
+
+function helperSubtract(context is Context, cutId is Id, targetId is Id, toolIds is array)
+{
+    var tools = [];
+    for (var i = 0; i < size(toolIds); i += 1)
+    {
+        tools = append(tools, qCreatedBy(toolIds[i], EntityType.BODY));
+    }
+    opBoolean(context, cutId + "boolean", {
+        "tools" : qUnion(tools),
+        "targets" : qCreatedBy(targetId, EntityType.BODY),
+        "operationType" : BooleanOperationType.SUBTRACTION
+    });
+}
+
+export function helperLoft(context is Context, loftId is Id, profiles is array) returns Id
+{
+    var spanIds = [];
+    for (var i = 0; i < size(profiles) - 1; i += 1)
+    {
+        const solidId = loftId + ("span" ~ i) + "loft";
+        opLoft(context, solidId, {
+            "profileSubqueries" : [profiles[i], profiles[i + 1]],
+            "bodyType" : ToolBodyType.SOLID
+        });
+        spanIds = append(spanIds, solidId);
+    }
+    helperUnion(context, loftId + "spanUnion", spanIds);
+    return spanIds[0];
+}
+"#;
+    let good = format!(
+        "{helpers}
+annotation {{ \"Feature Type Name\" : \"Good\" }}
+export const goodF = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition {{}}
+    {{
+        const bodyId = helperLoft(context, id + \"body\", [qNothing(), qNothing()]);
+        fCuboid(context, id + \"hole\", {{ \"corner1\" : vector(0, 0, 0) * millimeter, \"corner2\" : vector(1, 1, 1) * millimeter }});
+        helperSubtract(context, id + \"cut\", bodyId, [id + \"hole\"]);
+    }});
+"
+    );
+    s.write("good.fs", &good);
+    assert_eq!(lint(&s, &["good.fs"], &[]), (0, vec![]));
+
+    let bad_union_target = format!(
+        "{helpers}
+annotation {{ \"Feature Type Name\" : \"Bad\" }}
+export const badF = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition {{}}
+    {{
+        fCuboid(context, id + \"a\", {{ \"corner1\" : vector(0, 0, 0) * millimeter, \"corner2\" : vector(1, 1, 1) * millimeter }});
+        fCuboid(context, id + \"b\", {{ \"corner1\" : vector(1, 0, 0) * millimeter, \"corner2\" : vector(2, 1, 1) * millimeter }});
+        fCuboid(context, id + \"hole\", {{ \"corner1\" : vector(0, 0, 0) * millimeter, \"corner2\" : vector(1, 1, 1) * millimeter }});
+        const unionId = id + \"fused\";
+        helperUnion(context, unionId, [id + \"a\", id + \"b\"]);
+        helperSubtract(context, id + \"cut\", unionId, [id + \"hole\"]);
+    }});
+"
+    );
+    s.write("bad.fs", &bad_union_target);
+    let (exit, ds) = lint(&s, &["bad.fs"], &["--max-warnings", "0"]);
+    assert_eq!(exit, 1, "{ds:?}");
+    assert_eq!(ds.len(), 1, "{ds:?}");
+    assert_eq!(ds[0]["rule"], "invalid-operation-body-query", "{ds:?}");
 }
 
 fn naive_sections() -> String {

@@ -139,3 +139,85 @@ export const f = defineFeature(function(context is Context, id is Id, definition
         assert!(d.iter().any(|d| d.rule == r && d.severity == Severity::Info), "{r} not reported when enabled: {d:?}");
     }
 }
+
+#[test]
+fn report_exposes_offline_coverage_and_rule_tiers() {
+    let src = r#"FeatureScript 3132;
+import(path : "onshape/std/common.fs", version : "3132.0");
+function helper(context is Context, id is Id) {}
+export function run(context is Context, id is Id)
+{
+    helper(context, id + "h");
+    opLoft(context, id + "l", { "profileSubqueries" : [], "bodyType" : ToolBodyType.SOLID });
+}
+"#;
+    let res = lint_source("cov.fs", src, &Config { no_std: true, ..Config::default() });
+    assert_eq!(res.coverage.std_mode, fs_analysis::StdMode::DocIndexFallback);
+    assert_eq!(res.coverage.unverified_kernel_ops, 1);
+    assert_eq!(res.coverage.opaque_operation_helpers, 1);
+
+    let rows = fs_analysis::rules::json_rows();
+    let b1 = rows.iter().find(|r| r["id"] == "duplicate-imported-top-level").expect("b1 rule");
+    assert_eq!(b1["tier"], "static-parity");
+    let b2 = rows.iter().find(|r| r["id"] == "invalid-operation-body-query").expect("b2 rule");
+    assert_eq!(b2["tier"], "runtime-contract");
+
+    // Every registered rule must expose a valid tier in JSON metadata.
+    assert_eq!(rows.len(), fs_analysis::rules::RULES.len());
+    for row in &rows {
+        let tier = row["tier"].as_str().expect("tier string");
+        assert!(tier == "static-parity" || tier == "runtime-contract", "unexpected tier {tier:?} on {row}");
+    }
+}
+
+#[test]
+fn multi_file_coverage_aggregates_and_propagates_to_sarif() {
+    let dir = std::env::temp_dir().join(format!("fslint-cov-multi-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+
+    let f1 = dir.join("a.fs");
+    let f2 = dir.join("b.fs");
+    std::fs::write(
+        &f1,
+        r#"FeatureScript 3132;
+import(path : "onshape/std/common.fs", version : "3132.0");
+import(path : "missing-tab.fs", version : "1");
+function opaqueA(context is Context, id is Id) {}
+export function runA(context is Context, id is Id)
+{
+    opaqueA(context, id + "a");
+    opLoft(context, id + "l", { "profileSubqueries" : [], "bodyType" : ToolBodyType.SOLID });
+}
+"#,
+    )
+    .unwrap();
+    std::fs::write(
+        &f2,
+        r#"FeatureScript 3132;
+import(path : "onshape/std/common.fs", version : "3132.0");
+export function runB(context is Context, id is Id)
+{
+    fCuboid(context, id + "c1", { "corner1" : vector(0, 0, 0) * millimeter, "corner2" : vector(1, 1, 1) * millimeter });
+    opBoolean(context, id + "u", { "tools" : qCreatedBy(id + "c1", EntityType.BODY), "operationType" : BooleanOperationType.UNION });
+}
+"#,
+    )
+    .unwrap();
+
+    let cfg = Config { no_std: true, ..Config::default() };
+    let report = lint_files(&[f1, f2], &cfg).unwrap();
+    assert_eq!(report.coverage.std_mode, fs_analysis::StdMode::DocIndexFallback);
+    assert_eq!(report.coverage.unresolved_imports, 1);
+    assert_eq!(report.coverage.opaque_operation_helpers, 1);
+    assert_eq!(report.coverage.unverified_kernel_ops, 3);
+
+    let sarif = fs_lint::render_sarif(&report);
+    let sarif_cov = &sarif["runs"][0]["properties"]["fscript"]["coverage"];
+    assert_eq!(sarif_cov["std_mode"], "doc-index-fallback");
+    assert_eq!(sarif_cov["unresolved_imports"], 1);
+    assert_eq!(sarif_cov["opaque_operation_helpers"], 1);
+    assert_eq!(sarif_cov["unverified_kernel_ops"], 3);
+
+    std::fs::remove_dir_all(&dir).ok();
+}

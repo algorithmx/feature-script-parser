@@ -411,3 +411,39 @@ fn operations_soundness_controls() {
     );
     assert!(rules(&defensive_empty).is_empty(), "{:?}", rules(&defensive_empty));
 }
+
+#[test]
+fn duplicate_imported_top_level_fallback_respects_import_scope_and_exclusions() {
+    // Narrow std import (`units.fs`): collides on `millimeter`, stays silent on `LENGTH_BOUNDS` (from `valueBounds.fs`).
+    let narrow_hit = "FeatureScript 3132;\nimport(path : \"onshape/std/units.fs\", version : \"3132.0\");\nexport const millimeter = 1;\n";
+    assert!(rules(narrow_hit).contains(&"duplicate-imported-top-level".to_string()));
+
+    let narrow_miss =
+        "FeatureScript 3132;\nimport(path : \"onshape/std/units.fs\", version : \"3132.0\");\nexport const LENGTH_BOUNDS = 1;\n";
+    assert!(!rules(narrow_miss).contains(&"duplicate-imported-top-level".to_string()));
+
+    // Umbrella `geometry.fs` import catches `LENGTH_BOUNDS` in doc-index fallback mode.
+    let geom_hit =
+        "FeatureScript 3132;\nimport(path : \"onshape/std/geometry.fs\", version : \"3132.0\");\nexport const LENGTH_BOUNDS = 1;\n";
+    assert!(rules(geom_hit).contains(&"duplicate-imported-top-level".to_string()));
+
+    // Namespaced import, no std import, and excluded declaration kinds (function/enum/type/defineFeature) stay silent.
+    let namespaced =
+        "FeatureScript 3132;\nStd::import(path : \"onshape/std/common.fs\", version : \"3132.0\");\nexport const LENGTH_BOUNDS = 1;\n";
+    assert!(!rules(namespaced).contains(&"duplicate-imported-top-level".to_string()));
+
+    let no_import = "FeatureScript 3132;\nexport const LENGTH_BOUNDS = 1;\n";
+    assert!(!rules(no_import).contains(&"duplicate-imported-top-level".to_string()));
+
+    let excluded_kinds = format!(
+        r#"{STD}
+export enum Color {{ RED }}
+export function tag(x) {{ return x; }}
+annotation {{ "Feature Type Name" : "Extend" }}
+export const extendSurface = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition {{}}
+    {{}});
+"#
+    );
+    assert!(!rules(&excluded_kinds).contains(&"duplicate-imported-top-level".to_string()));
+}

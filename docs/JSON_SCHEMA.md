@@ -38,7 +38,8 @@ deserialized. A consumer of the Rust API reads the JSON (or `serde_json::Value`)
   ],
   "file_errors": [],
   "truncated_files": [],
-  "summary": { "error": 1, "warning": 0, "info": 0, "syntax_only_files": 0, "recovered_files": 0, "files_failed": 0, "truncated_files": 0 }
+  "summary": { "error": 1, "warning": 0, "info": 0, "syntax_only_files": 0, "recovered_files": 0, "files_failed": 0, "truncated_files": 0 },
+  "coverage": { "std_mode": "std-source", "unresolved_imports": 0, "opaque_operation_helpers": 0, "unverified_kernel_ops": 0 }
 }
 ```
 
@@ -65,6 +66,7 @@ deserialized. A consumer of the Rust API reads the JSON (or `serde_json::Value`)
 | `summary.recovered_files` | integer | files with hard syntax errors whose semantic findings come from the recovered tree, filtered near the errors (added in milestone 2) |
 | `summary.files_failed` | integer | files that could not be linted at all (added in the hardening round) |
 | `summary.truncated_files` | integer | files whose findings are incomplete (added in the hardening round) |
+| `coverage` | object | offline analysis coverage metadata: `std_mode` (`"std-source"` \| `"doc-index-fallback"` \| `"none"`), `unresolved_imports`, `opaque_operation_helpers`, and `unverified_kernel_ops` (3D kernel ops outside the kernel-free examiner's scope) |
 
 Diagnostics are sorted by file, then by position, then by rule and message.
 

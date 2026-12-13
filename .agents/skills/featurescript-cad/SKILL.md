@@ -94,12 +94,17 @@ their absence is not a clean bill of health.
 5. Bound hostile input with `--timeout`, `--eval-budget` and `--max-file-size`
    (default 16 MiB).
 
-Discover rules with `fscript rules --json` (id, category, basis, documentation URL,
+Discover rules with `fscript rules --json` (id, category, basis, tier, documentation URL,
 Onshape evidence, behaviour flags); rule ids in messages are stable identifiers.
 
-**Pitfalls.** `check` does not run semantic rules; never compare a `--no-std` run with a
-`--std` run; files with syntax errors still get semantic analysis of the recovered tree;
-exit `0` can still contain warnings (`--max-warnings 0` for strict gating).
+**Scope & pitfalls.** `fscript` is an offline, self-contained, kernel-free examiner (Tier 1 static
+compiler parity + Tier 2 decidable runtime contracts and pure-2D profile checks). It does **not**
+simulate 3D B-rep topology (e.g. non-manifold booleans or Parasolid loft healing) — check `coverage`
+in `fs-lint/1` JSON (`unverified_kernel_ops`, `opaque_operation_helpers`), and never treat a local
+OCCT mirror pass as equivalent to Onshape/Parasolid loft or boolean validation. `check` does not
+run semantic rules; never compare a `--no-std` run with a `--std` run; files with syntax errors
+still get semantic analysis of the recovered tree; exit `0` can still contain warnings
+(`--max-warnings 0` for strict gating).
 
 The linter does not check process hygiene — leftover `TODO`/`FIXME` markers, invalid
 operation-ID literals, a missing `"Feature Type Name"` annotation, or stray

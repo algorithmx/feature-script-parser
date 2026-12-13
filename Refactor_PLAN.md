@@ -1,0 +1,325 @@
+## Refactor plan
+
+### 1. Current Baseline (Post External Remediation)
+
+The external pass (2026-12-13-offline-false-clears-remediation.md) closed the **recorded instances** of B1, B2, A1, A2, and A4 by adding units.rs, geometry2d.rs, `RuleTier`, `AnalysisCoverage`, `std_fallback_collides`, and 2-pass `summarize_helpers` in operations.rs.
+
+Inspecting the resulting architecture reveals a deeper problem: **the external pass solved the specific snapshots by bolting isolated, pattern-matched heuristics onto a stateless pass pipeline.** Instead of removing the underlying architectural debt, it multiplied it — leaving concrete soundness bugs, false-positive hazards, duplicated subsystems, and a half-wired verification boundary that will fail on slight variations of the exact same defect classes.
+
+---
+
+### 2. Deep Architectural Problem Analysis
+
+#### F1. Architectural Core: Stateless AST Passes & Five Disconnected Evaluators
+In lib.rs, every pass still receives only `(&Module, &ModuleModel)` and immediately discards all intraprocedural facts it discovers:
+
+```text
+model::check_structure
+  → scope::check        (computes scopes, shadowing, types, dims — then discards all of it)
+  → operations::check   (re-builds scopes, const-folding, call graph, helper summaries — then discards all of it)
+  → geometry2d::check   (re-builds a SECOND call graph, a FOURTH const-folder, ignores shadowing/Std::)
+  → feature::check      (discovers definition.<param> kinds — never feeds them back to scope)
+  → bounds::check       (discovers isLength/isAngle dimensions — never feeds them back to scope)
+  → eval::check_typechecks (loads full fs-interp — siloed to call-free `as T` casts)
+```
+
+As a direct consequence, `fs-analysis` now maintains **five independent expression/constant evaluators** that cannot share facts:
+1. `infer_depth` (calls.rs) — coarse type tags (`Option<String>`), depth 8, returns `None` for arithmetic `+`/`-`/`*`/`/`.
+2. `infer_dim_depth` (calls.rs) — parallel recursive walk (`Option<ExprDim>`), depth 16, duplicating identifier/const/overload resolution while remaining invisible to `infer_depth` (so `call-argument-type`, `return-type-mismatch`, and `definition-field-type` still see `0 * millimeter` as untyped `None`).
+3. `eval_val_depth` (operations.rs) — bespoke `StaticVal` + `Env` + global-const folder for IDs/queries/strings/enums.
+4. `eval_literal_number` / `eval_length_or_number` / `length_unit_mm` (geometry2d.rs) — duplicates length-unit scaling tables outside units.rs, cannot resolve even a simple `const X = 8.31;` reference, and duplicates `unparen` (now implemented three times: `ast_util::strip_paren`, `operations::unparen`, `geometry2d::unparen`).
+5. `Evaluator` (`fs-interp`) (eval.rs) — used only in bounds.rs and call-free constant `as T` sites.
+
+---
+
+#### F2. Self-Defeating `OpaquePrefix` Shadowing & Overfit Summaries in operations.rs
+The new interprocedural layer in operations.rs has both a **confirmed logic bug** and **structural overfitting**:
+
+1. **Bug: `OpaquePrefix` silently cancels `ReturnIdEffect::ParamSubId` and `ProducedBody`.**
+   - When calling a summarized helper that is not a pure union (`pure_union_id_param == None`), operations.rs records `op_id` as `Opaque` **and** pushes `OpaquePrefix { prefix: op_id }` ([line 775](crates/fs-analysis/src/operations.rs#L775)).
+   - Immediately afterward, `ReturnIdEffect::ParamSubId` records `ret_id = op_id + suffix` with `ProducerKind::Union` or `Body` ([line 783](crates/fs-analysis/src/operations.rs#L783)), and `ProducedBody` records `op_id + "#return"` as `Body` ([line 791](crates/fs-analysis/src/operations.rs#L791)).
+   - However, both operations.rs and operations.rs check `covered_by_opaque_prefix(flow, id, ...)` **before** inspecting `joined_producer_kind(flow, id)`. Because `op_id` is a strict prefix of both `op_id + suffix` and `op_id + "#return"`, `covered_by_opaque_prefix` returns `true` — **silently suppressing `invalid-operation-body-query` on helper-returned UNION IDs and blanking out `resolve_creators` (`boolean-union-tools`) on helper-returned Body IDs.**
+2. **Overfitting to ORCA's exact helper syntax:**
+   - operations.rs hardcodes `param[0]` as `Context`, `param[1]` as `Id`, `local_overloads.len() == 1`, and a fixed 2-pass loop (`for _pass in 0..2`, breaking on 3-deep helper chains).
+   - `ProducedBody` recognizes only literal `return arr[0];` — missing `const first = arr[0]; return first;`, `return arr[size(arr) - 1];`, and the idiomatic Onshape pattern of returning a `Query` (`return qCreatedBy(bodyId, EntityType.BODY);`).
+   - operations.rs matches bare `Ident("qCreatedBy")` / `Ident("EntityType")` (ignoring `Std::` namespaces and local shadowing) and only recognizes `p[i]`, missing `for (var tid in toolIds) { ... qCreatedBy(tid, EntityType.BODY) ... }`.
+3. **Missing body-lifecycle model (consumed tools & deletions):**
+   - A destructive `opBoolean(UNION)` with tools `[A, B]` preserves `A` and **destroys `B`**. Querying `qCreatedBy(B, EntityType.BODY)` afterward throws the exact same `CANNOT_RESOLVE_ENTITIES` as querying `qCreatedBy(unionId)`, as does querying a body after `opDeleteBodies`. operations.rs only tracks producer kinds (`Body`/`Union`/`Opaque`), never body liveness/consumption.
+
+---
+
+#### F3. Physical-Dimension Soundness Leaks & Cross-Function Blindness in units.rs / `scope/`
+The A1 fix catches `vector(0, y0, 0)` only because the bare `0` and `y0` appear inside the **same** `vector(...)` literal. Four structural gaps remain:
+
+1. **`Dim::Other` collapses incompatible physical dimensions:**
+   - units.rs maps `kilogram`, `second`, `newton`, `pascal`, `newtonMeter`, `joule`, and `hertz` all to `Dim::Other`.
+   - units.rs treats `(Quantity(d1), Quantity(d2)) if d1 == d2` as valid — so **`1 * kilogram + 1 * second` and `1 * newton + 1 * pascal` pass silently** even though Onshape throws at runtime. (`Dim` was lifted directly from bounds.rs, which only ever needed `Length`/`Angle`/`Unitless`.)
+2. **A1's actual runtime failure mechanism still escapes across a helper boundary:**
+   - `vector(0, 0, 0)` is `Uniform(BareNumber)` (so `mixed-unit-vector` does **not** fire).
+   - Passed into `INDEX_extrude(context, solidId, offset, origin, ...)` where `offset is Vector` and `origin is Vector`, calls.rs returns `None` for `Vector`. Inside `INDEX_extrude`, `origin + offset` gets `(None, None)` and passes silently.
+   - Similarly, std functions with untyped `Vector` parameters that require `Length` vectors (`plane(origin, ...)`, `skLineSegment.{start, end}`) or unitless direction vectors (`opExtrude.direction`) have no vector-dimension contracts.
+3. **Mutable `var`, `definition.<param>`, and vector indexing blindness:**
+   - mod.rs discards initializer dimensions for any unconstrained `var` (`var x = 0 * millimeter; var y = x + 1;` → silent).
+   - `definition.wallThickness + 5` inside a `defineFeature` body is silent even though the precondition already declared `isLength(definition.wallThickness, ...)`, because `feature`/`bounds` run *after* `scope` and share nothing with it.
+   - `K::Index` is absent from calls.rs, so `WORLD_ORIGIN[0] + 1` is silent.
+4. **Hardcoded std knowledge:** calls.rs hardcodes 5 std functions and units.rs hardcodes 4 constants (omitting `ZERO_VECTOR`, `XY_PLANE`, `norm` on mixed vectors, `dot`/`cross`, etc.).
+
+---
+
+#### F4. Unsound Grounding, Name-Hacks, and Unit Assumptions in geometry2d.rs
+geometry2d.rs is the most architecturally brittle module added by the external pass:
+
+1. **False-positive bomb in `ConsumerGrounding` (geometry2d.rs):**
+   - Grounding does not track value flow from an array to `skLineSegment`/`opLoft`. It marks **every identifier referenced anywhere inside any function that transitively reaches `opLoft` or a `skLineSegment` loop** as a loft/sketch constant, and geometry2d.rs validates **every local `const` array of ≥4 2D vectors** in such a body.
+   - Consequence: any unrelated 2D coordinate table (bolt-hole centers, spline control points, open polyline waypoints, cam offsets) used anywhere in a feature that happens to call `opLoft` or draw a sketch loop will be treated as a **closed polygon** and flagged for self-intersection.
+2. **Hardcoded ORCA naming convention violating project policy:**
+   - geometry2d.rs contains `else if n.ends_with("unionBodies") { self.has_union = true; }`, directly violating ARCHITECTURE.md (*"Do not special-case names"*). Because geometry2d.rs cannot read operations.rs's `HelperSummary`, it resorted to string-suffix matching.
+   - Likewise, geometry2d.rs matches bare `Ident("opLoft")` / `Ident("skLineSegment")` without consulting `ModuleModel` (breaking on `Std::opLoft`, pipe calls, or shadowed locals).
+3. **Fragile structural table parsing & hidden millimeter assumption:**
+   - geometry2d.rs blindly picks `num_keys.first()` as the axial station coordinate (failing if a map has `{ "id": 1, "position": 0.0, "points": [...] }` or `{ "scale": 1.0, "z": 5.0, ... }`).
+   - It uses `eval_literal_number` for station positions, rejecting unit-bearing stations like `"position": 5 * millimeter`, while hardcoding `delta.abs() < 0.1` ([line 401](crates/fs-analysis/src/geometry2d.rs#L401)) as millimeters — a table authored in meters (`0.005`, `0.010`) will false-positive on every section.
+   - geometry2d.rs only tests strict proper crossings (`d1*d2 < 0 && d3*d4 < 0`), missing collinear overlapping edges and vertex-on-nonadjacent-edge pinch points.
+
+---
+
+#### F5. Imprecise `--no-std` Export Closure in model.rs (B1)
+In model.rs, `std_fallback_collides` assumes that importing `common.fs` or `geometry.fs` imports **every symbol across all 217 modules** in `StdIndex`, while importing any other std module (e.g., `geomOperations.fs` or `feature.fs`) imports **only** symbols declared directly in that single file:
+- **False positive in `--no-std`:** a local `const` matching a symbol from an unimported specialized module (e.g., sheet-metal or frame utilities not re-exported by `common.fs`) triggers an error in `--no-std` that neither `--std` nor Onshape reports.
+- **False negative in `--no-std`:** importing an intermediate umbrella module (`geomOperations.fs`, `feature.fs`) misses transitive `export import` collisions because `std_index.json` lacks the std re-export graph.
+
+---
+
+#### F6. Half-Wired Two-Tier Boundary in `fs-lint` & `fscript`
+The boundary between Tier 1 (`static-parity`) and Tier 2 (`runtime-contract`) exists in `RuleInfo` (rules.rs) but is not plumbed through execution or reporting:
+1. **`RuleTier` is dead at runtime:** lib.rs omits `tier`, `Config` and main.rs have no `--tier` / `--deny-tier` / `--strict-contracts` flag, and differential.py cannot filter diagnostics by `tier == "static-parity"`.
+2. **`AnalysisCoverage` is invisible in CLI text output & loses per-file identity:** lib.rs never mentions `coverage`, so human users still see `1 file(s): 0 error(s), 0 warning(s), 0 info` even when opaque helpers or 3D kernel ops were skipped. Multi-file runs flatten all files into one global count ([lines 525-538](crates/fs-lint/src/lib.rs#L525-L538)), and lines 536-538 promote `StdMode::None` to `StdMode::StdSource` whenever `std_dirs` is non-empty even if no file imported std.
+3. **Default CLI exit code still produces false all-clears:** every Tier-2 deterministic-crash rule (`mixed-unit-vector`, `unit-dimension-mismatch`, `invalid-operation-body-query`, `sketch-polygon-self-intersection`, `loft-section-disconnected`) defaults to `Warning`, so plain `fscript lint file.fs` (without `--max-warnings 0`) still exits `0` on A1, A2, A4, and B2.
+
+---
+
+### 3. Structural Correlation Map
+
+```mermaid
+flowchart TD
+    CORE["Root Architectural Flaw:<br/>Stateless AST-only passes with no shared semantic fact layer"]
+
+    CORE --> F1["F1: 5 disconnected evaluators<br/>(infer_depth / infer_dim_depth / StaticVal / geometry2d / fs-interp)"]
+    CORE --> F2["F2: operations.rs summaries<br/>(OpaquePrefix self-shadowing, rigid params, no body liveness)"]
+    CORE --> F3["F3: units.rs / scope/<br/>(Dim::Other collapse, cross-helper vector blind spot, no precondition dims)"]
+    CORE --> F4["F4: geometry2d.rs<br/>(unsound reachability grounding, ends_with('unionBodies'), unitless mm hack)"]
+
+    DATA["Missing Static Metadata:<br/>No std re-export graph in std_index.json<br/>No declarative std dim contracts"]
+    DATA --> F3
+    DATA --> F5["F5: B1 --no-std imprecision<br/>(over-broad common.fs, no transitive closure)"]
+
+    UX["Half-Wired Boundary:<br/>RuleTier & Coverage not plumbed into<br/>Diagnostic, Config/CLI, render_text, or differential harness"]
+    UX --> F6["F6: Silent exit 0 on Tier-2 crashes;<br/>invisible blind spots in text output"]
+```
+
+---
+
+### 4. Comprehensive Architectural Proposal
+
+Rather than patching individual rules, refactor `fs-analysis` and `fs-lint` around **five cohesive layers**, preserving all repository invariants (offline, self-contained, zero external geometry crates, `StubKernel` geometry-free, additive `fs-lint/1` schema, strict clippy/memory budgets).
+
+#### Layer 1 — Shared Semantic Fact Spine (`crates/fs-analysis/src/facts_ir.rs` or `context.rs`)
+Invert the pipeline from "independent passes over raw AST" to **a staged fact spine** where early lightweight passes publish immutable facts consumed by later passes:
+
+```text
+Phase 0 (Module & Metadata):
+  ModuleModel (with std re-export closure from std_index.json)
+  + CallGraph (resolution-aware via ModuleModel: handles Std::, shadowing, pipe calls)
+  + PreconditionFacts (extracted from feature preconditions: definition.<p> -> ParamDim/Type)
+
+Phase 1 (Shared Pure Constant Folder — crates/fs-analysis/src/const_eval.rs):
+  Single bounded evaluator over ModuleModel + units.rs (resolves local/global `const`
+  numbers, physical lengths in canonical mm, strings, bools, enums, and `ast_util::strip_paren`).
+  Replaces duplicated folding in geometry2d.rs and parts of operations.rs/bounds.rs.
+
+Phase 2 (Unified Type & Dimension Pass — scope/):
+  Consumes ModuleModel + PreconditionFacts + CallGraph; produces findings AND
+  publishes lightweight FunctionDimSummaries (param/return dimension contracts).
+
+Phase 3 (Interprocedural Operation & Body-Lifecycle Pass — operations.rs):
+  Consumes ModuleModel + CallGraph + ConstEval; computes SCC-ordered HelperSummaries;
+  produces findings AND publishes HelperSummaries + OperationCoverage.
+
+Phase 4 (Dataflow-Grounded 2D Geometry Pass — geometry2d.rs):
+  Consumes ModuleModel + CallGraph + ConstEval + HelperSummaries (NO string hacks!).
+
+Phase 5 (Feature, Bounds, and Std Typechecks — feature.rs, bounds.rs, eval.rs):
+  Unchanged semantics; bounds.rs shares units.rs & PreconditionFacts.
+```
+
+#### Layer 2 — Exact Physical-Dimension Algebra & Unified `StaticType` (Fixes F1 & F3)
+1. **Replace `Dim::Other` with an exact 4-byte dimension exponent vector (`DimVec`) in units.rs:**
+   ```rust
+   #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+   pub struct DimVec {
+       pub length: i8, // m
+       pub angle: i8,  // rad
+       pub mass: i8,   // kg
+       pub time: i8,   // s
+   }
+   ```
+   - Every std unit constant in `UNITS` maps to its exact `DimVec` (`newton = {1, 0, 1, -2}`, `pascal = {-1, 0, 1, -2}`, `joule = {2, 0, 1, -2}`, `hertz = {0, 0, 0, -1}`, `area = {2, 0, 0, 0}`, `volume = {3, 0, 0, 0}`) plus its SI conversion factor (`to_si: f64`, eliminating `geometry2d::length_unit_mm`).
+   - Addition/subtraction requires `d1 == d2` (`kilogram + second` is now caught automatically); multiplication/division adds/subtracts exponents with checked `i8` arithmetic (eliminating hardcoded `Length * Area` special cases).
+2. **Unify `infer_depth` and `infer_dim_depth` into a single `StaticType` in calls.rs:**
+   - `struct StaticType { tag: Option<String>, dim: Option<ExprDim> }` — a single recursive walk over the AST derives both tag and dimension (`0 * millimeter` yields `tag: Some("ValueWithUnits"), dim: Some(Scalar(Quantity(LENGTH)))`).
+   - Automatically upgrades `call-argument-type`, `return-type-mismatch`, and `definition-field-type` for arithmetic expressions.
+3. **Close the remaining A1 blind spots:**
+   - **Precondition plumbing:** `PreconditionFacts` binds `definition.<p>` to `LENGTH` / `ANGLE` / `BareNumber` inside the owning feature body.
+   - **Vector indexing:** `v[i]` on `Vector(Uniform(s))` infers `Scalar(s)`.
+   - **Flow-sensitive `var` dimensions:** track `Local.dim` from `var` initializers within straight-line blocks and join/invalidate to `None` across branches or incompatible assignments.
+   - **Declarative std vector-dimension contracts** (in units.rs or `data/onshape_facts.json`): e.g., `plane(origin: LengthVec, normal: UnitlessVec)`, `skLineSegment.{start, end}: LengthVec`, `opExtrude.direction: UnitlessVec`, `opExtrude.depth: Length`, plus `ZERO_VECTOR` and `dot`/`cross`.
+   - **1-pass interprocedural parameter/return dimension summaries** (topological over `CallGraph`): if a helper computes `param + offset` where `offset` is known `LengthVec` (or passes `param` to `plane(origin, ...)`), record `param_req: LengthVec` and check call sites — catching homogeneous `vector(0, 0, 0)` passed to `INDEX_extrude`!
+
+#### Layer 3 — Sound Interprocedural Provenance & Body-Lifecycle Model in operations.rs (Fixes F2)
+1. **Fix the `OpaquePrefix` shadowing bug immediately:**
+   - Track an explicit `exact_known_ids` set (or check `flow.producers_by_id.get(id)` for `ProducerKind::Body | ProducerKind::Union` **before** falling back to `covered_by_opaque_prefix` for unknown descendants), so summarized `ParamSubId` / `#return` records are never masked by their parent call's `OpaquePrefix`.
+2. **Generalize `HelperSummary` using `CallGraph` SCC order:**
+   - Replace the 2-pass loop with bottom-up evaluation over reverse-topological SCCs of `CallGraph` (recursive SCCs safely fall back to `Opaque`; arbitrary non-recursive chains resolve completely).
+   - Detect `Context` and `Id` parameter indices by type constraint (falling back to parameter name) rather than hardcoding positions `0` and `1`.
+   - Support helpers returning a `Query` (`return qCreatedBy(bodyId, EntityType.BODY);`), indirect `const first = spanIds[0]; return first;`, and `for (var tid in toolIds)` in `ParamQueryScanner` (using `ModuleModel`-aware `std_callee_name` instead of bare `Ident` matching).
+3. **Add a 3-state body-lifecycle model (`Alive`, `ConsumedByUnion { survivor }`, `Deleted`):**
+   - When `opBoolean(UNION)` has `keepTools == false` and statically known tools `[t0, t1, ...]`, record `t1, ...` as `ConsumedByUnion { survivor: t0 }` at `(path, order)`.
+   - When `opDeleteBodies` deletes a statically known `qCreatedBy(id, EntityType.BODY)`, record `id` as `Deleted` at `(path, order)`.
+   - Report `invalid-operation-body-query` when a dominating `ConsumedByUnion` or `Deleted` event precedes a later `qCreatedBy(id, EntityType.BODY)` (extending B2 coverage to its direct runtime twins with zero kernel code).
+
+#### Layer 4 — Dataflow-Grounded geometry2d.rs (Fixes F4)
+1. **Replace reachability grounding with true argument/value grounding:**
+   - Identify *sink parameters*: parameters whose elements are passed directly to closed `skLineSegment` chains or `opLoft` profile sketch helpers (resolved via `ModuleModel`, supporting `Std::` and pipe calls).
+   - Validate a top-level or local `const` array **only** when it flows into a sink parameter (directly or through simple slice/filter helpers like `THUMB_spacingFilter`) — eliminating false positives on unrelated 2D tables in files that also call `opLoft`.
+2. **Remove the `ends_with("unionBodies")` hack:**
+   - Consume `HelperSummary::is_pure_union` from Layer 3 to identify union helpers structurally.
+3. **Fix section-table extraction & 2D simplicity precision:**
+   - Resolve scalar and length expressions through the shared `ConstEval` (supporting `const` vertex coordinates and unit-bearing stations like `5 * millimeter`).
+   - Require the station key to be either the unique scalar/length key or matched against the key accessed by the loft helper (avoiding accidental `"id"`/`"scale"` picks).
+   - Apply the `0.1 mm` tight-spacing threshold **only** when station units are known (canonicalized via units.rs's `to_si`) or explicitly configured; never assume bare numbers are millimeters.
+   - Extend `first_self_intersection` to detect collinear overlapping segments and vertex-on-nonadjacent-edge pinch points.
+
+#### Layer 5 — Exact `--no-std` Re-Export Closure & First-Class Tier/Coverage UX (Fixes F5 & F6)
+1. **Precompute std re-export closure in `data/std_index.json` (B1):**
+   - Extend extract_std_index.py to emit a tiny `"reexports": { "common.fs": ["valueBounds.fs", "units.fs", ...], "geomOperations.fs": [...] }` map derived from `export import` statements in the std mirror.
+   - `ModuleModel::std_fallback_collides` then computes the exact transitive closure of `self.std_imports`, giving `--no-std` **exact parity** with `--std` on B1 (zero false positives on unimported modules, full coverage of intermediate umbrella imports).
+   - Probe Onshape 3132 on local `var`/`enum`/`type` vs imported `const`/`enum`/`type` to replace the `GKind::Const`-only heuristic with an evidence-backed compatibility matrix.
+2. **Plumb `RuleTier` and `AnalysisCoverage` end-to-end in `fs-lint` and `fscript`:**
+   - Add `"tier": "static-parity" | "runtime-contract"` (additive) to `fs_lint::Diagnostic` and SARIF rule properties.
+   - Add CLI/config controls:
+     - `--tier static-parity | all` (lets differential.py calibrate Tier-1 static parity cleanly without ad-hoc rule lists).
+     - `--strict-contracts` (or `--deny-tier runtime-contract`), promoting deterministic-crash Tier-2 rules (`mixed-unit-vector`, `unit-dimension-mismatch`, `invalid-operation-body-query`, `sketch-polygon-self-intersection`, `loft-section-disconnected`) to `Error` so strict offline gating exits `1` without needing `--max-warnings 0` on unrelated stylistic warnings.
+   - Upgrade `AnalysisCoverage`:
+     - Split `unverified_kernel_ops` into `kernel_ops` vs `high_risk_topology_ops` (`opLoft`, `opSweep`, `opBoolean`, `opShell`, `opFillet`, `opDraft`) and exclude dead/unused helper definitions.
+     - Add per-file coverage to `fs-lint/1` JSON (`file_coverage` map, additive) and fix `StdMode` aggregation when no file imports std.
+     - Print a concise single-line caveat in `render_text` whenever precision is degraded or 3D topology ops are present (e.g., `coverage: std-source; 2 opaque helper(s), 6 unverified 3D topology op(s) require live regeneration`).
+
+---
+
+### 5. Recommended Refactoring Sequence
+
+| Phase | Scope | Key Risk Retired |
+|---|---|---|
+| **1 (Immediate correctness)** | Fix `OpaquePrefix` shadowing in operations.rs (Layer 3.1) + replace `Dim::Other` with `DimVec` in units.rs (Layer 2.1) + remove `ends_with("unionBodies")` / over-broad `LocalBodyChecker` grounding in geometry2d.rs (Layer 4.1–4.2) | Fixes live soundness bug in helper summaries, `kg + s` leak, and false-positive bomb on real FeatureScript tables |
+| **2 (Shared semantic spine)** | Introduce `CallGraph`, `PreconditionFacts`, `ConstEval`, and unified `StaticType` (Layers 1 & 2.2–2.3) | Eliminates 5-evaluator duplication; closes cross-helper A1 (`vector(0,0,0)` → `INDEX_extrude`), `var`, and `definition.<p>` gaps |
+| **3 (Provenance & closure depth)** | SCC-ordered `HelperSummary`, body-lifecycle (`ConsumedByUnion`/`Deleted`), and `std_index.json` re-export closure (Layers 3.2–3.3 & 5.1) | Closes non-first-tool `UNION` & `opDeleteBodies` crashes, deep helper chains, and `--no-std` B1 parity |
+| **4 (Boundary & UX completion)** | Add `tier` to `Diagnostic`, `--tier`/`--strict-contracts` CLI flags, per-file coverage, and `render_text` caveat line (Layer 5.2) | Makes the Tier-1 / Tier-2 / out-of-scope Tier-3 boundary operational for humans, CI gates, and differential scorecards |
+
+---------------
+
+## Appendix
+
+### Worklog
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src)
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/scope)
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-lint/src)
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-interp/src)
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fscript/src)
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/units.rs)
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/geometry2d.rs#1-1), lines 1 to 400
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/lib.rs#150-150), lines 150 to 350
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-lint/src/lib.rs#1-1), lines 1 to 250
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/rules.rs#1-1), lines 1 to 220
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/geometry2d.rs#395-395), lines 395 to 750
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/scope/calls.rs#380-380), lines 380 to 600
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/scope/mod.rs#1-1), lines 1 to 100
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/rules.rs#315-315), lines 315 to 550
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/model.rs#720-720), lines 720 to 780
+
+Ran terminal command:  git log -n 10 --stat --no-pager
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/scope/calls.rs#595-595), lines 595 to 750
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/scope/mod.rs#680-680), lines 680 to 1050
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-lint/src/lib.rs#250-250), lines 250 to 550
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fscript/src/main.rs#1-1), lines 1 to 250
+
+Ran terminal command:  git --no-pager status -s && git --no-pager log -n 6 --oneline
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/operations.rs#1100-1100), lines 1100 to 1600
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fscript/src/main.rs#280-280), lines 280 to 480
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/bounds.rs#1-1), lines 1 to 140
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/tools/onshape/driver.mjs#432-432), lines 432 to 432
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/docs/superpowers/plans/2026-12-13-offline-false-clears-remediation.md)
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/operations.rs#590-590), lines 590 to 900
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/model.rs#390-390), lines 390 to 500
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-lint/src/lib.rs#520-520), lines 520 to 750
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/scope/mod.rs#960-960), lines 960 to 1150
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/scope/mod.rs#1150-1150), lines 1150 to 1290
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/operations.rs#150-150), lines 150 to 350
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/geometry2d.rs#680-680), lines 680 to 854
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fscript/tests/false_clears_regression.rs)
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/docs/ARCHITECTURE.md)
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/scope/calls.rs#175-175), lines 175 to 255
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/scope/mod.rs#540-540), lines 540 to 680
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/operations.rs#890-890), lines 890 to 1100
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-lint/src/lib.rs#680-680), lines 680 to 780
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/scope/mod.rs#300-300), lines 300 to 410
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/lib.rs#1-1), lines 1 to 120
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/operations.rs#460-460), lines 460 to 590
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/operations.rs#1-1), lines 1 to 100
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/model.rs#185-185), lines 185 to 260
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/operations.rs#1375-1375), lines 1375 to 1430
+
+Read [](file:///home/dabajabaza/Documents/Workspace/feature-script-parser/crates/fs-analysis/src/operations.rs#1580-1580), lines 1580 to 1760
+
+

@@ -5,6 +5,20 @@ reference. Onshape FeatureScript 3132 behaviour (tests/onshape) calibrates sever
 wording. The approved std mirror and the local std 3132 snapshot are runtime/index data
 only: symbol visibility, signatures, typechecks. They are never grammar evidence.
 
+## Verification Scope & Tiers
+
+`fscript` is an **offline, self-contained, kernel-free** examiner split into two static tiers:
+
+* **Tier 1 (`static-parity`)**: lexer, recovering parser, import/namespace resolution, scopes,
+  std signatures, and precondition schema matching Onshape's static Feature Studio compiler.
+* **Tier 2 (`runtime-contract`)**: statically decidable runtime contracts and pure-2D literal
+  data checks ("beyond Onshape static") that catch guaranteed regeneration crashes offline
+  (operation/body provenance, unit & vector dimensions, pure-2D profile/section checks,
+  bound-spec dimensions/integers, argument/return type mismatches).
+* **Out of scope**: live Part Studio regeneration and 3D B-rep topology (`BOOLEAN_NON_MANIFOLD_RESULT`,
+  3D surface intersections, Parasolid healing tolerances). `StubKernel` stays geometry-free, and
+  `fs-lint/1`'s `coverage` field reports unverified kernel operations and opaque helpers openly.
+
 ## Crates
 
 | crate | responsibility |
@@ -27,8 +41,10 @@ only: symbol visibility, signatures, typechecks. They are never grammar evidence
 | `model.rs` | `ModuleModel`: top-level declarations, visible std scope (from the graph, else the doc index), namespaces, resolved and unresolved imports, and the module's export closure (own `export` items plus transitive `export import`; `None` without a std copy or when an `export import` cannot be resolved — `enum-parameter-not-exported` stays silent then). `global` preserves source-order declaration analysis; `effective_global` supplies last-declaration runtime value/kind/enum semantics. Duplicate initializers are compared syntactically for info/warning policy, and local constants are checked against resolved unqualified exports. Every rule queries names and types through it. A namespace is one of four kinds: the standard library, an uploaded tab (`BLOB_DATA` only), a tab of the document that resolves (its exported names are known, so a member it does not export is reportable, check 46c) and one that does not resolve (opaque). |
 | `ast_util.rs` | Shared AST queries: `as_sites`, `define_feature`, `features`, `feature_sig_spans`, `idents_in_block`, `strip_paren`. |
 | `scope/mod.rs` | Scope resolution and the rules that need it: unknown names/types (relaxed under unresolved imports: near misses, and `likely-undeclared-variable` for lowercase non-callee names no resolved import supplies; bare assignment targets are always resolved), use before declaration, shadowing, unused locals and private symbols, predicate/precondition restrictions (`PredCtx`), statement and map-key rules, return types. |
-| `scope/calls.rs` | Calls against local overloads and std signatures: arity, argument types, recursive definition-map field validation, static type inference. Conditions resolve from the current map through ancestors; unknown conditions stay silent. |
-| `operations.rs` | Conservative per-feature operation/query relations: literal pattern array cardinality, fully known UNION tools/targets, and body queries on non-producing UNION or confidently misspelled IDs. Literal IDs and const/query aliases are cycle-checked; dynamic operations, declarations and producers are unknown. |
+| `scope/calls.rs` | Calls against local overloads and std signatures: arity, argument types, recursive definition-map field validation, static type inference, and physical-dimension / vector-unit checking (`units.rs`). Conditions resolve from the current map through ancestors; unknown conditions stay silent. |
+| `units.rs` | Shared physical-dimension model (`Dim`, `UNITS`, `ScalarDim`, `VectorDim`, `ExprDim`) and conservative `+`/`-`/`*`/`/` dimension algebra used by both `bounds.rs` and `scope/`. |
+| `operations.rs` | Conservative per-feature and bounded interprocedural operation/query relations: literal pattern array cardinality, fully known UNION tools/targets, helper summaries (`*_unionBodies`, loft helpers returning surviving IDs, helper-consumed `qCreatedBy` params), and body queries on non-producing UNION or confidently misspelled IDs. Literal IDs and const/query aliases are cycle-checked; dynamic operations, declarations and producers are unknown. Also records `OperationCoverage` (`opaque_operation_helpers`, `unverified_kernel_ops`). |
+| `geometry2d.rs` | Kernel-free pure-2D analysis of literal `vector(x, y)` rings and loft section tables grounded in closed `skLineSegment` / `opLoft` consumers: self-intersections, winding flips, disconnected islands, duplicate/reversed stations, and opt-in spacing/pairwise-loft advisories. |
 | `scope/flow.rs` | Termination and effect helpers. |
 | `feature.rs` | Feature definitions: annotations, signature, precondition parameter forms (`add_param` applies Onshape's `definition.<param>: ` prefix to the findings a parameter spec emits, including `enum-parameter-not-exported`), visibility conditions, UI annotation values, defaults, `precondition-analysis-failed` summary. |
 | `bounds.rs` | Bound specs (`LengthBoundSpec` etc.): shape, units, ranges, integer defaults, legacy `"min"`/`"max"` with an `Expected a range` companion finding at the quantity predicate that uses the spec as bounds (`BoundUses` records the use site; Onshape check 09: 34:9). Each spec is checked in its `SpecRole` (used as bounds for a parameter, or only a value). |
@@ -42,8 +58,8 @@ source ──fs-syntax──> Module (+ syntax diagnostics)
        std copy ──> StdGraph ──┐   data/std_index.json ──> StdIndex
        import map ──> Resolver ─┼──> ModuleModel::build_full
                                 ▼
-fs_analysis::analyze:
-  structure checks (model) → scope (scope/) → operations.rs → feature.rs → bounds.rs → eval (std only)
+fs_analysis::analyze / analyze_with_coverage:
+  structure checks (model) → scope (scope/, units.rs) → operations.rs → geometry2d.rs → feature.rs → bounds.rs → eval (std only)
   → drop_explained (registry `explained_by`)
   → apply_version_policy (registry `when_older`, Finding.version_sensitive)
   → summarize_precondition_failures (registry `hides_feature`)
@@ -60,6 +76,7 @@ fs-lint: recovered_filter (files with syntax errors; registry `whole_module`, Fi
 ## Registry flags (behaviour as metadata, not as rule-name checks)
 
 * `.onshape("...")`: evidence text (RULES.md column).
+* `.runtime_contract()`: marks a Tier 2 ("beyond Onshape static") rule in `RuleInfo::tier` (`fscript rules --json`).
 * `.allow_by_default()`: off unless enabled (constructs the docs forbid but Onshape accepts).
 * `.hides_feature()`: an error of this rule inside a feature precondition (or in a constant
   the precondition uses) makes Onshape hide the feature: adds `precondition-analysis-failed`.

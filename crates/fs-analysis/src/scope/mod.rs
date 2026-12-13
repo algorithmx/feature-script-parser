@@ -31,6 +31,7 @@ struct Local {
     /// Parameters and loop variables are not reported as unused.
     silent: bool,
     ty: Option<String>,
+    dim: Option<crate::units::ExprDim>,
 }
 
 #[derive(Debug, Default)]
@@ -261,6 +262,10 @@ impl Resolver<'_, '_> {
     }
 
     fn declare(&mut self, id: &Ident, is_const: bool, silent: bool, ty: Option<String>) {
+        self.declare_with_dim(id, is_const, silent, ty, None);
+    }
+
+    fn declare_with_dim(&mut self, id: &Ident, is_const: bool, silent: bool, ty: Option<String>, dim: Option<crate::units::ExprDim>) {
         let Some(scope) = self.scopes.last_mut() else { return };
         scope.pending.remove(&id.name);
         if let Some(prev) = scope.vars.get(&id.name) {
@@ -271,7 +276,7 @@ impl Resolver<'_, '_> {
             }
         }
         let Some(scope) = self.scopes.last_mut() else { return };
-        scope.vars.insert(id.name.clone(), Local { span: id.span, is_const, used: false, silent, ty });
+        scope.vars.insert(id.name.clone(), Local { span: id.span, is_const, used: false, silent, ty, dim });
     }
 
     fn lookup_local(&mut self, name: &str) -> Option<&mut Local> {
@@ -588,7 +593,7 @@ impl Resolver<'_, '_> {
             if let Some(t) = &p.ty {
                 self.type_ref(t);
             }
-            self.declare(&p.name, false, true, p.ty.as_ref().map(|t| declared(&t.name)));
+            self.declare_with_dim(&p.name, false, true, p.ty.as_ref().map(|t| declared(&t.name)), Self::decl_ty_dim(p.ty.as_ref()));
         }
     }
 
@@ -760,7 +765,10 @@ impl Resolver<'_, '_> {
                         // An unconstrained `var` may later hold any type, so only constants
                         // keep their initializer's inferred type.
                         .or_else(|| if is_const { v.init.as_ref().and_then(|e| self.infer(e)) } else { None });
-                self.declare(&v.name, is_const, false, ty);
+                let dim =
+                    Self::decl_ty_dim(v.ty.as_ref())
+                        .or_else(|| if is_const { v.init.as_ref().and_then(|e| self.infer_dim(e)) } else { None });
+                self.declare_with_dim(&v.name, is_const, false, ty, dim);
             }
             StmtKind::Expr(e) => {
                 if self.pred_ctx.is_none() {
@@ -1039,6 +1047,13 @@ impl Resolver<'_, '_> {
             }
         }
         self.expr(value, false);
+        if matches!(op, AssignOp::Add | AssignOp::Sub) {
+            if let (Some(l), Some(r)) = (self.infer_dim(target), self.infer_dim(value)) {
+                if let Err(detail) = crate::units::combine_add_sub(l, r) {
+                    self.report("unit-dimension-mismatch", Span::new(target.span.start, value.span.end), detail);
+                }
+            }
+        }
     }
 
     /// Does the target write through a box dereference (`b[]`, `b[].x`, `b[][i]`)?
@@ -1176,6 +1191,7 @@ impl Resolver<'_, '_> {
                 }
                 self.expr(lhs, false);
                 self.expr(rhs, false);
+                self.check_binary_dim(e.span, *op, lhs, rhs);
             }
             K::Assign { op, target, value } => {
                 if !stmt_root {
@@ -1202,6 +1218,12 @@ impl Resolver<'_, '_> {
                 self.expr(expr, false);
                 self.type_ref(ty);
                 self.enum_cast(expr, ty);
+                if ty.name == "Vector" && self.model.std_has("vector") {
+                    if let K::Array(items) = &crate::ast_util::strip_paren(expr).kind {
+                        let refs: Vec<&Expr> = items.iter().collect();
+                        self.check_vector_items(e.span, &refs);
+                    }
+                }
             }
             K::Member { object, name, .. } => {
                 if let K::Ident(obj) = &object.kind {

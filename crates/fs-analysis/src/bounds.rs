@@ -52,34 +52,12 @@
 
 use crate::eval::Evaluator;
 use crate::model::ModuleModel;
+pub use crate::units::{unit_dim, Dim, UNITS};
 use crate::Finding;
 use fs_syntax::ast::*;
 use fs_syntax::Severity::Info;
 use fs_syntax::Span;
 use std::collections::HashSet;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Dim {
-    Unitless,
-    Length,
-    Angle,
-    Area,
-    Volume,
-    Other,
-}
-
-impl Dim {
-    fn name(self) -> &'static str {
-        match self {
-            Dim::Unitless => "unitless",
-            Dim::Length => "length",
-            Dim::Angle => "angle",
-            Dim::Area => "area",
-            Dim::Volume => "volume",
-            Dim::Other => "non-length/angle",
-        }
-    }
-}
 
 pub struct BoundKind {
     pub ty: &'static str,
@@ -120,51 +98,6 @@ pub const BOUND_KINDS: &[BoundKind] = &[
         doc: "https://cad.onshape.com/FsDoc/library.html#RealBoundSpec",
     },
 ];
-
-/// Unit constants of <https://cad.onshape.com/FsDoc/library.html#module-units.fs>
-/// ("A constant equal to 1 meter", ...). Only the dimension matters here.
-pub const UNITS: &[(&str, Dim)] = &[
-    ("unitless", Dim::Unitless),
-    ("meter", Dim::Length),
-    ("centimeter", Dim::Length),
-    ("millimeter", Dim::Length),
-    ("inch", Dim::Length),
-    ("foot", Dim::Length),
-    ("yard", Dim::Length),
-    ("radian", Dim::Angle),
-    ("degree", Dim::Angle),
-    ("squareMeter", Dim::Area),
-    ("squareCentimeter", Dim::Area),
-    ("squareMillimeter", Dim::Area),
-    ("squareInch", Dim::Area),
-    ("squareFoot", Dim::Area),
-    ("squareYard", Dim::Area),
-    ("cubicMeter", Dim::Volume),
-    ("cubicCentimeter", Dim::Volume),
-    ("cubicMillimeter", Dim::Volume),
-    ("cubicInch", Dim::Volume),
-    ("cubicFoot", Dim::Volume),
-    ("cubicYard", Dim::Volume),
-    ("kilogram", Dim::Other),
-    ("gram", Dim::Other),
-    ("ounce", Dim::Other),
-    ("pound", Dim::Other),
-    ("second", Dim::Other),
-    ("newton", Dim::Other),
-    ("kilonewton", Dim::Other),
-    ("poundForce", Dim::Other),
-    ("pascal", Dim::Other),
-    ("kilopascal", Dim::Other),
-    ("megapascal", Dim::Other),
-    ("gigapascal", Dim::Other),
-    ("newtonMeter", Dim::Other),
-    ("joule", Dim::Other),
-    ("hertz", Dim::Other),
-];
-
-pub fn unit_dim(name: &str) -> Option<Dim> {
-    UNITS.iter().find(|(n, _)| *n == name).map(|(_, d)| *d)
-}
 
 pub fn bound_kind(ty: &str) -> Option<&'static BoundKind> {
     BOUND_KINDS.iter().find(|k| k.ty == ty)

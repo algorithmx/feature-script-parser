@@ -23,6 +23,7 @@ pub mod bounds;
 pub mod eval;
 pub mod facts;
 pub mod feature;
+pub mod geometry2d;
 pub mod history;
 pub mod imports;
 pub mod model;
@@ -31,6 +32,7 @@ pub mod rules;
 pub mod scope;
 pub mod stdgraph;
 pub mod stdlib;
+pub mod units;
 
 use fs_syntax::ast::Module;
 use fs_syntax::{Severity, Span};
@@ -111,6 +113,23 @@ pub struct Options {
     /// The work budget of this file's analysis (a deadline and a total
     /// evaluation budget). Without one the analysis runs to the end.
     pub budget: Budget,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StdMode {
+    #[default]
+    None,
+    DocIndexFallback,
+    StdSource,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize)]
+pub struct AnalysisCoverage {
+    pub std_mode: StdMode,
+    pub unresolved_imports: usize,
+    pub opaque_operation_helpers: usize,
+    pub unverified_kernel_ops: usize,
 }
 
 /// The work budget of one file's analysis.
@@ -204,6 +223,10 @@ fn drop_explained(out: &mut Vec<Finding>) {
 }
 
 pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
+    analyze_with_coverage(module, opts).0
+}
+
+pub fn analyze_with_coverage(module: &Module, opts: &Options) -> (Vec<Finding>, AnalysisCoverage) {
     let graph = opts.std_dir.as_deref().and_then(stdgraph::StdGraph::load);
     // The import export cache lives exactly as long as this `analyze` call
     // (M07): bounded per linted file, and a target edited between runs is
@@ -219,6 +242,7 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
     model.graph = graph.clone();
     let mut out = Vec::new();
     let mut budget = opts.budget.clone();
+    let mut op_cov = operations::OperationCoverage::default();
     // Every pass checks the budget: a file that takes too long is reported as
     // incomplete rather than analysed to the end.
     let mut exhausted = false;
@@ -229,7 +253,11 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
         exhausted |= budget.exhausted();
     }
     if !exhausted {
-        operations::check(module, &model, &mut out);
+        op_cov = operations::check_with_coverage(module, &model, &mut out);
+        exhausted |= budget.exhausted();
+    }
+    if !exhausted {
+        geometry2d::check(module, &budget, &mut out);
         exhausted |= budget.exhausted();
     }
     if !exhausted {
@@ -285,7 +313,20 @@ pub fn analyze(module: &Module, opts: &Options) -> Vec<Finding> {
     // same rule at the same place does not depend on the order they were found.
     out.sort_by(|a, b| (a.span.start, a.span.end, a.rule, &a.message).cmp(&(b.span.start, b.span.end, b.rule, &b.message)));
     out.dedup();
-    out
+    let std_mode = if graph.is_some() && !model.std_fallback {
+        StdMode::StdSource
+    } else if model.std_visible || model.std_fallback {
+        StdMode::DocIndexFallback
+    } else {
+        StdMode::None
+    };
+    let coverage = AnalysisCoverage {
+        std_mode,
+        unresolved_imports: model.unresolved_imports.len(),
+        opaque_operation_helpers: op_cov.opaque_operation_helpers,
+        unverified_kernel_ops: op_cov.unverified_kernel_ops,
+    };
+    (out, coverage)
 }
 
 /// Version awareness. A file whose `FeatureScript N;` header is older than a

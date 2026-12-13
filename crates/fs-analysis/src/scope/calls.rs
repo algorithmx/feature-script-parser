@@ -5,6 +5,10 @@
 use super::{literal_key, PredCtx, Resolver};
 use crate::model::{GKind, NsKind};
 use crate::stdlib::{is_standard_type, StdField, StdSymbol};
+use crate::units::{
+    combine_add_sub, combine_div, combine_mul, scalar_add_compatible, scalar_const_dim, vector_const_dim, Dim, ExprDim, ScalarDim,
+    VectorDim,
+};
 use crate::Finding;
 use fs_syntax::ast::*;
 use fs_syntax::Span;
@@ -66,6 +70,7 @@ impl Resolver<'_, '_> {
         let n = all_args.len();
         let local: Vec<Vec<Option<String>>> =
             if std_only { vec![] } else { self.model.local_overloads(name).iter().map(|g| g.params.clone()).collect() };
+        let has_local = !local.is_empty();
         let (std, source): (Vec<&StdSymbol>, Vec<_>) = match ns {
             Some(ns) => self.model.ns_overloads(ns, name),
             None => (self.model.std_overloads(name), self.model.std_source_overloads(name)),
@@ -198,6 +203,9 @@ impl Resolver<'_, '_> {
             if let Some(sym) = std_matches.first() {
                 self.definition_fields(sym, &all_args);
             }
+        }
+        if name == "vector" && !local_ns && !has_local && (ns.is_some() || self.model.std_has("vector")) {
+            self.check_vector_call(span, &all_args);
         }
     }
 
@@ -490,6 +498,228 @@ impl Resolver<'_, '_> {
             }
             _ => return None,
         })
+    }
+
+    pub(super) fn decl_ty_dim(ty: Option<&TypeRef>) -> Option<ExprDim> {
+        match ty.map(|t| t.name.as_str()) {
+            Some("number") => Some(ExprDim::Scalar(ScalarDim::BareNumber)),
+            Some("ValueWithUnits") => Some(ExprDim::Scalar(ScalarDim::AnyQuantity)),
+            _ => None,
+        }
+    }
+
+    pub(super) fn infer_dim(&self, e: &Expr) -> Option<ExprDim> {
+        self.infer_dim_depth(e, 0, &mut HashSet::new())
+    }
+
+    fn infer_dim_depth(&self, e: &Expr, depth: u32, globals: &mut HashSet<String>) -> Option<ExprDim> {
+        if depth > 16 {
+            return None;
+        }
+        use ExprKind as K;
+        match &e.kind {
+            K::Number(_) => Some(ExprDim::Scalar(ScalarDim::BareNumber)),
+            K::Paren(i) => self.infer_dim_depth(i, depth.saturating_add(1), globals),
+            K::Unary { op: UnaryOp::Neg, expr } => self.infer_dim_depth(expr, depth.saturating_add(1), globals),
+            K::Binary { op, lhs, rhs } => {
+                let l = self.infer_dim_depth(lhs, depth.saturating_add(1), globals)?;
+                let r = self.infer_dim_depth(rhs, depth.saturating_add(1), globals)?;
+                match op {
+                    BinaryOp::Add | BinaryOp::Sub => combine_add_sub(l, r).ok().flatten(),
+                    BinaryOp::Mul => combine_mul(l, r),
+                    BinaryOp::Div => combine_div(l, r),
+                    _ => None,
+                }
+            }
+            K::As { expr, ty } => match ty.name.as_str() {
+                "number" => Some(ExprDim::Scalar(ScalarDim::BareNumber)),
+                "ValueWithUnits" => match self.infer_dim_depth(expr, depth.saturating_add(1), globals) {
+                    Some(ExprDim::Scalar(ScalarDim::Quantity(d))) => Some(ExprDim::Scalar(ScalarDim::Quantity(d))),
+                    _ => Some(ExprDim::Scalar(ScalarDim::AnyQuantity)),
+                },
+                "Vector" => {
+                    let inner = crate::ast_util::strip_paren(expr);
+                    if let K::Array(items) = &inner.kind {
+                        let refs: Vec<&Expr> = items.iter().collect();
+                        self.summarize_vector_items(&refs, depth.saturating_add(1), globals).map(ExprDim::Vector)
+                    } else {
+                        None
+                    }
+                }
+                _ => None,
+            },
+            K::Ident(n) => {
+                if let Some(l) = self.scopes.iter().rev().find_map(|s| s.vars.get(n)) {
+                    return l.dim;
+                }
+                if let Some(g) = self.model.effective_global(n) {
+                    if g.kind == GKind::Const {
+                        if let Some(dt) = g.decl_ty.as_deref() {
+                            if dt == "number" {
+                                return Some(ExprDim::Scalar(ScalarDim::BareNumber));
+                            }
+                            if dt == "ValueWithUnits" {
+                                return Some(ExprDim::Scalar(ScalarDim::AnyQuantity));
+                            }
+                        }
+                        if globals.insert(n.clone()) {
+                            let res = g.init.and_then(|i| self.infer_dim_depth(i, depth.saturating_add(1), globals));
+                            globals.remove(n);
+                            return res;
+                        }
+                    }
+                    return None;
+                }
+                if self.model.std_has(n) {
+                    if let Some(s) = scalar_const_dim(n) {
+                        return Some(ExprDim::Scalar(s));
+                    }
+                    if let Some(v) = vector_const_dim(n) {
+                        return Some(ExprDim::Vector(v));
+                    }
+                    return match self.model.std_const_type(n).as_deref() {
+                        Some("number") => Some(ExprDim::Scalar(ScalarDim::BareNumber)),
+                        Some("ValueWithUnits") => Some(ExprDim::Scalar(ScalarDim::AnyQuantity)),
+                        _ => None,
+                    };
+                }
+                None
+            }
+            K::Call { callee, args } => {
+                let refs: Vec<&Expr> = args.iter().collect();
+                self.infer_call_dim(callee, &refs, depth, globals)
+            }
+            K::Pipe { receiver, call } => {
+                if let K::Call { callee, args } = &call.kind {
+                    let mut refs = Vec::with_capacity(args.len().saturating_add(1));
+                    refs.push(receiver.as_ref());
+                    refs.extend(args.iter());
+                    self.infer_call_dim(callee, &refs, depth, globals)
+                } else {
+                    None
+                }
+            }
+            _ => None,
+        }
+    }
+
+    fn infer_call_dim(&self, callee: &Expr, args: &[&Expr], depth: u32, globals: &mut HashSet<String>) -> Option<ExprDim> {
+        let name = match &callee.kind {
+            ExprKind::Ident(n) if !self.local_visible(n) && self.model.local_overloads(n).is_empty() && self.model.std_has(n) => n.as_str(),
+            ExprKind::Qualified { namespace, name }
+                if self.model.namespaces.get(&namespace.name) == Some(&NsKind::Std) && self.model.ns_has(&namespace.name, &name.name) =>
+            {
+                name.name.as_str()
+            }
+            _ => return None,
+        };
+        match name {
+            "vector" => match args {
+                [single] => {
+                    let inner = crate::ast_util::strip_paren(single);
+                    if let ExprKind::Array(items) = &inner.kind {
+                        let refs: Vec<&Expr> = items.iter().collect();
+                        self.summarize_vector_items(&refs, depth.saturating_add(1), globals).map(ExprDim::Vector)
+                    } else {
+                        None
+                    }
+                }
+                [_, _] | [_, _, _] => self.summarize_vector_items(args, depth.saturating_add(1), globals).map(ExprDim::Vector),
+                _ => None,
+            },
+            "zeroVector" | "normalize" => Some(ExprDim::Vector(VectorDim::Uniform(ScalarDim::BareNumber))),
+            "angleBetween" => Some(ExprDim::Scalar(ScalarDim::Quantity(Dim::Angle))),
+            "norm" => match args.first().and_then(|a| self.infer_dim_depth(a, depth.saturating_add(1), globals)) {
+                Some(ExprDim::Vector(VectorDim::Uniform(s))) => Some(ExprDim::Scalar(s)),
+                _ => None,
+            },
+            _ => {
+                let std = self.model.std_overloads(name);
+                if std.is_empty() {
+                    return None;
+                }
+                let rets: HashSet<_> = std.iter().map(|s| s.returns.as_deref()).collect();
+                if rets.len() == 1 {
+                    match rets.into_iter().next().flatten() {
+                        Some("number") => Some(ExprDim::Scalar(ScalarDim::BareNumber)),
+                        Some("ValueWithUnits") => Some(ExprDim::Scalar(ScalarDim::AnyQuantity)),
+                        _ => None,
+                    }
+                } else {
+                    None
+                }
+            }
+        }
+    }
+
+    fn summarize_vector_items(&self, items: &[&Expr], depth: u32, globals: &mut HashSet<String>) -> Option<VectorDim> {
+        if items.is_empty() {
+            return None;
+        }
+        let mut combined: Option<ScalarDim> = None;
+        let mut all_known = true;
+        for item in items {
+            match self.infer_dim_depth(item, depth, globals) {
+                Some(ExprDim::Scalar(s)) => match combined {
+                    None => combined = Some(s),
+                    Some(prev) => match scalar_add_compatible(prev, s) {
+                        Ok(next) => combined = Some(next),
+                        Err(_) => return Some(VectorDim::Mixed),
+                    },
+                },
+                _ => {
+                    all_known = false;
+                }
+            }
+        }
+        if all_known {
+            combined.map(VectorDim::Uniform)
+        } else {
+            None
+        }
+    }
+
+    pub(super) fn check_vector_call(&mut self, span: Span, args: &[&Expr]) {
+        match args {
+            [single] => {
+                let inner = crate::ast_util::strip_paren(single);
+                if let ExprKind::Array(items) = &inner.kind {
+                    let refs: Vec<&Expr> = items.iter().collect();
+                    self.check_vector_items(span, &refs);
+                }
+            }
+            [_, _] | [_, _, _] => self.check_vector_items(span, args),
+            _ => {}
+        }
+    }
+
+    pub(super) fn check_vector_items(&mut self, span: Span, items: &[&Expr]) {
+        let mut seen: Option<ScalarDim> = None;
+        for item in items {
+            let Some(ExprDim::Scalar(s)) = self.infer_dim(item) else { continue };
+            match seen {
+                None => seen = Some(s),
+                Some(prev) => match scalar_add_compatible(prev, s) {
+                    Ok(next) => seen = Some(next),
+                    Err(detail) => {
+                        self.report("mixed-unit-vector", span, format!("mixed units in vector: {detail}"));
+                        return;
+                    }
+                },
+            }
+        }
+    }
+
+    pub(super) fn check_binary_dim(&mut self, span: Span, op: BinaryOp, lhs: &Expr, rhs: &Expr) {
+        if !matches!(op, BinaryOp::Add | BinaryOp::Sub) {
+            return;
+        }
+        let (Some(l), Some(r)) = (self.infer_dim(lhs), self.infer_dim(rhs)) else {
+            return;
+        };
+        if let Err(detail) = combine_add_sub(l, r) {
+            self.report("unit-dimension-mismatch", span, detail);
+        }
     }
 }
 

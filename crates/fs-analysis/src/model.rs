@@ -64,6 +64,8 @@ pub struct ModuleModel<'a> {
     /// Some std import could not be resolved in the copy (or there is no copy):
     /// fall back to "every documented symbol is visible".
     pub std_fallback: bool,
+    /// Un-namespaced `onshape/std/<file>` modules imported by this file.
+    pub std_imports: Vec<String>,
     /// Resolved scopes of namespaced std imports.
     pub ns_scopes: HashMap<String, Arc<Exports>>,
     /// Imports of other Feature Studios that could not be resolved
@@ -202,6 +204,12 @@ impl<'a> ModuleModel<'a> {
                         }
                         None if std => {
                             m.std_visible = true;
+                            if let Some(f) = imp.path().and_then(std_file) {
+                                let f_str = f.to_string();
+                                if !m.std_imports.contains(&f_str) {
+                                    m.std_imports.push(f_str);
+                                }
+                            }
                             match resolved {
                                 Some(e) => {
                                     let scope = m.std_scope.get_or_insert_with(HashMap::new);
@@ -375,6 +383,24 @@ impl<'a> ModuleModel<'a> {
     /// Is `name` a std symbol visible in this module?
     pub fn std_has(&self, name: &str) -> bool {
         !self.scope_syms(name).is_empty() || (self.std_fallback && StdIndex::get().contains(name))
+    }
+
+    /// Under `--no-std` (`std_fallback`), would `name` collide with a visible
+    /// documented std export? Umbrella imports (`geometry.fs` / `common.fs`)
+    /// make documented exports visible; narrower module imports (`units.fs`)
+    /// only check symbols documented under those modules.
+    pub fn std_fallback_collides(&self, name: &str) -> bool {
+        if !self.std_fallback {
+            return false;
+        }
+        let syms = StdIndex::get().lookup(name);
+        if syms.is_empty() {
+            return false;
+        }
+        if self.std_imports.iter().any(|m| m == "geometry.fs" || m == "common.fs") {
+            return true;
+        }
+        syms.iter().any(|s| self.std_imports.contains(&s.module))
     }
 
     /// Documented std symbols named `name` that this module can see.
@@ -737,7 +763,7 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
             let Some(sp) = gs.iter().find(|g| g.kind == GKind::Predicate).map(|g| g.span) else { continue };
             out.push(Finding::new("predicate-function-name-clash", sp, format!("predicate `{name}` has the same name as a function")));
         }
-        if model.std_scope.as_ref().is_some_and(|scope| scope.contains_key(name)) {
+        if model.std_scope.as_ref().is_some_and(|scope| scope.contains_key(name)) || model.std_fallback_collides(name) {
             for g in gs.iter().filter(|g| g.kind == GKind::Const && !feature_spans.contains(&(g.span.start, g.span.end))) {
                 out.push(Finding::new("duplicate-imported-top-level", g.span, format!("Duplicate top level symbol name '{name}'")));
             }

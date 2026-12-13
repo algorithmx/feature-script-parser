@@ -34,6 +34,27 @@ impl Basis {
     }
 }
 
+/// Which offline verification tier a rule belongs to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum RuleTier {
+    /// Tier 1: syntax, namespaces, scopes, signatures, and preconditions matching
+    /// Onshape's static Feature Studio compiler.
+    StaticParity,
+    /// Tier 2: statically decidable runtime contracts and pure-2D data checks
+    /// ("beyond Onshape static") that catch guaranteed regeneration crashes
+    /// offline without a 3D geometric kernel.
+    RuntimeContract,
+}
+
+impl RuleTier {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            RuleTier::StaticParity => "static-parity",
+            RuleTier::RuntimeContract => "runtime-contract",
+        }
+    }
+}
+
 /// One rule and everything the pipeline needs to know about it. Behaviour that
 /// depends on the rule (default-off, hiding a feature, the Onshape message
 /// prefix, exemption in std modules, findings that explain another) is declared
@@ -44,6 +65,7 @@ pub struct RuleInfo {
     pub severity: Severity,
     pub category: &'static str,
     pub basis: Basis,
+    pub tier: RuleTier,
     /// Official page (and section) the rule is based on.
     pub doc: &'static str,
     pub summary: &'static str,
@@ -112,6 +134,7 @@ impl RuleInfo {
             severity,
             category,
             basis,
+            tier: RuleTier::StaticParity,
             doc,
             summary,
             onshape: None,
@@ -124,6 +147,10 @@ impl RuleInfo {
             when_older: None,
             since_version: None,
         }
+    }
+    const fn runtime_contract(mut self) -> Self {
+        self.tier = RuleTier::RuntimeContract;
+        self
     }
     /// A recorded cutoff for [`Self::when_older`]: findings of the rule are
     /// lowered only below this file version.
@@ -230,7 +257,7 @@ pub const RULES: &[RuleInfo] = &[
         .onshape("silent (case 27 [C])"),
     r!("duplicate-top-level", Info, "structure", Unverified, "https://cad.onshape.com/FsDoc/top-level.html", "Constant/enum/type declared twice in a module; warning when a later declaration changes the effective kind or initializer, info for an equivalent repeat.")
         .onshape("silent (case 27 [A]); the changed-initializer warning is the linter's modeling-hazard policy"),
-    r!("duplicate-imported-top-level", Error, "structure", Unverified, "https://cad.onshape.com/FsDoc/top-level.html", "Local top-level constant collides with a visible unqualified imported export; overloadable functions/operators, feature definitions, and enum/type declarations are not included.")
+    r!("duplicate-imported-top-level", Error, "structure", Unverified, "https://cad.onshape.com/FsDoc/top-level.html", "Local top-level constant collides with a visible unqualified imported export (including documented std exports in `--no-std` mode); overloadable functions/operators, feature definitions, and enum/type declarations are not included.")
         .onshape("red \"Duplicate top level symbol name 'LENGTH_BOUNDS'\" when a local constant collided with the valueBounds.fs export (example-07-drafted-enclosure); local enum Color, function tag, and defineFeature constants extendSurface/measureDistance beside imported std names are silent in existing Onshape fixtures/corpus"),
     r!("duplicate-enum-member", Error, "structure", Unverified, "https://cad.onshape.com/FsDoc/top-level.html (Enumeration declarations)", "Enum member declared twice.")
         .onshape("red \"Duplicate enumeration A\" (case 27 [B])"),
@@ -318,42 +345,75 @@ pub const RULES: &[RuleInfo] = &[
     r!("duplicate-map-key", Warning, "flow", Convention, "https://cad.onshape.com/FsDoc/type-tags.html (Maps)", "Same literal key twice in a map literal (last one wins).")
         .onshape("silent (case 30 [E]); beyond Onshape static"),
     r!("pattern-instance-name-count", Warning, "flow", DocDerived, "https://cad.onshape.com/FsDoc/library.html#opPattern-Context-Id-map", "Literal opPattern transforms and instanceNames arrays have different lengths; the documentation requires one distinct non-empty name per transform.")
-        .onshape("no static Onshape marker for op calls (check 43); the runtime array relation is documented and is checked here only for literal arrays"),
+        .onshape("no static Onshape marker for op calls (check 43); the runtime array relation is documented and is checked here only for literal arrays")
+        .runtime_contract(),
     r!("boolean-union-tools", Warning, "flow", DocDerived, "https://cad.onshape.com/FsDoc/library.html#opBoolean-Context-Id-map", "A statically known UNION target creator is absent from the tools query; UNION operates on the tools, so every target must also be included there.")
-        .onshape("no static Onshape marker for op calls (check 43); reported only for fully known qCreatedBy/qUnion provenance, not dynamic queries or geometric inference"),
+        .onshape("no static Onshape marker for op calls (check 43); reported only for fully known qCreatedBy/qUnion provenance, not dynamic queries or geometric inference")
+        .runtime_contract(),
     r!("invalid-operation-body-query", Warning, "flow", DocDerived, "https://cad.onshape.com/FsDoc/library.html#opBoolean-Context-Id-map; https://cad.onshape.com/FsDoc/library.html#qCreatedBy-Id-EntityType", "qCreatedBy targets a UNION operation ID (which preserves the earliest tool body's identity), or an unknown ID with a confident near-miss to a local body producer.")
-        .onshape("no static Onshape marker for op calls (check 43); historical Part Studio CANNOT_RESOLVE_ENTITIES failures in examples 06, 08, 09 and 10; dynamic and helper-produced IDs are left unknown"),
+        .onshape("no static Onshape marker for op calls (check 43); historical Part Studio CANNOT_RESOLVE_ENTITIES failures in examples 06, 08, 09 and 10; dynamic and helper-produced IDs are left unknown")
+        .runtime_contract(),
+    r!("sketch-polygon-self-intersection", Warning, "flow", Convention, "https://cad.onshape.com/FsDoc/library.html#skLineSegment-Sketch-string-map", "A literal closed 2D point ring feeding a sketch/loft helper has non-adjacent edges that cross each other (bowtie / self-intersection).")
+        .onshape("runtime only: Onshape static accepts self-intersecting section tables, then regeneration fails with `@opLoft: LOFT_INVALID` / `LOFT_FAILED` (ORCA A2); beyond Onshape static")
+        .runtime_contract(),
+    r!("loft-section-winding-flip", Warning, "flow", Convention, "https://cad.onshape.com/FsDoc/library.html#opLoft-Context-Id-map", "Consecutive sections in a literal loft section table reverse signed area (CW vs CCW winding flip).")
+        .onshape("runtime only: Onshape does not auto-align flipped profile winding like OCCT, failing regeneration with `@opLoft: LOFT_DIRECTION_ERROR` / `LOFT_INVALID` (ORCA A2); beyond Onshape static")
+        .runtime_contract(),
+    r!("loft-section-disconnected", Warning, "flow", Convention, "https://cad.onshape.com/FsDoc/library.html#opLoft-Context-Id-map", "Consecutive sections in a literal loft section table jump laterally into disjoint 2D bounding boxes exceeding the axial step (disconnected island).")
+        .onshape("runtime only: Onshape static accepts disconnected cavity islands, then regeneration fails with `@opLoft: LOFT_FAILED` (ORCA A4); beyond Onshape static")
+        .runtime_contract(),
+    r!("loft-section-duplicate-station", Warning, "flow", Convention, "https://cad.onshape.com/FsDoc/library.html#opLoft-Context-Id-map", "Consecutive sections in a literal loft section table have duplicate or non-monotonic axial positions.")
+        .onshape("runtime only: coincident or reversed loft stations fail regeneration; beyond Onshape static")
+        .runtime_contract(),
+    r!("loft-section-tight-spacing", Info, "flow", Convention, "https://cad.onshape.com/FsDoc/library.html#opLoft-Context-Id-map", "Consecutive sections in a literal loft section table are spaced closer than 0.1 mm (potential sliver span unless filtered at runtime).")
+        .onshape("runtime only: near-coincident stations caused sliver-span `@opLoft: LOFT_INVALID` unless filtered at runtime (ORCA A2/A3); allow-by-default advisory")
+        .allow_by_default()
+        .runtime_contract(),
+    r!("loft-pairwise-span-union", Info, "flow", Convention, "https://cad.onshape.com/FsDoc/library.html#opLoft-Context-Id-map", "Loop builds pairwise two-profile `opLoft` spans and unions them instead of a single multi-section `opLoft`.")
+        .onshape("mixed: pairwise span unions caused `@opLoft: LOFT_INVALID` on ORCA thumb tables (A2/A3), while succeeding on simpler prismatic tables (`INDEX_loft`); allow-by-default advisory")
+        .allow_by_default()
+        .runtime_contract(),
     // ---- types, enums and std signatures ----
     r!("unknown-enum-member", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/top-level.html (Enumeration declarations); https://cad.onshape.com/FsDoc/library.html", "`E.X` where X is not a member of enum E. An error at module level, a warning in feature bodies, preconditions and lambdas; Onshape shows no marker in an ordinary function body, where the linter still warns (the access fails when the function runs).")
         .onshape("\"Invalid enum access: BoundingType.SYMMETRIC\" yellow in a feature precondition and in a lambda of a feature body (check 11 [A]), yellow for a user enum and a std enum in a lambda at module level and directly in a feature body (check 24c [B1] [D1]; cases 33 [A] [B], throws at runtime), red at module level for all three (check 24c [C1]-[C3], 24d); no marker in an ordinary function body (checks 24b [G], 24c [A1]-[A3]); valid at header 1420 (check 11b). Differential 2a: 12 warnings in two corpus studios at header 608 whose import pins a microversion of the tab older than the one the corpus holds (the members were renamed since); Onshape shows nothing there. A limit of the import map, which holds one microversion per element, not of the rule. Through a resolved import of another tab: yellow \"Invalid enum access: ScratchEnum.GAMMA\" (check 46b), and \"Invalid enum access: T46::ScratchEnum.GAMMA\" through its namespace (check 46e)")
         .when_older(Severity::Info, "the member may have existed at version {N} (Onshape check 11b)"),
     r!("invalid-enum-cast", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/type-tags.html (Enumerations)", "`\"Z\" as E` / `0 as E`: only strings naming a member convert. Beyond Onshape static except in a lambda: the value is not a member of the enum.")
-        .onshape("yellow `Type error: value \"PURPLE\" cannot be enum C33Color` in a lambda of a feature body (case 33 [C]); no marker in an ordinary function body, directly in a feature body or at module level (checks 24c [A4] [C4], 24d [A] [H]); the control `\"optionA\" as E` is silent"),
+        .onshape("yellow `Type error: value \"PURPLE\" cannot be enum C33Color` in a lambda of a feature body (case 33 [C]); no marker in an ordinary function body, directly in a feature body or at module level (checks 24c [A4] [C4], 24d [A] [H]); the control `\"optionA\" as E` is silent")
+        .runtime_contract(),
     r!("return-type-mismatch", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/top-level.html (Functions)", "A `returns T` function returns a value whose static type cannot satisfy T, or returns without a value (undefined) where T excludes undefined.")
-        .onshape("runtime only: \"Return value should be number, was string\" etc. (case 32); `return undefined;` / `return;`: no marker, runtime yellow \"Function with a return type returned undefined.\" and the call throws (check 04); beyond Onshape static"),
+        .onshape("runtime only: \"Return value should be number, was string\" etc. (case 32); `return undefined;` / `return;`: no marker, runtime yellow \"Function with a return type returned undefined.\" and the call throws (check 04); beyond Onshape static")
+        .runtime_contract(),
     r!("call-arity", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/top-level.html (Overload resolution); https://cad.onshape.com/FsDoc/library.html", "No overload (local or documented std) takes this many arguments: \"Function f with N argument(s) not found\". An error at module level, a warning inside bodies.")
         .onshape("yellow \"Function twoArgs with 1 argument(s) not found\" (case 31 [A] [C]); the same text for a std predicate with too few arguments in a function precondition and in an if condition of a feature precondition (checks 04b, 02c [C8]); red at module level, yellow in a feature body (check 24d: `cross(1)`); removed std overloads: yellow \"Function setProperty with 4 argument(s) not found\" at 3132 and still at header 1420, where the call throws (checks 11 [C] [D], 11b); yellow \"Function skPoint with 2 argument(s) not found\" for a std `export function` called with too few arguments (check 43 [M]; check 21b), and \"Function scratchFunction with 2 argument(s) not found\" for a function of another tab resolved through an import (check 46b). Through a namespaced import of that tab: red \"Function T46::scratchFunction with 2 argument(s) not found\" at module level (check 46c [I]). No static marker for a call of a std symbol that is a `const` function literal (`export const opX = function(...)`: opExtrude with 1, 2 and 4 arguments, through an untyped or a typed parameter, in a function body and in a feature body, as a statement; opBoolean; the `defineFeature` const fCylinder: check 43 [A] [B] [E]-[G] [J] [K] [L] [N]); there the call throws at run time (case 31 [B]: \"Cannot call a function that takes 3 arguments with 2\"), so the finding is beyond Onshape static for those"),
     r!("call-argument-type", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/top-level.html (Overload resolution); https://cad.onshape.com/FsDoc/library.html", "Statically known argument type satisfies no overload's `is` constraints. Not reported for the bounds of a quantity parameter in a feature precondition, which Onshape's precondition analysis accepts as a map with or without its tag.")
         .onshape("runtime only, and the call throws: \"Call typed(string) does not match typed(number)\" (case 31 [D]), \"Call plane(Plane (map)) does not match plane(CoordSystem)\" (check 15 [B]), \"Call transpose(map) does not match transpose(Matrix)\", \"No matching function for regenError(ErrorStringEnum (string), string)\" (check 05); beyond Onshape static. In a feature precondition the bounds of isLength and the like are analysed by the bounds rules instead: an untagged spec map is accepted (checks 16b [D], 16c [L]) and a bad one gets Onshape's static messages (checks 16b, 16c); beside those Onshape shows nothing for the argument's type, also for a constant the bounds rules mark (check 16e)")
-        .explained_by(&["bound-spec-bounds-not-map", "bound-spec-shape", "bound-spec-legacy-minmax", "bound-spec-unit", "bound-spec-unit-dimension", "bound-spec-range"]),
+        .explained_by(&["bound-spec-bounds-not-map", "bound-spec-shape", "bound-spec-legacy-minmax", "bound-spec-unit", "bound-spec-unit-dimension", "bound-spec-range"])
+        .runtime_contract(),
     r!("bound-spec-kind", Error, "types", DocDerived, "https://cad.onshape.com/FsDoc/uispec.html (Quantities); https://cad.onshape.com/FsDoc/library.html#isLength-map-LengthBoundSpec", "Bound spec of the wrong kind for the quantity predicate (e.g. an AngleBoundSpec passed to isLength).")
-        .onshape("runtime only: \"Call isLength(..., AngleBoundSpec (map)) does not match isLength(<any>, LengthBoundSpec)\" (case 37 [A] [B]); beyond Onshape static"),
+        .onshape("runtime only: \"Call isLength(..., AngleBoundSpec (map)) does not match isLength(<any>, LengthBoundSpec)\" (case 37 [A] [B]); beyond Onshape static")
+        .runtime_contract(),
     r!("unknown-definition-field", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html", "Key in a definition-map literal neither documented for that std function nor used by its std source.")
         .onshape("silent for skConstraint `localFirst` / `localSecond` (undocumented, used by the std source; check 14); beyond Onshape static")
-        .std_module_exempt(),
+        .std_module_exempt()
+        .runtime_contract(),
     r!("missing-definition-field", Info, "types", Unverified, "https://cad.onshape.com/FsDoc/library.html", "Definition-map field without an \"Optional\"/\"Required if\" note missing. The docs mark optional fields explicitly; treating unmarked fields as required is an inference.")
-        .onshape("silent statically; getAttributes without name works, setAttribute needs name or attribute (case 10); setAttribute / getAttributes without `name` for plain and typed attributes: no marker, works (check 01); data/onshape_facts.json"),
+        .onshape("silent statically; getAttributes without name works, setAttribute needs name or attribute (case 10); setAttribute / getAttributes without `name` for plain and typed attributes: no marker, works (check 01); data/onshape_facts.json")
+        .runtime_contract(),
     r!("missing-conditional-definition-field", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html (\"Required if ...\" field notes)", "A field documented as \"Required if `f` is `V`\" is missing while the literal map sets `f` to `V` (e.g. opExtrude endDepth with endBound BLIND).")
-        .onshape("still not testable: Onshape shows no static marker for a call of a std op whatever its definition map (check 43), and the op checks its own definition only when it runs, which needs a Part Studio with geometry and a feature that calls it; the corpus studios show nothing for the 3 findings (differential 2a)"),
+        .onshape("still not testable: Onshape shows no static marker for a call of a std op whatever its definition map (check 43), and the op checks its own definition only when it runs, which needs a Part Studio with geometry and a feature that calls it; the corpus studios show nothing for the 3 findings (differential 2a)")
+        .runtime_contract(),
     r!("definition-field-type", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html", "Literal value of a definition-map field conflicts with the documented field type.")
-        .onshape("still not testable: as `missing-conditional-definition-field` (no static marker for a call of a std op, check 43; the op checks its definition only when it runs, in a Part Studio with geometry), and the documentation describes opDraft inference options otherwise than the std source uses them (GRAMMAR_AUDIT D9); the corpus studios show nothing for the 1 finding (differential 2a)"),
+        .onshape("still not testable: as `missing-conditional-definition-field` (no static marker for a call of a std op, check 43; the op checks its definition only when it runs, in a Part Studio with geometry), and the documentation describes opDraft inference options otherwise than the std source uses them (GRAMMAR_AUDIT D9); the corpus studios show nothing for the 1 finding (differential 2a)")
+        .runtime_contract(),
     r!("typecheck-failed", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html (typecheck predicates); https://cad.onshape.com/FsDoc/top-level.html (Type declarations)", "Interpreter evaluation against the std library: a value tagged `as T` fails T's documented typecheck. (The docs note typechecks are not currently executed by Onshape on tagging, so this is a warning.)")
         .onshape("inconclusive (case 12): no static marker; the feature runs past `{ \"n\" : 3 } as C12Even` and `is C12Even` is true for it (PROBE 12.tagged => reached after tagging; 12.is => true), as the docs say; a run with Monitor on showed nothing, so the typecheck warning the debugging page describes is not observed; a second run with Monitor on (v6 phase 3) was not made: it needs a feature inserted in a Part Studio, which the harness does not do")
-        .explained_by(&["bound-spec-kind", "bound-spec-unit", "bound-spec-unit-dimension", "bound-spec-legacy-minmax", "bound-spec-shape", "bound-spec-range", "bound-spec-integer"]),
+        .explained_by(&["bound-spec-kind", "bound-spec-unit", "bound-spec-unit-dimension", "bound-spec-legacy-minmax", "bound-spec-shape", "bound-spec-range", "bound-spec-integer"])
+        .runtime_contract(),
     r!("bound-spec-unit", Error, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec (also AngleBoundSpec; units module)", "A `(unitless)` key in a length or angle spec whose entries are otherwise in order fails Onshape's precondition analysis: \"Nonconforming precondition: unknown units in spec:\" at the key (the feature is hidden, without the \"precondition analysis failed\" summary). Info where the spec is only a value. A key of another dimension is `bound-spec-unit-dimension`.")
         .onshape("yellow \"Nonconforming precondition: unknown units in spec:\" at the `(unitless)` key, feature hidden: `(unitless)` alone (case 34), beside a length unit with the unitless key first or after a range, and in an angle spec (check 16f [A]-[C]); no units message where the walk over the entries fails first, a range in a later entry (check 16c [I]) or a legacy key (check 16f [F]-[H]); HIDES FEATURE: Onshape shows a yellow warning, but the feature is hidden (not offered in the Part Studio), so it is an error here, but without the \"precondition analysis failed\" summary Onshape adds for the other hiding rules (case 34), hence no `hides_feature` flag"),
     r!("bound-spec-unit-dimension", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec (also AngleBoundSpec, IntegerBoundSpec, RealBoundSpec; units module)", "A bound spec used as bounds has a key of another dimension: `(degree)` in a length spec, a length for isInteger/isReal; also the unit keys after a legacy one and `(unitless)` where the walk over the entries fails first. Onshape shows no marker; the Standard Library's typecheck of the spec requires every key to have the kind's dimension (`canBeLengthBoundSpec`: `isLength(entry.key)`; up to version 432 the same for every key but \"min\" and \"max\"), so the call fails when the feature regenerates. Info where the spec is only a value.")
-        .onshape("runtime only: no static marker for `(degree)` in a length spec and for `(meter)` in isInteger (check 16f [D] [E]; 16c [J] [K]), \"Precondition failed (...)\") when the feature regenerates (onshape-case 35); the unit keys after a legacy key are not judged statically either (check 16f [F]-[H])"),
+        .onshape("runtime only: no static marker for `(degree)` in a length spec and for `(meter)` in isInteger (check 16f [D] [E]; 16c [J] [K]), \"Precondition failed (...)\") when the feature regenerates (onshape-case 35); the unit keys after a legacy key are not judged statically either (check 16f [F]-[H])")
+        .runtime_contract(),
     r!("bound-spec-legacy-minmax", Error, "types", Unverified, "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec", "Bound spec in the old `{ \"min\" : a, \"max\" : b, unit : [min, default, max] }` form: \"min and max no longer allowed (see valueBounds.fs documentation)\" at the first legacy key, once per use as bounds, with \"Expected a range\" at the call when no valid unit range precedes that key. Info where the spec is only a value; info for files older than FeatureScript 442.")
         .onshape("yellow \"definition.count: min and max no longer allowed (see valueBounds.fs documentation)\" at the key and \"definition.count: Expected a range\" at the call, feature hidden (check 09 [A]); once per call for a constant used at two and three calls, also across features, and for an inline spec (checks 16, 16b [F] [H]); no \"Expected a range\" when a valid range comes before the legacy key (checks 16b [G], 16c [G]); nothing where the spec is only a value (09 [B], 16 [D]); flagged from FeatureScript 442, clean at 432 (checks 20, 20b); HIDES FEATURE: Onshape shows a yellow warning, but the feature is hidden (not offered in the Part Studio), so it is an error here")
         .when_older(Severity::Info, "Onshape accepts this form at header 432 and below (check 20b) and flags it from 442 (check 20)")
@@ -370,7 +430,14 @@ pub const RULES: &[RuleInfo] = &[
         .onshape("yellow \"Max should not be less than the default\" with \"Expected a range\" at the call, feature hidden (case 36 [A]); constants and computed elements are evaluated, and the min side is judged first: \"Min should not be greater than the default\" for [20, 10, 0], [10, 5, 20], [10, 5, 0] and through module constants, \"Max should not be less than the default\" for [0, 20, 10], each with \"Expected a range\"; a computed range in order is silent (check 16d [A]-[G]); constants accepted as values (36 [B]); HIDES FEATURE: Onshape shows a yellow warning, but the feature is hidden (not offered in the Part Studio), so it is an error here")
         .hides_feature(),
     r!("bound-spec-integer", Error, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html#IntegerBoundSpec", "IntegerBoundSpec values must be integers.")
-        .onshape("runtime only: \"Precondition failed (isInteger(...))\" (cases 35, 36 [E]); beyond Onshape static"),
+        .onshape("runtime only: \"Precondition failed (isInteger(...))\" (cases 35, 36 [E]); beyond Onshape static")
+        .runtime_contract(),
+    r!("mixed-unit-vector", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html#vector-number-number-number", "`vector(...)` or `[...] as Vector` mixes unitless `number` and `ValueWithUnits` elements (or incompatible unit dimensions); element-wise `+`/`-` will fail at runtime.")
+        .onshape("runtime only: Onshape static accepts `vector(0, y0, 0)`, then regeneration throws `Can not add number and ValueWithUnits (map).` in `onshape/std/vector.fs` `operator+` (ORCA A1); beyond Onshape static")
+        .runtime_contract(),
+    r!("unit-dimension-mismatch", Warning, "types", DocDerived, "https://cad.onshape.com/FsDoc/library.html#module-units.fs", "`+` / `-` combines a unitless `number` with a `ValueWithUnits`, or two incompatible unit dimensions (scalar or uniform vector).")
+        .onshape("runtime only: `units.fs` defines `operator+(ValueWithUnits, ValueWithUnits)` with no `(number, ValueWithUnits)` overload, throwing `Can not add number and ValueWithUnits (map).` at regeneration; beyond Onshape static")
+        .runtime_contract(),
     r!("feature-missing-type-name", Info, "feature", DocDerived, "https://cad.onshape.com/FsDoc/uispec.html (Feature annotations); https://cad.onshape.com/FsDoc/annotations.html", "An annotation without \"Feature Type Name\": the constant is not offered as a feature (uispec.html); Onshape shows no marker. Nothing is reported without any annotation.")
         .onshape("silent (cases 08 [B], 38 [F])"),
     r!("feature-not-exported", Error, "feature", Unverified, "https://cad.onshape.com/FsDoc/uispec.html (Defining a feature dialog)", "An annotated feature constant must be exported.")
@@ -552,6 +619,7 @@ pub fn json_rows() -> Vec<serde_json::Value> {
                 "allow_by_default": r.allow_by_default,
                 "category": r.category,
                 "basis": r.basis.as_str(),
+                "tier": r.tier.as_str(),
                 "doc": r.doc,
                 "summary": r.summary,
                 "onshape": r.onshape,

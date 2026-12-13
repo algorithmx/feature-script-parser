@@ -15,7 +15,28 @@ use std::fmt;
 
 const MAX_NEAR_MISS_LEN: usize = 256;
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct OperationCoverage {
+    pub opaque_operation_helpers: usize,
+    pub unverified_kernel_ops: usize,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum ReturnIdEffect {
+    None,
+    ParamSubId { param_idx: usize, suffix: Vec<String>, kind: ProducerKind },
+    ProducedBody { param_idx: usize },
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct HelperSummary {
+    pure_union_id_param: Option<usize>,
+    return_id: ReturnIdEffect,
+    body_query_params: Vec<usize>,
+    body_query_array_params: Vec<usize>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ProducerKind {
     Body,
     Union,
@@ -236,6 +257,7 @@ struct Flow {
     var_writes: HashMap<VarId, Vec<QueryNode>>,
     var_names: HashMap<VarId, String>,
     poisoned_var_names: HashSet<String>,
+    coverage: OperationCoverage,
 }
 
 impl Flow {
@@ -247,6 +269,7 @@ impl Flow {
             var_writes: HashMap::new(),
             var_names: HashMap::new(),
             poisoned_var_names: HashSet::new(),
+            coverage: OperationCoverage::default(),
         }
     }
 
@@ -262,6 +285,7 @@ struct BodyJob<'a> {
 
 struct Collector<'m, 'a> {
     model: &'m ModuleModel<'a>,
+    summaries: &'m HashMap<String, HelperSummary>,
     env: Env,
     flow: Flow,
     path: ControlPath,
@@ -271,10 +295,18 @@ struct Collector<'m, 'a> {
     context_names: HashSet<String>,
     nested_bodies: Vec<&'a FunctionSig>,
     nested_lambdas: Vec<(&'a [Param], &'a LambdaBody)>,
+    call_results: HashMap<(u32, u32), StaticVal>,
+    body_vars: HashSet<String>,
+    array_body_vars: HashSet<String>,
+    var_id_lists: HashMap<VarId, Vec<CreatedSite>>,
+    poisoned_id_lists: HashSet<VarId>,
+    const_id_lists: HashMap<String, Vec<CreatedSite>>,
+    returned_exprs: Vec<&'a Expr>,
+    has_unknown_op: bool,
 }
 
 impl<'m, 'a> Collector<'m, 'a> {
-    fn new(model: &'m ModuleModel<'a>, params: &[Param]) -> Self {
+    fn new(model: &'m ModuleModel<'a>, summaries: &'m HashMap<String, HelperSummary>, params: &[Param]) -> Self {
         let mut env = Env::new();
         let mut context_names = HashSet::new();
         let mut id_names = Vec::new();
@@ -294,6 +326,7 @@ impl<'m, 'a> Collector<'m, 'a> {
         }
         Self {
             model,
+            summaries,
             env,
             flow: Flow::new(),
             path: ControlPath::default(),
@@ -303,6 +336,14 @@ impl<'m, 'a> Collector<'m, 'a> {
             context_names,
             nested_bodies: Vec::new(),
             nested_lambdas: Vec::new(),
+            call_results: HashMap::new(),
+            body_vars: HashSet::new(),
+            array_body_vars: HashSet::new(),
+            var_id_lists: HashMap::new(),
+            poisoned_id_lists: HashSet::new(),
+            const_id_lists: HashMap::new(),
+            returned_exprs: Vec::new(),
+            has_unknown_op: false,
         }
     }
 
@@ -418,6 +459,9 @@ impl<'m, 'a> Collector<'m, 'a> {
                 }
             }
             ExprKind::Call { .. } | ExprKind::Pipe { .. } => {
+                if let Some(cached) = self.call_results.get(&(e.span.start, e.span.end)) {
+                    return cached.clone();
+                }
                 let Some((callee, args)) = extract_call(e) else { return StaticVal::Unknown };
                 let Some(name) = self.std_callee_name(callee) else { return StaticVal::Unknown };
                 match name {
@@ -619,8 +663,18 @@ impl<'m, 'a> Collector<'m, 'a> {
             _ => None,
         });
 
+        if let Some(name) = std_name.as_deref() {
+            if is_unverified_kernel_op(name) {
+                self.flow.coverage.unverified_kernel_ops = self.flow.coverage.unverified_kernel_ops.saturating_add(1);
+            }
+        }
+
         match std_name.as_deref() {
             Some(name) if is_body_producer(name) => {
+                self.has_unknown_op = true;
+                if let Some(ExprKind::Ident(v)) = args.get(1).map(|e| &unparen(e).kind) {
+                    self.body_vars.insert(v.clone());
+                }
                 if let Some(id) = op_id {
                     self.flow.record_producer(id, ProducerKind::Body, path.clone(), order);
                 }
@@ -645,9 +699,16 @@ impl<'m, 'a> Collector<'m, 'a> {
                     .is_some_and(|v| v.is_enum("BooleanOperationType", "UNION"));
                 let keep_tools_off = field(definition, "keepTools").is_none_or(|e| self.eval_val(e).is_absent_or_false());
                 let make_solid_off = field(definition, "makeSolid").is_none_or(|e| self.eval_val(e).is_absent_or_false());
-                let producer_kind = if is_union && keep_tools_off && make_solid_off { ProducerKind::Union } else { ProducerKind::Opaque };
+                let producer_kind = if is_union && keep_tools_off && make_solid_off {
+                    ProducerKind::Union
+                } else {
+                    self.has_unknown_op = true;
+                    ProducerKind::Opaque
+                };
                 if let Some(id) = op_id {
                     self.flow.record_producer(id, producer_kind, path.clone(), order);
+                } else {
+                    self.has_unknown_op = true;
                 }
                 if let Some(entries) = definition {
                     let targets = field(Some(entries), "targets").map(|e| self.eval_query(e));
@@ -671,6 +732,7 @@ impl<'m, 'a> Collector<'m, 'a> {
                 }
             }
             Some("opTransform") => {
+                self.has_unknown_op = true;
                 if let Some(id) = op_id {
                     self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
                 }
@@ -679,6 +741,7 @@ impl<'m, 'a> Collector<'m, 'a> {
                 }
             }
             Some("opDeleteBodies") | Some("opShell") | Some("opFlipOrientation") => {
+                self.has_unknown_op = true;
                 if let Some(id) = op_id {
                     self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
                 }
@@ -687,6 +750,7 @@ impl<'m, 'a> Collector<'m, 'a> {
                 }
             }
             Some("opSplitPart") => {
+                self.has_unknown_op = true;
                 if let Some(id) = op_id {
                     self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
                 }
@@ -695,6 +759,7 @@ impl<'m, 'a> Collector<'m, 'a> {
                 }
             }
             Some("opBodyDraft") => {
+                self.has_unknown_op = true;
                 if let Some(id) = op_id {
                     self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
                 }
@@ -703,6 +768,7 @@ impl<'m, 'a> Collector<'m, 'a> {
                 }
             }
             Some("opModifyCompositePart") => {
+                self.has_unknown_op = true;
                 if let Some(id) = op_id {
                     self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
                 }
@@ -713,17 +779,100 @@ impl<'m, 'a> Collector<'m, 'a> {
             Some(name) if is_non_creating_std_utility(name) => {}
             Some(_) => {
                 // Other std operation (e.g. newSketch, opFillet, ...): record at exact ID as Opaque.
+                self.has_unknown_op = true;
                 if let Some(id) = op_id {
                     self.flow.record_producer(id, ProducerKind::Opaque, path, order);
                 }
             }
             None => {
-                // Non-std helper taking (context, id, ...): can create arbitrary child operations under `id`.
-                if let Some(id) = op_id {
-                    self.flow.record_producer(id.clone(), ProducerKind::Opaque, path.clone(), order);
-                    self.flow.opaque_prefixes.push(OpaquePrefix { prefix: id, path, order });
+                let helper_name = match &unparen(callee).kind {
+                    ExprKind::Ident(n) if !self.env.is_locally_bound(n) => Some(n.as_str()),
+                    _ => None,
+                };
+                if let Some(summary) = helper_name.and_then(|n| self.summaries.get(n)).cloned() {
+                    if let Some(uidx) = summary.pure_union_id_param {
+                        if let Some(id) = args.get(uidx).map(|e| self.eval_val(e)).and_then(|v| v.as_id().cloned()) {
+                            self.flow.record_producer(id, ProducerKind::Union, path.clone(), order);
+                        }
+                    } else {
+                        self.has_unknown_op = true;
+                        if let Some(id) = op_id {
+                            self.flow.record_producer(id.clone(), ProducerKind::Opaque, path.clone(), order);
+                            self.flow.opaque_prefixes.push(OpaquePrefix { prefix: id, path: path.clone(), order });
+                        }
+                    }
+                    match &summary.return_id {
+                        ReturnIdEffect::None => {}
+                        ReturnIdEffect::ParamSubId { param_idx, suffix, kind } => {
+                            if let Some(mut ret_id) = args.get(*param_idx).map(|e| self.eval_val(e)).and_then(|v| v.as_id().cloned()) {
+                                ret_id.parts.extend(suffix.iter().cloned());
+                                self.flow.record_producer(ret_id.clone(), *kind, path.clone(), order);
+                                self.call_results.insert((expr.span.start, expr.span.end), StaticVal::Id(ret_id));
+                            }
+                        }
+                        ReturnIdEffect::ProducedBody { param_idx } => {
+                            if let Some(mut ret_id) = args.get(*param_idx).map(|e| self.eval_val(e)).and_then(|v| v.as_id().cloned()) {
+                                ret_id.parts.push("#return".to_string());
+                                self.flow.record_producer(ret_id.clone(), ProducerKind::Body, path.clone(), order);
+                                self.call_results.insert((expr.span.start, expr.span.end), StaticVal::Id(ret_id));
+                            }
+                        }
+                    }
+                    for &pidx in &summary.body_query_params {
+                        if let Some(arg_expr) = args.get(pidx) {
+                            if let Some(id) = self.eval_val(arg_expr).as_id().cloned() {
+                                let site = CreatedSite { id, span: arg_expr.span };
+                                self.flow.consumers.push(Consumer::QueryUse {
+                                    path: path.clone(),
+                                    order,
+                                    queries: vec![SymbolicQuery { node: QueryNode::CreatedBy(site.clone()), sites: vec![site] }],
+                                });
+                            }
+                        }
+                    }
+                    for &pidx in &summary.body_query_array_params {
+                        if let Some(arg_expr) = args.get(pidx) {
+                            let sites = self.eval_id_array(arg_expr);
+                            if !sites.is_empty() {
+                                self.flow.consumers.push(Consumer::QueryUse {
+                                    path: path.clone(),
+                                    order,
+                                    queries: vec![SymbolicQuery { node: QueryNode::Opaque, sites }],
+                                });
+                            }
+                        }
+                    }
+                } else {
+                    // Non-std helper taking (context, id, ...): can create arbitrary child operations under `id`.
+                    self.has_unknown_op = true;
+                    self.flow.coverage.opaque_operation_helpers = self.flow.coverage.opaque_operation_helpers.saturating_add(1);
+                    if let Some(id) = op_id {
+                        self.flow.record_producer(id.clone(), ProducerKind::Opaque, path.clone(), order);
+                        self.flow.opaque_prefixes.push(OpaquePrefix { prefix: id, path, order });
+                    }
                 }
             }
+        }
+    }
+
+    fn eval_id_array(&self, expr: &Expr) -> Vec<CreatedSite> {
+        let e = unparen(expr);
+        match &e.kind {
+            ExprKind::Array(items) => {
+                items.iter().filter_map(|item| self.eval_val(item).as_id().cloned().map(|id| CreatedSite { id, span: item.span })).collect()
+            }
+            ExprKind::Ident(name) => {
+                if let Some(sites) = self.const_id_lists.get(name) {
+                    return sites.clone();
+                }
+                if let Some(StaticVal::Var(vid)) = self.env.get(name) {
+                    if !self.poisoned_id_lists.contains(vid) && !self.flow.poisoned_var_names.contains(name) {
+                        return self.var_id_lists.get(vid).cloned().unwrap_or_default();
+                    }
+                }
+                Vec::new()
+            }
+            _ => Vec::new(),
         }
     }
 
@@ -746,6 +895,15 @@ impl<'a> Visitor<'a> for Collector<'_, 'a> {
             StmtKind::Const(v) => {
                 let val = v.init.as_ref().map_or(StaticVal::Unknown, |init| {
                     self.visit_expr(init);
+                    if let ExprKind::Array(items) = &unparen(init).kind {
+                        let sites: Vec<CreatedSite> = items
+                            .iter()
+                            .filter_map(|item| self.eval_val(item).as_id().cloned().map(|id| CreatedSite { id, span: item.span }))
+                            .collect();
+                        if !sites.is_empty() && sites.len() == items.len() {
+                            self.const_id_lists.insert(v.name.name.clone(), sites);
+                        }
+                    }
                     self.eval_val(init)
                 });
                 self.env.bind(v.name.name.clone(), val);
@@ -756,8 +914,22 @@ impl<'a> Visitor<'a> for Collector<'_, 'a> {
                     self.visit_expr(init);
                     let q = self.eval_query(init);
                     self.flow.var_writes.entry(vid).or_default().push(q.node);
+                    if let ExprKind::Array(items) = &unparen(init).kind {
+                        let sites: Vec<CreatedSite> = items
+                            .iter()
+                            .filter_map(|item| self.eval_val(item).as_id().cloned().map(|id| CreatedSite { id, span: item.span }))
+                            .collect();
+                        if sites.len() == items.len() {
+                            self.var_id_lists.insert(vid, sites);
+                        } else {
+                            self.poisoned_id_lists.insert(vid);
+                        }
+                    } else {
+                        self.poisoned_id_lists.insert(vid);
+                    }
                 } else {
                     self.flow.var_writes.entry(vid).or_default();
+                    self.poisoned_id_lists.insert(vid);
                 }
                 self.flow.var_names.insert(vid, v.name.name.clone());
                 self.env.bind(v.name.name.clone(), StaticVal::Var(vid));
@@ -852,6 +1024,10 @@ impl<'a> Visitor<'a> for Collector<'_, 'a> {
                     self.path.0.pop();
                 }
             }
+            StmtKind::Return(Some(expr)) => {
+                self.visit_expr(expr);
+                self.returned_exprs.push(expr);
+            }
             _ => visit::walk_stmt(self, stmt),
         }
     }
@@ -876,6 +1052,37 @@ impl<'a> Visitor<'a> for Collector<'_, 'a> {
                     if let Some(StaticVal::Var(vid)) = self.env.get(name).cloned() {
                         let node = if *op == AssignOp::Assign { self.eval_query(value).node } else { QueryNode::Unknown };
                         self.flow.var_writes.entry(vid).or_default().push(node);
+                        let mut handled_list = false;
+                        if *op == AssignOp::Assign {
+                            if let Some((callee, args)) = extract_call(unparen(value)) {
+                                if self.std_callee_name(callee) == Some("append") && args.len() == 2 {
+                                    if let (Some(first), Some(elem)) = (args.first(), args.get(1)) {
+                                        if matches!(&unparen(first).kind, ExprKind::Ident(n) if n == name) {
+                                            handled_list = true;
+                                            let is_body_var =
+                                                matches!(&unparen(elem).kind, ExprKind::Ident(b) if self.body_vars.contains(b));
+                                            let elem_id = self.eval_val(elem).as_id().cloned();
+                                            let is_body_prod = elem_id
+                                                .as_ref()
+                                                .is_some_and(|id| joined_producer_kind(&self.flow, id) == Some(ProducerKind::Body));
+                                            if is_body_var || is_body_prod {
+                                                self.array_body_vars.insert(name.clone());
+                                            }
+                                            if let Some(id) = elem_id {
+                                                if let Some(list) = self.var_id_lists.get_mut(&vid) {
+                                                    list.push(CreatedSite { id, span: elem.span });
+                                                }
+                                            } else {
+                                                self.poisoned_id_lists.insert(vid);
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if !handled_list {
+                            self.poisoned_id_lists.insert(vid);
+                        }
                     }
                 }
             }
@@ -1021,10 +1228,204 @@ fn is_non_creating_std_utility(name: &str) -> bool {
     )
 }
 
+fn is_unverified_kernel_op(name: &str) -> bool {
+    !is_non_creating_std_utility(name) && (name.starts_with("op") || matches!(name, "fCuboid" | "fCylinder" | "fCone" | "fEllipsoid"))
+}
+
 /// Check the statically known operation and query relations in each feature,
 /// function, operator, and lambda body independently.
 pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
+    let _ = check_with_coverage(module, model, out);
+}
+
+fn summarize_helpers(module: &Module, model: &ModuleModel, feature_sig_spans: &HashSet<(u32, u32)>) -> HashMap<String, HelperSummary> {
+    let mut funcs: Vec<(&str, &FunctionSig)> = Vec::new();
+    for item in &module.items {
+        if let ItemKind::Function(f) = &item.kind {
+            if !feature_sig_spans.contains(&(f.sig.span.start, f.sig.span.end))
+                && model.local_overloads(&f.name.name).len() == 1
+                && f.sig
+                    .params
+                    .first()
+                    .is_some_and(|p| p.ty.as_ref().is_some_and(|t| t.name == "Context") || (p.ty.is_none() && p.name.name == "context"))
+            {
+                funcs.push((f.name.name.as_str(), &f.sig));
+            }
+        }
+    }
+
+    let mut summaries: HashMap<String, HelperSummary> = HashMap::new();
+    for _pass in 0..2 {
+        let mut next: HashMap<String, HelperSummary> = HashMap::new();
+        for &(fname, sig) in &funcs {
+            let mut collector = Collector::new(model, &summaries, &sig.params);
+            collector.visit_block(&sig.body);
+
+            let param1 = sig.params.get(1);
+            let param1_is_id =
+                param1.is_some_and(|p| p.ty.as_ref().is_some_and(|t| t.name == "Id") || (p.ty.is_none() && p.name.name == "id"));
+            let pure_union_id_param = if param1_is_id
+                && !collector.has_unknown_op
+                && collector.flow.opaque_prefixes.is_empty()
+                && !collector.flow.producers_by_id.is_empty()
+            {
+                let p1_name = param1.map(|p| p.name.name.as_str()).unwrap_or("");
+                let all_union = collector
+                    .flow
+                    .producers_by_id
+                    .keys()
+                    .all(|id| id.root == p1_name && joined_producer_kind(&collector.flow, id) == Some(ProducerKind::Union));
+                if all_union {
+                    Some(1)
+                } else {
+                    None
+                }
+            } else {
+                None
+            };
+
+            let mut return_id = ReturnIdEffect::None;
+            if param1_is_id && !collector.returned_exprs.is_empty() {
+                let p1_name = param1.map(|p| p.name.name.as_str()).unwrap_or("");
+                let mut agreed: Option<ReturnIdEffect> = None;
+                let mut consistent = true;
+                for &ret in &collector.returned_exprs {
+                    let effect = if let Some(id) = collector.eval_val(ret).as_id().cloned() {
+                        if id.root == p1_name {
+                            match joined_producer_kind(&collector.flow, &id) {
+                                Some(kind @ (ProducerKind::Body | ProducerKind::Union)) => {
+                                    ReturnIdEffect::ParamSubId { param_idx: 1, suffix: id.parts, kind }
+                                }
+                                _ => ReturnIdEffect::None,
+                            }
+                        } else {
+                            ReturnIdEffect::None
+                        }
+                    } else if let ExprKind::Index { object, index, .. } = &unparen(ret).kind {
+                        if matches!(&unparen(index).kind, ExprKind::Number(n) if *n == 0.0) {
+                            if let ExprKind::Ident(arr) = &unparen(object).kind {
+                                if collector.array_body_vars.contains(arr) {
+                                    ReturnIdEffect::ProducedBody { param_idx: 1 }
+                                } else {
+                                    ReturnIdEffect::None
+                                }
+                            } else {
+                                ReturnIdEffect::None
+                            }
+                        } else {
+                            ReturnIdEffect::None
+                        }
+                    } else {
+                        ReturnIdEffect::None
+                    };
+                    if effect == ReturnIdEffect::None {
+                        consistent = false;
+                        break;
+                    }
+                    match &agreed {
+                        None => agreed = Some(effect),
+                        Some(prev) if prev != &effect => {
+                            consistent = false;
+                            break;
+                        }
+                        Some(_) => {}
+                    }
+                }
+                if consistent {
+                    if let Some(eff) = agreed {
+                        return_id = eff;
+                    }
+                }
+            }
+
+            let mut body_query_params = Vec::new();
+            let mut body_query_array_params = Vec::new();
+            let mut param_map: HashMap<&str, usize> = HashMap::new();
+            for (idx, p) in sig.params.iter().enumerate() {
+                param_map.insert(p.name.name.as_str(), idx);
+            }
+            struct ParamQueryScanner<'a, 'b> {
+                param_map: &'b HashMap<&'a str, usize>,
+                flow: &'b Flow,
+                direct: &'b mut Vec<usize>,
+                array: &'b mut Vec<usize>,
+            }
+            impl<'a> Visitor<'a> for ParamQueryScanner<'a, '_> {
+                fn visit_expr(&mut self, expr: &'a Expr) {
+                    if let ExprKind::Function(_) | ExprKind::Lambda { .. } = &expr.kind {
+                        return;
+                    }
+                    if let Some((callee, args)) = extract_call(unparen(expr)) {
+                        if matches!(&unparen(callee).kind, ExprKind::Ident(n) if n == "qCreatedBy") {
+                            let body_filter = match args.get(1) {
+                                None => true,
+                                Some(filter) => matches!(
+                                    &unparen(filter).kind,
+                                    ExprKind::Member { object, name, safe: false }
+                                        if matches!(&unparen(object).kind, ExprKind::Ident(e) if e == "EntityType")
+                                            && name.name == "BODY"
+                                ),
+                            };
+                            if body_filter {
+                                if let Some(first) = args.first() {
+                                    match &unparen(first).kind {
+                                        ExprKind::Ident(p) => {
+                                            if let Some(&idx) = self.param_map.get(p.as_str()) {
+                                                let self_produced = self.flow.producers_by_id.keys().any(|id| id.root == p.as_str());
+                                                if !self_produced && !self.direct.contains(&idx) {
+                                                    self.direct.push(idx);
+                                                }
+                                            }
+                                        }
+                                        ExprKind::Index { object, .. } => {
+                                            if let ExprKind::Ident(p) = &unparen(object).kind {
+                                                if let Some(&idx) = self.param_map.get(p.as_str()) {
+                                                    if !self.array.contains(&idx) {
+                                                        self.array.push(idx);
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        _ => {}
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    visit::walk_expr(self, expr);
+                }
+            }
+            let mut scanner = ParamQueryScanner {
+                param_map: &param_map,
+                flow: &collector.flow,
+                direct: &mut body_query_params,
+                array: &mut body_query_array_params,
+            };
+            scanner.visit_block(&sig.body);
+
+            if pure_union_id_param.is_some()
+                || return_id != ReturnIdEffect::None
+                || !body_query_params.is_empty()
+                || !body_query_array_params.is_empty()
+            {
+                next.insert(
+                    fname.to_string(),
+                    HelperSummary { pure_union_id_param, return_id, body_query_params, body_query_array_params },
+                );
+            }
+        }
+        if next == summaries {
+            break;
+        }
+        summaries = next;
+    }
+    summaries
+}
+
+pub fn check_with_coverage(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) -> OperationCoverage {
+    let mut coverage = OperationCoverage::default();
     let feature_sig_spans = crate::ast_util::feature_sig_spans(module);
+    let summaries = summarize_helpers(module, model, &feature_sig_spans);
     let mut jobs: Vec<BodyJob<'_>> = Vec::new();
     let mut lambdas: Vec<(&[Param], &LambdaBody)> = Vec::new();
 
@@ -1066,9 +1467,12 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
     let mut idx = 0usize;
     while let Some((sig, is_feature_root)) = jobs.get(idx).map(|j| (j.sig, j.is_feature_root)) {
         idx = idx.saturating_add(1);
-        let mut collector = Collector::new(model, &sig.params);
+        let mut collector = Collector::new(model, &summaries, &sig.params);
         collector.visit_block(&sig.body);
         evaluate_flow(&collector.flow, is_feature_root, out);
+        coverage.opaque_operation_helpers =
+            coverage.opaque_operation_helpers.saturating_add(collector.flow.coverage.opaque_operation_helpers);
+        coverage.unverified_kernel_ops = coverage.unverified_kernel_ops.saturating_add(collector.flow.coverage.unverified_kernel_ops);
         for nested in collector.nested_bodies {
             jobs.push(BodyJob { sig: nested, is_feature_root: false });
         }
@@ -1078,20 +1482,27 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
     let mut lidx = 0usize;
     while let Some((params, body)) = lambdas.get(lidx).copied() {
         lidx = lidx.saturating_add(1);
-        let mut collector = Collector::new(model, params);
+        let mut collector = Collector::new(model, &summaries, params);
         match body {
             LambdaBody::Block(block) => collector.visit_block(block),
             LambdaBody::Expr(expr) => collector.visit_expr(expr),
         }
         evaluate_flow(&collector.flow, false, out);
+        coverage.opaque_operation_helpers =
+            coverage.opaque_operation_helpers.saturating_add(collector.flow.coverage.opaque_operation_helpers);
+        coverage.unverified_kernel_ops = coverage.unverified_kernel_ops.saturating_add(collector.flow.coverage.unverified_kernel_ops);
         for sig in collector.nested_bodies {
-            let mut sub = Collector::new(model, &sig.params);
+            let mut sub = Collector::new(model, &summaries, &sig.params);
             sub.visit_block(&sig.body);
             evaluate_flow(&sub.flow, false, out);
+            coverage.opaque_operation_helpers =
+                coverage.opaque_operation_helpers.saturating_add(sub.flow.coverage.opaque_operation_helpers);
+            coverage.unverified_kernel_ops = coverage.unverified_kernel_ops.saturating_add(sub.flow.coverage.unverified_kernel_ops);
             lambdas.extend(sub.nested_lambdas);
         }
         lambdas.extend(collector.nested_lambdas);
     }
+    coverage
 }
 
 fn evaluate_flow(flow: &Flow, is_feature_root: bool, out: &mut Vec<Finding>) {

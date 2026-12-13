@@ -297,6 +297,10 @@ pub struct Report {
     #[serde(default)]
     pub truncated_files: Vec<String>,
     pub summary: Summary,
+    /// Offline analysis coverage metadata (std mode, unresolved imports,
+    /// opaque helpers, unverified 3D kernel operations).
+    #[serde(default)]
+    pub coverage: fs_analysis::AnalysisCoverage,
 }
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -357,6 +361,7 @@ pub struct FileResult {
     /// diagnostic was dropped and the rest of the file was not parsed, so the
     /// findings are incomplete.
     pub truncated: bool,
+    pub coverage: fs_analysis::AnalysisCoverage,
 }
 
 /// Lint one source text.
@@ -393,7 +398,7 @@ pub fn lint_source(file: &str, src: &str, cfg: &Config) -> FileResult {
         budget,
         ..Options::default()
     };
-    let mut findings = fs_analysis::analyze(&parsed.module, &opts);
+    let (mut findings, coverage) = fs_analysis::analyze_with_coverage(&parsed.module, &opts);
     if recovered {
         findings = recovered_filter(src, &parsed, findings);
     }
@@ -409,7 +414,7 @@ pub fn lint_source(file: &str, src: &str, cfg: &Config) -> FileResult {
     // The message is part of the key: two findings of the same rule at the same
     // place are ordered by their text, so the report is the same every time.
     out.sort_by(|a, b| (a.byte_start, a.byte_end, &a.rule, &a.message).cmp(&(b.byte_start, b.byte_end, &b.rule, &b.message)));
-    FileResult { diagnostics: out, recovered, truncated: parsed.truncated }
+    FileResult { diagnostics: out, recovered, truncated: parsed.truncated, coverage }
 }
 
 /// Semantic findings on a file with syntax errors. The recovered tree lacks
@@ -479,6 +484,7 @@ pub fn lint_files(files: &[PathBuf], cfg: &Config) -> std::io::Result<Report> {
     let mut std_versions: Vec<Option<u64>> = Vec::new();
     let mut file_errors: Vec<FileError> = Vec::new();
     let mut truncated_files: Vec<String> = Vec::new();
+    let mut coverage = fs_analysis::AnalysisCoverage::default();
     let mut cfg = cfg.clone();
     if let Err(e) = cfg.load_import_map() {
         return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, e));
@@ -528,10 +534,21 @@ pub fn lint_files(files: &[PathBuf], cfg: &Config) -> std::io::Result<Report> {
                 if r.truncated {
                     truncated_files.push(name.clone());
                 }
+                match (coverage.std_mode, r.coverage.std_mode) {
+                    (_, fs_analysis::StdMode::DocIndexFallback) => coverage.std_mode = fs_analysis::StdMode::DocIndexFallback,
+                    (fs_analysis::StdMode::None, fs_analysis::StdMode::StdSource) => coverage.std_mode = fs_analysis::StdMode::StdSource,
+                    _ => {}
+                }
+                coverage.unresolved_imports = coverage.unresolved_imports.saturating_add(r.coverage.unresolved_imports);
+                coverage.opaque_operation_helpers = coverage.opaque_operation_helpers.saturating_add(r.coverage.opaque_operation_helpers);
+                coverage.unverified_kernel_ops = coverage.unverified_kernel_ops.saturating_add(r.coverage.unverified_kernel_ops);
                 diagnostics.extend(r.diagnostics);
             }
             Err(message) => file_errors.push(FileError { file: name, message }),
         }
+    }
+    if coverage.std_mode == fs_analysis::StdMode::None && !std_dirs.is_empty() {
+        coverage.std_mode = fs_analysis::StdMode::StdSource;
     }
     for d in &diagnostics {
         match d.severity {
@@ -542,7 +559,17 @@ pub fn lint_files(files: &[PathBuf], cfg: &Config) -> std::io::Result<Report> {
     }
     summary.files_failed = file_errors.len();
     summary.truncated_files = truncated_files.len();
-    Ok(Report { schema: SCHEMA.into(), files: files.len(), std_dirs, std_versions, diagnostics, file_errors, truncated_files, summary })
+    Ok(Report {
+        schema: SCHEMA.into(),
+        files: files.len(),
+        std_dirs,
+        std_versions,
+        diagnostics,
+        file_errors,
+        truncated_files,
+        summary,
+        coverage,
+    })
 }
 
 /// Run `f`, turning a panic into a message.
@@ -733,6 +760,7 @@ pub fn render_sarif(report: &Report) -> serde_json::Value {
                     "recovered_files": report.summary.recovered_files,
                     "truncated_files": report.summary.truncated_files,
                     "files_failed": report.summary.files_failed,
+                    "coverage": report.coverage,
                 },
             },
         }],

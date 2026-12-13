@@ -1,0 +1,110 @@
+{
+ "date": "2026-12-12T12:44:55+00:00",
+ "repo": "/home/dabajabaza/Documents/Workspace/feature-script-parser",
+ "ruleCommit": {
+  "sha": "e4337b9a5dc72286d2559376df6fc66529505512",
+  "subject": "e4337b9 2026-12-11T13:28:44+08:00 analysis: repair example-round semantic regressions"
+ },
+ "baseCommit": {
+  "sha": "4ad05f54649fe85e9f581a563961903c312971e6",
+  "subject": "4ad05f5 2026-12-09T22:21:57+08:00 README: rebuild as a layered landing page"
+ },
+ "ruleNameInBaseTree": false,
+ "ruleNameInRuleCommitTree": true,
+ "build": {
+  "tree": "git archive 4ad05f5",
+  "command": "CARGO_TARGET_DIR=<throwaway> cargo build --release --locked",
+  "seconds": 9.03,
+  "version": "fscript 0.1.0",
+  "binarySha256": "e4b6b5318bd238329f3cd6ce53b258d8e73c6908bc3b31716210a0ca1566114a",
+  "binaryBytes": 6702344
+ },
+ "currentBinary": {
+  "path": "target/release/fscript",
+  "sha256Before": "e97799ed291b7e0030c37c479f82dae8798a96067424a26be893e141e5199051",
+  "sha256After": "e97799ed291b7e0030c37c479f82dae8798a96067424a26be893e141e5199051",
+  "untouched": true
+ },
+ "records": [
+  {
+   "case": "B1",
+   "file": "examples/orca/false-clears/reverification/reconstructed/B1-example-07-drafted-enclosure.fs",
+   "sha256": "8e04ee39bd4f48a153c5eed1fb3575349a60d826334be29bbe269ba5a602d4ec",
+   "bytes": 8801,
+   "check": {
+    "exit": 0,
+    "stdout": "1 files, 1 ok, 0 failed\n",
+    "stderr": ""
+   },
+   "lint": {
+    "exit": 0,
+    "stdout": "std library: onshape-std-library-mirror (FeatureScript 2960)\n1 file(s): 0 error(s), 0 warning(s), 0 info\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "B2-06",
+   "file": "examples/orca/false-clears/reverification/reconstructed/B2-06-example-06-bolted-flange.fs",
+   "sha256": "d30bce5cceee51558c1ced3cf578e9594ef068c843d9b3d6c09afea471f95646",
+   "bytes": 10080,
+   "check": {
+    "exit": 0,
+    "stdout": "1 files, 1 ok, 0 failed\n",
+    "stderr": ""
+   },
+   "lint": {
+    "exit": 0,
+    "stdout": "std library: onshape-std-library-mirror (FeatureScript 2960)\n1 file(s): 0 error(s), 0 warning(s), 0 info\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "B2-08",
+   "file": "examples/orca/false-clears/reverification/reconstructed/B2-08-example-08-p-clip.fs",
+   "sha256": "e6d167015888428f96d8d1cbb4e4458f8d8f67f5702f4375e4ee378a96ab5471",
+   "bytes": 10218,
+   "check": {
+    "exit": 0,
+    "stdout": "1 files, 1 ok, 0 failed\n",
+    "stderr": ""
+   },
+   "lint": {
+    "exit": 0,
+    "stdout": "std library: onshape-std-library-mirror (FeatureScript 2960)\n1 file(s): 0 error(s), 0 warning(s), 0 info\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "B2-09",
+   "file": "examples/orca/false-clears/reverification/reconstructed/B2-09-example-09-lofted-gusset.fs",
+   "sha256": "3682e5b60b71a9b45e2d5e4e7e7d1545d8e8f96e589506f4a4cca70f6f02480a",
+   "bytes": 9240,
+   "check": {
+    "exit": 0,
+    "stdout": "1 files, 1 ok, 0 failed\n",
+    "stderr": ""
+   },
+   "lint": {
+    "exit": 0,
+    "stdout": "std library: onshape-std-library-mirror (FeatureScript 2960)\n1 file(s): 0 error(s), 0 warning(s), 0 info\n",
+    "stderr": ""
+   }
+  },
+  {
+   "case": "B2-10",
+   "file": "examples/orca/false-clears/reverification/reconstructed/B2-10-example-10-mirrored-bracket.fs",
+   "sha256": "da9e88b9dc375c0ec9efaaa9e8e22c27507ff574d958ea279aff11a52a0be8d1",
+   "bytes": 8331,
+   "check": {
+    "exit": 0,
+    "stdout": "1 files, 1 ok, 0 failed\n",
+    "stderr": ""
+   },
+   "lint": {
+    "exit": 0,
+    "stdout": "std library: onshape-std-library-mirror (FeatureScript 2960)\n1 file(s): 0 error(s), 0 warning(s), 0 info\n",
+    "stderr": ""
+   }
+  }
+ ]
+}

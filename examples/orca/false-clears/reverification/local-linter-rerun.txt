@@ -1,0 +1,162 @@
+Local linter re-run on the recorded false all-clears
+date: 2026-12-12T09:11:47+00:00
+repo: /home/dabajabaza/Documents/Workspace/feature-script-parser
+linter: target/release/fscript (fscript 0.1.0), binary mtime 2026-12-12T07:13:37+00:00
+git HEAD: 9cdef11 docs: record the finger reconstruction plans
+tracked sources newer than the binary: none
+
+commands (run from the repository root):
+  fscript check <file>
+  fscript lint <file> --std onshape-std-library-mirror --max-warnings 0
+
+====================================================================================================
+### A1  examples/orca/false-clears/cases/A1-unitless-zero-vector/source-orca-fingers.fs
+sha256 c50b2080606a752f16720ceca12a48ad84836f719315d9588f222a2bab847545  bytes 185201  header FeatureScript 3132;  documented-sha match: True
+
+$ fscript check examples/orca/false-clears/cases/A1-unitless-zero-vector/source-orca-fingers.fs
+1 files, 1 ok, 0 failed
+EXIT=0
+
+$ fscript lint examples/orca/false-clears/cases/A1-unitless-zero-vector/source-orca-fingers.fs --std onshape-std-library-mirror --max-warnings 0
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 0 error(s), 0 warning(s), 0 info
+EXIT=0
+
+----------------------------------------------------------------------------------------------------
+### A2  examples/orca/false-clears/cases/A2-thumb-loft-failures/source-orca-fingers.fs
+sha256 9f0cea96e5abba2e941751f42e74354ca582fedfbc4c027e5fb5969840d69c32  bytes 185331  header FeatureScript 3132;  documented-sha match: True
+
+$ fscript check examples/orca/false-clears/cases/A2-thumb-loft-failures/source-orca-fingers.fs
+1 files, 1 ok, 0 failed
+EXIT=0
+
+$ fscript lint examples/orca/false-clears/cases/A2-thumb-loft-failures/source-orca-fingers.fs --std onshape-std-library-mirror --max-warnings 0
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 0 error(s), 0 warning(s), 0 info
+EXIT=0
+
+----------------------------------------------------------------------------------------------------
+### A3  examples/orca/false-clears/cases/A3-metacarpal-persistent-loft/source-orca-fingers.fs
+sha256 14c46c08655ba66f2feb517b0df73c8b4546c5707b320296b2cf85b4807cbf94  bytes 185159  header FeatureScript 3132;  documented-sha match: True
+
+$ fscript check examples/orca/false-clears/cases/A3-metacarpal-persistent-loft/source-orca-fingers.fs
+1 files, 1 ok, 0 failed
+EXIT=0
+
+$ fscript lint examples/orca/false-clears/cases/A3-metacarpal-persistent-loft/source-orca-fingers.fs --std onshape-std-library-mirror --max-warnings 0
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 0 error(s), 0 warning(s), 0 info
+EXIT=0
+
+----------------------------------------------------------------------------------------------------
+### A4  examples/orca/false-clears/cases/A4-trapezial-cavity-island/source-orca-fingers.fs
+sha256 4af4371b6630b30bf8b468981e004bf02d092ca3c4de2b25216bd171d3f82a39  bytes 186164  header FeatureScript 3132;  documented-sha match: True
+
+$ fscript check examples/orca/false-clears/cases/A4-trapezial-cavity-island/source-orca-fingers.fs
+1 files, 1 ok, 0 failed
+EXIT=0
+
+$ fscript lint examples/orca/false-clears/cases/A4-trapezial-cavity-island/source-orca-fingers.fs --std onshape-std-library-mirror --max-warnings 0
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 0 error(s), 0 warning(s), 0 info
+EXIT=0
+
+----------------------------------------------------------------------------------------------------
+### A5  examples/orca/false-clears/cases/A5-non-manifold-boolean/source-orca-fingers.fs
+sha256 4dbd7a207df389d502891ce5b36c23f4a030e4a702785eab8bcc69c39088f690  bytes 185822  header FeatureScript 3132;  documented-sha match: True
+
+$ fscript check examples/orca/false-clears/cases/A5-non-manifold-boolean/source-orca-fingers.fs
+1 files, 1 ok, 0 failed
+EXIT=0
+
+$ fscript lint examples/orca/false-clears/cases/A5-non-manifold-boolean/source-orca-fingers.fs --std onshape-std-library-mirror --max-warnings 0
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 0 error(s), 0 warning(s), 0 info
+EXIT=0
+
+----------------------------------------------------------------------------------------------------
+### B1  examples/orca/false-clears/reverification/reconstructed/B1-example-07-drafted-enclosure.fs
+sha256 8e04ee39bd4f48a153c5eed1fb3575349a60d826334be29bbe269ba5a602d4ec  bytes 8801  header FeatureScript 3132;  documented-sha match: None
+
+$ fscript check examples/orca/false-clears/reverification/reconstructed/B1-example-07-drafted-enclosure.fs
+1 files, 1 ok, 0 failed
+EXIT=0
+
+$ fscript lint examples/orca/false-clears/reverification/reconstructed/B1-example-07-drafted-enclosure.fs --std onshape-std-library-mirror --max-warnings 0
+/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/orca/false-clears/reverification/reconstructed/B1-example-07-drafted-enclosure.fs:21:7: error[duplicate-imported-top-level]: Duplicate top level symbol name 'LENGTH_BOUNDS'
+  const LENGTH_BOUNDS =
+        ^^^^^^^^^^^^^
+  = https://cad.onshape.com/FsDoc/top-level.html (unverified)
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 1 error(s), 0 warning(s), 0 info
+EXIT=1
+
+----------------------------------------------------------------------------------------------------
+### B2-06  examples/orca/false-clears/reverification/reconstructed/B2-06-example-06-bolted-flange.fs
+sha256 d30bce5cceee51558c1ced3cf578e9594ef068c843d9b3d6c09afea471f95646  bytes 10080  header FeatureScript 3132;  documented-sha match: None
+
+$ fscript check examples/orca/false-clears/reverification/reconstructed/B2-06-example-06-bolted-flange.fs
+1 files, 1 ok, 0 failed
+EXIT=0
+
+$ fscript lint examples/orca/false-clears/reverification/reconstructed/B2-06-example-06-bolted-flange.fs --std onshape-std-library-mirror --max-warnings 0
+/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/orca/false-clears/reverification/reconstructed/B2-06-example-06-bolted-flange.fs:216:27: warning[invalid-operation-body-query]: qCreatedBy targets UNION operation id + "fuse", which preserves the earliest tool body's identity instead of creating a body under the union ID; query a surviving tool creator
+          const fusedBody = qCreatedBy(id + "fuse", EntityType.BODY);
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = https://cad.onshape.com/FsDoc/library.html#opBoolean-Context-Id-map; https://cad.onshape.com/FsDoc/library.html#qCreatedBy-Id-EntityType (doc-derived)
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 0 error(s), 1 warning(s), 0 info
+EXIT=1
+
+----------------------------------------------------------------------------------------------------
+### B2-08  examples/orca/false-clears/reverification/reconstructed/B2-08-example-08-p-clip.fs
+sha256 e6d167015888428f96d8d1cbb4e4458f8d8f67f5702f4375e4ee378a96ab5471  bytes 10218  header FeatureScript 3132;  documented-sha match: None
+
+$ fscript check examples/orca/false-clears/reverification/reconstructed/B2-08-example-08-p-clip.fs
+1 files, 1 ok, 0 failed
+EXIT=0
+
+$ fscript lint examples/orca/false-clears/reverification/reconstructed/B2-08-example-08-p-clip.fs --std onshape-std-library-mirror --max-warnings 0
+/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/orca/false-clears/reverification/reconstructed/B2-08-example-08-p-clip.fs:213:29: warning[invalid-operation-body-query]: qCreatedBy targets UNION operation id + "merge", which preserves the earliest tool body's identity instead of creating a body under the union ID; query a surviving tool creator
+                  "targets" : qCreatedBy(id + "merge", EntityType.BODY),
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = https://cad.onshape.com/FsDoc/library.html#opBoolean-Context-Id-map; https://cad.onshape.com/FsDoc/library.html#qCreatedBy-Id-EntityType (doc-derived)
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 0 error(s), 1 warning(s), 0 info
+EXIT=1
+
+----------------------------------------------------------------------------------------------------
+### B2-09  examples/orca/false-clears/reverification/reconstructed/B2-09-example-09-lofted-gusset.fs
+sha256 3682e5b60b71a9b45e2d5e4e7e7d1545d8e8f96e589506f4a4cca70f6f02480a  bytes 9240  header FeatureScript 3132;  documented-sha match: None
+
+$ fscript check examples/orca/false-clears/reverification/reconstructed/B2-09-example-09-lofted-gusset.fs
+1 files, 1 ok, 0 failed
+EXIT=0
+
+$ fscript lint examples/orca/false-clears/reverification/reconstructed/B2-09-example-09-lofted-gusset.fs --std onshape-std-library-mirror --max-warnings 0
+/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/orca/false-clears/reverification/reconstructed/B2-09-example-09-lofted-gusset.fs:214:29: warning[invalid-operation-body-query]: qCreatedBy targets UNION operation id + "fuse", which preserves the earliest tool body's identity instead of creating a body under the union ID; query a surviving tool creator
+                  "targets" : qCreatedBy(id + "fuse", EntityType.BODY),
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = https://cad.onshape.com/FsDoc/library.html#opBoolean-Context-Id-map; https://cad.onshape.com/FsDoc/library.html#qCreatedBy-Id-EntityType (doc-derived)
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 0 error(s), 1 warning(s), 0 info
+EXIT=1
+
+----------------------------------------------------------------------------------------------------
+### B2-10  examples/orca/false-clears/reverification/reconstructed/B2-10-example-10-mirrored-bracket.fs
+sha256 da9e88b9dc375c0ec9efaaa9e8e22c27507ff574d958ea279aff11a52a0be8d1  bytes 8331  header FeatureScript 3132;  documented-sha match: None
+
+$ fscript check examples/orca/false-clears/reverification/reconstructed/B2-10-example-10-mirrored-bracket.fs
+1 files, 1 ok, 0 failed
+EXIT=0
+
+$ fscript lint examples/orca/false-clears/reverification/reconstructed/B2-10-example-10-mirrored-bracket.fs --std onshape-std-library-mirror --max-warnings 0
+/home/dabajabaza/Documents/Workspace/feature-script-parser/examples/orca/false-clears/reverification/reconstructed/B2-10-example-10-mirrored-bracket.fs:201:29: warning[invalid-operation-body-query]: qCreatedBy targets UNION operation id + "fuse", which preserves the earliest tool body's identity instead of creating a body under the union ID; query a surviving tool creator
+                  "targets" : qCreatedBy(fusedId, EntityType.BODY),
+                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  = https://cad.onshape.com/FsDoc/library.html#opBoolean-Context-Id-map; https://cad.onshape.com/FsDoc/library.html#qCreatedBy-Id-EntityType (doc-derived)
+std library: onshape-std-library-mirror (FeatureScript 2960)
+1 file(s): 0 error(s), 1 warning(s), 0 info
+EXIT=1
+
+----------------------------------------------------------------------------------------------------

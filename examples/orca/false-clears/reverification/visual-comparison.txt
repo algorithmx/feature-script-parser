@@ -1,0 +1,114 @@
+compare_visual.py: readings against the records, the report's quoted notices against the live records,
+and the third live pass against the second. Output of (repository root):
+  python3 -I examples/orca/false-clears/reverification/tools/compare_visual.py
+
+1. readings against the records
+  OK       A1-pass2-notice.png: 1 notice; picture == A1-pass2-onshape-regeneration.json
+           picture: Can not add number and ValueWithUnits (map). 169:9 onshape/std/vector.fs (operator+) 314:19 Feature Studio 6 (INDEX_extrude) 330:5 Feature Studio 6 (INDEX_extrudeXZ) 438:9 Feature Studio 6 (const orcaIndexProximalBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 38 (ORCA Index Proximal Body 1) Part Studio 38
+           record: Can not add number and ValueWithUnits (map). 169:9 onshape/std/vector.fs (operator+) 314:19 Feature Studio 6 (INDEX_extrude) 330:5 Feature Studio 6 (INDEX_extrudeXZ) 438:9 Feature Studio 6 (const orcaIndexProximalBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 38 (ORCA Index Proximal Body 1) Part Studio 38
+  OK       A1-pass2-notice.png: set title Part Studio 38
+  OK       A2-pass2-notice-1.png: 1 notice; picture == A2-pass2-onshape-regeneration.json
+           picture: @opLoft: LOFT_INVALID 1134:12 onshape/std/geomOperations.fs (const opLoft) 3450:9 Feature Studio 6 (THUMB_loft) 3529:24 Feature Studio 6 (const orcaThumbMetacarpalBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 39 (ORCA Thumb Metacarpal Body 1) Part Studio 39
+           record: @opLoft: LOFT_INVALID 1134:12 onshape/std/geomOperations.fs (const opLoft) 3450:9 Feature Studio 6 (THUMB_loft) 3529:24 Feature Studio 6 (const orcaThumbMetacarpalBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 39 (ORCA Thumb Metacarpal Body 1) Part Studio 39
+  OK       A2-pass2-notice-1.png: set title Part Studio 39
+  OK       A2-pass2-notice-2.png: 1 notice; picture == A2-pass2-onshape-regeneration.json
+           picture: @opLoft: LOFT_DIRECTION_ERROR 1134:12 onshape/std/geomOperations.fs (const opLoft) 3450:9 Feature Studio 6 (THUMB_loft) 3585:26 Feature Studio 6 (const orcaThumbTrapezialBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 39 (ORCA Thumb Trapezial Body 1) Part Studio 39
+           record: @opLoft: LOFT_DIRECTION_ERROR 1134:12 onshape/std/geomOperations.fs (const opLoft) 3450:9 Feature Studio 6 (THUMB_loft) 3585:26 Feature Studio 6 (const orcaThumbTrapezialBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 39 (ORCA Thumb Trapezial Body 1) Part Studio 39
+  OK       A2-pass2-notice-2.png: set title Part Studio 39
+  OK       A2-pass2-notice-3.png: 1 notice; picture == A2-pass2-onshape-regeneration.json
+           picture: @opLoft: LOFT_INVALID 1134:12 onshape/std/geomOperations.fs (const opLoft) 3450:9 Feature Studio 6 (THUMB_loft) 3612:24 Feature Studio 6 (const orcaThumbDistalBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 39 (ORCA Thumb Distal Body 1) Part Studio 39
+           record: @opLoft: LOFT_INVALID 1134:12 onshape/std/geomOperations.fs (const opLoft) 3450:9 Feature Studio 6 (THUMB_loft) 3612:24 Feature Studio 6 (const orcaThumbDistalBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 39 (ORCA Thumb Distal Body 1) Part Studio 39
+  OK       A2-pass2-notice-3.png: set title Part Studio 39
+  OK       A2-pass2-notice-4.png: 1 notice; picture == A2-pass2-onshape-regeneration.json
+           picture: @opLoft: LOFT_FAILED 1134:12 onshape/std/geomOperations.fs (const opLoft) 3450:9 Feature Studio 6 (THUMB_loft) 3672:25 Feature Studio 6 (const orcaThumbDistalSkin) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 39 (ORCA Thumb Distal Skin 1) Part Studio 39
+           record: @opLoft: LOFT_FAILED 1134:12 onshape/std/geomOperations.fs (const opLoft) 3450:9 Feature Studio 6 (THUMB_loft) 3672:25 Feature Studio 6 (const orcaThumbDistalSkin) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 39 (ORCA Thumb Distal Skin 1) Part Studio 39
+  OK       A2-pass2-notice-4.png: set title Part Studio 39
+  OK       A3-pass2-notice.png: 1 notice; picture == A3-pass2-onshape-regeneration.json
+           picture: @opLoft: LOFT_INVALID 1134:12 onshape/std/geomOperations.fs (const opLoft) 3446:9 Feature Studio 6 (THUMB_loft) 3521:24 Feature Studio 6 (const orcaThumbMetacarpalBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 40 (ORCA Thumb Metacarpal Body 1) Part Studio 40
+           record: @opLoft: LOFT_INVALID 1134:12 onshape/std/geomOperations.fs (const opLoft) 3446:9 Feature Studio 6 (THUMB_loft) 3521:24 Feature Studio 6 (const orcaThumbMetacarpalBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 40 (ORCA Thumb Metacarpal Body 1) Part Studio 40
+  OK       A3-pass2-notice.png: set title Part Studio 40
+  OK       A4-pass2-notice.png: 1 notice; picture == A4-pass2-onshape-regeneration.json
+           picture: @opLoft: LOFT_FAILED 1134:12 onshape/std/geomOperations.fs (const opLoft) 3485:5 Feature Studio 6 (THUMB_loft) 3607:26 Feature Studio 6 (const orcaThumbTrapezialBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 41 (ORCA Thumb Trapezial Body 1) Part Studio 41
+           record: @opLoft: LOFT_FAILED 1134:12 onshape/std/geomOperations.fs (const opLoft) 3485:5 Feature Studio 6 (THUMB_loft) 3607:26 Feature Studio 6 (const orcaThumbTrapezialBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 41 (ORCA Thumb Trapezial Body 1) Part Studio 41
+  OK       A4-pass2-notice.png: set title Part Studio 41
+  OK       A5-pass2-notice.png: 1 notice; picture == A5-pass2-onshape-regeneration.json
+           picture: @opBoolean: BOOLEAN_NON_MANIFOLD_RESULT 154:12 onshape/std/geomOperations.fs (const opBoolean) 3516:5 Feature Studio 6 (THUMB_subtractBodies) 3600:9 Feature Studio 6 (const orcaThumbTrapezialBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 42 (ORCA Thumb Trapezial Body 1) Part Studio 42
+           record: @opBoolean: BOOLEAN_NON_MANIFOLD_RESULT 154:12 onshape/std/geomOperations.fs (const opBoolean) 3516:5 Feature Studio 6 (THUMB_subtractBodies) 3600:9 Feature Studio 6 (const orcaThumbTrapezialBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 42 (ORCA Thumb Trapezial Body 1) Part Studio 42
+  OK       A5-pass2-notice.png: set title Part Studio 42
+  OK       B2-06-pass2-notice.png: 1 notice; picture == B2-06-pass2-onshape-regeneration.json
+           picture: @opBoolean: CANNOT_RESOLVE_ENTITIES 154:12 onshape/std/geomOperations.fs (const opBoolean) 220:9 Feature Studio 6 (const boltedFlange) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 34 (Bolted Flange 1) Part Studio 34
+           record: @opBoolean: CANNOT_RESOLVE_ENTITIES 154:12 onshape/std/geomOperations.fs (const opBoolean) 220:9 Feature Studio 6 (const boltedFlange) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 34 (Bolted Flange 1) Part Studio 34
+  OK       B2-06-pass2-notice.png: set title Part Studio 34
+  OK       B2-08-pass2-notice.png: 1 notice; picture == B2-08-pass2-onshape-regeneration.json
+           picture: @opBoolean: CANNOT_RESOLVE_ENTITIES 154:12 onshape/std/geomOperations.fs (const opBoolean) 211:9 Feature Studio 6 (const pClipBand) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 35 (P-Clip Hose Clamp Band 1) Part Studio 35
+           record: @opBoolean: CANNOT_RESOLVE_ENTITIES 154:12 onshape/std/geomOperations.fs (const opBoolean) 211:9 Feature Studio 6 (const pClipBand) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 35 (P-Clip Hose Clamp Band 1) Part Studio 35
+  OK       B2-08-pass2-notice.png: set title Part Studio 35
+  OK       B2-09-pass2-notice.png: 1 notice; picture == B2-09-pass2-onshape-regeneration.json
+           picture: @opBoolean: CANNOT_RESOLVE_ENTITIES 154:12 onshape/std/geomOperations.fs (const opBoolean) 209:9 Feature Studio 6 (const loftedGussetBracket) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 36 (Lofted Gusseted Bracket 1) Part Studio 36
+           record: @opBoolean: CANNOT_RESOLVE_ENTITIES 154:12 onshape/std/geomOperations.fs (const opBoolean) 209:9 Feature Studio 6 (const loftedGussetBracket) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 36 (Lofted Gusseted Bracket 1) Part Studio 36
+  OK       B2-09-pass2-notice.png: set title Part Studio 36
+  OK       B2-10-pass2-notice.png: 1 notice; picture == B2-10-pass2-onshape-regeneration.json
+           picture: @opBoolean: CANNOT_RESOLVE_ENTITIES 154:12 onshape/std/geomOperations.fs (const opBoolean) 196:9 Feature Studio 6 (const mirroredBracket) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 37 (Mirrored Bracket 1) Part Studio 37
+           record: @opBoolean: CANNOT_RESOLVE_ENTITIES 154:12 onshape/std/geomOperations.fs (const opBoolean) 196:9 Feature Studio 6 (const mirroredBracket) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 37 (Mirrored Bracket 1) Part Studio 37
+  OK       B2-10-pass2-notice.png: set title Part Studio 37
+  OK       B1-static.png: 3 notices in the set Feature Studio 6
+  OK       B1-static.png: icon Duplicate top level symbol name 'LENGTH_BOUNDS'
+  OK       B1-static.png: Duplicate top level symbol name 'LENGTH_BOUNDS'
+           picture: Duplicate top level symbol name 'LENGTH_BOUNDS' 21:7 Feature Studio 6 265:14 onshape/std/valueBounds.fs
+           record: Duplicate top level symbol name 'LENGTH_BOUNDS' 21:7 Feature Studio 6 265:14 onshape/std/valueBounds.fs
+  OK       B1-static.png: icon Unused declaration: LENGTH_BOUNDS
+  OK       B1-static.png: Unused declaration: LENGTH_BOUNDS
+           picture: Unused declaration: LENGTH_BOUNDS 21:7 Feature Studio 6
+           record: Unused declaration: LENGTH_BOUNDS 21:7 Feature Studio 6
+  OK       B1-static.png: icon Multiple declarations for LENGTH_BOUNDS.
+  OK       B1-static.png: Multiple declarations for LENGTH_BOUNDS.
+           picture: Multiple declarations for LENGTH_BOUNDS. 63:37 Feature Studio 6
+           record: Multiple declarations for LENGTH_BOUNDS. 63:37 Feature Studio 6
+  OK       A5-pass3-notice.png: 1 notice; picture == A5-pass3-onshape-regeneration.json
+           picture: @opBoolean: BOOLEAN_NON_MANIFOLD_RESULT 154:12 onshape/std/geomOperations.fs (const opBoolean) 3516:5 Feature Studio 6 (THUMB_subtractBodies) 3600:9 Feature Studio 6 (const orcaThumbTrapezialBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 42 (ORCA Thumb Trapezial Body 1) Part Studio 42
+           record: @opBoolean: BOOLEAN_NON_MANIFOLD_RESULT 154:12 onshape/std/geomOperations.fs (const opBoolean) 3516:5 Feature Studio 6 (THUMB_subtractBodies) 3600:9 Feature Studio 6 (const orcaThumbTrapezialBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 42 (ORCA Thumb Trapezial Body 1) Part Studio 42
+  OK       A5-pass3-notice.png: set title Part Studio 42
+  OK       B1-pass3-static.png: 3 notices in the set Feature Studio 6
+  OK       B1-pass3-static.png: icon Duplicate top level symbol name 'LENGTH_BOUNDS'
+  OK       B1-pass3-static.png: Duplicate top level symbol name 'LENGTH_BOUNDS'
+           picture: Duplicate top level symbol name 'LENGTH_BOUNDS' 21:7 Feature Studio 6 265:14 onshape/std/valueBounds.fs
+           record: Duplicate top level symbol name 'LENGTH_BOUNDS' 21:7 Feature Studio 6 265:14 onshape/std/valueBounds.fs
+  OK       B1-pass3-static.png: icon Unused declaration: LENGTH_BOUNDS
+  OK       B1-pass3-static.png: Unused declaration: LENGTH_BOUNDS
+           picture: Unused declaration: LENGTH_BOUNDS 21:7 Feature Studio 6
+           record: Unused declaration: LENGTH_BOUNDS 21:7 Feature Studio 6
+  OK       B1-pass3-static.png: icon Multiple declarations for LENGTH_BOUNDS.
+  OK       B1-pass3-static.png: Multiple declarations for LENGTH_BOUNDS.
+           picture: Multiple declarations for LENGTH_BOUNDS. 63:37 Feature Studio 6
+           record: Multiple declarations for LENGTH_BOUNDS. 63:37 Feature Studio 6
+2. the report's verbatim notices against the live records (studio numbers replaced)
+  OK       B2: @opBoolean: CANNOT_RESOLVE_ENTITIES, 2 rows; equal live notice in: pass1, pass2
+  live B2 row the quoted notices do not include: None Part Studio #
+  live B2 row the quoted notices do not include: None Part Studio # (Bolted Flange 1)
+  live B2 row the quoted notices do not include: None Part Studio # (Lofted Gusseted Bracket 1)
+  live B2 row the quoted notices do not include: None Part Studio # (Mirrored Bracket 1)
+  live B2 row the quoted notices do not include: None Part Studio # (P-Clip Hose Clamp Band 1)
+  live B2 row the quoted notices do not include: 61:17 onshape/std/feature.fs (defineFeature)
+  OK       A1: Can not add number and ValueWithUnits (map)., 6 rows; equal live notice in: pass1, pass2
+  live A1 row the quoted notices do not include: None Part Studio #
+  OK       A2: @opLoft: LOFT_INVALID, 4 rows; equal live notice in: pass1, pass2
+  OK       A2: @opLoft: LOFT_DIRECTION_ERROR, 4 rows; equal live notice in: pass1, pass2
+  OK       A2: @opLoft: LOFT_INVALID, 4 rows; equal live notice in: pass1, pass2
+  OK       A2: @opLoft: LOFT_FAILED, 4 rows; equal live notice in: pass1, pass2
+  live A2 row the quoted notices do not include: None Part Studio #
+  live A2 row the quoted notices do not include: 61:17 onshape/std/feature.fs (defineFeature)
+  OK       A3: @opLoft: LOFT_INVALID, 5 rows; equal live notice in: pass1, pass2
+  live A3 row the quoted notices do not include: None Part Studio #
+  OK       A4: @opLoft: LOFT_FAILED, 5 rows; equal live notice in: pass1, pass2
+  probe   A4: @opLoft: LOFT_FAILED (temporary probe feature of the original session; not expected live)
+  live A4 row the quoted notices do not include: None Part Studio #
+  OK       A5: @opBoolean: BOOLEAN_NON_MANIFOLD_RESULT, 5 rows; equal live notice in: pass1, pass2, pass3
+  live A5 row the quoted notices do not include: None Part Studio #
+  9 quoted notices checked
+3. third live pass against the second
+  OK       A5: pass-3 notice text equals the pass-2 text (same Part Studio 42)
+           @opBoolean: BOOLEAN_NON_MANIFOLD_RESULT 154:12 onshape/std/geomOperations.fs (const opBoolean) 3516:5 Feature Studio 6 (THUMB_subtractBodies) 3600:9 Feature Studio 6 (const orcaThumbTrapezialBody) 61:17 onshape/std/feature.fs (defineFeature) Part Studio 42 (ORCA Thumb Trapezial Body 1) Part Studio 42
+  OK       B1: the three notices of pass 3 equal those of pass 1
+           ["Duplicate top level symbol name 'LENGTH_BOUNDS' 21:7 Feature Studio 6 265:14 onshape/std/valueBounds.fs", 'Unused declaration: LENGTH_BOUNDS 21:7 Feature Studio 6', 'Multiple declarations for LENGTH_BOUNDS. 63:37 Feature Studio 6']
+  OK       B1: the message the report quotes, Duplicate top level symbol name 'LENGTH_BOUNDS', is the live message in both records
+MISMATCHES: 0

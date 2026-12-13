@@ -1,0 +1,142 @@
+Visual check of reverification/screenshots/
+==========================================
+
+Result: no screenshot contradicts its record. 63 files looked at, 63 agree.
+
+How
+---
+- Viewer: the agent's own image vision (the model behind ZCode, through its image reader), not
+  OCR and not a person. The two OCR readings (screenshot-check.*, ocr-second-opinion.*) exist and
+  were not used below. One viewer looked at everything: a second look by the same viewer is not
+  an independent reading. Looked at on 2026-12-12, from 17:42 UTC on.
+- Image viewing was proven first on vision-test.png, four random lines whose text was not printed
+  until it had been read back; the reading was identical to vision-test.answer.
+- Every file was viewed in full (1920 x 920). Six are byte-identical copies of other files
+  (A2/A3/A4-static.png = A1-static.png; A3/A4/A5-regeneration-final.png = their -regeneration-4.png)
+  and were looked at once.
+- Every notice was then re-read from a 2x zoom of its set. What was read is typed in
+  visual-readings.json; tools/compare_visual.py shows it equals the record stored next to the
+  picture, character for character (15 pictures, 0 differences).
+- Colours and small marks were read from 3x zooms (zoom/, made by tools/zoom_crops.py) and
+  measured. tools/zoom_crops.py prints the tables the numbers below come from.
+- A limitation met on the way: at 100 % the viewer misread three selected field values (white
+  digits on blue) and one dialog's row count. All four were corrected from the zooms. Field values
+  are not part of the verdict.
+
+What the pictures show that the records do not say
+-----------------------------------------------
+1. A failing dialog is red. In the 24 failing-dialog pictures of the first two passes the title
+   text is rgb(170, 37, 45) and the OK button is the normal green at opacity 0.2 (class
+   ns-dialog-button-ok button-ok disabled), interior mean rgb(209, 236, 209) with the pointer away.
+   A healthy dialog, A3-pass2-control-ok-enabled.png, has a dark title, rgb(51, 51, 51), and a
+   solid green OK, rgb(27, 159, 27). The third pass shows the same (computed styles in
+   A5-pass3-onshape-regeneration.json: rgb(170, 37, 45) and rgb(51, 51, 51)).
+2. The Features header carries a red "!" badge, rgb(189, 48, 57), in exactly the 26 pictures
+   with a failing dialog and in no other picture.
+3. The lighter OK button of four first-pass pictures (A1, B2-08, B2-09, B2-10 -regeneration.png),
+   rgb(230, 246, 220), is the hover colour of the disabled button. On 2026-12-12 the pointer was
+   moved onto the disabled OK of the failing A5 dialog and away again; read in the page: pointer
+   away rgb(0, 148, 0), pointer on the button rgb(116, 206, 58), pointer away again rgb(0, 148, 0),
+   opacity 0.2 throughout (A5-pass3-onshape-regeneration.json, hoverExperiment, which also lists
+   the stylesheet rules of the button). A5-pass3-ok-hovered.png shows it: interior rgb(230, 246,
+   220), the same to the decimal as the four first-pass pictures, and nothing else in that picture
+   differs from A5-pass3-notice.png. In the four first-pass pictures the first field is also
+   deselected, and against its pass-2 twin each differs above the notices panel only in the OK
+   button (x 410-437, y 79-106), the first field and, for B2-09 and B2-10, the connection label.
+   The pointer most likely stayed on the button after the driver's OK click. Nothing about the
+   failure differs. (The handover listed this tint as UNEXPLAINED.)
+4. Onshape's "Poor connection..." label (icon and text) is in 24 of the 63 pictures, found by
+   pixel colour: at least 20 pixels near rgb(187, 81, 87) in one of two fixed regions. It comes and
+   goes between pictures of the same state (A2-regeneration-2.png has it; A2-pass2-notice-2.png,
+   the same dialog, has not) and is not a regeneration result.
+5. Every picture shows the account name of the Onshape session in the top right corner of the
+   toolbar (dark text in the 58 pictures of the first two passes, grey in the five of the third).
+6. A2-regeneration-1.png and the A3, A4, A5 -regeneration-1.png are pixel-identical to their
+   pass-2 twins above the notices panel; A2-regeneration-2..4.png and B2-06-regeneration.png
+   differ there only by the connection label. The same dialog, six hours apart.
+
+Notes on the handover's lists
+------------------------------
+- The handover counts the first-pass failing-dialog group as 10 files; it is 12 (A2 has four).
+  Its total of 44 "should" files is right.
+
+Columns: file | what is visible | agrees with the record | remarks
+"Agrees" means: the state the picture shows is the state its record describes, and for notices
+the text and the positions on screen are those of the record. Dialog titles end in "..." where
+Onshape truncates them. "..." inside a row list stands for the text of the row above it.
+
+A. The pictures the verdict rests on (pass 2 and B1, 2026-12-12)
+----------------------------------------------------------------
+
+A1-pass2-notice.png | Dialog "ORCA Index Proximal Bo..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 38; set "Part Studio 38": warning triangle, "Can not add number and ValueWithUnits (map).", 169:9 onshape/std/vector.fs (operator+), 314:19 Feature Studio 6 (INDEX_extrude), 330:5 Feature Studio 6 (INDEX_extrudeXZ), 438:9 Feature Studio 6 (const orcaIndexProximalBody), 61:17 onshape/std/feature.fs (defineFeature), Part Studio 38 (ORCA Index Proximal Body 1), Part Studio 38 | yes | all 9 rows on screen; re-read at 2x
+A2-pass2-notice-1.png | Dialog "ORCA Thumb Metacarpa..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 39; set "Part Studio 39": info icon, "@opLoft: LOFT_INVALID", 1134:12 onshape/std/geomOperations.fs (const opLoft), 3450:9 Feature Studio 6 (THUMB_loft), 3529:24 Feature Studio 6 (const orcaThumbMetacarpalBody), 61:17 onshape/std/feature.fs (defineFeature), Part Studio 39 (ORCA Thumb Metacarpal Body 1), Part Studio 39 | yes | re-read at 2x
+A2-pass2-notice-2.png | Dialog "ORCA Thumb Trapezial ..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 39; set "Part Studio 39": info icon, "@opLoft: LOFT_DIRECTION_ERROR", 1134:12 ... (const opLoft), 3450:9 ... (THUMB_loft), 3585:26 Feature Studio 6 (const orcaThumbTrapezialBody), 61:17 ... (defineFeature), Part Studio 39 (ORCA Thumb Trapezial Body 1), Part Studio 39 | yes | re-read at 2x
+A2-pass2-notice-3.png | Dialog "ORCA Thumb Distal Bod..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 39; set "Part Studio 39": info icon, "@opLoft: LOFT_INVALID", 1134:12 ... (const opLoft), 3450:9 ... (THUMB_loft), 3612:24 Feature Studio 6 (const orcaThumbDistalBody), 61:17 ... (defineFeature), Part Studio 39 (ORCA Thumb Distal Body 1), Part Studio 39 | yes | re-read at 2x
+A2-pass2-notice-4.png | Dialog "ORCA Thumb Distal Skin 1" (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 39; set "Part Studio 39": info icon, "@opLoft: LOFT_FAILED", 1134:12 ... (const opLoft), 3450:9 ... (THUMB_loft), 3672:25 Feature Studio 6 (const orcaThumbDistalSkin), 61:17 ... (defineFeature), Part Studio 39 (ORCA Thumb Distal Skin 1), Part Studio 39 | yes | re-read at 2x
+A3-pass2-notice.png | Dialog "ORCA Thumb Metacarpa..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 40; set "Part Studio 40": info icon, "@opLoft: LOFT_INVALID", 1134:12 ... (const opLoft), 3446:9 ... (THUMB_loft), 3521:24 Feature Studio 6 (const orcaThumbMetacarpalBody), 61:17 ... (defineFeature), Part Studio 40 (ORCA Thumb Metacarpal Body 1), Part Studio 40 | yes | re-read at 2x
+A4-pass2-notice.png | Dialog "ORCA Thumb Trapezial ..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 41; set "Part Studio 41": info icon, "@opLoft: LOFT_FAILED", 1134:12 ... (const opLoft), 3485:5 ... (THUMB_loft), 3607:26 Feature Studio 6 (const orcaThumbTrapezialBody), 61:17 ... (defineFeature), Part Studio 41 (ORCA Thumb Trapezial Body 1), Part Studio 41 | yes | re-read at 2x
+A5-pass2-notice.png | Dialog "ORCA Thumb Trapezial ..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 42; set "Part Studio 42": info icon, "@opBoolean: BOOLEAN_NON_MANIFOLD_RESULT", 154:12 onshape/std/geomOperations.fs (const opBoolean), 3516:5 Feature Studio 6 (THUMB_subtractBodies), 3600:9 Feature Studio 6 (const orcaThumbTrapezialBody), 61:17 ... (defineFeature), Part Studio 42 (ORCA Thumb Trapezial Body 1), Part Studio 42 | yes | re-read at 2x
+B2-06-pass2-notice.png | Dialog "Bolted Flange 1" (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 34; set "Part Studio 34": info icon, "@opBoolean: CANNOT_RESOLVE_ENTITIES", 154:12 ... (const opBoolean), 220:9 Feature Studio 6 (const boltedFlange), 61:17 ... (defineFeature), Part Studio 34 (Bolted Flange 1), Part Studio 34 | yes | re-read at 2x; Poor connection... label
+B2-08-pass2-notice.png | Dialog "P-Clip Hose Clamp Band 1" (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 35; set "Part Studio 35": info icon, "@opBoolean: CANNOT_RESOLVE_ENTITIES", 154:12 ... (const opBoolean), 211:9 Feature Studio 6 (const pClipBand), 61:17 ... (defineFeature), Part Studio 35 (P-Clip Hose Clamp Band 1), Part Studio 35 | yes | re-read at 2x
+B2-09-pass2-notice.png | Dialog "Lofted Gusseted Bracket 1" (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 36; set "Part Studio 36": info icon, "@opBoolean: CANNOT_RESOLVE_ENTITIES", 154:12 ... (const opBoolean), 209:9 Feature Studio 6 (const loftedGussetBracket), 61:17 ... (defineFeature), Part Studio 36 (Lofted Gusseted Bracket 1), Part Studio 36 | yes | re-read at 2x
+B2-10-pass2-notice.png | Dialog "Mirrored Bracket 1" (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 37; set "Part Studio 37": info icon, "@opBoolean: CANNOT_RESOLVE_ENTITIES", 154:12 ... (const opBoolean), 196:9 Feature Studio 6 (const mirroredBracket), 61:17 ... (defineFeature), Part Studio 37 (Mirrored Bracket 1), Part Studio 37 | yes | re-read at 2x; Poor connection... label
+A3-pass2-control-ok-enabled.png | Dialog "ORCA Thumb Trapezial ..." with a DARK title and a SOLID GREEN OK; Features (5) without the error badge; Parts (1), "Part 1" listed; a solid body in the viewport; tab Part Studio 40; set "Part Studio 40": "Result: Regeneration complete" and no notice | yes | the contrast that shows pale = disabled
+B1-static.png | Feature Studio 6 open, "const LENGTH_BOUNDS =" on line 21 underlined, red marker in the gutter; set "Feature Studio 6": red cross, "Duplicate top level symbol name 'LENGTH_BOUNDS'", 21:7 Feature Studio 6, 265:14 onshape/std/valueBounds.fs; warning triangle, "Unused declaration: LENGTH_BOUNDS", 21:7 Feature Studio 6; warning triangle, "Multiple declarations for LENGTH_BOUNDS.", 63:37 Feature Studio 6 | yes | re-read at 2x
+
+B. The third live pass (in-app browser, 2026-12-12 17:58-18:05 UTC)
+-------------------------------------------------------------------
+
+B1-pass3-static.png | Tab "*Feature Studio 6" (uncommitted edit), line 21 "const LENGTH_BOUNDS =" underlined, red gutter marker, Commit button; set "Feature Studio 6": red cross, "Duplicate top level symbol name 'LENGTH_BOUNDS'", 21:7 Feature Studio 6, 265:14 onshape/std/valueBounds.fs; warning "Unused declaration: LENGTH_BOUNDS", 21:7 Feature Studio 6; warning "Multiple declarations for LENGTH_BOUNDS.", 63:37 Feature Studio 6 | yes | third live pass; Poor connection... label
+A5-pass3-notice.png | Dialog "ORCA Thumb Trapezial ..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 42; set "Part Studio 42": info icon, "@opBoolean: BOOLEAN_NON_MANIFOLD_RESULT", 154:12 onshape/std/geomOperations.fs (const opBoolean), 3516:5 Feature Studio 6 (THUMB_subtractBodies), 3600:9 Feature Studio 6 (const orcaThumbTrapezialBody), 61:17 ... (defineFeature), Part Studio 42 (ORCA Thumb Trapezial Body 1), Part Studio 42 | yes | third live pass
+A5-pass3-ok-hovered.png | The same failing state as A5-pass3-notice.png, with the pointer resting on the disabled OK button: its square is lighter (yellow-green), everything else unchanged | yes | third live pass; the hover state
+A5-pass3-control-ok-enabled.png | Dialog "ORCA Thumb Distal Bod..." with a DARK title and a SOLID GREEN OK; Features (5) without the error badge; Parts (1), "Part 1" listed; a solid body in the viewport; set "Part Studio 42": "Result: Regeneration complete" and no notice | yes | third live pass control, same source
+A5-pass3-final.png | No dialog; Features (4), default geometry only; Parts (0); tab Part Studio 42; set "Part Studio 42": "Result: Regeneration complete" and no notice | yes | third live pass end state, after Cancel
+
+C. The remaining pictures of the two passes (2026-12-12)
+--------------------------------------------------------
+
+A1-regeneration.png | Dialog "ORCA Index Proximal Bo..." (red title, pale OK, Parts (0), red ! badge on the Features header), first field not selected; tab Part Studio 28; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | pointer on the OK button (hover colour)
+A2-regeneration-1.png | Dialog "ORCA Thumb Metacarpa..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 29; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | -
+A2-regeneration-2.png | Dialog "ORCA Thumb Trapezial ..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 29; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | Poor connection... label
+A2-regeneration-3.png | Dialog "ORCA Thumb Distal Bod..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 29; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | Poor connection... label
+A2-regeneration-4.png | Dialog "ORCA Thumb Distal Skin 1" (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 29; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | Poor connection... label
+A3-regeneration-1.png | Dialog "ORCA Thumb Metacarpa..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 30; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | -
+A4-regeneration-1.png | Dialog "ORCA Thumb Trapezial ..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 31; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | -
+A5-regeneration-1.png | Dialog "ORCA Thumb Trapezial ..." (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 32; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | -
+B2-06-regeneration.png | Dialog "Bolted Flange 1" (red title, pale OK, Parts (0), red ! badge on the Features header); tab Part Studio 33; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | -
+B2-08-regeneration.png | Dialog "P-Clip Hose Clamp Band 1" (red title, pale OK, Parts (0), red ! badge on the Features header), first field not selected; tab Part Studio 25; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | pointer on the OK button (hover colour)
+B2-09-regeneration.png | Dialog "Lofted Gusseted Bracket 1" (red title, pale OK, Parts (0), red ! badge on the Features header), first field not selected; tab Part Studio 26; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | pointer on the OK button (hover colour); Poor connection... label
+B2-10-regeneration.png | Dialog "Mirrored Bracket 1" (red title, pale OK, Parts (0), red ! badge on the Features header), first field not selected; tab Part Studio 27; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | pointer on the OK button (hover colour)
+A3-regeneration-2.png | No dialog, no error badge; Features (5), the list naming "ORCA Thumb Trapezia..."; Parts (1), Part 1 listed; a solid body in the viewport; tab Part Studio 30; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | Poor connection... label
+A3-regeneration-3.png | No dialog, no error badge; Features (6), the list naming "ORCA Thumb Trapezia...", "ORCA Thumb Distal Bo..."; Parts (2), Part 1 to Part 2 listed; a solid body in the viewport; tab Part Studio 30; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | -
+A3-regeneration-4.png | No dialog, no error badge; Features (7), the list naming "ORCA Thumb Trapezia...", "ORCA Thumb Distal Bo...", "ORCA Thumb Distal Sk..."; Parts (3), Part 1 to Part 3 listed; a solid body in the viewport; tab Part Studio 30; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | byte-identical to A3-regeneration-final.png
+A4-regeneration-2.png | No dialog, no error badge; Features (5), the list naming "ORCA Thumb Metacar..."; Parts (1), Part 1 listed; a solid body in the viewport; tab Part Studio 31; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | Poor connection... label
+A4-regeneration-3.png | No dialog, no error badge; Features (6), the list naming "ORCA Thumb Metacar...", "ORCA Thumb Distal Bo..."; Parts (2), Part 1 to Part 2 listed; a solid body in the viewport; tab Part Studio 31; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | Poor connection... label
+A4-regeneration-4.png | No dialog, no error badge; Features (7), the list naming "ORCA Thumb Metacar...", "ORCA Thumb Distal Bo...", "ORCA Thumb Distal Sk..."; Parts (3), Part 1 to Part 3 listed; a solid body in the viewport; tab Part Studio 31; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | byte-identical to A4-regeneration-final.png; Poor connection... label
+A5-regeneration-2.png | No dialog, no error badge; Features (5), the list naming "ORCA Thumb Metacar..."; Parts (1), Part 1 listed; a solid body in the viewport; tab Part Studio 32; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | -
+A5-regeneration-3.png | No dialog, no error badge; Features (6), the list naming "ORCA Thumb Metacar...", "ORCA Thumb Distal Bo..."; Parts (2), Part 1 to Part 2 listed; a solid body in the viewport; tab Part Studio 32; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | Poor connection... label
+A5-regeneration-4.png | No dialog, no error badge; Features (7), the list naming "ORCA Thumb Metacar...", "ORCA Thumb Distal Bo...", "ORCA Thumb Distal Sk..."; Parts (3), Part 1 to Part 3 listed; a solid body in the viewport; tab Part Studio 32; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | byte-identical to A5-regeneration-final.png; Poor connection... label
+A1-static.png | Feature Studio 6 open on the ORCA source ("FeatureScript 3132;" ... "const INDEX_OFFSET_Z_BOUNDS ="), Commit button, no marker in the gutter; the notices list starts at Part Studio 1, then 10-17: no Feature Studio set, so no notice for Feature Studio 6 | yes | one picture saved under four names
+A2-static.png | Feature Studio 6 open on the ORCA source ("FeatureScript 3132;" ... "const INDEX_OFFSET_Z_BOUNDS ="), Commit button, no marker in the gutter; the notices list starts at Part Studio 1, then 10-17: no Feature Studio set, so no notice for Feature Studio 6 | yes | byte-identical to A1-static.png
+A3-static.png | Feature Studio 6 open on the ORCA source ("FeatureScript 3132;" ... "const INDEX_OFFSET_Z_BOUNDS ="), Commit button, no marker in the gutter; the notices list starts at Part Studio 1, then 10-17: no Feature Studio set, so no notice for Feature Studio 6 | yes | byte-identical to A1-static.png
+A4-static.png | Feature Studio 6 open on the ORCA source ("FeatureScript 3132;" ... "const INDEX_OFFSET_Z_BOUNDS ="), Commit button, no marker in the gutter; the notices list starts at Part Studio 1, then 10-17: no Feature Studio set, so no notice for Feature Studio 6 | yes | byte-identical to A1-static.png
+A5-static.png | Feature Studio 6 on the same ORCA text, Commit button, no gutter marker; notices list Part Studio 1, then 10-17: no Feature Studio set | yes | Poor connection... label
+B2-06-static.png | Feature Studio 6 on the bolted flange text (FLANGE_DIAMETER_BOUNDS), "FeatureScript 3132;", Commit button, no gutter marker; notices list Part Studio 1, then 10-17: no Feature Studio set | yes | Poor connection... label
+B2-08-static.png | Feature Studio 6 on the P-clip text (BAND_DIAMETER_BOUNDS, BAND_WIDTH_BOUNDS), "FeatureScript 3132;", Commit button, no gutter marker; notices list Part Studio 1, then 10-17: no Feature Studio set | yes | Poor connection... label
+B2-09-static.png | Feature Studio 6 on the gusseted bracket text ("// Parametric gusseted bracket with a lofted reinforcing rib.", BASE_LENGTH_BOUNDS), "FeatureScript 3132;", Commit button, no gutter marker; notices list Part Studio 1, then 10-17: no Feature Studio set | yes | Poor connection... label
+B2-10-static.png | Feature Studio 6 on the mirror-symmetric bracket text (HALF_SPAN_BOUNDS, LEG_HEIGHT_BOUNDS, LEG_THICKNESS_BOUNDS), "FeatureScript 3132;", Commit button, no gutter marker; notices list Part Studio 1, then 10-17: no Feature Studio set | yes | Poor connection... label
+A1-pass2-final.png | No dialog, no error badge; Features (4), default geometry only (Origin, Top, Front, Right); Parts (0); tab Part Studio 38; set "Part Studio 38" expanded: "Result: Regeneration complete" and no notice | yes | -
+A2-pass2-final.png | No dialog, no error badge; Features (4), default geometry only (Origin, Top, Front, Right); Parts (0); tab Part Studio 39; set "Part Studio 39" expanded: "Result: Regeneration complete" and no notice | yes | Poor connection... label
+A3-pass2-final.png | No dialog, no error badge; Features (4), default geometry only (Origin, Top, Front, Right); Parts (0); tab Part Studio 40; set "Part Studio 40" expanded: "Result: Regeneration complete" and no notice | yes | -
+A4-pass2-final.png | No dialog, no error badge; Features (4), default geometry only (Origin, Top, Front, Right); Parts (0); tab Part Studio 41; set "Part Studio 41" expanded: "Result: Regeneration complete" and no notice | yes | -
+A5-pass2-final.png | No dialog, no error badge; Features (4), default geometry only (Origin, Top, Front, Right); Parts (0); tab Part Studio 42; set "Part Studio 42" expanded: "Result: Regeneration complete" and no notice | yes | -
+B2-06-pass2-final.png | No dialog, no error badge; Features (4), default geometry only (Origin, Top, Front, Right); Parts (0); tab Part Studio 34; set "Part Studio 34" expanded: "Result: Regeneration complete" and no notice | yes | Poor connection... label
+B2-08-pass2-final.png | No dialog, no error badge; Features (4), default geometry only (Origin, Top, Front, Right); Parts (0); tab Part Studio 35; set "Part Studio 35" expanded: "Result: Regeneration complete" and no notice | yes | -
+B2-09-pass2-final.png | No dialog, no error badge; Features (4), default geometry only (Origin, Top, Front, Right); Parts (0); tab Part Studio 36; set "Part Studio 36" expanded: "Result: Regeneration complete" and no notice | yes | -
+B2-10-pass2-final.png | No dialog, no error badge; Features (4), default geometry only (Origin, Top, Front, Right); Parts (0); tab Part Studio 37; set "Part Studio 37" expanded: "Result: Regeneration complete" and no notice | yes | Poor connection... label
+A2-regeneration-final.png | No dialog, no error badge; Features (4), default geometry only (Origin, Top, Front, Right); Parts (0); tab Part Studio 29; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | -
+B2-06-regeneration-final.png | No dialog, no error badge; Features (4), default geometry only (Origin, Top, Front, Right); Parts (0); tab Part Studio 33; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | Poor connection... label
+A3-regeneration-final.png | No dialog, no error badge; Features (7), the list naming "ORCA Thumb Trapezia...", "ORCA Thumb Distal Bo...", "ORCA Thumb Distal Sk..."; Parts (3), Part 1 to Part 3 listed; a solid body in the viewport; tab Part Studio 30; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | byte-identical to A3-regeneration-4.png
+A4-regeneration-final.png | No dialog, no error badge; Features (7), the list naming "ORCA Thumb Metacar...", "ORCA Thumb Distal Bo...", "ORCA Thumb Distal Sk..."; Parts (3), Part 1 to Part 3 listed; a solid body in the viewport; tab Part Studio 31; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | byte-identical to A4-regeneration-4.png; Poor connection... label
+A5-regeneration-final.png | No dialog, no error badge; Features (7), the list naming "ORCA Thumb Metacar...", "ORCA Thumb Distal Bo...", "ORCA Thumb Distal Sk..."; Parts (3), Part 1 to Part 3 listed; a solid body in the viewport; tab Part Studio 32; notices list: Part Studio 1, then 10-17, all collapsed; nothing of the case's own Part Studio on screen | yes | byte-identical to A5-regeneration-4.png; Poor connection... label
+

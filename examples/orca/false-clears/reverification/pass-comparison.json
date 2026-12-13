@@ -1,0 +1,1366 @@
+{
+ "date": "2026-12-12T16:26:00+00:00",
+ "method": "field by field comparison of <case>-onshape-regeneration.json with <case>-pass2-onshape-regeneration.json and of the two static records; stack rows and element names are compared with the Part Studio number replaced (each pass used its own Part Studio); the source sha256 is also computed from the file on disk",
+ "cases": {
+  "A1": {
+   "case": "A1",
+   "file": "examples/orca/false-clears/cases/A1-unitless-zero-vector/source-orca-fingers.fs",
+   "sha256OnDisk": "c50b2080606a752f16720ceca12a48ad84836f719315d9588f222a2bab847545",
+   "same": {
+    "file": true,
+    "sourceSha256": true,
+    "bytes": true,
+    "committedReadBack": true,
+    "headerVersion": true,
+    "compileInRegenerationRecord": true,
+    "staticRecord": true,
+    "staticRecordSettled": true,
+    "compileClean": true,
+    "distinctFailingFeatures": true,
+    "insertions": true,
+    "pass2SawExpectedMessage": true
+   },
+   "insertions": [
+    {
+     "feature": "ORCA Index Proximal Body",
+     "pass1": {
+      "partStudio": "Part Studio 28",
+      "date": "2026-12-12T09:38:09+00:00",
+      "severity": "warning",
+      "iconTitle": "Runtime warning",
+      "message": "Can not add number and ValueWithUnits (map).",
+      "line": 169,
+      "col": 9,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "okClick": {
+       "closed": false,
+       "okDisabledAfter": [
+        true
+       ]
+      },
+      "repeatOf": null
+     },
+     "pass2": {
+      "partStudio": "Part Studio 38",
+      "date": "2026-12-12T15:20:31+00:00",
+      "severity": "warning",
+      "iconTitle": "Runtime warning",
+      "message": "Can not add number and ValueWithUnits (map).",
+      "line": 169,
+      "col": 9,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "expectedMessageSeen": true,
+      "outcome": "fail",
+      "stackRows": [
+       "onshape/std/vector.fs (operator+)",
+       "Feature Studio 6 (INDEX_extrude)",
+       "Feature Studio 6 (INDEX_extrudeXZ)",
+       "Feature Studio 6 (const orcaIndexProximalBody)",
+       "onshape/std/feature.fs (defineFeature)",
+       "Part Studio 38 (ORCA Index Proximal Body 1)",
+       "Part Studio 38"
+      ]
+     },
+     "same": {
+      "message": true,
+      "lineCol": true,
+      "severity": true,
+      "iconClass": true,
+      "iconTitle": true,
+      "stackRows": true,
+      "dialogTitle": true,
+      "okDisabled": true,
+      "okClass": true,
+      "parts": true
+     }
+    }
+   ],
+   "pass1": {
+    "date": "2026-12-12T09:38:09+00:00",
+    "partStudio": "Part Studio 28",
+    "sha256": "c50b2080606a752f16720ceca12a48ad84836f719315d9588f222a2bab847545",
+    "bytes": 185201,
+    "committed": "c50b2080606a752f16720ceca12a48ad84836f719315d9588f222a2bab847545",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3675,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3675,
+     "sha256": "c50b2080606a752f16720ceca12a48ad84836f719315d9588f222a2bab847545",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": []
+   },
+   "pass2": {
+    "date": "2026-12-12T15:20:31+00:00",
+    "partStudio": "Part Studio 38",
+    "sha256": "c50b2080606a752f16720ceca12a48ad84836f719315d9588f222a2bab847545",
+    "bytes": 185201,
+    "committed": "c50b2080606a752f16720ceca12a48ad84836f719315d9588f222a2bab847545",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3675,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3675,
+     "sha256": "c50b2080606a752f16720ceca12a48ad84836f719315d9588f222a2bab847545",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": [],
+    "control": null
+   }
+  },
+  "A2": {
+   "case": "A2",
+   "file": "examples/orca/false-clears/cases/A2-thumb-loft-failures/source-orca-fingers.fs",
+   "sha256OnDisk": "9f0cea96e5abba2e941751f42e74354ca582fedfbc4c027e5fb5969840d69c32",
+   "same": {
+    "file": true,
+    "sourceSha256": true,
+    "bytes": true,
+    "committedReadBack": true,
+    "headerVersion": true,
+    "compileInRegenerationRecord": true,
+    "staticRecord": true,
+    "staticRecordSettled": true,
+    "compileClean": true,
+    "distinctFailingFeatures": true,
+    "insertions": true,
+    "pass2SawExpectedMessage": true
+   },
+   "insertions": [
+    {
+     "feature": "ORCA Thumb Metacarpal Body",
+     "pass1": {
+      "partStudio": "Part Studio 29",
+      "date": "2026-12-12T09:58:38+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opLoft: LOFT_INVALID",
+      "line": 1134,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "okClick": {
+       "closed": false,
+       "okDisabledAfter": [
+        true
+       ]
+      },
+      "repeatOf": null
+     },
+     "pass2": {
+      "partStudio": "Part Studio 39",
+      "date": "2026-12-12T15:22:07+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opLoft: LOFT_INVALID",
+      "line": 1134,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "expectedMessageSeen": true,
+      "outcome": "fail",
+      "stackRows": [
+       "onshape/std/geomOperations.fs (const opLoft)",
+       "Feature Studio 6 (THUMB_loft)",
+       "Feature Studio 6 (const orcaThumbMetacarpalBody)",
+       "onshape/std/feature.fs (defineFeature)",
+       "Part Studio 39 (ORCA Thumb Metacarpal Body 1)",
+       "Part Studio 39"
+      ]
+     },
+     "same": {
+      "message": true,
+      "lineCol": true,
+      "severity": true,
+      "iconClass": true,
+      "iconTitle": true,
+      "stackRows": true,
+      "dialogTitle": true,
+      "okDisabled": true,
+      "okClass": true,
+      "parts": true
+     }
+    },
+    {
+     "feature": "ORCA Thumb Trapezial Body",
+     "pass1": {
+      "partStudio": "Part Studio 29",
+      "date": "2026-12-12T09:58:38+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opLoft: LOFT_DIRECTION_ERROR",
+      "line": 1134,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "okClick": null,
+      "repeatOf": null
+     },
+     "pass2": {
+      "partStudio": "Part Studio 39",
+      "date": "2026-12-12T15:22:07+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opLoft: LOFT_DIRECTION_ERROR",
+      "line": 1134,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "expectedMessageSeen": true,
+      "outcome": "fail",
+      "stackRows": [
+       "onshape/std/geomOperations.fs (const opLoft)",
+       "Feature Studio 6 (THUMB_loft)",
+       "Feature Studio 6 (const orcaThumbTrapezialBody)",
+       "onshape/std/feature.fs (defineFeature)",
+       "Part Studio 39 (ORCA Thumb Trapezial Body 1)",
+       "Part Studio 39"
+      ]
+     },
+     "same": {
+      "message": true,
+      "lineCol": true,
+      "severity": true,
+      "iconClass": true,
+      "iconTitle": true,
+      "stackRows": true,
+      "dialogTitle": true,
+      "okDisabled": true,
+      "okClass": true,
+      "parts": true
+     }
+    },
+    {
+     "feature": "ORCA Thumb Distal Body",
+     "pass1": {
+      "partStudio": "Part Studio 29",
+      "date": "2026-12-12T09:58:38+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opLoft: LOFT_INVALID",
+      "line": 1134,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "okClick": null,
+      "repeatOf": null
+     },
+     "pass2": {
+      "partStudio": "Part Studio 39",
+      "date": "2026-12-12T15:22:07+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opLoft: LOFT_INVALID",
+      "line": 1134,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "expectedMessageSeen": true,
+      "outcome": "fail",
+      "stackRows": [
+       "onshape/std/geomOperations.fs (const opLoft)",
+       "Feature Studio 6 (THUMB_loft)",
+       "Feature Studio 6 (const orcaThumbDistalBody)",
+       "onshape/std/feature.fs (defineFeature)",
+       "Part Studio 39 (ORCA Thumb Distal Body 1)",
+       "Part Studio 39"
+      ]
+     },
+     "same": {
+      "message": true,
+      "lineCol": true,
+      "severity": true,
+      "iconClass": true,
+      "iconTitle": true,
+      "stackRows": true,
+      "dialogTitle": true,
+      "okDisabled": true,
+      "okClass": true,
+      "parts": true
+     }
+    },
+    {
+     "feature": "ORCA Thumb Distal Skin",
+     "pass1": {
+      "partStudio": "Part Studio 29",
+      "date": "2026-12-12T09:58:38+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opLoft: LOFT_FAILED",
+      "line": 1134,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "okClick": null,
+      "repeatOf": null
+     },
+     "pass2": {
+      "partStudio": "Part Studio 39",
+      "date": "2026-12-12T15:22:07+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opLoft: LOFT_FAILED",
+      "line": 1134,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "expectedMessageSeen": true,
+      "outcome": "fail",
+      "stackRows": [
+       "onshape/std/geomOperations.fs (const opLoft)",
+       "Feature Studio 6 (THUMB_loft)",
+       "Feature Studio 6 (const orcaThumbDistalSkin)",
+       "onshape/std/feature.fs (defineFeature)",
+       "Part Studio 39 (ORCA Thumb Distal Skin 1)",
+       "Part Studio 39"
+      ]
+     },
+     "same": {
+      "message": true,
+      "lineCol": true,
+      "severity": true,
+      "iconClass": true,
+      "iconTitle": true,
+      "stackRows": true,
+      "dialogTitle": true,
+      "okDisabled": true,
+      "okClass": true,
+      "parts": true
+     }
+    }
+   ],
+   "pass1": {
+    "date": "2026-12-12T09:58:38+00:00",
+    "partStudio": "Part Studio 29",
+    "sha256": "9f0cea96e5abba2e941751f42e74354ca582fedfbc4c027e5fb5969840d69c32",
+    "bytes": 185331,
+    "committed": "9f0cea96e5abba2e941751f42e74354ca582fedfbc4c027e5fb5969840d69c32",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3675,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3675,
+     "sha256": "9f0cea96e5abba2e941751f42e74354ca582fedfbc4c027e5fb5969840d69c32",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 5,
+    "healthy": []
+   },
+   "pass2": {
+    "date": "2026-12-12T15:22:07+00:00",
+    "partStudio": "Part Studio 39",
+    "sha256": "9f0cea96e5abba2e941751f42e74354ca582fedfbc4c027e5fb5969840d69c32",
+    "bytes": 185331,
+    "committed": "9f0cea96e5abba2e941751f42e74354ca582fedfbc4c027e5fb5969840d69c32",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3675,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3675,
+     "sha256": "9f0cea96e5abba2e941751f42e74354ca582fedfbc4c027e5fb5969840d69c32",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 4,
+    "healthy": [],
+    "control": null
+   }
+  },
+  "A3": {
+   "case": "A3",
+   "file": "examples/orca/false-clears/cases/A3-metacarpal-persistent-loft/source-orca-fingers.fs",
+   "sha256OnDisk": "14c46c08655ba66f2feb517b0df73c8b4546c5707b320296b2cf85b4807cbf94",
+   "same": {
+    "file": true,
+    "sourceSha256": true,
+    "bytes": true,
+    "committedReadBack": true,
+    "headerVersion": true,
+    "compileInRegenerationRecord": true,
+    "staticRecord": true,
+    "staticRecordSettled": true,
+    "compileClean": true,
+    "distinctFailingFeatures": true,
+    "insertions": true,
+    "pass2SawExpectedMessage": true
+   },
+   "insertions": [
+    {
+     "feature": "ORCA Thumb Metacarpal Body",
+     "pass1": {
+      "partStudio": "Part Studio 30",
+      "date": "2026-12-12T10:03:02+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opLoft: LOFT_INVALID",
+      "line": 1134,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "okClick": null,
+      "repeatOf": null
+     },
+     "pass2": {
+      "partStudio": "Part Studio 40",
+      "date": "2026-12-12T15:23:16+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opLoft: LOFT_INVALID",
+      "line": 1134,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "expectedMessageSeen": true,
+      "outcome": "fail",
+      "stackRows": [
+       "onshape/std/geomOperations.fs (const opLoft)",
+       "Feature Studio 6 (THUMB_loft)",
+       "Feature Studio 6 (const orcaThumbMetacarpalBody)",
+       "onshape/std/feature.fs (defineFeature)",
+       "Part Studio 40 (ORCA Thumb Metacarpal Body 1)",
+       "Part Studio 40"
+      ]
+     },
+     "same": {
+      "message": true,
+      "lineCol": true,
+      "severity": true,
+      "iconClass": true,
+      "iconTitle": true,
+      "stackRows": true,
+      "dialogTitle": true,
+      "okDisabled": true,
+      "okClass": true,
+      "parts": true
+     }
+    }
+   ],
+   "pass1": {
+    "date": "2026-12-12T10:03:02+00:00",
+    "partStudio": "Part Studio 30",
+    "sha256": "14c46c08655ba66f2feb517b0df73c8b4546c5707b320296b2cf85b4807cbf94",
+    "bytes": 185159,
+    "committed": "14c46c08655ba66f2feb517b0df73c8b4546c5707b320296b2cf85b4807cbf94",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3667,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3667,
+     "sha256": "14c46c08655ba66f2feb517b0df73c8b4546c5707b320296b2cf85b4807cbf94",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": [
+     [
+      "ORCA Thumb Trapezial Body",
+      [
+       "Parts (1)"
+      ]
+     ],
+     [
+      "ORCA Thumb Distal Body",
+      [
+       "Parts (2)"
+      ]
+     ],
+     [
+      "ORCA Thumb Distal Skin",
+      [
+       "Parts (3)"
+      ]
+     ]
+    ]
+   },
+   "pass2": {
+    "date": "2026-12-12T15:23:16+00:00",
+    "partStudio": "Part Studio 40",
+    "sha256": "14c46c08655ba66f2feb517b0df73c8b4546c5707b320296b2cf85b4807cbf94",
+    "bytes": 185159,
+    "committed": "14c46c08655ba66f2feb517b0df73c8b4546c5707b320296b2cf85b4807cbf94",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3667,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3667,
+     "sha256": "14c46c08655ba66f2feb517b0df73c8b4546c5707b320296b2cf85b4807cbf94",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": [],
+    "control": "ORCA Thumb Trapezial Body"
+   }
+  },
+  "A4": {
+   "case": "A4",
+   "file": "examples/orca/false-clears/cases/A4-trapezial-cavity-island/source-orca-fingers.fs",
+   "sha256OnDisk": "4af4371b6630b30bf8b468981e004bf02d092ca3c4de2b25216bd171d3f82a39",
+   "same": {
+    "file": true,
+    "sourceSha256": true,
+    "bytes": true,
+    "committedReadBack": true,
+    "headerVersion": true,
+    "compileInRegenerationRecord": true,
+    "staticRecord": true,
+    "staticRecordSettled": true,
+    "compileClean": true,
+    "distinctFailingFeatures": true,
+    "insertions": true,
+    "pass2SawExpectedMessage": true
+   },
+   "insertions": [
+    {
+     "feature": "ORCA Thumb Trapezial Body",
+     "pass1": {
+      "partStudio": "Part Studio 31",
+      "date": "2026-12-12T10:05:05+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opLoft: LOFT_FAILED",
+      "line": 1134,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "okClick": {
+       "closed": false,
+       "okDisabledAfter": [
+        true
+       ]
+      },
+      "repeatOf": null
+     },
+     "pass2": {
+      "partStudio": "Part Studio 41",
+      "date": "2026-12-12T15:24:18+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opLoft: LOFT_FAILED",
+      "line": 1134,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "expectedMessageSeen": true,
+      "outcome": "fail",
+      "stackRows": [
+       "onshape/std/geomOperations.fs (const opLoft)",
+       "Feature Studio 6 (THUMB_loft)",
+       "Feature Studio 6 (const orcaThumbTrapezialBody)",
+       "onshape/std/feature.fs (defineFeature)",
+       "Part Studio 41 (ORCA Thumb Trapezial Body 1)",
+       "Part Studio 41"
+      ]
+     },
+     "same": {
+      "message": true,
+      "lineCol": true,
+      "severity": true,
+      "iconClass": true,
+      "iconTitle": true,
+      "stackRows": true,
+      "dialogTitle": true,
+      "okDisabled": true,
+      "okClass": true,
+      "parts": true
+     }
+    }
+   ],
+   "pass1": {
+    "date": "2026-12-12T10:05:05+00:00",
+    "partStudio": "Part Studio 31",
+    "sha256": "4af4371b6630b30bf8b468981e004bf02d092ca3c4de2b25216bd171d3f82a39",
+    "bytes": 186164,
+    "committed": "4af4371b6630b30bf8b468981e004bf02d092ca3c4de2b25216bd171d3f82a39",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3697,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3697,
+     "sha256": "4af4371b6630b30bf8b468981e004bf02d092ca3c4de2b25216bd171d3f82a39",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": [
+     [
+      "ORCA Thumb Metacarpal Body",
+      [
+       "Parts (1)"
+      ]
+     ],
+     [
+      "ORCA Thumb Distal Body",
+      [
+       "Parts (2)"
+      ]
+     ],
+     [
+      "ORCA Thumb Distal Skin",
+      [
+       "Parts (3)"
+      ]
+     ]
+    ]
+   },
+   "pass2": {
+    "date": "2026-12-12T15:24:18+00:00",
+    "partStudio": "Part Studio 41",
+    "sha256": "4af4371b6630b30bf8b468981e004bf02d092ca3c4de2b25216bd171d3f82a39",
+    "bytes": 186164,
+    "committed": "4af4371b6630b30bf8b468981e004bf02d092ca3c4de2b25216bd171d3f82a39",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3697,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3697,
+     "sha256": "4af4371b6630b30bf8b468981e004bf02d092ca3c4de2b25216bd171d3f82a39",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": [],
+    "control": null
+   }
+  },
+  "A5": {
+   "case": "A5",
+   "file": "examples/orca/false-clears/cases/A5-non-manifold-boolean/source-orca-fingers.fs",
+   "sha256OnDisk": "4dbd7a207df389d502891ce5b36c23f4a030e4a702785eab8bcc69c39088f690",
+   "same": {
+    "file": true,
+    "sourceSha256": true,
+    "bytes": true,
+    "committedReadBack": true,
+    "headerVersion": true,
+    "compileInRegenerationRecord": true,
+    "staticRecord": true,
+    "staticRecordSettled": true,
+    "compileClean": true,
+    "distinctFailingFeatures": true,
+    "insertions": true,
+    "pass2SawExpectedMessage": true
+   },
+   "insertions": [
+    {
+     "feature": "ORCA Thumb Trapezial Body",
+     "pass1": {
+      "partStudio": "Part Studio 32",
+      "date": "2026-12-12T10:07:02+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opBoolean: BOOLEAN_NON_MANIFOLD_RESULT",
+      "line": 154,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "okClick": {
+       "closed": false,
+       "okDisabledAfter": [
+        true
+       ]
+      },
+      "repeatOf": null
+     },
+     "pass2": {
+      "partStudio": "Part Studio 42",
+      "date": "2026-12-12T15:24:58+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opBoolean: BOOLEAN_NON_MANIFOLD_RESULT",
+      "line": 154,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "expectedMessageSeen": true,
+      "outcome": "fail",
+      "stackRows": [
+       "onshape/std/geomOperations.fs (const opBoolean)",
+       "Feature Studio 6 (THUMB_subtractBodies)",
+       "Feature Studio 6 (const orcaThumbTrapezialBody)",
+       "onshape/std/feature.fs (defineFeature)",
+       "Part Studio 42 (ORCA Thumb Trapezial Body 1)",
+       "Part Studio 42"
+      ]
+     },
+     "same": {
+      "message": true,
+      "lineCol": true,
+      "severity": true,
+      "iconClass": true,
+      "iconTitle": true,
+      "stackRows": true,
+      "dialogTitle": true,
+      "okDisabled": true,
+      "okClass": true,
+      "parts": true
+     }
+    }
+   ],
+   "pass1": {
+    "date": "2026-12-12T10:07:02+00:00",
+    "partStudio": "Part Studio 32",
+    "sha256": "4dbd7a207df389d502891ce5b36c23f4a030e4a702785eab8bcc69c39088f690",
+    "bytes": 185822,
+    "committed": "4dbd7a207df389d502891ce5b36c23f4a030e4a702785eab8bcc69c39088f690",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3689,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3689,
+     "sha256": "4dbd7a207df389d502891ce5b36c23f4a030e4a702785eab8bcc69c39088f690",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": [
+     [
+      "ORCA Thumb Metacarpal Body",
+      [
+       "Parts (1)"
+      ]
+     ],
+     [
+      "ORCA Thumb Distal Body",
+      [
+       "Parts (2)"
+      ]
+     ],
+     [
+      "ORCA Thumb Distal Skin",
+      [
+       "Parts (3)"
+      ]
+     ]
+    ]
+   },
+   "pass2": {
+    "date": "2026-12-12T15:24:58+00:00",
+    "partStudio": "Part Studio 42",
+    "sha256": "4dbd7a207df389d502891ce5b36c23f4a030e4a702785eab8bcc69c39088f690",
+    "bytes": 185822,
+    "committed": "4dbd7a207df389d502891ce5b36c23f4a030e4a702785eab8bcc69c39088f690",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3689,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 3689,
+     "sha256": "4dbd7a207df389d502891ce5b36c23f4a030e4a702785eab8bcc69c39088f690",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": [],
+    "control": null
+   }
+  },
+  "B2-06": {
+   "case": "B2-06",
+   "file": "examples/orca/false-clears/reverification/reconstructed/B2-06-example-06-bolted-flange.fs",
+   "sha256OnDisk": "d30bce5cceee51558c1ced3cf578e9594ef068c843d9b3d6c09afea471f95646",
+   "same": {
+    "file": true,
+    "sourceSha256": true,
+    "bytes": true,
+    "committedReadBack": true,
+    "headerVersion": true,
+    "compileInRegenerationRecord": true,
+    "staticRecord": true,
+    "staticRecordSettled": true,
+    "compileClean": true,
+    "distinctFailingFeatures": true,
+    "insertions": true,
+    "pass2SawExpectedMessage": true
+   },
+   "insertions": [
+    {
+     "feature": "Bolted Flange",
+     "pass1": {
+      "partStudio": "Part Studio 33",
+      "date": "2026-12-12T10:08:47+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opBoolean: CANNOT_RESOLVE_ENTITIES",
+      "line": 154,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "okClick": {
+       "closed": false,
+       "okDisabledAfter": [
+        true
+       ]
+      },
+      "repeatOf": null
+     },
+     "pass2": {
+      "partStudio": "Part Studio 34",
+      "date": "2026-12-12T15:16:48+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opBoolean: CANNOT_RESOLVE_ENTITIES",
+      "line": 154,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "expectedMessageSeen": true,
+      "outcome": "fail",
+      "stackRows": [
+       "onshape/std/geomOperations.fs (const opBoolean)",
+       "Feature Studio 6 (const boltedFlange)",
+       "onshape/std/feature.fs (defineFeature)",
+       "Part Studio 34 (Bolted Flange 1)",
+       "Part Studio 34"
+      ]
+     },
+     "same": {
+      "message": true,
+      "lineCol": true,
+      "severity": true,
+      "iconClass": true,
+      "iconTitle": true,
+      "stackRows": true,
+      "dialogTitle": true,
+      "okDisabled": true,
+      "okClass": true,
+      "parts": true
+     }
+    }
+   ],
+   "pass1": {
+    "date": "2026-12-12T10:08:47+00:00",
+    "partStudio": "Part Studio 33",
+    "sha256": "d30bce5cceee51558c1ced3cf578e9594ef068c843d9b3d6c09afea471f95646",
+    "bytes": 10080,
+    "committed": "d30bce5cceee51558c1ced3cf578e9594ef068c843d9b3d6c09afea471f95646",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 235,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 235,
+     "sha256": "d30bce5cceee51558c1ced3cf578e9594ef068c843d9b3d6c09afea471f95646",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": []
+   },
+   "pass2": {
+    "date": "2026-12-12T15:16:48+00:00",
+    "partStudio": "Part Studio 34",
+    "sha256": "d30bce5cceee51558c1ced3cf578e9594ef068c843d9b3d6c09afea471f95646",
+    "bytes": 10080,
+    "committed": "d30bce5cceee51558c1ced3cf578e9594ef068c843d9b3d6c09afea471f95646",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 235,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 235,
+     "sha256": "d30bce5cceee51558c1ced3cf578e9594ef068c843d9b3d6c09afea471f95646",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": [],
+    "control": null
+   }
+  },
+  "B2-08": {
+   "case": "B2-08",
+   "file": "examples/orca/false-clears/reverification/reconstructed/B2-08-example-08-p-clip.fs",
+   "sha256OnDisk": "e6d167015888428f96d8d1cbb4e4458f8d8f67f5702f4375e4ee378a96ab5471",
+   "same": {
+    "file": true,
+    "sourceSha256": true,
+    "bytes": true,
+    "committedReadBack": true,
+    "headerVersion": true,
+    "compileInRegenerationRecord": true,
+    "staticRecord": true,
+    "staticRecordSettled": true,
+    "compileClean": true,
+    "distinctFailingFeatures": true,
+    "insertions": true,
+    "pass2SawExpectedMessage": true
+   },
+   "insertions": [
+    {
+     "feature": "P-Clip Hose Clamp Band",
+     "pass1": {
+      "partStudio": "Part Studio 25",
+      "date": "2026-12-12T09:32:00+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opBoolean: CANNOT_RESOLVE_ENTITIES",
+      "line": 154,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "okClick": {
+       "closed": false,
+       "okDisabledAfter": [
+        true
+       ]
+      },
+      "repeatOf": null
+     },
+     "pass2": {
+      "partStudio": "Part Studio 35",
+      "date": "2026-12-12T15:17:57+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opBoolean: CANNOT_RESOLVE_ENTITIES",
+      "line": 154,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "expectedMessageSeen": true,
+      "outcome": "fail",
+      "stackRows": [
+       "onshape/std/geomOperations.fs (const opBoolean)",
+       "Feature Studio 6 (const pClipBand)",
+       "onshape/std/feature.fs (defineFeature)",
+       "Part Studio 35 (P-Clip Hose Clamp Band 1)",
+       "Part Studio 35"
+      ]
+     },
+     "same": {
+      "message": true,
+      "lineCol": true,
+      "severity": true,
+      "iconClass": true,
+      "iconTitle": true,
+      "stackRows": true,
+      "dialogTitle": true,
+      "okDisabled": true,
+      "okClass": true,
+      "parts": true
+     }
+    }
+   ],
+   "pass1": {
+    "date": "2026-12-12T09:32:00+00:00",
+    "partStudio": "Part Studio 25",
+    "sha256": "e6d167015888428f96d8d1cbb4e4458f8d8f67f5702f4375e4ee378a96ab5471",
+    "bytes": 10218,
+    "committed": "e6d167015888428f96d8d1cbb4e4458f8d8f67f5702f4375e4ee378a96ab5471",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 225,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 225,
+     "sha256": "e6d167015888428f96d8d1cbb4e4458f8d8f67f5702f4375e4ee378a96ab5471",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": []
+   },
+   "pass2": {
+    "date": "2026-12-12T15:17:57+00:00",
+    "partStudio": "Part Studio 35",
+    "sha256": "e6d167015888428f96d8d1cbb4e4458f8d8f67f5702f4375e4ee378a96ab5471",
+    "bytes": 10218,
+    "committed": "e6d167015888428f96d8d1cbb4e4458f8d8f67f5702f4375e4ee378a96ab5471",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 225,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 225,
+     "sha256": "e6d167015888428f96d8d1cbb4e4458f8d8f67f5702f4375e4ee378a96ab5471",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": [],
+    "control": null
+   }
+  },
+  "B2-09": {
+   "case": "B2-09",
+   "file": "examples/orca/false-clears/reverification/reconstructed/B2-09-example-09-lofted-gusset.fs",
+   "sha256OnDisk": "3682e5b60b71a9b45e2d5e4e7e7d1545d8e8f96e589506f4a4cca70f6f02480a",
+   "same": {
+    "file": true,
+    "sourceSha256": true,
+    "bytes": true,
+    "committedReadBack": true,
+    "headerVersion": true,
+    "compileInRegenerationRecord": true,
+    "staticRecord": true,
+    "staticRecordSettled": true,
+    "compileClean": true,
+    "distinctFailingFeatures": true,
+    "insertions": true,
+    "pass2SawExpectedMessage": true
+   },
+   "insertions": [
+    {
+     "feature": "Lofted Gusseted Bracket",
+     "pass1": {
+      "partStudio": "Part Studio 26",
+      "date": "2026-12-12T09:35:32+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opBoolean: CANNOT_RESOLVE_ENTITIES",
+      "line": 154,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "okClick": {
+       "closed": false,
+       "okDisabledAfter": [
+        true
+       ]
+      },
+      "repeatOf": null
+     },
+     "pass2": {
+      "partStudio": "Part Studio 36",
+      "date": "2026-12-12T15:19:00+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opBoolean: CANNOT_RESOLVE_ENTITIES",
+      "line": 154,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "expectedMessageSeen": true,
+      "outcome": "fail",
+      "stackRows": [
+       "onshape/std/geomOperations.fs (const opBoolean)",
+       "Feature Studio 6 (const loftedGussetBracket)",
+       "onshape/std/feature.fs (defineFeature)",
+       "Part Studio 36 (Lofted Gusseted Bracket 1)",
+       "Part Studio 36"
+      ]
+     },
+     "same": {
+      "message": true,
+      "lineCol": true,
+      "severity": true,
+      "iconClass": true,
+      "iconTitle": true,
+      "stackRows": true,
+      "dialogTitle": true,
+      "okDisabled": true,
+      "okClass": true,
+      "parts": true
+     }
+    }
+   ],
+   "pass1": {
+    "date": "2026-12-12T09:35:32+00:00",
+    "partStudio": "Part Studio 26",
+    "sha256": "3682e5b60b71a9b45e2d5e4e7e7d1545d8e8f96e589506f4a4cca70f6f02480a",
+    "bytes": 9240,
+    "committed": "3682e5b60b71a9b45e2d5e4e7e7d1545d8e8f96e589506f4a4cca70f6f02480a",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 218,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 218,
+     "sha256": "3682e5b60b71a9b45e2d5e4e7e7d1545d8e8f96e589506f4a4cca70f6f02480a",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": []
+   },
+   "pass2": {
+    "date": "2026-12-12T15:19:00+00:00",
+    "partStudio": "Part Studio 36",
+    "sha256": "3682e5b60b71a9b45e2d5e4e7e7d1545d8e8f96e589506f4a4cca70f6f02480a",
+    "bytes": 9240,
+    "committed": "3682e5b60b71a9b45e2d5e4e7e7d1545d8e8f96e589506f4a4cca70f6f02480a",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 218,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 218,
+     "sha256": "3682e5b60b71a9b45e2d5e4e7e7d1545d8e8f96e589506f4a4cca70f6f02480a",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": [],
+    "control": null
+   }
+  },
+  "B2-10": {
+   "case": "B2-10",
+   "file": "examples/orca/false-clears/reverification/reconstructed/B2-10-example-10-mirrored-bracket.fs",
+   "sha256OnDisk": "da9e88b9dc375c0ec9efaaa9e8e22c27507ff574d958ea279aff11a52a0be8d1",
+   "same": {
+    "file": true,
+    "sourceSha256": true,
+    "bytes": true,
+    "committedReadBack": true,
+    "headerVersion": true,
+    "compileInRegenerationRecord": true,
+    "staticRecord": true,
+    "staticRecordSettled": true,
+    "compileClean": true,
+    "distinctFailingFeatures": true,
+    "insertions": true,
+    "pass2SawExpectedMessage": true
+   },
+   "insertions": [
+    {
+     "feature": "Mirrored Bracket",
+     "pass1": {
+      "partStudio": "Part Studio 27",
+      "date": "2026-12-12T09:36:53+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opBoolean: CANNOT_RESOLVE_ENTITIES",
+      "line": 154,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "okClick": {
+       "closed": false,
+       "okDisabledAfter": [
+        true
+       ]
+      },
+      "repeatOf": null
+     },
+     "pass2": {
+      "partStudio": "Part Studio 37",
+      "date": "2026-12-12T15:19:38+00:00",
+      "severity": "info",
+      "iconTitle": "Modeling information",
+      "message": "@opBoolean: CANNOT_RESOLVE_ENTITIES",
+      "line": 154,
+      "col": 12,
+      "okDisabled": true,
+      "parts": [
+       "Parts (0)"
+      ],
+      "expectedMessageSeen": true,
+      "outcome": "fail",
+      "stackRows": [
+       "onshape/std/geomOperations.fs (const opBoolean)",
+       "Feature Studio 6 (const mirroredBracket)",
+       "onshape/std/feature.fs (defineFeature)",
+       "Part Studio 37 (Mirrored Bracket 1)",
+       "Part Studio 37"
+      ]
+     },
+     "same": {
+      "message": true,
+      "lineCol": true,
+      "severity": true,
+      "iconClass": true,
+      "iconTitle": true,
+      "stackRows": true,
+      "dialogTitle": true,
+      "okDisabled": true,
+      "okClass": true,
+      "parts": true
+     }
+    }
+   ],
+   "pass1": {
+    "date": "2026-12-12T09:36:53+00:00",
+    "partStudio": "Part Studio 27",
+    "sha256": "da9e88b9dc375c0ec9efaaa9e8e22c27507ff574d958ea279aff11a52a0be8d1",
+    "bytes": 8331,
+    "committed": "da9e88b9dc375c0ec9efaaa9e8e22c27507ff574d958ea279aff11a52a0be8d1",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 207,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 207,
+     "sha256": "da9e88b9dc375c0ec9efaaa9e8e22c27507ff574d958ea279aff11a52a0be8d1",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": []
+   },
+   "pass2": {
+    "date": "2026-12-12T15:19:38+00:00",
+    "partStudio": "Part Studio 37",
+    "sha256": "da9e88b9dc375c0ec9efaaa9e8e22c27507ff574d958ea279aff11a52a0be8d1",
+    "bytes": 8331,
+    "committed": "da9e88b9dc375c0ec9efaaa9e8e22c27507ff574d958ea279aff11a52a0be8d1",
+    "headerVersion": 3132,
+    "compile": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 207,
+     "featureStudioNotices": 0
+    },
+    "static": {
+     "completion": "settled",
+     "bufEqual": true,
+     "lines": 207,
+     "sha256": "da9e88b9dc375c0ec9efaaa9e8e22c27507ff574d958ea279aff11a52a0be8d1",
+     "featureStudio6Notices": 0,
+     "otherNotices": 0
+    },
+    "failingInsertions": 1,
+    "healthy": [],
+    "control": null
+   }
+  }
+ }
+}

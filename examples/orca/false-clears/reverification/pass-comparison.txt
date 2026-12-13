@@ -1,0 +1,224 @@
+First pass against second pass: the Onshape records of each case
+generated 2026-12-12T16:26:00+00:00
+
+Pass 1 = the records committed with the bundle (<case>-onshape-*.json); pass 2 = the notice-visible rerun
+(<case>-pass2-onshape-*.json), about six hours later in a fresh Part Studio.
+
+A1  examples/orca/false-clears/cases/A1-unitless-zero-vector/source-orca-fingers.fs
+  source sha256, recorded:                     c50b2080606a752f                   c50b2080606a752f                   same
+  source sha256, file on disk:                 c50b2080606a752f                   c50b2080606a752f                   same
+  Feature Studio 6 read back after the commit: c50b2080606a752f                   c50b2080606a752f                   same
+  bytes:                                       185201                             185201                             same
+  header version:                              3132                               3132                               same
+  compile while committing:
+      pass 1: settled, buffer equal yes, 3675 lines, 0 Feature Studio notice(s)
+      pass 2: settled, buffer equal yes, 3675 lines, 0 Feature Studio notice(s)
+  static record:
+      pass 1: settled, buffer equal yes, 3675 lines, 0 Feature Studio 6 / 0 other notice(s)
+      pass 2: settled, buffer equal yes, 3675 lines, 0 Feature Studio 6 / 0 other notice(s)
+  Part Studio:                                 Part Studio 28                     Part Studio 38                     differs by design
+  record taken:                                2026-12-12 09:38:09Z               2026-12-12 15:20:31Z              
+  failing insertions: 1 in pass 1 (1 feature(s)), 1 in pass 2
+  ORCA Index Proximal Body
+    pass 1 (Part Studio 28): warning, 'Runtime warning' Can not add number and ValueWithUnits (map). at 169:9; OK disabled; Parts (0); OK clicked, dialog stayed open
+    pass 2 (Part Studio 38): warning, 'Runtime warning' Can not add number and ValueWithUnits (map). at 169:9; OK disabled; Parts (0); expected message seen: yes; outcome fail
+    stack read in pass 2: onshape/std/vector.fs (operator+) > Feature Studio 6 (INDEX_extrude) > Feature Studio 6 (INDEX_extrudeXZ) > Feature Studio 6 (const orcaIndexProximalBody) > onshape/std/feature.fs (defineFeature) > Part Studio 38 (ORCA Index Proximal Body 1) > Part Studio 38
+    same: message yes; lineCol yes; severity yes; iconClass yes; iconTitle yes; stackRows yes; dialogTitle yes; okDisabled yes; okClass yes; parts yes
+  case verdict: all compared fields are the same in both passes
+
+A2  examples/orca/false-clears/cases/A2-thumb-loft-failures/source-orca-fingers.fs
+  source sha256, recorded:                     9f0cea96e5abba2e                   9f0cea96e5abba2e                   same
+  source sha256, file on disk:                 9f0cea96e5abba2e                   9f0cea96e5abba2e                   same
+  Feature Studio 6 read back after the commit: 9f0cea96e5abba2e                   9f0cea96e5abba2e                   same
+  bytes:                                       185331                             185331                             same
+  header version:                              3132                               3132                               same
+  compile while committing:
+      pass 1: settled, buffer equal yes, 3675 lines, 0 Feature Studio notice(s)
+      pass 2: settled, buffer equal yes, 3675 lines, 0 Feature Studio notice(s)
+  static record:
+      pass 1: settled, buffer equal yes, 3675 lines, 0 Feature Studio 6 / 0 other notice(s)
+      pass 2: settled, buffer equal yes, 3675 lines, 0 Feature Studio 6 / 0 other notice(s)
+  Part Studio:                                 Part Studio 29                     Part Studio 39                     differs by design
+  record taken:                                2026-12-12 09:58:38Z               2026-12-12 15:22:07Z              
+  failing insertions: 5 in pass 1 (4 feature(s)), 4 in pass 2
+  ORCA Thumb Metacarpal Body
+    pass 1 (Part Studio 29): info, 'Modeling information' @opLoft: LOFT_INVALID at 1134:12; OK disabled; Parts (0); OK clicked, dialog stayed open
+    pass 2 (Part Studio 39): info, 'Modeling information' @opLoft: LOFT_INVALID at 1134:12; OK disabled; Parts (0); expected message seen: yes; outcome fail
+    stack read in pass 2: onshape/std/geomOperations.fs (const opLoft) > Feature Studio 6 (THUMB_loft) > Feature Studio 6 (const orcaThumbMetacarpalBody) > onshape/std/feature.fs (defineFeature) > Part Studio 39 (ORCA Thumb Metacarpal Body 1) > Part Studio 39
+    same: message yes; lineCol yes; severity yes; iconClass yes; iconTitle yes; stackRows yes; dialogTitle yes; okDisabled yes; okClass yes; parts yes
+  ORCA Thumb Trapezial Body
+    pass 1 (Part Studio 29): info, 'Modeling information' @opLoft: LOFT_DIRECTION_ERROR at 1134:12; OK disabled; Parts (0); OK not clicked in pass 1
+    pass 2 (Part Studio 39): info, 'Modeling information' @opLoft: LOFT_DIRECTION_ERROR at 1134:12; OK disabled; Parts (0); expected message seen: yes; outcome fail
+    stack read in pass 2: onshape/std/geomOperations.fs (const opLoft) > Feature Studio 6 (THUMB_loft) > Feature Studio 6 (const orcaThumbTrapezialBody) > onshape/std/feature.fs (defineFeature) > Part Studio 39 (ORCA Thumb Trapezial Body 1) > Part Studio 39
+    same: message yes; lineCol yes; severity yes; iconClass yes; iconTitle yes; stackRows yes; dialogTitle yes; okDisabled yes; okClass yes; parts yes
+  ORCA Thumb Distal Body
+    pass 1 (Part Studio 29): info, 'Modeling information' @opLoft: LOFT_INVALID at 1134:12; OK disabled; Parts (0); OK not clicked in pass 1
+    pass 2 (Part Studio 39): info, 'Modeling information' @opLoft: LOFT_INVALID at 1134:12; OK disabled; Parts (0); expected message seen: yes; outcome fail
+    stack read in pass 2: onshape/std/geomOperations.fs (const opLoft) > Feature Studio 6 (THUMB_loft) > Feature Studio 6 (const orcaThumbDistalBody) > onshape/std/feature.fs (defineFeature) > Part Studio 39 (ORCA Thumb Distal Body 1) > Part Studio 39
+    same: message yes; lineCol yes; severity yes; iconClass yes; iconTitle yes; stackRows yes; dialogTitle yes; okDisabled yes; okClass yes; parts yes
+  ORCA Thumb Distal Skin
+    pass 1 (Part Studio 29): info, 'Modeling information' @opLoft: LOFT_FAILED at 1134:12; OK disabled; Parts (0); OK not clicked in pass 1
+    pass 2 (Part Studio 39): info, 'Modeling information' @opLoft: LOFT_FAILED at 1134:12; OK disabled; Parts (0); expected message seen: yes; outcome fail
+    stack read in pass 2: onshape/std/geomOperations.fs (const opLoft) > Feature Studio 6 (THUMB_loft) > Feature Studio 6 (const orcaThumbDistalSkin) > onshape/std/feature.fs (defineFeature) > Part Studio 39 (ORCA Thumb Distal Skin 1) > Part Studio 39
+    same: message yes; lineCol yes; severity yes; iconClass yes; iconTitle yes; stackRows yes; dialogTitle yes; okDisabled yes; okClass yes; parts yes
+  case verdict: all compared fields are the same in both passes
+
+A3  examples/orca/false-clears/cases/A3-metacarpal-persistent-loft/source-orca-fingers.fs
+  source sha256, recorded:                     14c46c08655ba66f                   14c46c08655ba66f                   same
+  source sha256, file on disk:                 14c46c08655ba66f                   14c46c08655ba66f                   same
+  Feature Studio 6 read back after the commit: 14c46c08655ba66f                   14c46c08655ba66f                   same
+  bytes:                                       185159                             185159                             same
+  header version:                              3132                               3132                               same
+  compile while committing:
+      pass 1: settled, buffer equal yes, 3667 lines, 0 Feature Studio notice(s)
+      pass 2: settled, buffer equal yes, 3667 lines, 0 Feature Studio notice(s)
+  static record:
+      pass 1: settled, buffer equal yes, 3667 lines, 0 Feature Studio 6 / 0 other notice(s)
+      pass 2: settled, buffer equal yes, 3667 lines, 0 Feature Studio 6 / 0 other notice(s)
+  Part Studio:                                 Part Studio 30                     Part Studio 40                     differs by design
+  record taken:                                2026-12-12 10:03:02Z               2026-12-12 15:23:16Z              
+  failing insertions: 1 in pass 1 (1 feature(s)), 1 in pass 2
+  ORCA Thumb Metacarpal Body
+    pass 1 (Part Studio 30): info, 'Modeling information' @opLoft: LOFT_INVALID at 1134:12; OK disabled; Parts (0); OK not clicked in pass 1
+    pass 2 (Part Studio 40): info, 'Modeling information' @opLoft: LOFT_INVALID at 1134:12; OK disabled; Parts (0); expected message seen: yes; outcome fail
+    stack read in pass 2: onshape/std/geomOperations.fs (const opLoft) > Feature Studio 6 (THUMB_loft) > Feature Studio 6 (const orcaThumbMetacarpalBody) > onshape/std/feature.fs (defineFeature) > Part Studio 40 (ORCA Thumb Metacarpal Body 1) > Part Studio 40
+    same: message yes; lineCol yes; severity yes; iconClass yes; iconTitle yes; stackRows yes; dialogTitle yes; okDisabled yes; okClass yes; parts yes
+  healthy probes of pass 1 (accepted, not repeated in pass 2): ORCA Thumb Trapezial Body -> Parts (1); ORCA Thumb Distal Body -> Parts (2); ORCA Thumb Distal Skin -> Parts (3)
+  pass 2 control: healthy feature 'ORCA Thumb Trapezial Body' photographed with OK enabled
+  case verdict: all compared fields are the same in both passes
+
+A4  examples/orca/false-clears/cases/A4-trapezial-cavity-island/source-orca-fingers.fs
+  source sha256, recorded:                     4af4371b6630b30b                   4af4371b6630b30b                   same
+  source sha256, file on disk:                 4af4371b6630b30b                   4af4371b6630b30b                   same
+  Feature Studio 6 read back after the commit: 4af4371b6630b30b                   4af4371b6630b30b                   same
+  bytes:                                       186164                             186164                             same
+  header version:                              3132                               3132                               same
+  compile while committing:
+      pass 1: settled, buffer equal yes, 3697 lines, 0 Feature Studio notice(s)
+      pass 2: settled, buffer equal yes, 3697 lines, 0 Feature Studio notice(s)
+  static record:
+      pass 1: settled, buffer equal yes, 3697 lines, 0 Feature Studio 6 / 0 other notice(s)
+      pass 2: settled, buffer equal yes, 3697 lines, 0 Feature Studio 6 / 0 other notice(s)
+  Part Studio:                                 Part Studio 31                     Part Studio 41                     differs by design
+  record taken:                                2026-12-12 10:05:05Z               2026-12-12 15:24:18Z              
+  failing insertions: 1 in pass 1 (1 feature(s)), 1 in pass 2
+  ORCA Thumb Trapezial Body
+    pass 1 (Part Studio 31): info, 'Modeling information' @opLoft: LOFT_FAILED at 1134:12; OK disabled; Parts (0); OK clicked, dialog stayed open
+    pass 2 (Part Studio 41): info, 'Modeling information' @opLoft: LOFT_FAILED at 1134:12; OK disabled; Parts (0); expected message seen: yes; outcome fail
+    stack read in pass 2: onshape/std/geomOperations.fs (const opLoft) > Feature Studio 6 (THUMB_loft) > Feature Studio 6 (const orcaThumbTrapezialBody) > onshape/std/feature.fs (defineFeature) > Part Studio 41 (ORCA Thumb Trapezial Body 1) > Part Studio 41
+    same: message yes; lineCol yes; severity yes; iconClass yes; iconTitle yes; stackRows yes; dialogTitle yes; okDisabled yes; okClass yes; parts yes
+  healthy probes of pass 1 (accepted, not repeated in pass 2): ORCA Thumb Metacarpal Body -> Parts (1); ORCA Thumb Distal Body -> Parts (2); ORCA Thumb Distal Skin -> Parts (3)
+  case verdict: all compared fields are the same in both passes
+
+A5  examples/orca/false-clears/cases/A5-non-manifold-boolean/source-orca-fingers.fs
+  source sha256, recorded:                     4dbd7a207df389d5                   4dbd7a207df389d5                   same
+  source sha256, file on disk:                 4dbd7a207df389d5                   4dbd7a207df389d5                   same
+  Feature Studio 6 read back after the commit: 4dbd7a207df389d5                   4dbd7a207df389d5                   same
+  bytes:                                       185822                             185822                             same
+  header version:                              3132                               3132                               same
+  compile while committing:
+      pass 1: settled, buffer equal yes, 3689 lines, 0 Feature Studio notice(s)
+      pass 2: settled, buffer equal yes, 3689 lines, 0 Feature Studio notice(s)
+  static record:
+      pass 1: settled, buffer equal yes, 3689 lines, 0 Feature Studio 6 / 0 other notice(s)
+      pass 2: settled, buffer equal yes, 3689 lines, 0 Feature Studio 6 / 0 other notice(s)
+  Part Studio:                                 Part Studio 32                     Part Studio 42                     differs by design
+  record taken:                                2026-12-12 10:07:02Z               2026-12-12 15:24:58Z              
+  failing insertions: 1 in pass 1 (1 feature(s)), 1 in pass 2
+  ORCA Thumb Trapezial Body
+    pass 1 (Part Studio 32): info, 'Modeling information' @opBoolean: BOOLEAN_NON_MANIFOLD_RESULT at 154:12; OK disabled; Parts (0); OK clicked, dialog stayed open
+    pass 2 (Part Studio 42): info, 'Modeling information' @opBoolean: BOOLEAN_NON_MANIFOLD_RESULT at 154:12; OK disabled; Parts (0); expected message seen: yes; outcome fail
+    stack read in pass 2: onshape/std/geomOperations.fs (const opBoolean) > Feature Studio 6 (THUMB_subtractBodies) > Feature Studio 6 (const orcaThumbTrapezialBody) > onshape/std/feature.fs (defineFeature) > Part Studio 42 (ORCA Thumb Trapezial Body 1) > Part Studio 42
+    same: message yes; lineCol yes; severity yes; iconClass yes; iconTitle yes; stackRows yes; dialogTitle yes; okDisabled yes; okClass yes; parts yes
+  healthy probes of pass 1 (accepted, not repeated in pass 2): ORCA Thumb Metacarpal Body -> Parts (1); ORCA Thumb Distal Body -> Parts (2); ORCA Thumb Distal Skin -> Parts (3)
+  case verdict: all compared fields are the same in both passes
+
+B2-06  examples/orca/false-clears/reverification/reconstructed/B2-06-example-06-bolted-flange.fs
+  source sha256, recorded:                     d30bce5cceee5155                   d30bce5cceee5155                   same
+  source sha256, file on disk:                 d30bce5cceee5155                   d30bce5cceee5155                   same
+  Feature Studio 6 read back after the commit: d30bce5cceee5155                   d30bce5cceee5155                   same
+  bytes:                                       10080                              10080                              same
+  header version:                              3132                               3132                               same
+  compile while committing:
+      pass 1: settled, buffer equal yes, 235 lines, 0 Feature Studio notice(s)
+      pass 2: settled, buffer equal yes, 235 lines, 0 Feature Studio notice(s)
+  static record:
+      pass 1: settled, buffer equal yes, 235 lines, 0 Feature Studio 6 / 0 other notice(s)
+      pass 2: settled, buffer equal yes, 235 lines, 0 Feature Studio 6 / 0 other notice(s)
+  Part Studio:                                 Part Studio 33                     Part Studio 34                     differs by design
+  record taken:                                2026-12-12 10:08:47Z               2026-12-12 15:16:48Z              
+  failing insertions: 1 in pass 1 (1 feature(s)), 1 in pass 2
+  Bolted Flange
+    pass 1 (Part Studio 33): info, 'Modeling information' @opBoolean: CANNOT_RESOLVE_ENTITIES at 154:12; OK disabled; Parts (0); OK clicked, dialog stayed open
+    pass 2 (Part Studio 34): info, 'Modeling information' @opBoolean: CANNOT_RESOLVE_ENTITIES at 154:12; OK disabled; Parts (0); expected message seen: yes; outcome fail
+    stack read in pass 2: onshape/std/geomOperations.fs (const opBoolean) > Feature Studio 6 (const boltedFlange) > onshape/std/feature.fs (defineFeature) > Part Studio 34 (Bolted Flange 1) > Part Studio 34
+    same: message yes; lineCol yes; severity yes; iconClass yes; iconTitle yes; stackRows yes; dialogTitle yes; okDisabled yes; okClass yes; parts yes
+  case verdict: all compared fields are the same in both passes
+
+B2-08  examples/orca/false-clears/reverification/reconstructed/B2-08-example-08-p-clip.fs
+  source sha256, recorded:                     e6d167015888428f                   e6d167015888428f                   same
+  source sha256, file on disk:                 e6d167015888428f                   e6d167015888428f                   same
+  Feature Studio 6 read back after the commit: e6d167015888428f                   e6d167015888428f                   same
+  bytes:                                       10218                              10218                              same
+  header version:                              3132                               3132                               same
+  compile while committing:
+      pass 1: settled, buffer equal yes, 225 lines, 0 Feature Studio notice(s)
+      pass 2: settled, buffer equal yes, 225 lines, 0 Feature Studio notice(s)
+  static record:
+      pass 1: settled, buffer equal yes, 225 lines, 0 Feature Studio 6 / 0 other notice(s)
+      pass 2: settled, buffer equal yes, 225 lines, 0 Feature Studio 6 / 0 other notice(s)
+  Part Studio:                                 Part Studio 25                     Part Studio 35                     differs by design
+  record taken:                                2026-12-12 09:32:00Z               2026-12-12 15:17:57Z              
+  failing insertions: 1 in pass 1 (1 feature(s)), 1 in pass 2
+  P-Clip Hose Clamp Band
+    pass 1 (Part Studio 25): info, 'Modeling information' @opBoolean: CANNOT_RESOLVE_ENTITIES at 154:12; OK disabled; Parts (0); OK clicked, dialog stayed open
+    pass 2 (Part Studio 35): info, 'Modeling information' @opBoolean: CANNOT_RESOLVE_ENTITIES at 154:12; OK disabled; Parts (0); expected message seen: yes; outcome fail
+    stack read in pass 2: onshape/std/geomOperations.fs (const opBoolean) > Feature Studio 6 (const pClipBand) > onshape/std/feature.fs (defineFeature) > Part Studio 35 (P-Clip Hose Clamp Band 1) > Part Studio 35
+    same: message yes; lineCol yes; severity yes; iconClass yes; iconTitle yes; stackRows yes; dialogTitle yes; okDisabled yes; okClass yes; parts yes
+  case verdict: all compared fields are the same in both passes
+
+B2-09  examples/orca/false-clears/reverification/reconstructed/B2-09-example-09-lofted-gusset.fs
+  source sha256, recorded:                     3682e5b60b71a9b4                   3682e5b60b71a9b4                   same
+  source sha256, file on disk:                 3682e5b60b71a9b4                   3682e5b60b71a9b4                   same
+  Feature Studio 6 read back after the commit: 3682e5b60b71a9b4                   3682e5b60b71a9b4                   same
+  bytes:                                       9240                               9240                               same
+  header version:                              3132                               3132                               same
+  compile while committing:
+      pass 1: settled, buffer equal yes, 218 lines, 0 Feature Studio notice(s)
+      pass 2: settled, buffer equal yes, 218 lines, 0 Feature Studio notice(s)
+  static record:
+      pass 1: settled, buffer equal yes, 218 lines, 0 Feature Studio 6 / 0 other notice(s)
+      pass 2: settled, buffer equal yes, 218 lines, 0 Feature Studio 6 / 0 other notice(s)
+  Part Studio:                                 Part Studio 26                     Part Studio 36                     differs by design
+  record taken:                                2026-12-12 09:35:32Z               2026-12-12 15:19:00Z              
+  failing insertions: 1 in pass 1 (1 feature(s)), 1 in pass 2
+  Lofted Gusseted Bracket
+    pass 1 (Part Studio 26): info, 'Modeling information' @opBoolean: CANNOT_RESOLVE_ENTITIES at 154:12; OK disabled; Parts (0); OK clicked, dialog stayed open
+    pass 2 (Part Studio 36): info, 'Modeling information' @opBoolean: CANNOT_RESOLVE_ENTITIES at 154:12; OK disabled; Parts (0); expected message seen: yes; outcome fail
+    stack read in pass 2: onshape/std/geomOperations.fs (const opBoolean) > Feature Studio 6 (const loftedGussetBracket) > onshape/std/feature.fs (defineFeature) > Part Studio 36 (Lofted Gusseted Bracket 1) > Part Studio 36
+    same: message yes; lineCol yes; severity yes; iconClass yes; iconTitle yes; stackRows yes; dialogTitle yes; okDisabled yes; okClass yes; parts yes
+  case verdict: all compared fields are the same in both passes
+
+B2-10  examples/orca/false-clears/reverification/reconstructed/B2-10-example-10-mirrored-bracket.fs
+  source sha256, recorded:                     da9e88b9dc375c0e                   da9e88b9dc375c0e                   same
+  source sha256, file on disk:                 da9e88b9dc375c0e                   da9e88b9dc375c0e                   same
+  Feature Studio 6 read back after the commit: da9e88b9dc375c0e                   da9e88b9dc375c0e                   same
+  bytes:                                       8331                               8331                               same
+  header version:                              3132                               3132                               same
+  compile while committing:
+      pass 1: settled, buffer equal yes, 207 lines, 0 Feature Studio notice(s)
+      pass 2: settled, buffer equal yes, 207 lines, 0 Feature Studio notice(s)
+  static record:
+      pass 1: settled, buffer equal yes, 207 lines, 0 Feature Studio 6 / 0 other notice(s)
+      pass 2: settled, buffer equal yes, 207 lines, 0 Feature Studio 6 / 0 other notice(s)
+  Part Studio:                                 Part Studio 27                     Part Studio 37                     differs by design
+  record taken:                                2026-12-12 09:36:53Z               2026-12-12 15:19:38Z              
+  failing insertions: 1 in pass 1 (1 feature(s)), 1 in pass 2
+  Mirrored Bracket
+    pass 1 (Part Studio 27): info, 'Modeling information' @opBoolean: CANNOT_RESOLVE_ENTITIES at 154:12; OK disabled; Parts (0); OK clicked, dialog stayed open
+    pass 2 (Part Studio 37): info, 'Modeling information' @opBoolean: CANNOT_RESOLVE_ENTITIES at 154:12; OK disabled; Parts (0); expected message seen: yes; outcome fail
+    stack read in pass 2: onshape/std/geomOperations.fs (const opBoolean) > Feature Studio 6 (const mirroredBracket) > onshape/std/feature.fs (defineFeature) > Part Studio 37 (Mirrored Bracket 1) > Part Studio 37
+    same: message yes; lineCol yes; severity yes; iconClass yes; iconTitle yes; stackRows yes; dialogTitle yes; okDisabled yes; okClass yes; parts yes
+  case verdict: all compared fields are the same in both passes
+
+Summary: 9 cases, 12 failing insertions; every compared field is the same in both passes for 9 of 9 cases; pass 2 saw the expected message for 12 of 12 insertions.

@@ -1,0 +1,288 @@
+{
+ "_about": [
+  "What the agent that finished the re-verification read off the pictures, typed before any comparison with the records.",
+  "Method: every screenshot was viewed in full (1920 x 920); the notice-bearing ones were re-read from a 2x zoom of the",
+  "notice set (2x zooms made by tools/zoom_crops.py --all); each notice below is one `lines` list in reading order,",
+  "positions included as shown. visual-check.txt has one line per screenshot; zoom/ keeps four other zoom sheets.",
+  "tools/compare_visual.py compares every entry with the record stored next to the screenshot and exits non-zero on a difference.",
+  "Image viewing was tested first on vision-test.png (random text, kept here with vision-test.answer): read back before its",
+  "contents were printed; identical.",
+  "Viewer: the agent's own vision (model GLM-5.4 through the ZCode image reader), not OCR and not a person."
+ ],
+ "A1-pass2-notice.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Part Studio 38",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "Can not add number and ValueWithUnits (map).",
+   "169:9 onshape/std/vector.fs (operator+)",
+   "314:19 Feature Studio 6 (INDEX_extrude)",
+   "330:5 Feature Studio 6 (INDEX_extrudeXZ)",
+   "438:9 Feature Studio 6 (const orcaIndexProximalBody)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 38 (ORCA Index Proximal Body 1)",
+   "Part Studio 38"
+  ]
+ },
+ "A2-pass2-notice-1.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Part Studio 39",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "@opLoft: LOFT_INVALID",
+   "1134:12 onshape/std/geomOperations.fs (const opLoft)",
+   "3450:9 Feature Studio 6 (THUMB_loft)",
+   "3529:24 Feature Studio 6 (const orcaThumbMetacarpalBody)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 39 (ORCA Thumb Metacarpal Body 1)",
+   "Part Studio 39"
+  ]
+ },
+ "A2-pass2-notice-2.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Part Studio 39",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "@opLoft: LOFT_DIRECTION_ERROR",
+   "1134:12 onshape/std/geomOperations.fs (const opLoft)",
+   "3450:9 Feature Studio 6 (THUMB_loft)",
+   "3585:26 Feature Studio 6 (const orcaThumbTrapezialBody)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 39 (ORCA Thumb Trapezial Body 1)",
+   "Part Studio 39"
+  ]
+ },
+ "A2-pass2-notice-3.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Part Studio 39",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "@opLoft: LOFT_INVALID",
+   "1134:12 onshape/std/geomOperations.fs (const opLoft)",
+   "3450:9 Feature Studio 6 (THUMB_loft)",
+   "3612:24 Feature Studio 6 (const orcaThumbDistalBody)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 39 (ORCA Thumb Distal Body 1)",
+   "Part Studio 39"
+  ]
+ },
+ "A2-pass2-notice-4.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Part Studio 39",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "@opLoft: LOFT_FAILED",
+   "1134:12 onshape/std/geomOperations.fs (const opLoft)",
+   "3450:9 Feature Studio 6 (THUMB_loft)",
+   "3672:25 Feature Studio 6 (const orcaThumbDistalSkin)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 39 (ORCA Thumb Distal Skin 1)",
+   "Part Studio 39"
+  ]
+ },
+ "A3-pass2-notice.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Part Studio 40",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "@opLoft: LOFT_INVALID",
+   "1134:12 onshape/std/geomOperations.fs (const opLoft)",
+   "3446:9 Feature Studio 6 (THUMB_loft)",
+   "3521:24 Feature Studio 6 (const orcaThumbMetacarpalBody)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 40 (ORCA Thumb Metacarpal Body 1)",
+   "Part Studio 40"
+  ]
+ },
+ "A4-pass2-notice.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Part Studio 41",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "@opLoft: LOFT_FAILED",
+   "1134:12 onshape/std/geomOperations.fs (const opLoft)",
+   "3485:5 Feature Studio 6 (THUMB_loft)",
+   "3607:26 Feature Studio 6 (const orcaThumbTrapezialBody)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 41 (ORCA Thumb Trapezial Body 1)",
+   "Part Studio 41"
+  ]
+ },
+ "A5-pass2-notice.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Part Studio 42",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "@opBoolean: BOOLEAN_NON_MANIFOLD_RESULT",
+   "154:12 onshape/std/geomOperations.fs (const opBoolean)",
+   "3516:5 Feature Studio 6 (THUMB_subtractBodies)",
+   "3600:9 Feature Studio 6 (const orcaThumbTrapezialBody)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 42 (ORCA Thumb Trapezial Body 1)",
+   "Part Studio 42"
+  ]
+ },
+ "B2-06-pass2-notice.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Part Studio 34",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "@opBoolean: CANNOT_RESOLVE_ENTITIES",
+   "154:12 onshape/std/geomOperations.fs (const opBoolean)",
+   "220:9 Feature Studio 6 (const boltedFlange)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 34 (Bolted Flange 1)",
+   "Part Studio 34"
+  ]
+ },
+ "B2-08-pass2-notice.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Part Studio 35",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "@opBoolean: CANNOT_RESOLVE_ENTITIES",
+   "154:12 onshape/std/geomOperations.fs (const opBoolean)",
+   "211:9 Feature Studio 6 (const pClipBand)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 35 (P-Clip Hose Clamp Band 1)",
+   "Part Studio 35"
+  ]
+ },
+ "B2-09-pass2-notice.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Part Studio 36",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "@opBoolean: CANNOT_RESOLVE_ENTITIES",
+   "154:12 onshape/std/geomOperations.fs (const opBoolean)",
+   "209:9 Feature Studio 6 (const loftedGussetBracket)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 36 (Lofted Gusseted Bracket 1)",
+   "Part Studio 36"
+  ]
+ },
+ "B2-10-pass2-notice.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Part Studio 37",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "@opBoolean: CANNOT_RESOLVE_ENTITIES",
+   "154:12 onshape/std/geomOperations.fs (const opBoolean)",
+   "196:9 Feature Studio 6 (const mirroredBracket)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 37 (Mirrored Bracket 1)",
+   "Part Studio 37"
+  ]
+ },
+ "B1-static.png": {
+  "how": "full frame, then the notice set re-read at 2x",
+  "viewer": "agent vision",
+  "set": "Feature Studio 6",
+  "notices": [
+   {
+    "icon": "red cross",
+    "message": "Duplicate top level symbol name 'LENGTH_BOUNDS'",
+    "rows": [
+     "21:7 Feature Studio 6",
+     "265:14 onshape/std/valueBounds.fs"
+    ]
+   },
+   {
+    "icon": "orange warning triangle",
+    "message": "Unused declaration: LENGTH_BOUNDS",
+    "rows": [
+     "21:7 Feature Studio 6"
+    ]
+   },
+   {
+    "icon": "orange warning triangle",
+    "message": "Multiple declarations for LENGTH_BOUNDS.",
+    "rows": [
+     "63:37 Feature Studio 6"
+    ]
+   }
+  ]
+ },
+ "A5-pass3-notice.png": {
+  "how": "browser screenshot of 2026-12-12 18:0x UTC, viewed in full",
+  "viewer": "agent vision",
+  "set": "Part Studio 42",
+  "parts": "Parts (0)",
+  "dialogTitleColour": "red",
+  "okButton": "pale green square, white tick",
+  "lines": [
+   "@opBoolean: BOOLEAN_NON_MANIFOLD_RESULT",
+   "154:12 onshape/std/geomOperations.fs (const opBoolean)",
+   "3516:5 Feature Studio 6 (THUMB_subtractBodies)",
+   "3600:9 Feature Studio 6 (const orcaThumbTrapezialBody)",
+   "61:17 onshape/std/feature.fs (defineFeature)",
+   "Part Studio 42 (ORCA Thumb Trapezial Body 1)",
+   "Part Studio 42"
+  ]
+ },
+ "B1-pass3-static.png": {
+  "how": "browser screenshot of 2026-12-12 17:58 UTC, viewed in full",
+  "viewer": "agent vision",
+  "set": "Feature Studio 6",
+  "notices": [
+   {
+    "icon": "red cross",
+    "message": "Duplicate top level symbol name 'LENGTH_BOUNDS'",
+    "rows": [
+     "21:7 Feature Studio 6",
+     "265:14 onshape/std/valueBounds.fs"
+    ]
+   },
+   {
+    "icon": "orange warning triangle",
+    "message": "Unused declaration: LENGTH_BOUNDS",
+    "rows": [
+     "21:7 Feature Studio 6"
+    ]
+   },
+   {
+    "icon": "orange warning triangle",
+    "message": "Multiple declarations for LENGTH_BOUNDS.",
+    "rows": [
+     "63:37 Feature Studio 6"
+    ]
+   }
+  ]
+ }
+}

@@ -25,5 +25,19 @@ runs/
 fs-pull-*.json
 __pycache__/
 tests/onshape/cases/ready/
-# The session plans of the coding agent: working notes, not project files.
+# The session plans and run-continuation state of the coding agent: working notes,
+# not project files.
 /.zcode/
+/.omo/
+# The Onshape re-verification evidence (examples/orca/false-clears/reverification) that is never
+# committed. The screenshots and the OCR data show the account display name, the Onshape records
+# name the verification document and its elements. The files stay in the working copy; the
+# bundle's README says what is committed.
+examples/orca/false-clears/reverification/screenshots/
+examples/orca/false-clears/reverification/*-onshape-*.json
+# The OCR leftovers of that pass (kept on disk, not relied on) and its working note.
+examples/orca/false-clears/reverification/screenshot-check.*
+examples/orca/false-clears/reverification/ocr-second-opinion.*
+examples/orca/false-clears/reverification/tools/check_screenshots.py
+examples/orca/false-clears/reverification/tools/ocr_second_opinion.py
+examples/orca/false-clears/reverification/HANDOVER.md

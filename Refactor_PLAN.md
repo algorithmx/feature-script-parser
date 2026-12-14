@@ -226,8 +226,9 @@ Phase 5 (Feature, Bounds, and Std Typechecks — feature.rs, bounds.rs, eval.rs)
 
 ### 6. Status
 
-Recorded as each phase ends; the rounds themselves are in [CHANGELOG.md](CHANGELOG.md). Nothing
-of the refactor is committed: a phase stays in the working tree until a commit is asked for.
+Recorded as each phase ends; the rounds themselves are in [CHANGELOG.md](CHANGELOG.md). Phases 1
+and 2 are committed (`76dddc7`, `a5ab4aa`, 2026-12-14), after a commit was asked for; a phase
+otherwise stays in the working tree until one is.
 
 #### Phase 1: immediate correctness (Layers 2.1, 3.1, 4.1–4.2) — complete (2026-12-13)
 
@@ -307,9 +308,51 @@ a suspected defect can pass for a reason of its own (the units are collected in 
 order; a vector against a scalar is "unknown"), so find out why it passed before moving on;
 read the new code through once more after the tests are green, which found three latent defects
 no failing test pointed at; and expect the pinned sets (the Standard Library's warnings, the
-fixtures) to move when a rule broadens, and classify each move.
+fixtures) to move when a rule broadens, and classify each move. Phase 3 added four: a plan's
+claim about the runtime is a hypothesis like its fix (a `UNION` does not destroy its later tools;
+`geomOperations.fs` says why); measure a parity where it can be seen (the third-party corpus never
+redeclares an imported symbol: a constructed matrix shows the `--no-std` gap, 818 of 19,158); a
+replacement cut between two anchors removes whatever lies between them (the extractor's helper
+functions, caught by the gate's test of the tool, by nothing else), so a tool's own tests run
+before the tree is called final; and a mode is what the configuration resolves, not what the test
+calls it (the index mode asked for with a std copy configured ran on the source, and every
+comparison agreed).
 
-#### Phases 3 and 4: not started
+#### Phase 3: layers 3.2, 3.3 and 5.1, and two points of 4.3, complete (2026-12-14); the rest carried over
+
+| Layer | Delivered |
+|---|---|
+| 3.3 | The lifecycle of a body (`BodyEnd`): one deleted by `opDeleteBodies`, or consumed as a tool of a `SUBTRACTION` / `SUBTRACT_COMPLEMENT` whose `keepTools` is off, is not found by a later `qCreatedBy` on a path that leads to the query (`invalid-operation-body-query`). A later tool of a `UNION` is not reported: each merged group keeps its earliest tool's identity, and which tools merge is geometry. |
+| 3.2 | The helper summaries in one pass over `CallGraph::order` (a unit in a cycle has none); `Context` and `Id` parameters by type at any position, by name without one (`Roles`); a helper returning a `Query`, a body returned through a `const`, `for (var x in p)` over a parameter array; a helper read to do nothing is `inert`. |
+| 4.3 | The station of a section table: the only numeric key, else the only one whose value differs between sections (`station_key`); a station may be a length (`Station`); `loft-section-tight-spacing` only where the stations are known in millimeters: lengths, or bare numbers the module multiplies by a length unit where it uses the key (`station_units`). |
+| 5.1 | `reexports` and `source_modules` in `std_index.json` (`extract_std_index.py --reexports`, a gate step); `std_fallback_collides` over the transitive closure; a module of the source is not `unknown-std-module`. `--no-std` and `--std` agree on 19,158 of 19,158 comparisons where the source has the symbol (818 disagreed before). |
+
+Evidence: 19 new guardians (16 that report a change, each red on the previous source, and 3
+controls); 340 tests in debug and 340 in release, none ignored; the corpus at `v22` / `v22map`
+(four `unknown-std-module` infos removed, nothing added; no third-party studio has a section
+table the change moves); the ORCA snapshots and the examples byte-identical; the complete gate
+passed (`runs/gate-20261214-124839`: the 77 recorded Onshape checks, the four mutation suites
+identical, peak RSS 167,556 KiB).
+
+Carried over (Phase 3, not started):
+
+* Spine Phases 3–5: `StaticVal` in `operations.rs` still folds on its own (ConstEval replaces
+  only numbers and strings there, if at all); `geometry2d.rs` still has its own callee table
+  (`Callees`, `ProfileFlow::resolve`) beside `CallGraph`; `bounds.rs` has its own view of a
+  specification; `FunctionDimSummaries` is read by no other pass.
+* Layer 4.3, its third point: `first_self_intersection` tests strict proper crossings only.
+  Collinear overlaps of non-adjacent edges and a vertex on a non-adjacent edge are not detected.
+  Before reporting them, decide on evidence what Onshape does with a pinched profile (two loops
+  touching at a point may be two valid regions). The station key and the unit of the station are
+  done (`station_key`, `station_units`); not done there: the key the loft helper reads, where a
+  table has two numeric keys that both change.
+* Layer 5.1's Onshape probe: local `var`/`enum`/`type` against imported `const`/`enum`/`type` (the
+  `GKind::Const`-only heuristic).
+* Not decided by evidence: a `var`-carried query is not followed to the bodies it names; a
+  helper's deletions and consumptions are not carried to its callers; an `INTERSECTION` keeps one
+  tool's identity and is not reported.
+
+#### Phase 4: not started
 
 ---------------
 

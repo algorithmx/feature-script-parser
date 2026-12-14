@@ -742,6 +742,53 @@ snapshots and the delivered examples are byte-identical to the phase-1 build. Th
 the 3 controls pass. One lint process over the mapped models takes 6.0 s where the phase-1
 build takes 5.9 s (five runs each, alternating).
 
+## Refactor phase 3: layers 3.2, 3.3, 5.1 and the station of a section table (2026-12-14)
+
+Behaviour changes on purpose; each guardian fails on the previous source
+(`body_lifecycle.rs`, `helper_summary_reach.rs`, `std_reexport_parity.rs`).
+
+* **The plan's `UNION` consumption is not implemented, on the library's own documentation.** The
+  plan has a tools-only `UNION` of `[A, B]` destroy `B`. `geomOperations.fs` documents a `UNION`
+  as merging the tools that intersect or abut, each merged group keeping the identity of its
+  earliest tool: a tool that touches no earlier one keeps its identity. Which tools merge is
+  geometry, so a finding on a later tool would be a false alarm on disjoint bodies. What holds
+  whatever the geometry is, is reported: `opDeleteBodies`, and the tools of a `SUBTRACTION` or
+  `SUBTRACT_COMPLEMENT` with `keepTools` off (consumed whether or not they touch a target). An
+  `INTERSECTION` keeps the identity of one tool too: not reported. Regeneration was not observed
+  for the two reported forms; the registry says so.
+* **A helper is inert on four conditions, not one.** No operation was recorded in its body; its
+  `Context` reaches no call that was not read as taking it (`reads_context`, aliases included,
+  through `StaticVal::Context`); it defines no nested function or lambda, which could capture
+  either. An empty helper was opaque before and masked everything under the caller's ID.
+* **The summary order.** One pass over `CallGraph::order`; a unit in a call cycle gets no summary.
+  The two fixed passes were equivalent for cycles (the first pass poisoned them) and resolved a
+  chain two helpers deep only.
+* **A returned `Query` names a parameter, not only the `Id` one.** `bodyOf(context, id, bodyId)`
+  returns the query of the caller's `bodyId`: the effect records the parameter whose ID the
+  query names. A helper returning one query or another has no effect, and stays opaque.
+* **`--no-std` and `--std` compared on a constructed matrix, because the corpus cannot show it.**
+  No third-party studio redeclares an imported symbol, so the corpus never triggers
+  `duplicate-imported-top-level` (0 findings in either mode). The matrix imports every umbrella
+  alone against one documented symbol of every documented module: 818 of 19,158 comparisons
+  disagreed before, none now, for symbols the source has. 49 documented symbols are not in the
+  source on record; there the index has only the documentation, and four comparisons of the wider
+  matrix differ for them.
+* **Tests that changed meaning.** `operations_interprocedural.rs` and `analysis.rs` used an empty
+  helper as "opaque" (a shorter prefix masks a returned ID; a helper taking `id` protects child
+  queries). Both now use a helper that calls itself, and both gained the opposite case: the
+  helper read to do nothing protects nothing, and the UNION another helper returned is reported.
+  `api.rs` used an empty helper for the coverage counts: two overloads now, so the counts hold.
+* **The station of a section table is a property of the table and of the module, not of a
+  position.** `num_keys.first()` became: the only numeric key, else the only one whose value
+  differs between sections, else the table is not read. And the unit of a bare station is read
+  from the module: `station_units` collects every product of a length unit and a read of a key
+  (`secs[i].position * meter`, also inside a `vector(...)`), and a key multiplied by two units is
+  unknown. The shared test helper now multiplies `.position` by `millimeter` (through `debug`), as
+  ORCA does at three sites: without it the advisory is not reported, by design.
+* **Records.** The index gained `reexports` and `source_modules`; `extract_std_index.py
+  --reexports <copy> <index> --check` is a gate step, skipped without a copy. The corpus baseline
+  is `v22` / `v22map`: four `unknown-std-module` infos left the models report without a std copy.
+
 ## The live session of 2026-12-13 (parser 3149)
 
 The session was held to conclude the three items the refactor left open: whether Onshape accepts

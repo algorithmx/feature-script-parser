@@ -5,6 +5,75 @@ The changes of each round, newest first. The rules' behaviour is documented in
 documentation and with Onshape in [docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md), and the
 memory audit in [docs/MEMORY_AUDIT.md](docs/MEMORY_AUDIT.md).
 
+## Refactor phase 3, first rounds: bodies that stop existing, helpers read to their end, the library's re-exports, and the station of a section table (2026-12-14)
+
+Phase 3 of [Refactor_PLAN.md](Refactor_PLAN.md): layers 3.2, 3.3 and 5.1, and two of the three
+points of 4.3. No rule, severity or schema changed; one rule reports more and three less. The corpus
+moved to the `v22` and `v22map` baselines for it: four findings removed, none added.
+
+* **A body that stopped existing is not found.** `qCreatedBy` of a body that `opDeleteBodies`
+  deleted before the query, or that a `SUBTRACTION` or `SUBTRACT_COMPLEMENT` consumed as a tool
+  (`keepTools` off), is a finding now under `invalid-operation-body-query`: the query is empty at
+  regeneration. Both hold whatever the geometry is, on a path that leads to the query and inside
+  the branch or loop that does it. The later tools of a `UNION` are not reported: `geomOperations.fs`
+  says a `UNION` merges the tools that intersect or abut, and each merged group keeps the identity
+  of its earliest tool, so whether a later tool survives is geometry. The runtime failure of the
+  two reported forms rests on the library's documentation; regeneration was not observed on them.
+* **A helper is read once everything it calls is.** The summaries are computed in one pass over the
+  call graph's order (callees before callers), so a chain of helpers of any depth is read to its
+  end; three helpers deep ended unresolved before, after two fixed passes. A helper that calls
+  itself, directly or through others, has no summary and stays opaque. The `Context` and `Id`
+  parameters are found by their types at any position (by name without a type), where positions
+  0 and 1 were assumed. A helper that returns a `Query` (`return qCreatedBy(bodyId,
+  EntityType.BODY)`) hands its caller the body it names, and the query is checked wherever the
+  caller uses it. A body returned through `const first = ids[0]; return first;` is known for the
+  helper's first body, as `return ids[0]` already was. `for (var tid in toolIds)` in a helper makes
+  `toolIds` a parameter whose bodies the caller must have made before it calls. A helper that
+  performs no operation, hands its `Context` to nobody and defines no nested function makes
+  nothing: a call of it no longer masks what lies under the caller's ID, and it is not counted as
+  an opaque operation helper.
+* **`--no-std` sees what `--std` sees.** `std_index.json` records what the library's source tells
+  and its documentation does not: every module of the source (265) and what each one re-exports
+  (91 modules). Under `--no-std` a symbol is visible when its module is imported, or re-exported
+  by one that is, and so on. Before, `common.fs` and `geometry.fs` were read as importing the
+  whole library and every other module as importing nothing of what it re-exports. A module that
+  the documentation does not list and the source has (55 of them, among which `pattern.fs`) is no
+  longer `unknown-std-module`. On a matrix of every umbrella of the library imported alone against
+  one documented symbol of every documented module (19,158 comparisons), the two modes disagreed
+  on 818 and now agree on all of them. The re-exports are read from the Standard Library copy by
+  `extract_std_index.py --reexports`, and the gate checks the record against the copy.
+* **A section table's station is read, not guessed.** The station is the one key with a numeric
+  value or, where a map has several, the only one whose value differs between sections: a number
+  that comes first and never changes (`"scale" : 1`) was read as the station, and its equal values
+  reported `loft-section-duplicate-station` on every section. A station may be a length
+  (`"position" : 5 * millimeter`), where before only a bare number made a table a section table.
+  `loft-section-tight-spacing` is read in millimeters only where they are known: stations written
+  as lengths, or bare numbers the module multiplies by a length unit where it uses the key
+  (`secs[i].position * meter`: 1000 millimeters per unit). A bare number is assumed to be in no
+  unit: a table in meters is no longer reported as sections 0.005 mm apart, and a table whose key
+  the module never multiplies by a unit gets no advisory.
+* **What stayed as it was, and why.** The documentation lists 49 symbols the source on record
+  does not have (`hertz`, `JOINT_K_FACTOR_BOUNDS` among them); for them `--no-std` goes by the
+  documentation and `--std` by the source, and four comparisons of the wider matrix still differ
+  there. A `UNION`'s own ID keeps its finding, and a helper's effect is still concluded only from
+  what its body records exactly. A query carried in a `var` is still not followed to the bodies
+  it names, and what a helper deletes or consumes is not yet carried to its callers. Two
+  non-adjacent edges that overlap on one line, and a vertex lying on a non-adjacent edge, are still
+  not detected: before reporting them, what Onshape makes of a profile pinched to a point needs
+  evidence.
+* **Verification.** Nineteen guardians: six in `body_lifecycle.rs`, seven in
+  `helper_summary_reach.rs`, four in `std_reexport_parity.rs` and two in `geometry2d_guardians.rs`.
+  The sixteen that report a change fail on the previous source and pass now; the three controls
+  pass on both. The failing fixture `geometry2d_profiles.fs` gained a table with stations written
+  as lengths, and the clean one a table whose first number never changes. Four older tests had
+  modelled an opaque
+  helper as an empty function, which is now read to do nothing; they use a helper that calls
+  itself or has two overloads. The fixture `operation_relations.fs` gained the two new findings.
+  The third-party corpus lost the four `unknown-std-module` infos and gained nothing; the five
+  recorded ORCA snapshots and the delivered examples are byte-identical. The complete gate passed
+  on the final tree: 340 tests in debug and 340 in release with none ignored, the 77 recorded
+  Onshape checks, both `v22` corpus baselines, the four mutation suites and peak RSS 167,556 KiB.
+
 ## The live session of 2026-12-13: parser 3149, and what `+` and `-` take (2026-12-13)
 
 A live Onshape session through the harness: 78 buffer runs of the verification document's

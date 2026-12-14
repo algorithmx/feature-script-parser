@@ -2,16 +2,13 @@
 // relaxed in test code (clippy.toml), and this marks the whole file as such.
 #![cfg(test)]
 
-//! Guardian tests for physical-dimension algebra (`units.rs`) and expression
-//! unit/vector checking (`mixed-unit-vector`, `unit-dimension-mismatch`).
-//!
-//! Pins stable behavioral contracts ahead of the `DimVec` and unified
-//! `StaticType` refactors without over-constraining private implementation
-//! details.
+//! Guardian tests for physical-dimension algebra (`units.rs`: the exact
+//! `DimVec` exponents) and expression unit/vector checking (`mixed-unit-vector`,
+//! `unit-dimension-mismatch`).
 
 use fs_analysis::units::{
-    combine_add_sub, combine_div, combine_mul, scalar_add_compatible, scalar_const_dim, vector_const_dim, Dim, ExprDim, ScalarDim,
-    VectorDim,
+    combine_add_sub, combine_div, combine_mul, scalar_add_compatible, scalar_const_dim, unit_dim, vector_const_dim, DimVec, ExprDim,
+    ScalarDim, VectorDim,
 };
 use fs_analysis::{analyze, Options};
 
@@ -25,21 +22,21 @@ fn rules(src: &str) -> Vec<String> {
 #[test]
 fn units_algebra_core_contracts() {
     let bare = ExprDim::Scalar(ScalarDim::BareNumber);
-    let len = ExprDim::Scalar(ScalarDim::Quantity(Dim::Length));
-    let ang = ExprDim::Scalar(ScalarDim::Quantity(Dim::Angle));
-    let area = ExprDim::Scalar(ScalarDim::Quantity(Dim::Area));
-    let vol = ExprDim::Scalar(ScalarDim::Quantity(Dim::Volume));
+    let len = ExprDim::Scalar(ScalarDim::Quantity(DimVec::LENGTH));
+    let ang = ExprDim::Scalar(ScalarDim::Quantity(DimVec::ANGLE));
+    let area = ExprDim::Scalar(ScalarDim::Quantity(DimVec::AREA));
+    let vol = ExprDim::Scalar(ScalarDim::Quantity(DimVec::VOLUME));
     let any_q = ExprDim::Scalar(ScalarDim::AnyQuantity);
     let bare_vec = ExprDim::Vector(VectorDim::Uniform(ScalarDim::BareNumber));
-    let len_vec = ExprDim::Vector(VectorDim::Uniform(ScalarDim::Quantity(Dim::Length)));
+    let len_vec = ExprDim::Vector(VectorDim::Uniform(ScalarDim::Quantity(DimVec::LENGTH)));
 
     // Scalar constants: `unitless` and `PI` are bare numbers in std `units.fs`.
     assert_eq!(scalar_const_dim("unitless"), Some(ScalarDim::BareNumber));
     assert_eq!(scalar_const_dim("PI"), Some(ScalarDim::BareNumber));
-    assert_eq!(scalar_const_dim("millimeter"), Some(ScalarDim::Quantity(Dim::Length)));
-    assert_eq!(scalar_const_dim("degree"), Some(ScalarDim::Quantity(Dim::Angle)));
+    assert_eq!(scalar_const_dim("millimeter"), Some(ScalarDim::Quantity(DimVec::LENGTH)));
+    assert_eq!(scalar_const_dim("degree"), Some(ScalarDim::Quantity(DimVec::ANGLE)));
     assert_eq!(vector_const_dim("X_DIRECTION"), Some(VectorDim::Uniform(ScalarDim::BareNumber)));
-    assert_eq!(vector_const_dim("WORLD_ORIGIN"), Some(VectorDim::Uniform(ScalarDim::Quantity(Dim::Length))));
+    assert_eq!(vector_const_dim("WORLD_ORIGIN"), Some(VectorDim::Uniform(ScalarDim::Quantity(DimVec::LENGTH))));
 
     // Multiplication / division dimension propagation.
     assert_eq!(combine_mul(bare, len), Some(len));
@@ -55,10 +52,10 @@ fn units_algebra_core_contracts() {
     assert_eq!(combine_div(len_vec, bare), Some(len_vec));
 
     // Addition / subtraction compatibility.
-    assert_eq!(scalar_add_compatible(ScalarDim::Quantity(Dim::Length), ScalarDim::AnyQuantity), Ok(ScalarDim::Quantity(Dim::Length)));
-    assert!(scalar_add_compatible(ScalarDim::BareNumber, ScalarDim::Quantity(Dim::Length)).is_err());
+    assert_eq!(scalar_add_compatible(ScalarDim::Quantity(DimVec::LENGTH), ScalarDim::AnyQuantity), Ok(ScalarDim::Quantity(DimVec::LENGTH)));
+    assert!(scalar_add_compatible(ScalarDim::BareNumber, ScalarDim::Quantity(DimVec::LENGTH)).is_err());
     assert!(scalar_add_compatible(ScalarDim::BareNumber, ScalarDim::AnyQuantity).is_err());
-    assert!(scalar_add_compatible(ScalarDim::Quantity(Dim::Length), ScalarDim::Quantity(Dim::Angle)).is_err());
+    assert!(scalar_add_compatible(ScalarDim::Quantity(DimVec::LENGTH), ScalarDim::Quantity(DimVec::ANGLE)).is_err());
     assert!(combine_add_sub(bare_vec, len_vec).is_err());
     assert_eq!(combine_add_sub(len_vec, len_vec), Ok(Some(len_vec)));
     assert_eq!(combine_add_sub(any_q, len), Ok(Some(len)));
@@ -154,4 +151,105 @@ export function f() {{ return A + B; }}
     );
     let got = rules(&src);
     assert!(!got.iter().any(|r| r == "unit-dimension-mismatch" || r == "mixed-unit-vector"), "{got:?}");
+}
+
+fn findings(src: &str) -> Vec<fs_analysis::Finding> {
+    let module = fs_syntax::parse_module(src).unwrap_or_else(|e| panic!("failed to parse:\n{src}\n{e:?}"));
+    let mut found = analyze(&module, &Options::default());
+    found.sort_by_key(|f| f.span.start);
+    found
+}
+
+#[test]
+fn dim_vec_keeps_every_dimension_exact_in_four_bytes() {
+    assert_eq!(std::mem::size_of::<DimVec>(), 4);
+
+    // The units the former `Dim::Other` could not tell apart.
+    assert_eq!(unit_dim("kilogram"), Some(DimVec::MASS));
+    assert_eq!(unit_dim("gram"), Some(DimVec::MASS));
+    assert_eq!(unit_dim("second"), Some(DimVec::TIME));
+    assert_eq!(unit_dim("newton"), Some(DimVec::FORCE));
+    assert_eq!(unit_dim("poundForce"), Some(DimVec::FORCE));
+    assert_eq!(unit_dim("pascal"), Some(DimVec::PRESSURE));
+    assert_eq!(unit_dim("gigapascal"), Some(DimVec::PRESSURE));
+    assert_eq!(unit_dim("newtonMeter"), Some(DimVec::MOMENT));
+    assert_eq!(unit_dim("joule"), Some(DimVec::MOMENT));
+    assert_eq!(unit_dim("hertz"), Some(DimVec::FREQUENCY));
+
+    // A base dimension keeps its name; a derived one is its base dimensions as a product.
+    assert_eq!(DimVec::LENGTH.name(), "length");
+    assert_eq!(DimVec::MASS.name(), "mass");
+    assert_eq!(DimVec::FORCE.to_string(), "mass·length·time^-2");
+    assert_eq!(DimVec::PRESSURE.to_string(), "mass·length^-1·time^-2");
+    assert_eq!(DimVec::FREQUENCY.to_string(), "time^-1");
+
+    // Length units carry their size, so the 2D pass needs no table of its own.
+    assert_eq!(fs_analysis::units::length_unit_mm("millimeter"), Some(1.0));
+    assert_eq!(fs_analysis::units::length_unit_mm("inch"), Some(25.4));
+    assert_eq!(fs_analysis::units::length_unit_mm("foot"), Some(304.8));
+    assert_eq!(fs_analysis::units::length_unit_mm("yard"), Some(914.4));
+    assert_eq!(fs_analysis::units::length_unit_mm("degree"), None);
+}
+
+#[test]
+fn products_and_quotients_add_and_subtract_the_exponents() {
+    let q = |d| ExprDim::Scalar(ScalarDim::Quantity(d));
+    let bare = ExprDim::Scalar(ScalarDim::BareNumber);
+    let velocity = DimVec { length: 1, angle: 0, mass: 0, time: -1 };
+
+    assert_eq!(combine_div(q(DimVec::LENGTH), q(DimVec::TIME)), Some(q(velocity)));
+    assert_eq!(combine_mul(q(velocity), q(DimVec::TIME)), Some(q(DimVec::LENGTH)));
+    assert_eq!(combine_mul(q(DimVec::FORCE), q(DimVec::LENGTH)), Some(q(DimVec::MOMENT)));
+    assert_eq!(combine_div(q(DimVec::MOMENT), q(DimVec::LENGTH)), Some(q(DimVec::FORCE)));
+    assert_eq!(combine_div(q(DimVec::MASS), q(DimVec::VOLUME)), Some(q(DimVec { length: -3, angle: 0, mass: 1, time: 0 })));
+    // The same rules, element-wise.
+    let vec = |s| ExprDim::Vector(VectorDim::Uniform(s));
+    assert_eq!(combine_div(vec(ScalarDim::Quantity(DimVec::LENGTH)), q(DimVec::TIME)), Some(vec(ScalarDim::Quantity(velocity))));
+    assert_eq!(combine_div(vec(ScalarDim::Quantity(DimVec::TIME)), q(DimVec::TIME)), Some(vec(ScalarDim::BareNumber)));
+
+    // Units that cancel leave a plain `number`, as `unitProduct` does in `units.fs`.
+    assert_eq!(combine_mul(q(DimVec::TIME), q(DimVec::FREQUENCY)), Some(bare));
+    assert_eq!(combine_div(q(DimVec::MASS), q(DimVec::MASS)), Some(bare));
+
+    // An unknown dimension is not guessed: its units may cancel the other's.
+    let any = ExprDim::Scalar(ScalarDim::AnyQuantity);
+    assert_eq!(combine_mul(any, q(DimVec::LENGTH)), None);
+    assert_eq!(combine_div(q(DimVec::LENGTH), any), None);
+    assert_eq!(combine_div(bare, q(DimVec::LENGTH)), None);
+
+    // An exponent that would not fit is not wrapped.
+    assert_eq!(DimVec { length: 127, angle: 0, mass: 0, time: 0 }.product(DimVec::LENGTH), None);
+    assert_eq!(DimVec { length: -128, angle: 0, mass: 0, time: 0 }.quotient(DimVec::LENGTH), None);
+}
+
+#[test]
+fn unit_dimension_mismatch_separates_mass_time_force_and_pressure() {
+    // `units.fs`: `operator+` has `precondition lhs.unit == rhs.unit`, so each
+    // of a, b and f throws when the feature regenerates; c, d, e and g add.
+    let src = format!(
+        r#"{STD}
+export function mixedUnits(load is ValueWithUnits)
+{{
+    const a = 1 * kilogram + 1 * second;
+    const b = 1 * newton + 1 * pascal;
+    const c = 1 * kilogram + 500 * gram;
+    const d = 3 * newtonMeter + 2 * joule;
+    const e = (2 * meter) / (1 * second) + 1 * meter / second;
+    const f = 9.81 * meter / second / second + 5;
+    const g = 1 * kilogram / (1 * meter) + load;
+    return [a, b, c, d, e, f, g];
+}}
+"#
+    );
+    let hits: Vec<_> = findings(&src).into_iter().filter(|f| f.rule == "unit-dimension-mismatch").collect();
+    let messages: Vec<&str> = hits.iter().map(|f| f.message.as_str()).collect();
+    assert_eq!(
+        messages,
+        [
+            "cannot add or subtract incompatible unit dimensions `mass` and `time`",
+            "cannot add or subtract incompatible unit dimensions `mass·length·time^-2` and `mass·length^-1·time^-2`",
+            "cannot mix unitless `number` with `ValueWithUnits` (no `(number, ValueWithUnits)` operator exists; multiply the unitless number by a unit such as `millimeter`)",
+        ],
+        "{messages:?}"
+    );
 }

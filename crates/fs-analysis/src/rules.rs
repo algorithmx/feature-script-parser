@@ -351,7 +351,7 @@ pub const RULES: &[RuleInfo] = &[
         .onshape("no static Onshape marker for op calls (check 43); reported only for fully known qCreatedBy/qUnion provenance, not dynamic queries or geometric inference")
         .runtime_contract(),
     r!("invalid-operation-body-query", Warning, "flow", DocDerived, "https://cad.onshape.com/FsDoc/library.html#opBoolean-Context-Id-map; https://cad.onshape.com/FsDoc/library.html#qCreatedBy-Id-EntityType", "qCreatedBy targets a UNION operation ID (which preserves the earliest tool body's identity), or an unknown ID with a confident near-miss to a local body producer.")
-        .onshape("no static Onshape marker for op calls (check 43); historical Part Studio CANNOT_RESOLVE_ENTITIES failures in examples 06, 08, 09 and 10; dynamic and helper-produced IDs are left unknown")
+        .onshape("no static Onshape marker for op calls (check 43); historical Part Studio CANNOT_RESOLVE_ENTITIES failures in examples 06, 08, 09 and 10; dynamic IDs are left unknown, and a helper-produced ID is concluded only from what the helper's body records exactly")
         .runtime_contract(),
     r!("sketch-polygon-self-intersection", Warning, "flow", Convention, "https://cad.onshape.com/FsDoc/library.html#skLineSegment-Sketch-string-map", "A literal closed 2D point ring feeding a sketch/loft helper has non-adjacent edges that cross each other (bowtie / self-intersection).")
         .onshape("runtime only: Onshape static accepts self-intersecting section tables, then regeneration fails with `@opLoft: LOFT_INVALID` / `LOFT_FAILED` (ORCA A2); beyond Onshape static")

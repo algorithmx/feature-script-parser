@@ -244,3 +244,209 @@ export function build(context is Context, id is Id)
     let got = active_rules(&src);
     assert!(got.is_empty(), "oversized / non-finite literals must bail safely without findings: {got:?}");
 }
+
+// ---------------------------------------------------------------------------
+// Value grounding: an array is a profile only where its values reach a sketch
+// loop, and a helper is a union only by what it does.
+// ---------------------------------------------------------------------------
+
+const SPACING_FILTER: &str = r#"
+// Hands its table on, keeping only the sections far enough apart.
+function spacedLoft(context is Context, id is Id, secs is array, minStep is ValueWithUnits)
+{
+    var kept = [];
+    for (var i = 0; i < size(secs); i += 1)
+    {
+        if (i == 0 || secs[i].position - kept[size(kept) - 1].position >= minStep)
+        {
+            kept = append(kept, secs[i]);
+        }
+    }
+    loftTable(context, id, kept);
+}
+"#;
+
+/// What reaches a sketch loop is a profile wherever it comes from; what a
+/// feature merely uses beside one is not.
+#[test]
+fn only_arrays_whose_values_reach_a_sketch_loop_are_profiles() {
+    // Hole centers and a spline's waypoints next to a loft: not closed profiles.
+    let beside_loft = format!(
+        r#"{STD}{SKETCH_AND_LOFT_HELPERS}
+const HOLE_CENTERS = [vector(0, 0) * millimeter, vector(4, 4) * millimeter, vector(4, 0) * millimeter, vector(0, 4) * millimeter];
+
+export function build(context is Context, id is Id)
+{{
+    const SECTIONS = [
+        {{ "position" : 0, "points" : [vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)] }},
+        {{ "position" : 5, "points" : [vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)] }}
+    ];
+    const WAYPOINTS = [vector(0, 0), vector(4, 4), vector(4, 0), vector(0, 4)];
+    loftTable(context, id + "l", SECTIONS);
+    const s = newSketchOnPlane(context, id + "holes", {{ "sketchPlane" : plane(WORLD_ORIGIN, Z_DIRECTION, X_DIRECTION) }});
+    skFitSpline(s, "guide", {{ "points" : WAYPOINTS }});
+    for (var i = 0; i < size(HOLE_CENTERS); i += 1)
+    {{
+        skCircle(s, "hole" ~ i, {{ "center" : HOLE_CENTERS[i], "radius" : 1 * millimeter }});
+    }}
+    skSolve(s);
+}}
+"#
+    );
+    let got = active_rules(&beside_loft);
+    assert!(got.is_empty(), "an array that reaches no sketch loop is not a profile: {got:?}");
+
+    // The same feature with one self-intersecting section: that table is a profile.
+    let bad_section = beside_loft.replace(
+        r#"{ "position" : 5, "points" : [vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)] }"#,
+        r#"{ "position" : 5, "points" : [vector(0, 0), vector(4, 4), vector(4, 0), vector(0, 4)] }"#,
+    );
+    assert_ne!(bad_section, beside_loft, "the section must have been replaced");
+    let got = rules(&bad_section);
+    let hits: Vec<_> = got.iter().filter(|r| r.as_str() == "sketch-polygon-self-intersection").collect();
+    assert_eq!(hits.len(), 1, "the lofted section is still checked, once: {got:?}");
+
+    // Through a helper that hands the table on: still a profile.
+    let through_helper = format!(
+        r#"{STD}{SKETCH_AND_LOFT_HELPERS}{SPACING_FILTER}
+const SECTIONS = [
+    {{ "position" : 0, "points" : [vector(0, 0), vector(4, 4), vector(4, 0), vector(0, 4)] }},
+    {{ "position" : 5, "points" : [vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)] }}
+];
+export function build(context is Context, id is Id)
+{{
+    spacedLoft(context, id + "l", SECTIONS, 0.1 * millimeter);
+}}
+"#
+    );
+    let got = rules(&through_helper);
+    let hits: Vec<_> = got.iter().filter(|r| r.as_str() == "sketch-polygon-self-intersection").collect();
+    assert_eq!(hits.len(), 1, "a table handed on by a helper is still checked, once: {got:?}");
+}
+
+const UNION_HELPERS: &str = r#"
+// Not named like a union: a tools-only UNION under the ID it is given.
+function fuseSpans(context is Context, unionId is Id, bodyIds is array)
+{
+    var tools = [];
+    for (var i = 0; i < size(bodyIds); i += 1)
+    {
+        tools = append(tools, qCreatedBy(bodyIds[i], EntityType.BODY));
+    }
+    opBoolean(context, unionId + "fuse", { "tools" : qUnion(tools), "operationType" : BooleanOperationType.UNION });
+}
+
+// Named the way the others are, but what it does is a SUBTRACTION.
+function trimAnd_unionBodies(context is Context, cutId is Id, targetId is Id, toolIds is array)
+{
+    opBoolean(context, cutId + "cut", {
+        "targets" : qCreatedBy(targetId, EntityType.BODY),
+        "tools" : qCreatedBy(toolIds[0], EntityType.BODY),
+        "operationType" : BooleanOperationType.SUBTRACTION
+    });
+}
+"#;
+
+fn pairwise_lofts(loft: &str, closing: &str) -> String {
+    format!(
+        r#"{STD}{SKETCH_AND_LOFT_HELPERS}{UNION_HELPERS}
+const RING = [vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)];
+
+export function pairwise(context is Context, id is Id)
+{{
+    var spans = [];
+    for (var i = 0; i < 2; i += 1)
+    {{
+        const s0 = id + ("a" ~ i);
+        const s1 = id + ("b" ~ i);
+        sketchLoop(context, s0, RING);
+        sketchLoop(context, s1, RING);
+        const lid = id + ("span" ~ i);
+        {loft}
+        spans = append(spans, lid);
+    }}
+    {closing}
+}}
+"#,
+        loft = loft,
+        closing = closing,
+    )
+}
+
+fn self_intersections(src: &str) -> usize {
+    rules(src).into_iter().filter(|r| r.as_str() == "sketch-polygon-self-intersection").count()
+}
+
+fn span_unions(src: &str) -> usize {
+    rules(src).into_iter().filter(|r| r.as_str() == "loft-pairwise-span-union").count()
+}
+
+/// The pairwise-loft advisory follows the UNION a helper makes, which is read
+/// from the helper's body -- never from its name.
+#[test]
+fn union_helpers_are_recognized_by_what_they_do_not_by_name() {
+    const LOFT: &str = "opLoft(context, lid, { \"profileSubqueries\" : [qSketchRegion(s0, true), qSketchRegion(s1, true)], \"bodyType\" : ToolBodyType.SOLID });";
+    let fused = pairwise_lofts(LOFT, "fuseSpans(context, id + \"fuse\", spans);");
+    assert_eq!(span_unions(&fused), 1, "a helper that only unions, under a name that says nothing about it");
+
+    let cut = pairwise_lofts(LOFT, "trimAnd_unionBodies(context, id + \"cut\", spans[0], [spans[1]]);");
+    assert_eq!(span_unions(&cut), 0, "a SUBTRACTION is not a union, whatever its helper is named");
+}
+
+/// The Standard Library is met the way the module names it: through the
+/// namespace it was imported into, and as the call of a pipe.
+#[test]
+fn standard_library_calls_are_recognized_in_every_form() {
+    const NAMESPACED: &str = "Std::import(path : \"onshape/std/common.fs\", version : \"3132.0\");\n";
+    let qualified = format!(
+        r#"{STD}{NAMESPACED}{SKETCH_AND_LOFT_HELPERS}
+const RING = [vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)];
+
+export function pairwise(context is Context, id is Id)
+{{
+    var spans = [];
+    for (var i = 0; i < 2; i += 1)
+    {{
+        const s0 = id + ("a" ~ i);
+        const s1 = id + ("b" ~ i);
+        sketchLoop(context, s0, RING);
+        sketchLoop(context, s1, RING);
+        const lid = id + ("span" ~ i);
+        Std::opLoft(context, lid, {{ "profileSubqueries" : [qSketchRegion(s0, true), qSketchRegion(s1, true)], "bodyType" : ToolBodyType.SOLID }});
+        spans = append(spans, lid);
+    }}
+    opBoolean(context, id + "fuse", {{ "tools" : qCreatedBy(spans[0], EntityType.BODY), "operationType" : BooleanOperationType.UNION }});
+}}
+
+export function drawn(context is Context, id is Id)
+{{
+    const s = newSketchOnPlane(context, id, {{ "sketchPlane" : plane(WORLD_ORIGIN, Z_DIRECTION, X_DIRECTION) }});
+    Std::skLineSegment(s, "a", {{ "start" : vector(0, 0) * millimeter, "end" : vector(4, 4) * millimeter }});
+    Std::skLineSegment(s, "b", {{ "start" : vector(4, 4) * millimeter, "end" : vector(4, 0) * millimeter }});
+    Std::skLineSegment(s, "c", {{ "start" : vector(4, 0) * millimeter, "end" : vector(0, 4) * millimeter }});
+    Std::skLineSegment(s, "d", {{ "start" : vector(0, 4) * millimeter, "end" : vector(0, 0) * millimeter }});
+    skSolve(s);
+}}
+"#
+    );
+    let got = rules(&qualified);
+    assert!(got.iter().any(|r| r.as_str() == "loft-pairwise-span-union"), "`Std::opLoft` is an `opLoft`: {got:?}");
+    assert_eq!(self_intersections(&qualified), 1, "`Std::skLineSegment` draws a chain: {got:?}");
+
+    // A call takes what is piped into it for its first argument.
+    let piped = format!(
+        r#"{STD}
+export function drawn(context is Context, id is Id)
+{{
+    const s = newSketchOnPlane(context, id, {{ "sketchPlane" : plane(WORLD_ORIGIN, Z_DIRECTION, X_DIRECTION) }});
+    s->skLineSegment("a", {{ "start" : vector(0, 0) * millimeter, "end" : vector(4, 4) * millimeter }});
+    s->skLineSegment("b", {{ "start" : vector(4, 4) * millimeter, "end" : vector(4, 0) * millimeter }});
+    (s->skLineSegment("c", {{ "start" : vector(4, 0) * millimeter, "end" : vector(0, 4) * millimeter }}));
+    s->skLineSegment("d", {{ "start" : vector(0, 4) * millimeter, "end" : vector(0, 0) * millimeter }});
+    skSolve(s);
+}}
+"#
+    );
+    let got = rules(&piped);
+    assert_eq!(self_intersections(&piped), 1, "a piped `skLineSegment` draws a chain: {got:?}");
+}

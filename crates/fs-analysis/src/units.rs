@@ -1,72 +1,162 @@
 //! Physical dimensions, unit constants, and conservative dimension algebra
 //! for FeatureScript expressions (`ValueWithUnits`, `number`, `Vector`).
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Dim {
-    Unitless,
-    Length,
-    Angle,
-    Area,
-    Volume,
-    Other,
+use std::borrow::Cow;
+use std::fmt;
+
+/// A physical dimension: the exponents of the base units of `units.fs`
+/// (`meter`, `radian`, `kilogram`, `second`). `newton` is `mass·length·time^-2`
+/// and `pascal` `mass·length^-1·time^-2`. Two values add only when their units
+/// are equal (`operator+`: `precondition lhs.unit == rhs.unit`), so a
+/// dimension is kept exactly: sorting units into a few coarse kinds lets
+/// `kilogram + second` through.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct DimVec {
+    pub length: i8, // meter
+    pub angle: i8,  // radian
+    pub mass: i8,   // kilogram
+    pub time: i8,   // second
 }
 
-impl Dim {
-    pub fn name(self) -> &'static str {
+impl DimVec {
+    pub const UNITLESS: Self = Self::exponents(0, 0, 0, 0);
+    pub const LENGTH: Self = Self::exponents(1, 0, 0, 0);
+    pub const ANGLE: Self = Self::exponents(0, 1, 0, 0);
+    pub const AREA: Self = Self::exponents(2, 0, 0, 0);
+    pub const VOLUME: Self = Self::exponents(3, 0, 0, 0);
+    pub const MASS: Self = Self::exponents(0, 0, 1, 0);
+    pub const TIME: Self = Self::exponents(0, 0, 0, 1);
+    /// `newton`, `kilonewton`, `poundForce` (`FORCE_UNITS`).
+    pub const FORCE: Self = Self::exponents(1, 0, 1, -2);
+    /// `pascal`, `kilopascal`, ... (`PRESSURE_UNITS`).
+    pub const PRESSURE: Self = Self::exponents(-1, 0, 1, -2);
+    /// `newtonMeter` (`MOMENT_UNITS`) and `joule` (`ENERGY_UNITS`): one dimension under two names.
+    pub const MOMENT: Self = Self::exponents(2, 0, 1, -2);
+    /// `hertz` (`FREQUENCY_UNITS`).
+    pub const FREQUENCY: Self = Self::exponents(0, 0, 0, -1);
+
+    const fn exponents(length: i8, angle: i8, mass: i8, time: i8) -> Self {
+        Self { length, angle, mass, time }
+    }
+
+    pub fn is_unitless(self) -> bool {
+        self == Self::UNITLESS
+    }
+
+    /// The dimension of a product: `unitProduct` in `units.fs` adds the exponents.
+    pub fn product(self, other: Self) -> Option<Self> {
+        Self::combine(self, other, i8::checked_add)
+    }
+
+    /// The dimension of a quotient (`operator/(ValueWithUnits, ValueWithUnits)`
+    /// is `lhs * reciprocal(rhs)`): the exponents subtract.
+    pub fn quotient(self, other: Self) -> Option<Self> {
+        Self::combine(self, other, i8::checked_sub)
+    }
+
+    fn combine(self, other: Self, op: fn(i8, i8) -> Option<i8>) -> Option<Self> {
+        Some(Self {
+            length: op(self.length, other.length)?,
+            angle: op(self.angle, other.angle)?,
+            mass: op(self.mass, other.mass)?,
+            time: op(self.time, other.time)?,
+        })
+    }
+
+    /// The dimension's name: that of its base dimension where it has one, else
+    /// its base dimensions as a product (`mass·length·time^-2`, a force).
+    pub fn name(self) -> Cow<'static, str> {
         match self {
-            Dim::Unitless => "unitless",
-            Dim::Length => "length",
-            Dim::Angle => "angle",
-            Dim::Area => "area",
-            Dim::Volume => "volume",
-            Dim::Other => "non-length/angle",
+            Self::UNITLESS => Cow::Borrowed("unitless"),
+            Self::LENGTH => Cow::Borrowed("length"),
+            Self::ANGLE => Cow::Borrowed("angle"),
+            Self::AREA => Cow::Borrowed("area"),
+            Self::VOLUME => Cow::Borrowed("volume"),
+            Self::MASS => Cow::Borrowed("mass"),
+            Self::TIME => Cow::Borrowed("time"),
+            _ => Cow::Owned(self.to_string()),
         }
     }
 }
 
-/// Unit constants of <https://cad.onshape.com/FsDoc/library.html#module-units.fs>
-/// ("A constant equal to 1 meter", ...). Only the dimension matters here.
-pub const UNITS: &[(&str, Dim)] = &[
-    ("unitless", Dim::Unitless),
-    ("meter", Dim::Length),
-    ("centimeter", Dim::Length),
-    ("millimeter", Dim::Length),
-    ("inch", Dim::Length),
-    ("foot", Dim::Length),
-    ("yard", Dim::Length),
-    ("radian", Dim::Angle),
-    ("degree", Dim::Angle),
-    ("squareMeter", Dim::Area),
-    ("squareCentimeter", Dim::Area),
-    ("squareMillimeter", Dim::Area),
-    ("squareInch", Dim::Area),
-    ("squareFoot", Dim::Area),
-    ("squareYard", Dim::Area),
-    ("cubicMeter", Dim::Volume),
-    ("cubicCentimeter", Dim::Volume),
-    ("cubicMillimeter", Dim::Volume),
-    ("cubicInch", Dim::Volume),
-    ("cubicFoot", Dim::Volume),
-    ("cubicYard", Dim::Volume),
-    ("kilogram", Dim::Other),
-    ("gram", Dim::Other),
-    ("ounce", Dim::Other),
-    ("pound", Dim::Other),
-    ("second", Dim::Other),
-    ("newton", Dim::Other),
-    ("kilonewton", Dim::Other),
-    ("poundForce", Dim::Other),
-    ("pascal", Dim::Other),
-    ("kilopascal", Dim::Other),
-    ("megapascal", Dim::Other),
-    ("gigapascal", Dim::Other),
-    ("newtonMeter", Dim::Other),
-    ("joule", Dim::Other),
-    ("hertz", Dim::Other),
+impl fmt::Display for DimVec {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let factors = [(self.mass, "mass"), (self.length, "length"), (self.angle, "angle"), (self.time, "time")]
+            .into_iter()
+            .filter(|(exponent, _)| *exponent != 0)
+            .map(|(exponent, base)| if exponent == 1 { base.to_string() } else { format!("{base}^{exponent}") })
+            .collect::<Vec<_>>();
+        if factors.is_empty() {
+            f.write_str("unitless")
+        } else {
+            f.write_str(&factors.join("·"))
+        }
+    }
+}
+
+/// One unit constant of <https://cad.onshape.com/FsDoc/library.html#module-units.fs>
+/// ("A constant equal to 1 meter", ...): its dimension and its size in the base
+/// unit of that dimension (`to_si`: a length in meters, an angle in radians, a
+/// mass in kilograms, a force in newtons, ...).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Unit {
+    pub name: &'static str,
+    pub dim: DimVec,
+    pub to_si: f64,
+}
+
+pub const UNITS: &[Unit] = &[
+    Unit { name: "unitless", dim: DimVec::UNITLESS, to_si: 1.0 },
+    Unit { name: "meter", dim: DimVec::LENGTH, to_si: 1.0 },
+    Unit { name: "centimeter", dim: DimVec::LENGTH, to_si: 0.01 },
+    Unit { name: "millimeter", dim: DimVec::LENGTH, to_si: 0.001 },
+    Unit { name: "inch", dim: DimVec::LENGTH, to_si: 0.0254 },
+    Unit { name: "foot", dim: DimVec::LENGTH, to_si: 0.3048 },
+    Unit { name: "yard", dim: DimVec::LENGTH, to_si: 0.9144 },
+    Unit { name: "radian", dim: DimVec::ANGLE, to_si: 1.0 },
+    Unit { name: "degree", dim: DimVec::ANGLE, to_si: 0.017453292519943295 },
+    Unit { name: "squareMeter", dim: DimVec::AREA, to_si: 1.0 },
+    Unit { name: "squareCentimeter", dim: DimVec::AREA, to_si: 0.0001 },
+    Unit { name: "squareMillimeter", dim: DimVec::AREA, to_si: 0.000001 },
+    Unit { name: "squareInch", dim: DimVec::AREA, to_si: 0.00064516 },
+    Unit { name: "squareFoot", dim: DimVec::AREA, to_si: 0.09290304 },
+    Unit { name: "squareYard", dim: DimVec::AREA, to_si: 0.83612736 },
+    Unit { name: "cubicMeter", dim: DimVec::VOLUME, to_si: 1.0 },
+    Unit { name: "cubicCentimeter", dim: DimVec::VOLUME, to_si: 0.000001 },
+    Unit { name: "cubicMillimeter", dim: DimVec::VOLUME, to_si: 0.000000001 },
+    Unit { name: "cubicInch", dim: DimVec::VOLUME, to_si: 0.000016387064 },
+    Unit { name: "cubicFoot", dim: DimVec::VOLUME, to_si: 0.028316846592 },
+    Unit { name: "cubicYard", dim: DimVec::VOLUME, to_si: 0.764554857984 },
+    Unit { name: "kilogram", dim: DimVec::MASS, to_si: 1.0 },
+    Unit { name: "gram", dim: DimVec::MASS, to_si: 0.001 },
+    Unit { name: "ounce", dim: DimVec::MASS, to_si: 0.028349523 },
+    Unit { name: "pound", dim: DimVec::MASS, to_si: 0.453592368 },
+    Unit { name: "second", dim: DimVec::TIME, to_si: 1.0 },
+    Unit { name: "newton", dim: DimVec::FORCE, to_si: 1.0 },
+    Unit { name: "kilonewton", dim: DimVec::FORCE, to_si: 1000.0 },
+    Unit { name: "poundForce", dim: DimVec::FORCE, to_si: 4.4482216152605 },
+    Unit { name: "pascal", dim: DimVec::PRESSURE, to_si: 1.0 },
+    Unit { name: "kilopascal", dim: DimVec::PRESSURE, to_si: 1000.0 },
+    Unit { name: "megapascal", dim: DimVec::PRESSURE, to_si: 1_000_000.0 },
+    Unit { name: "gigapascal", dim: DimVec::PRESSURE, to_si: 1_000_000_000.0 },
+    Unit { name: "newtonMeter", dim: DimVec::MOMENT, to_si: 1.0 },
+    Unit { name: "joule", dim: DimVec::MOMENT, to_si: 1.0 },
+    Unit { name: "hertz", dim: DimVec::FREQUENCY, to_si: 1.0 },
 ];
 
-pub fn unit_dim(name: &str) -> Option<Dim> {
-    UNITS.iter().find(|(n, _)| *n == name).map(|(_, d)| *d)
+fn unit(name: &str) -> Option<&'static Unit> {
+    UNITS.iter().find(|u| u.name == name)
+}
+
+pub fn unit_dim(name: &str) -> Option<DimVec> {
+    unit(name).map(|u| u.dim)
+}
+
+/// The size of the length unit `name` in millimeters (`inch` -> 25.4); `None`
+/// for any other name.
+pub fn length_unit_mm(name: &str) -> Option<f64> {
+    let unit = unit(name)?;
+    (unit.dim == DimVec::LENGTH).then_some(unit.to_si * 1000.0)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -75,7 +165,7 @@ pub enum ScalarDim {
     /// NOT a `ValueWithUnits`.
     BareNumber,
     /// A `ValueWithUnits` with a known physical dimension.
-    Quantity(Dim),
+    Quantity(DimVec),
     /// A `ValueWithUnits` whose specific dimension is unknown (e.g. `is ValueWithUnits`).
     AnyQuantity,
 }
@@ -84,12 +174,12 @@ impl ScalarDim {
     pub fn describe(self) -> &'static str {
         match self {
             ScalarDim::BareNumber => "unitless `number`",
-            ScalarDim::Quantity(Dim::Length) => "length `ValueWithUnits`",
-            ScalarDim::Quantity(Dim::Angle) => "angle `ValueWithUnits`",
-            ScalarDim::Quantity(Dim::Area) => "area `ValueWithUnits`",
-            ScalarDim::Quantity(Dim::Volume) => "volume `ValueWithUnits`",
-            ScalarDim::Quantity(Dim::Unitless) => "unitless `ValueWithUnits`",
-            ScalarDim::Quantity(Dim::Other) => "`ValueWithUnits`",
+            ScalarDim::Quantity(DimVec::LENGTH) => "length `ValueWithUnits`",
+            ScalarDim::Quantity(DimVec::ANGLE) => "angle `ValueWithUnits`",
+            ScalarDim::Quantity(DimVec::AREA) => "area `ValueWithUnits`",
+            ScalarDim::Quantity(DimVec::VOLUME) => "volume `ValueWithUnits`",
+            ScalarDim::Quantity(DimVec::UNITLESS) => "unitless `ValueWithUnits`",
+            ScalarDim::Quantity(_) => "`ValueWithUnits`",
             ScalarDim::AnyQuantity => "`ValueWithUnits`",
         }
     }
@@ -121,7 +211,7 @@ pub fn scalar_const_dim(name: &str) -> Option<ScalarDim> {
 pub fn vector_const_dim(name: &str) -> Option<VectorDim> {
     match name {
         "X_DIRECTION" | "Y_DIRECTION" | "Z_DIRECTION" => Some(VectorDim::Uniform(ScalarDim::BareNumber)),
-        "WORLD_ORIGIN" => Some(VectorDim::Uniform(ScalarDim::Quantity(Dim::Length))),
+        "WORLD_ORIGIN" => Some(VectorDim::Uniform(ScalarDim::Quantity(DimVec::LENGTH))),
         _ => None,
     }
 }
@@ -162,25 +252,10 @@ pub fn combine_add_sub(lhs: ExprDim, rhs: ExprDim) -> Result<Option<ExprDim>, St
 
 pub fn combine_mul(lhs: ExprDim, rhs: ExprDim) -> Option<ExprDim> {
     match (lhs, rhs) {
-        (ExprDim::Scalar(ScalarDim::BareNumber), ExprDim::Scalar(ScalarDim::BareNumber)) => Some(ExprDim::Scalar(ScalarDim::BareNumber)),
-        (ExprDim::Scalar(ScalarDim::BareNumber), ExprDim::Scalar(q @ (ScalarDim::Quantity(_) | ScalarDim::AnyQuantity)))
-        | (ExprDim::Scalar(q @ (ScalarDim::Quantity(_) | ScalarDim::AnyQuantity)), ExprDim::Scalar(ScalarDim::BareNumber)) => {
-            Some(ExprDim::Scalar(q))
-        }
-        (ExprDim::Scalar(ScalarDim::Quantity(Dim::Length)), ExprDim::Scalar(ScalarDim::Quantity(Dim::Length))) => {
-            Some(ExprDim::Scalar(ScalarDim::Quantity(Dim::Area)))
-        }
-        (ExprDim::Scalar(ScalarDim::Quantity(Dim::Length)), ExprDim::Scalar(ScalarDim::Quantity(Dim::Area)))
-        | (ExprDim::Scalar(ScalarDim::Quantity(Dim::Area)), ExprDim::Scalar(ScalarDim::Quantity(Dim::Length))) => {
-            Some(ExprDim::Scalar(ScalarDim::Quantity(Dim::Volume)))
-        }
-        (ExprDim::Vector(VectorDim::Uniform(ScalarDim::BareNumber)), ExprDim::Scalar(s))
-        | (ExprDim::Scalar(s), ExprDim::Vector(VectorDim::Uniform(ScalarDim::BareNumber))) => Some(ExprDim::Vector(VectorDim::Uniform(s))),
-        (ExprDim::Vector(VectorDim::Uniform(s)), ExprDim::Scalar(ScalarDim::BareNumber))
-        | (ExprDim::Scalar(ScalarDim::BareNumber), ExprDim::Vector(VectorDim::Uniform(s))) => Some(ExprDim::Vector(VectorDim::Uniform(s))),
-        (ExprDim::Vector(VectorDim::Uniform(ScalarDim::Quantity(Dim::Length))), ExprDim::Scalar(ScalarDim::Quantity(Dim::Length)))
-        | (ExprDim::Scalar(ScalarDim::Quantity(Dim::Length)), ExprDim::Vector(VectorDim::Uniform(ScalarDim::Quantity(Dim::Length)))) => {
-            Some(ExprDim::Vector(VectorDim::Uniform(ScalarDim::Quantity(Dim::Area))))
+        (ExprDim::Scalar(a), ExprDim::Scalar(b)) => scalar_mul(a, b).map(ExprDim::Scalar),
+        (ExprDim::Vector(VectorDim::Uniform(a)), ExprDim::Scalar(b)) | (ExprDim::Scalar(a), ExprDim::Vector(VectorDim::Uniform(b))) => {
+            // `vector.fs`: `operator*(vector is Vector, scalar)` scales every element.
+            scalar_mul(a, b).map(|s| ExprDim::Vector(VectorDim::Uniform(s)))
         }
         _ => None,
     }
@@ -188,30 +263,43 @@ pub fn combine_mul(lhs: ExprDim, rhs: ExprDim) -> Option<ExprDim> {
 
 pub fn combine_div(lhs: ExprDim, rhs: ExprDim) -> Option<ExprDim> {
     match (lhs, rhs) {
-        (ExprDim::Scalar(ScalarDim::BareNumber), ExprDim::Scalar(ScalarDim::BareNumber)) => Some(ExprDim::Scalar(ScalarDim::BareNumber)),
-        (ExprDim::Scalar(q @ (ScalarDim::Quantity(_) | ScalarDim::AnyQuantity)), ExprDim::Scalar(ScalarDim::BareNumber)) => {
-            Some(ExprDim::Scalar(q))
-        }
-        (ExprDim::Scalar(ScalarDim::Quantity(d1)), ExprDim::Scalar(ScalarDim::Quantity(d2)))
-            if d1 == d2 && matches!(d1, Dim::Length | Dim::Angle | Dim::Area | Dim::Volume) =>
-        {
-            Some(ExprDim::Scalar(ScalarDim::BareNumber))
-        }
-        (ExprDim::Scalar(ScalarDim::Quantity(Dim::Area)), ExprDim::Scalar(ScalarDim::Quantity(Dim::Length))) => {
-            Some(ExprDim::Scalar(ScalarDim::Quantity(Dim::Length)))
-        }
-        (ExprDim::Scalar(ScalarDim::Quantity(Dim::Volume)), ExprDim::Scalar(ScalarDim::Quantity(Dim::Length))) => {
-            Some(ExprDim::Scalar(ScalarDim::Quantity(Dim::Area)))
-        }
-        (ExprDim::Scalar(ScalarDim::Quantity(Dim::Volume)), ExprDim::Scalar(ScalarDim::Quantity(Dim::Area))) => {
-            Some(ExprDim::Scalar(ScalarDim::Quantity(Dim::Length)))
-        }
-        (ExprDim::Vector(VectorDim::Uniform(s)), ExprDim::Scalar(ScalarDim::BareNumber)) => Some(ExprDim::Vector(VectorDim::Uniform(s))),
-        (ExprDim::Vector(VectorDim::Uniform(ScalarDim::Quantity(d1))), ExprDim::Scalar(ScalarDim::Quantity(d2)))
-            if d1 == d2 && matches!(d1, Dim::Length | Dim::Angle | Dim::Area | Dim::Volume) =>
-        {
-            Some(ExprDim::Vector(VectorDim::Uniform(ScalarDim::BareNumber)))
+        (ExprDim::Scalar(a), ExprDim::Scalar(b)) => scalar_div(a, b).map(ExprDim::Scalar),
+        (ExprDim::Vector(VectorDim::Uniform(a)), ExprDim::Scalar(b)) => {
+            // `vector.fs`: `operator/(vector is Vector, scalar)` divides every element.
+            scalar_div(a, b).map(|s| ExprDim::Vector(VectorDim::Uniform(s)))
         }
         _ => None,
+    }
+}
+
+/// The dimension of a product. Two known dimensions multiply their units
+/// (`operator*(ValueWithUnits, ValueWithUnits)`, "As a special case, if the
+/// product is unitless the result is a scalar `number`"). An unknown one is
+/// not resolved: its units may cancel the other's, leaving a plain `number`.
+fn scalar_mul(a: ScalarDim, b: ScalarDim) -> Option<ScalarDim> {
+    match (a, b) {
+        (ScalarDim::BareNumber, other) | (other, ScalarDim::BareNumber) => Some(other),
+        (ScalarDim::Quantity(d1), ScalarDim::Quantity(d2)) => Some(product(d1.product(d2)?)),
+        _ => None,
+    }
+}
+
+/// The dimension of a quotient (`operator/(ValueWithUnits, ValueWithUnits)`
+/// is `lhs * reciprocal(rhs)`; the other divides the units of the dividend).
+/// An unknown dimension stays unknown, as in [`scalar_mul`].
+fn scalar_div(a: ScalarDim, b: ScalarDim) -> Option<ScalarDim> {
+    match (a, b) {
+        (ScalarDim::BareNumber, ScalarDim::BareNumber) => Some(ScalarDim::BareNumber),
+        (quantity @ (ScalarDim::Quantity(_) | ScalarDim::AnyQuantity), ScalarDim::BareNumber) => Some(quantity),
+        (ScalarDim::Quantity(d1), ScalarDim::Quantity(d2)) => Some(product(d1.quotient(d2)?)),
+        _ => None,
+    }
+}
+
+fn product(dim: DimVec) -> ScalarDim {
+    if dim.is_unitless() {
+        ScalarDim::BareNumber
+    } else {
+        ScalarDim::Quantity(dim)
     }
 }

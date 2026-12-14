@@ -6,7 +6,7 @@ use super::{literal_key, PredCtx, Resolver};
 use crate::model::{GKind, NsKind};
 use crate::stdlib::{is_standard_type, StdField, StdSymbol};
 use crate::units::{
-    combine_add_sub, combine_div, combine_mul, scalar_add_compatible, scalar_const_dim, vector_const_dim, Dim, ExprDim, ScalarDim,
+    combine_add_sub, combine_div, combine_mul, scalar_add_compatible, scalar_const_dim, vector_const_dim, DimVec, ExprDim, ScalarDim,
     VectorDim,
 };
 use crate::Finding;
@@ -628,7 +628,7 @@ impl Resolver<'_, '_> {
                 _ => None,
             },
             "zeroVector" | "normalize" => Some(ExprDim::Vector(VectorDim::Uniform(ScalarDim::BareNumber))),
-            "angleBetween" => Some(ExprDim::Scalar(ScalarDim::Quantity(Dim::Angle))),
+            "angleBetween" => Some(ExprDim::Scalar(ScalarDim::Quantity(DimVec::ANGLE))),
             "norm" => match args.first().and_then(|a| self.infer_dim_depth(a, depth.saturating_add(1), globals)) {
                 Some(ExprDim::Vector(VectorDim::Uniform(s))) => Some(ExprDim::Scalar(s)),
                 _ => None,

@@ -19,6 +19,167 @@ fn run(src: &str) -> (Vec<String>, AnalysisCoverage) {
     (findings.into_iter().map(|f| f.rule.to_string()).collect(), cov)
 }
 
+/// The findings of the two rules about body producers, in source order.
+fn body_rules(src: &str) -> (Vec<fs_analysis::Finding>, AnalysisCoverage) {
+    let module = fs_syntax::parse_module(src).unwrap_or_else(|e| panic!("failed to parse:\n{src}\n{e:?}"));
+    let (findings, cov) = analyze_with_coverage(&module, &Options::default());
+    let kept: Vec<_> = findings.into_iter().filter(|f| matches!(f.rule, "invalid-operation-body-query" | "boolean-union-tools")).collect();
+    (kept, cov)
+}
+
+/// Helpers that are summarized but are not pure-UNION helpers: each also
+/// performs an operation of another kind, so a call records an opaque prefix
+/// under the call's ID beside what the helper returns.
+const SUMMARIZED_HELPERS: &str = r#"
+const CUBE = { "corner1" : vector(0, 0, 0) * millimeter, "corner2" : vector(1, 1, 1) * millimeter };
+
+// Returns the ID of the tools-only UNION it performs.
+export function fuseUnderId(context is Context, unionId is Id, bodyIds is array) returns Id
+{
+    fCuboid(context, unionId + "base", CUBE);
+    var tools = [];
+    for (var i = 0; i < size(bodyIds); i += 1)
+    {
+        tools = append(tools, qCreatedBy(bodyIds[i], EntityType.BODY));
+    }
+    opBoolean(context, unionId + "fuse", {
+        "tools" : qUnion(tools),
+        "operationType" : BooleanOperationType.UNION
+    });
+    return unionId + "fuse";
+}
+
+// Returns the first of the two bodies it makes (`arr[0]`).
+export function makePair(context is Context, pairId is Id) returns Id
+{
+    var ids = [];
+    const p0 = pairId + "p0";
+    fCuboid(context, p0, CUBE);
+    ids = append(ids, p0);
+    const p1 = pairId + "p1";
+    fCuboid(context, p1, CUBE);
+    ids = append(ids, p1);
+    return ids[0];
+}
+
+// Returns the ID of the body it makes.
+export function makeSolid(context is Context, partId is Id) returns Id
+{
+    fCuboid(context, partId + "solid", CUBE);
+    opTransform(context, partId + "move", { "bodies" : qCreatedBy(partId + "solid", EntityType.BODY), "transform" : identityTransform() });
+    return partId + "solid";
+}
+"#;
+
+#[test]
+fn helper_returned_ids_are_not_masked_by_their_own_call() {
+    // The opaque prefix of `fuseUnderId(context, id + "x", ...)` covers the
+    // unknown descendants of `id + "x"`, not the UNION the helper returns.
+    let query_union = format!(
+        r#"{STD}{SUMMARIZED_HELPERS}
+export function caller(context is Context, id is Id)
+{{
+    const a = id + "a";
+    fCuboid(context, a, CUBE);
+    const b = id + "b";
+    fCuboid(context, b, CUBE);
+    const u = fuseUnderId(context, id + "x", [a, b]);
+    opTransform(context, id + "mv", {{ "bodies" : qCreatedBy(u, EntityType.BODY), "transform" : identityTransform() }});
+}}
+"#
+    );
+    let (found, cov) = body_rules(&query_union);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].rule, "invalid-operation-body-query");
+    assert!(found[0].message.contains("qCreatedBy targets UNION operation id + \"x\" + \"fuse\""), "{found:?}");
+    assert_eq!(cov.opaque_operation_helpers, 0, "summarized helpers are not opaque: {cov:?}");
+
+    // ... and not the body `makePair` returns, which is a union target here.
+    let target_missing = format!(
+        r#"{STD}{SUMMARIZED_HELPERS}
+export function caller(context is Context, id is Id)
+{{
+    const a = makePair(context, id + "a");
+    const b = makePair(context, id + "b");
+    opBoolean(context, id + "u", {{
+        "targets" : qCreatedBy(a, EntityType.BODY),
+        "tools" : qCreatedBy(b, EntityType.BODY),
+        "operationType" : BooleanOperationType.UNION
+    }});
+}}
+"#
+    );
+    let (found, _) = body_rules(&target_missing);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].rule, "boolean-union-tools");
+    assert_eq!(
+        found[0].message,
+        "UNION target body creator(s) [\"id + \\\"a\\\" (returned)\"] are absent from the tools; every target must also be a tool, or use a tools-only union"
+    );
+}
+
+#[test]
+fn returned_bodies_used_correctly_stay_clean_and_unknown_descendants_stay_masked() {
+    let clean = format!(
+        r#"{STD}{SUMMARIZED_HELPERS}
+export function caller(context is Context, id is Id)
+{{
+    const a = makePair(context, id + "a");
+    const b = makePair(context, id + "b");
+    opBoolean(context, id + "u", {{
+        "targets" : qCreatedBy(a, EntityType.BODY),
+        "tools" : qUnion([qCreatedBy(a, EntityType.BODY), qCreatedBy(b, EntityType.BODY)]),
+        "operationType" : BooleanOperationType.UNION
+    }});
+    const s = makeSolid(context, id + "s");
+    opTransform(context, id + "mv", {{ "bodies" : qCreatedBy(s, EntityType.BODY), "transform" : identityTransform() }});
+}}
+"#
+    );
+    let (r, cov) = run(&clean);
+    assert!(r.is_empty(), "{r:?}");
+    assert_eq!(cov.opaque_operation_helpers, 0, "{cov:?}");
+
+    // The call's opaque prefix still covers what the helper may have created
+    // under its ID and did not return: `id + "s" + "move"` is opaque there, so
+    // the near miss `id + "s" + "solidd"` is not suggested.
+    let masked = format!(
+        r#"{STD}{SUMMARIZED_HELPERS}
+export function caller(context is Context, id is Id)
+{{
+    const s = makeSolid(context, id + "s");
+    opTransform(context, id + "mv", {{ "bodies" : qCreatedBy(s, EntityType.BODY), "transform" : identityTransform() }});
+    opTransform(context, id + "mv2", {{ "bodies" : qCreatedBy(id + "s" + "solidd", EntityType.BODY), "transform" : identityTransform() }});
+}}
+"#
+    );
+    let (r, _) = run(&masked);
+    assert!(r.is_empty(), "an unknown descendant of the call's ID stays masked: {r:?}");
+
+    // Only the call's own prefix spares what the call is known to produce. An
+    // opaque helper given a shorter ID (`makeThings(context, id)`) may have
+    // made a body exactly at `id + "x" + "fuse"`, so that UNION is not concluded.
+    let shorter_opaque = format!(
+        r#"{STD}{SUMMARIZED_HELPERS}
+function makeThings(ctx is Context, i is Id) {{}}
+
+export function caller(context is Context, id is Id)
+{{
+    const a = id + "a";
+    fCuboid(context, a, CUBE);
+    const b = id + "b";
+    fCuboid(context, b, CUBE);
+    const u = fuseUnderId(context, id + "x", [a, b]);
+    makeThings(context, id);
+    opTransform(context, id + "mv", {{ "bodies" : qCreatedBy(u, EntityType.BODY), "transform" : identityTransform() }});
+}}
+"#
+    );
+    let (r, cov) = run(&shorter_opaque);
+    assert!(r.is_empty(), "a shorter opaque prefix still masks a helper-returned ID: {r:?}");
+    assert_eq!(cov.opaque_operation_helpers, 1, "makeThings is opaque: {cov:?}");
+}
+
 const HELPERS: &str = r#"
 function fuseBodies(context is Context, unionId is Id, bodyIds is array)
 {

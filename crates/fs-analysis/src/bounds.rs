@@ -52,7 +52,7 @@
 
 use crate::eval::Evaluator;
 use crate::model::ModuleModel;
-pub use crate::units::{unit_dim, Dim, UNITS};
+pub use crate::units::{unit_dim, DimVec, UNITS};
 use crate::Finding;
 use fs_syntax::ast::*;
 use fs_syntax::Severity::Info;
@@ -62,7 +62,7 @@ use std::collections::HashSet;
 pub struct BoundKind {
     pub ty: &'static str,
     pub predicate: &'static str,
-    pub dims: &'static [Dim],
+    pub dims: &'static [DimVec],
     pub integer: bool,
     pub doc: &'static str,
 }
@@ -72,28 +72,28 @@ pub const BOUND_KINDS: &[BoundKind] = &[
     BoundKind {
         ty: "LengthBoundSpec",
         predicate: "isLength",
-        dims: &[Dim::Length],
+        dims: &[DimVec::LENGTH],
         integer: false,
         doc: "https://cad.onshape.com/FsDoc/library.html#LengthBoundSpec",
     },
     BoundKind {
         ty: "AngleBoundSpec",
         predicate: "isAngle",
-        dims: &[Dim::Angle],
+        dims: &[DimVec::ANGLE],
         integer: false,
         doc: "https://cad.onshape.com/FsDoc/library.html#AngleBoundSpec",
     },
     BoundKind {
         ty: "IntegerBoundSpec",
         predicate: "isInteger",
-        dims: &[Dim::Unitless],
+        dims: &[DimVec::UNITLESS],
         integer: true,
         doc: "https://cad.onshape.com/FsDoc/library.html#IntegerBoundSpec",
     },
     BoundKind {
         ty: "RealBoundSpec",
         predicate: "isReal",
-        dims: &[Dim::Unitless],
+        dims: &[DimVec::UNITLESS],
         integer: false,
         doc: "https://cad.onshape.com/FsDoc/library.html#RealBoundSpec",
     },
@@ -516,7 +516,7 @@ fn analyze(kind: &BoundKind, entries: &[MapEntry], call: Option<Span>, mut ev: O
         }
     }
     let expected = kind.dims.iter().map(|d| d.name()).collect::<Vec<_>>().join("/");
-    if !walk_failed && kind.dims != [Dim::Unitless] {
+    if !walk_failed && kind.dims != [DimVec::UNITLESS] {
         for (u, at) in units.iter().filter(|(u, _)| *u == "unitless") {
             // Shown without the "definition.<p>: " prefix (case 34; check 16f).
             let prefix = std::mem::take(&mut out.prefix);
@@ -545,7 +545,7 @@ fn analyze(kind: &BoundKind, entries: &[MapEntry], call: Option<Span>, mut ev: O
         if *u == "unitless" && !walk_failed {
             continue;
         }
-        let dim = unit_dim(u).map(|d| d.name()).unwrap_or("");
+        let dim = unit_dim(u).map(|d| d.name().into_owned()).unwrap_or_default();
         out.push(
             "bound-spec-unit-dimension",
             *at,

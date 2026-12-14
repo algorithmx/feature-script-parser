@@ -252,12 +252,14 @@ pub fn analyze_with_coverage(module: &Module, opts: &Options) -> (Vec<Finding>, 
         scope::check(module, &model, &mut out);
         exhausted |= budget.exhausted();
     }
+    // What a local helper does to its IDs is computed once and shared: the operation pass applies it, the 2D pass reads which helpers only union.
+    let helper_summaries = operations::helper_summaries(module, &model);
     if !exhausted {
-        op_cov = operations::check_with_coverage(module, &model, &mut out);
+        op_cov = operations::check_with_coverage(module, &model, &helper_summaries, &mut out);
         exhausted |= budget.exhausted();
     }
     if !exhausted {
-        geometry2d::check(module, &budget, &mut out);
+        geometry2d::check(module, &model, &helper_summaries, &budget, &mut out);
         exhausted |= budget.exhausted();
     }
     if !exhausted {

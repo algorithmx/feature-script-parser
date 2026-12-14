@@ -28,12 +28,25 @@ enum ReturnIdEffect {
     ProducedBody { param_idx: usize },
 }
 
+/// What a local helper does to the operation and body IDs it is given: the
+/// parameter whose ID it uses for tools-only UNIONs only, the ID it returns,
+/// and the parameters it queries bodies of. Summaries let a caller apply a
+/// helper's effects at the call site instead of treating it as opaque.
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct HelperSummary {
+pub struct HelperSummary {
     pure_union_id_param: Option<usize>,
     return_id: ReturnIdEffect,
     body_query_params: Vec<usize>,
     body_query_array_params: Vec<usize>,
+}
+
+impl HelperSummary {
+    /// Does the helper do nothing but tools-only UNIONs, each under its `Id`
+    /// parameter (such as `unionBodies(context, unionId, bodyIds)`)? It never
+    /// creates a body under an ID of its own.
+    pub fn is_pure_union(&self) -> bool {
+        self.pure_union_id_param.is_some()
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,26 +91,26 @@ impl IdKey {
     }
 }
 
+/// The part a summarized helper's returned body is recorded under: the call's
+/// operation ID plus this ([`ReturnIdEffect::ProducedBody`]).
+const RETURNED_BODY: &str = "#return";
+
 impl fmt::Display for IdKey {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        if self.root.is_empty() {
-            match self.parts.split_first() {
-                Some((first, rest)) => {
-                    write!(f, "makeId({first:?})")?;
-                    for part in rest {
-                        write!(f, " + {part:?}")?;
-                    }
-                    Ok(())
-                }
-                None => write!(f, "newId()"),
-            }
-        } else {
-            write!(f, "{}", self.root)?;
-            for part in &self.parts {
-                write!(f, " + {part:?}")?;
-            }
-            Ok(())
+        // `makeId("name")` has an empty root and the name for its first part.
+        let (head, parts) = match self.parts.split_first() {
+            Some((first, rest)) if self.root.is_empty() => (format!("makeId({first:?})"), rest),
+            None if self.root.is_empty() => (String::from("newId()"), &[][..]),
+            _ => (self.root.clone(), self.parts.as_slice()),
+        };
+        write!(f, "{head}")?;
+        for part in parts.iter().filter(|part| part.as_str() != RETURNED_BODY) {
+            write!(f, " + {part:?}")?;
         }
+        if parts.iter().any(|part| part.as_str() == RETURNED_BODY) {
+            f.write_str(" (returned)")?;
+        }
+        Ok(())
     }
 }
 
@@ -223,8 +236,14 @@ struct ProducerRecord {
     order: usize,
 }
 
+/// A helper that could not be read in full may have created anything under
+/// the ID it was given. The prefix stands for that ID and everything under it,
+/// beside [`Self::known`]: what a summarized helper produces exactly.
 struct OpaquePrefix {
     prefix: IdKey,
+    /// The IDs under `prefix` whose producer kind the call records exactly
+    /// (what the helper returns): the prefix covers only the other IDs.
+    known: Vec<IdKey>,
     path: ControlPath,
     order: usize,
 }
@@ -796,26 +815,30 @@ impl<'m, 'a> Collector<'m, 'a> {
                         }
                     } else {
                         self.has_unknown_op = true;
+                        let mut known = Vec::new();
+                        match &summary.return_id {
+                            ReturnIdEffect::None => {}
+                            ReturnIdEffect::ParamSubId { param_idx, suffix, kind } => {
+                                if let Some(mut ret_id) = args.get(*param_idx).map(|e| self.eval_val(e)).and_then(|v| v.as_id().cloned()) {
+                                    ret_id.parts.extend(suffix.iter().cloned());
+                                    self.flow.record_producer(ret_id.clone(), *kind, path.clone(), order);
+                                    self.call_results.insert((expr.span.start, expr.span.end), StaticVal::Id(ret_id.clone()));
+                                    known.push(ret_id);
+                                }
+                            }
+                            ReturnIdEffect::ProducedBody { param_idx } => {
+                                if let Some(mut ret_id) = args.get(*param_idx).map(|e| self.eval_val(e)).and_then(|v| v.as_id().cloned()) {
+                                    ret_id.parts.push(RETURNED_BODY.to_string());
+                                    self.flow.record_producer(ret_id.clone(), ProducerKind::Body, path.clone(), order);
+                                    self.call_results.insert((expr.span.start, expr.span.end), StaticVal::Id(ret_id.clone()));
+                                    known.push(ret_id);
+                                }
+                            }
+                        }
                         if let Some(id) = op_id {
                             self.flow.record_producer(id.clone(), ProducerKind::Opaque, path.clone(), order);
-                            self.flow.opaque_prefixes.push(OpaquePrefix { prefix: id, path: path.clone(), order });
-                        }
-                    }
-                    match &summary.return_id {
-                        ReturnIdEffect::None => {}
-                        ReturnIdEffect::ParamSubId { param_idx, suffix, kind } => {
-                            if let Some(mut ret_id) = args.get(*param_idx).map(|e| self.eval_val(e)).and_then(|v| v.as_id().cloned()) {
-                                ret_id.parts.extend(suffix.iter().cloned());
-                                self.flow.record_producer(ret_id.clone(), *kind, path.clone(), order);
-                                self.call_results.insert((expr.span.start, expr.span.end), StaticVal::Id(ret_id));
-                            }
-                        }
-                        ReturnIdEffect::ProducedBody { param_idx } => {
-                            if let Some(mut ret_id) = args.get(*param_idx).map(|e| self.eval_val(e)).and_then(|v| v.as_id().cloned()) {
-                                ret_id.parts.push("#return".to_string());
-                                self.flow.record_producer(ret_id.clone(), ProducerKind::Body, path.clone(), order);
-                                self.call_results.insert((expr.span.start, expr.span.end), StaticVal::Id(ret_id));
-                            }
+                            // What the helper may have created under its ID, beside what it is known to produce exactly.
+                            self.flow.opaque_prefixes.push(OpaquePrefix { prefix: id, known, path: path.clone(), order });
                         }
                     }
                     for &pidx in &summary.body_query_params {
@@ -848,7 +871,7 @@ impl<'m, 'a> Collector<'m, 'a> {
                     self.flow.coverage.opaque_operation_helpers = self.flow.coverage.opaque_operation_helpers.saturating_add(1);
                     if let Some(id) = op_id {
                         self.flow.record_producer(id.clone(), ProducerKind::Opaque, path.clone(), order);
-                        self.flow.opaque_prefixes.push(OpaquePrefix { prefix: id, path, order });
+                        self.flow.opaque_prefixes.push(OpaquePrefix { prefix: id, known: Vec::new(), path, order });
                     }
                 }
             }
@@ -1235,7 +1258,14 @@ fn is_unverified_kernel_op(name: &str) -> bool {
 /// Check the statically known operation and query relations in each feature,
 /// function, operator, and lambda body independently.
 pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
-    let _ = check_with_coverage(module, model, out);
+    let _ = check_with_coverage(module, model, &helper_summaries(module, model), out);
+}
+
+/// Summaries of the module's local helpers, by name ([`HelperSummary`]). A pass
+/// that needs what a helper does to its IDs (the 2D pass asks which helpers
+/// are pure UNIONs) reads them here instead of guessing from names.
+pub fn helper_summaries(module: &Module, model: &ModuleModel) -> HashMap<String, HelperSummary> {
+    summarize_helpers(module, model, &crate::ast_util::feature_sig_spans(module))
 }
 
 fn summarize_helpers(module: &Module, model: &ModuleModel, feature_sig_spans: &HashSet<(u32, u32)>) -> HashMap<String, HelperSummary> {
@@ -1292,8 +1322,10 @@ fn summarize_helpers(module: &Module, model: &ModuleModel, feature_sig_spans: &H
                 for &ret in &collector.returned_exprs {
                     let effect = if let Some(id) = collector.eval_val(ret).as_id().cloned() {
                         if id.root == p1_name {
+                            // An opaque helper of the body given a prefix of `id` may
+                            // have produced a body exactly there: the kind is not exact.
                             match joined_producer_kind(&collector.flow, &id) {
-                                Some(kind @ (ProducerKind::Body | ProducerKind::Union)) => {
+                                Some(kind @ (ProducerKind::Body | ProducerKind::Union)) if !under_opaque_prefix(&collector.flow, &id) => {
                                     ReturnIdEffect::ParamSubId { param_idx: 1, suffix: id.parts, kind }
                                 }
                                 _ => ReturnIdEffect::None,
@@ -1422,10 +1454,16 @@ fn summarize_helpers(module: &Module, model: &ModuleModel, feature_sig_spans: &H
     summaries
 }
 
-pub fn check_with_coverage(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) -> OperationCoverage {
+/// [`check`], with the helpers' summaries from [`helper_summaries`] so that a
+/// caller computes them once, and what the pass could not verify.
+pub fn check_with_coverage(
+    module: &Module,
+    model: &ModuleModel,
+    summaries: &HashMap<String, HelperSummary>,
+    out: &mut Vec<Finding>,
+) -> OperationCoverage {
     let mut coverage = OperationCoverage::default();
     let feature_sig_spans = crate::ast_util::feature_sig_spans(module);
-    let summaries = summarize_helpers(module, model, &feature_sig_spans);
     let mut jobs: Vec<BodyJob<'_>> = Vec::new();
     let mut lambdas: Vec<(&[Param], &LambdaBody)> = Vec::new();
 
@@ -1467,7 +1505,7 @@ pub fn check_with_coverage(module: &Module, model: &ModuleModel, out: &mut Vec<F
     let mut idx = 0usize;
     while let Some((sig, is_feature_root)) = jobs.get(idx).map(|j| (j.sig, j.is_feature_root)) {
         idx = idx.saturating_add(1);
-        let mut collector = Collector::new(model, &summaries, &sig.params);
+        let mut collector = Collector::new(model, summaries, &sig.params);
         collector.visit_block(&sig.body);
         evaluate_flow(&collector.flow, is_feature_root, out);
         coverage.opaque_operation_helpers =
@@ -1482,7 +1520,7 @@ pub fn check_with_coverage(module: &Module, model: &ModuleModel, out: &mut Vec<F
     let mut lidx = 0usize;
     while let Some((params, body)) = lambdas.get(lidx).copied() {
         lidx = lidx.saturating_add(1);
-        let mut collector = Collector::new(model, &summaries, params);
+        let mut collector = Collector::new(model, summaries, params);
         match body {
             LambdaBody::Block(block) => collector.visit_block(block),
             LambdaBody::Expr(expr) => collector.visit_expr(expr),
@@ -1492,7 +1530,7 @@ pub fn check_with_coverage(module: &Module, model: &ModuleModel, out: &mut Vec<F
             coverage.opaque_operation_helpers.saturating_add(collector.flow.coverage.opaque_operation_helpers);
         coverage.unverified_kernel_ops = coverage.unverified_kernel_ops.saturating_add(collector.flow.coverage.unverified_kernel_ops);
         for sig in collector.nested_bodies {
-            let mut sub = Collector::new(model, &summaries, &sig.params);
+            let mut sub = Collector::new(model, summaries, &sig.params);
             sub.visit_block(&sig.body);
             evaluate_flow(&sub.flow, false, out);
             coverage.opaque_operation_helpers =
@@ -1713,10 +1751,28 @@ fn has_any_descendant(flow: &Flow, id: &IdKey) -> bool {
     flow.producers_by_id.keys().any(|other| other != id && id.is_prefix_of(other))
 }
 
+/// Does `opaque` stand for what may be at `id`? The prefix of a helper that
+/// could not be read in full covers its ID and everything under it -- beside
+/// [`OpaquePrefix::known`], the IDs a summarized helper produces exactly. The
+/// prefix the call of a summarized helper pushes is a prefix of what the helper
+/// returns (the call's ID plus a suffix); it covers the other, unknown
+/// descendants only, and does not mask the record it is known for. The prefix
+/// of another such helper (`helper(context, id)` beside `helper(context, id + "x")`)
+/// does.
+fn covers(opaque: &OpaquePrefix, id: &IdKey) -> bool {
+    opaque.prefix.is_prefix_of(id) && !opaque.known.iter().any(|known| known == id)
+}
+
 fn covered_by_opaque_prefix(flow: &Flow, id: &IdKey, consumer_path: &ControlPath, consumer_order: usize) -> bool {
     flow.opaque_prefixes
         .iter()
-        .any(|opaque| opaque.prefix.is_prefix_of(id) && (opaque.order < consumer_order || opaque.path.shared_loop(consumer_path)))
+        .any(|opaque| covers(opaque, id) && (opaque.order < consumer_order || opaque.path.shared_loop(consumer_path)))
+}
+
+/// Is `id` covered by the prefix of an opaque helper at all, whatever the path
+/// or the order? Such a helper may have produced a body exactly there.
+fn under_opaque_prefix(flow: &Flow, id: &IdKey) -> bool {
+    flow.opaque_prefixes.iter().any(|opaque| covers(opaque, id))
 }
 
 fn check_query(

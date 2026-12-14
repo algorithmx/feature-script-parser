@@ -5,6 +5,40 @@ The changes of each round, newest first. The rules' behaviour is documented in
 documentation and with Onshape in [docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md), and the
 memory audit in [docs/MEMORY_AUDIT.md](docs/MEMORY_AUDIT.md).
 
+## Refactor phase 1: immediate correctness (2026-12-13)
+
+Phase 1 of [Refactor_PLAN.md](Refactor_PLAN.md): layers 2.1, 3.1 and 4.1–4.2. No rule, severity
+or schema changed, and the third-party corpus is identical to the `v20` and `v20map` baselines.
+
+* **Unit dimensions are exact.** A dimension is four base exponents (`DimVec`: length, angle,
+  mass, time) instead of a name with everything else lumped together. `unit-dimension-mismatch`
+  now tells apart what it used to merge: `kilogram + second`, `newton + pascal` and a velocity
+  plus a bare number are reported (each throws at regeneration; `units.fs` requires
+  `lhs.unit == rhs.unit`), while `kilogram + gram`, `newtonMeter + joule` and
+  `(2 * meter) / (1 * second) + 1 * meter / second` stay clean. A product or quotient adds or
+  subtracts the exponents, and every unit carries its factor to SI.
+* **Helper-returned IDs are concluded.** The opaque prefix a helper's own call pushes no longer
+  masks what that call is known to produce: `qCreatedBy` on a UNION a helper made under a
+  sub-ID of the `Id` it was given, and a UNION that targets a body a helper returned, are
+  reported. An opaque helper given a shorter ID still masks that ID, and what else may lie
+  under a call's ID stays unknown.
+* **The 2D checks follow the values.** A literal array is a profile only where its values reach
+  a closed `skLineSegment` loop: as an argument, through aliases, `append`, or a helper that
+  hands it on. An unrelated 2D table beside a loft (hole centers, spline waypoints) is no
+  longer checked as a polygon. Callees are resolved through the module (the Standard Library
+  through the namespace it was imported into, and piped calls), and the pairwise-loft advisory
+  reads a union helper from its body instead of from its name: a helper that only unions is
+  recognized under any name, and one named `*_unionBodies` that subtracts is not a union.
+* **Verification.** Each new guardian fails on the previous source and passes now: the
+  dimension guardian (three findings, none before), the helper-summary guardian (none before),
+  and three 2D guardians (two false positives on tables beside a loft, a missed union helper,
+  an advisory on a subtracting helper, and missed namespaced and piped calls, all before). The
+  complete gate passed: 592 tests in debug and release with none ignored, the 76 recorded
+  Onshape checks, both `v20` corpus baselines, the three recorded mutation suites and the
+  operation/semantic one (complete recall), and peak RSS 167,248 KiB. The five recorded ORCA
+  snapshots give the same diagnostics and the same coverage as before, the opt-in advisories
+  included, and the delivered examples stay at 0 / 0 / 0.
+
 ## Example-round remediation (2026-12-11)
 
 All eleven root causes from the FeatureScript example rounds are fixed, with all 19 former opt-in defect probes running in the normal suite.

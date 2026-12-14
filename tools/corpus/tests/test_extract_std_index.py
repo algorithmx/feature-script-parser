@@ -62,6 +62,49 @@ class ExtractStdIndexTests(unittest.TestCase):
         self.assertEqual(child.get("fields", []), [])
         self.assertEqual(fields[1]["name"], "sibling")
 
+    def test_reexports_are_read_from_the_librarys_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            mirror = Path(directory) / "std"
+            mirror.mkdir()
+            (mirror / "a.fs").write_text(
+                'FeatureScript 1;\n'
+                '// export import(path : "onshape/std/commented.fs", version : "1");\n'
+                'import(path : "onshape/std/plain.fs", version : "1");\n'
+                'export import(path : "onshape/std/b.fs", version : "1");\n'
+                'export import(path : "onshape/std/c.fs", version : "1");\n',
+                encoding="utf-8",
+            )
+            for name in ("b.fs", "c.fs", "plain.fs", "notes.txt"):
+                (mirror / name).write_text("FeatureScript 1;\n", encoding="utf-8")
+            index = Path(directory) / "std_index.json"
+            documented = {"source": "s", "fetched": "f", "note": "n", "modules": {"a.fs": []}}
+            index.write_text(json.dumps(documented, indent=0), encoding="utf-8")
+
+            def record(*extra):
+                return subprocess.run(
+                    [sys.executable, "-I", str(SCRIPT), "--reexports", str(mirror), str(index), *extra],
+                    capture_output=True,
+                    text=True,
+                )
+
+            written = record()
+            self.assertEqual(written.returncode, 0, written.stderr)
+            recorded = json.loads(index.read_text(encoding="utf-8"))
+            # Only a line that starts with `export import` re-exports; a plain import does not.
+            self.assertEqual(recorded["reexports"], {"a.fs": ["b.fs", "c.fs"]})
+            self.assertEqual(recorded["source_modules"], ["a.fs", "b.fs", "c.fs", "plain.fs"])
+            self.assertEqual({key: value for key, value in recorded.items() if key not in ("reexports", "source_modules")}, documented)
+            self.assertEqual(record("--check").returncode, 0)
+
+            # The copy moved: the record no longer matches it.
+            (mirror / "a.fs").write_text("FeatureScript 1;\n", encoding="utf-8")
+            self.assertEqual(record("--check").returncode, 1)
+
+            # A file in another format is left alone.
+            index.write_text(index.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+            self.assertNotEqual(record().returncode, 0)
+            self.assertTrue(index.read_text(encoding="utf-8").endswith("}\n"))
+
 
 if __name__ == "__main__":
     unittest.main()

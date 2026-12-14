@@ -9,9 +9,65 @@ predicates, and definition-map fields of operations/functions).
 Usage:
   curl -sL https://cad.onshape.com/FsDoc/library.html -o library.html
   python3 tools/extract_std_index.py library.html > crates/fs-analysis/data/std_index.json
-"""
-import html, json, re, sys, datetime
 
+  With a clone of https://github.com/javawizard/onshape-std-library-mirror as a
+  second argument, the index also records what the library's source tells: its
+  modules, and what each one re-exports. That part alone can be written into an
+  existing index, or checked against it (tools/gate.sh does):
+  python3 tools/extract_std_index.py --reexports <std-mirror-dir> <std_index.json> [--check]
+"""
+import datetime
+import html
+import json
+import os
+import re
+import sys
+
+
+def source_facts(mirror_dir):
+    """What the library's source tells that its documentation does not: every module of the
+    source, and what each one re-exports (the modules of its `export import`s). A plain
+    `import` inside a module is not re-exported to whoever imports the module."""
+    modules, reexports = [], {}
+    for name in sorted(os.listdir(mirror_dir)):
+        path = os.path.join(mirror_dir, name)
+        if not name.endswith(".fs") or not os.path.isfile(path):
+            continue
+        with open(path, encoding="utf-8") as handle:
+            source = handle.read()
+        modules.append(name)
+        targets = re.findall(r'^[ \t]*export import\(\s*path\s*:\s*"onshape/std/([^"/]+)"', source, re.M)
+        if targets:
+            reexports[name] = sorted(set(targets))
+    return {"reexports": reexports, "source_modules": modules}
+
+
+if len(sys.argv) > 1 and sys.argv[1] == "--reexports":
+    # The documented symbols come from the page and these from the source:
+    # this rewrites (or checks) the two keys and leaves the rest as it is.
+    mirror_dir, index_path = sys.argv[2], sys.argv[3]
+    check = "--check" in sys.argv[4:]
+    with open(index_path, encoding="utf-8") as handle:
+        original = handle.read()
+    index = json.loads(original)
+    if json.dumps(index, indent=0, sort_keys=False) != original:
+        sys.exit("extract_std_index.py: %s is not in this tool's format; regenerate it" % index_path)
+    found = source_facts(mirror_dir)
+    differing = sorted(key for key, value in found.items() if index.get(key) != value)
+    if check and differing:
+        sys.exit(
+            "extract_std_index.py: %s of %s differ from %s (%s)\n"
+            "run: python3 tools/extract_std_index.py --reexports <std-mirror-dir> %s"
+            % (", ".join(differing), index_path, mirror_dir, "set, or not recorded" if any(key not in index for key in differing) else "see the mirror", index_path)
+        )
+    if check:
+        print("ok: `reexports` (%d modules) and `source_modules` (%d) as in the mirror" % (len(found["reexports"]), len(found["source_modules"])))
+    else:
+        index.update(found)
+        with open(index_path, "w", encoding="utf-8") as handle:
+            json.dump(index, handle, indent=0, sort_keys=False)
+        print("wrote `reexports` of %d modules and `source_modules` (%d) into %s" % (len(found["reexports"]), len(found["source_modules"]), index_path))
+    sys.exit(0)
 
 def parse_condition(raw):
     """'Required if `endBound` is `BLIND` or `UP_TO_VERTEX`.' ->
@@ -55,7 +111,8 @@ def normalize_containers(fields):
             field["requirement"] = "optional"
 
 
-src = open(sys.argv[1], encoding="utf-8").read()
+with open(sys.argv[1], encoding="utf-8") as handle:
+    src = handle.read()
 files = re.split(r'<div class="fs-file">', src)[1:]
 modules = {}
 for f in files:
@@ -172,9 +229,12 @@ for f in files:
         syms.append(entry)
     modules[mod] = syms
 
-json.dump({
+index = {
     "source": "https://cad.onshape.com/FsDoc/library.html",
     "fetched": datetime.date.today().isoformat(),
     "note": "Extracted by tools/extract_std_index.py from the official page; overloads appear once per signature.",
     "modules": modules,
-}, sys.stdout, indent=0, sort_keys=False)
+}
+if len(sys.argv) > 2:
+    index.update(source_facts(sys.argv[2]))
+json.dump(index, sys.stdout, indent=0, sort_keys=False)

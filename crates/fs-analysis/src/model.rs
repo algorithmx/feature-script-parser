@@ -385,22 +385,16 @@ impl<'a> ModuleModel<'a> {
         !self.scope_syms(name).is_empty() || (self.std_fallback && StdIndex::get().contains(name))
     }
 
-    /// Under `--no-std` (`std_fallback`), would `name` collide with a visible
-    /// documented std export? Umbrella imports (`geometry.fs` / `common.fs`)
-    /// make documented exports visible; narrower module imports (`units.fs`)
-    /// only check symbols documented under those modules.
+    /// Under `--no-std` (`std_fallback`), would `name` collide with a
+    /// documented std export that the module's imports make visible? A symbol
+    /// is visible when its module is imported, or re-exported by one that is,
+    /// and so on: an umbrella imports what it re-exports, not the whole library.
     pub fn std_fallback_collides(&self, name: &str) -> bool {
         if !self.std_fallback {
             return false;
         }
-        let syms = StdIndex::get().lookup(name);
-        if syms.is_empty() {
-            return false;
-        }
-        if self.std_imports.iter().any(|m| m == "geometry.fs" || m == "common.fs") {
-            return true;
-        }
-        syms.iter().any(|s| self.std_imports.contains(&s.module))
+        let index = StdIndex::get();
+        index.lookup(name).iter().any(|s| index.reexported(&self.std_imports, &s.module))
     }
 
     /// Documented std symbols named `name` that this module can see.
@@ -594,9 +588,11 @@ impl<'a> ModuleModel<'a> {
         self.globals.contains_key(name) || self.std_has(name)
     }
 
-    /// Is the std module `file` known (documented, or present in the std copy)?
+    /// Is the std module `file` known: documented, a module of the library's
+    /// source as recorded, or present in the std copy?
     pub fn std_module_known(file: &str, graph: Option<&StdGraph>) -> bool {
-        StdIndex::get().module_documented(file) || graph.is_some_and(|g| g.has_module(file))
+        let index = StdIndex::get();
+        index.module_documented(file) || index.module_in_source(file) || graph.is_some_and(|g| g.has_module(file))
     }
 }
 

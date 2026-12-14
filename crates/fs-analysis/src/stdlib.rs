@@ -90,6 +90,12 @@ struct RawIndex {
     source: String,
     fetched: String,
     modules: BTreeMap<String, Vec<StdSymbol>>,
+    /// What the library's source tells that its documentation does not: what
+    /// each module re-exports, and every module of the source.
+    #[serde(default)]
+    reexports: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    source_modules: Vec<String>,
 }
 
 #[derive(Debug)]
@@ -99,6 +105,8 @@ pub struct StdIndex {
     pub modules: HashSet<String>,
     by_name: HashMap<String, Vec<StdSymbol>>,
     typecheck_of: HashMap<String, String>,
+    reexports: BTreeMap<String, Vec<String>>,
+    source_modules: HashSet<String>,
 }
 
 impl StdIndex {
@@ -106,10 +114,11 @@ impl StdIndex {
         static INDEX: OnceLock<StdIndex> = OnceLock::new();
         INDEX.get_or_init(|| {
             let raw: RawIndex = serde_json::from_str(include_str!("../data/std_index.json")).unwrap_or_default();
+            let RawIndex { source, fetched, modules: documented, reexports, source_modules } = raw;
             let mut by_name: HashMap<String, Vec<StdSymbol>> = HashMap::new();
             let mut typecheck_of = HashMap::new();
             let mut modules = HashSet::new();
-            for (module, syms) in raw.modules {
+            for (module, syms) in documented {
                 modules.insert(module.clone());
                 for mut s in syms {
                     s.module = module.clone();
@@ -121,7 +130,7 @@ impl StdIndex {
                     }
                 }
             }
-            StdIndex { source: raw.source, fetched: raw.fetched, modules, by_name, typecheck_of }
+            StdIndex { source, fetched, modules, by_name, typecheck_of, reexports, source_modules: source_modules.into_iter().collect() }
         })
     }
 
@@ -158,6 +167,30 @@ impl StdIndex {
     }
     pub fn module_documented(&self, module_file: &str) -> bool {
         self.modules.contains(module_file)
+    }
+
+    /// Is `module` among the modules of the library's source, as recorded?
+    pub fn module_in_source(&self, module: &str) -> bool {
+        self.source_modules.contains(module)
+    }
+
+    /// Is `module` reached from `imports`: imported itself, or re-exported by
+    /// a module that is, and so on? An umbrella imports what it re-exports.
+    pub fn reexported(&self, imports: &[String], module: &str) -> bool {
+        let mut seen: HashSet<&str> = HashSet::new();
+        let mut queue: Vec<&str> = imports.iter().map(String::as_str).collect();
+        while let Some(current) = queue.pop() {
+            if current == module {
+                return true;
+            }
+            if !seen.insert(current) {
+                continue;
+            }
+            if let Some(targets) = self.reexports.get(current) {
+                queue.extend(targets.iter().map(String::as_str));
+            }
+        }
+        false
     }
 }
 

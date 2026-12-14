@@ -24,6 +24,7 @@ and release branches.
 | Onshape records | `python3 tools/onshape/record.py --check` | `tests/onshape/checks/RESULTS.md` is the generated form of `results.json` |
 | scratch cleanup | `node --test tools/onshape/studios.test.mjs` | cleanup preserves the permanent Feature Studio and requires the pre-creation inventory |
 | std history | `python3 tools/corpus/std_history.py --check-mirror` | the 200 versions in the public mirror reproduce the corresponding portion of the embedded history |
+| std re-exports | `python3 tools/extract_std_index.py --reexports "$FS_STD_DIR" crates/fs-analysis/data/std_index.json --check` | the `reexports` and `source_modules` recorded in `std_index.json` are those of the Standard Library copy (skipped without one) |
 | baselines | `python3 tools/update_baselines.py --check` | `docs/BASELINES.md` is the generated form of `docs/baselines.json` |
 
 The std copy is found through `FS_STD_DIR`, `FS_CORPUS_DIR`, the linted file's own
@@ -42,8 +43,8 @@ digests that stand in for them are in `docs/BASELINES.md`.
 |---|---|---|
 | corpus | `python3 tools/corpus/measure.py candidate "$FSCRIPT_BIN"` | six reports over the models and the std copy: nothing changed in the linter's output |
 | corpus (mapped) | `python3 tools/corpus/measure.py candidate-map "$FSCRIPT_BIN" --import-map corpus/import-map.json` | the same with the import map, which resolves 63 element ids the unmapped run cannot |
-| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate" unmapped` | the normalized findings match the `v21` baseline |
-| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate-map" mapped` | the normalized findings match the `v21map` baseline |
+| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate" unmapped` | the normalized findings match the `v22` baseline |
+| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate-map" mapped` | the normalized findings match the `v22map` baseline |
 | mutation suites | `python3 tools/corpus/mutate.py --relint "runs/$suite" ...` + deterministic `mutation-ops` | the 974 + 974 + 90 recorded mutants plus the 75 operation/semantic corpus mutants are detected with complete recall and matching digests |
 | mutation baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/$suite/results.json" "$suite"` | the same, by digest |
 | peak memory | `/usr/bin/time -f '%M' fscript lint corpus/tmp-models --std ... --import-map ... --format json` | records peak RSS for comparison with `docs/BASELINES.md` |

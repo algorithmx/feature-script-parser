@@ -249,8 +249,8 @@ pub const RULES: &[RuleInfo] = &[
     r!("invalid-import-version", Error, "structure", DocDerived, "https://cad.onshape.com/FsDoc/top-level.html (Imports); https://cad.onshape.com/FsDoc/imports.html", "Import version string is not a version number (e.g. `\"✨\"` or `\"\"`).")
         .onshape("red \"Invalid version in import: onshape/std/geometry.fs@✨\" (cases 02, 25 [C])")
         .std_module_exempt(),
-    r!("unknown-std-module", Warning, "structure", DocDerived, "https://cad.onshape.com/FsDoc/library.html", "`onshape/std/X.fs` import of a module not in the Standard Library documentation.")
-        .onshape("CONFIRMED yellow \"Module not found for import: (path : ..., version : ...)\" (case 25 [B])")
+    r!("unknown-std-module", Warning, "structure", DocDerived, "https://cad.onshape.com/FsDoc/library.html", "`onshape/std/X.fs` import of a module that is in neither the Standard Library documentation nor, as recorded beside it, the library's source.")
+        .onshape("CONFIRMED yellow \"Module not found for import: (path : ..., version : ...)\" (case 25 [B]); the modules the documentation does not list and the library's source has are not reported")
         .when_older(Severity::Info, "the module may have existed at version {N}"),
     r!("predicate-function-name-clash", Warning, "structure", DocDerived, "https://cad.onshape.com/FsDoc/top-level.html (Overload resolution)", "A predicate cannot have the same name as a function.")
         .onshape("silent (case 29 [G]); beyond Onshape static"),
@@ -258,7 +258,7 @@ pub const RULES: &[RuleInfo] = &[
         .onshape("silent (case 27 [C])"),
     r!("duplicate-top-level", Info, "structure", Unverified, "https://cad.onshape.com/FsDoc/top-level.html", "Constant/enum/type declared twice in a module; warning when a later declaration changes the effective kind or initializer, info for an equivalent repeat.")
         .onshape("silent (case 27 [A]); the changed-initializer warning is the linter's modeling-hazard policy"),
-    r!("duplicate-imported-top-level", Error, "structure", Unverified, "https://cad.onshape.com/FsDoc/top-level.html", "Local top-level constant collides with a visible unqualified imported export (including documented std exports in `--no-std` mode); overloadable functions/operators, feature definitions, and enum/type declarations are not included.")
+    r!("duplicate-imported-top-level", Error, "structure", Unverified, "https://cad.onshape.com/FsDoc/top-level.html", "Local top-level constant collides with a visible unqualified imported export (in `--no-std` mode, with a documented std export that the imported modules make visible: its own module imported, or re-exported by one that is); overloadable functions/operators, feature definitions, and enum/type declarations are not included.")
         .onshape("red \"Duplicate top level symbol name 'LENGTH_BOUNDS'\" when a local constant collided with the valueBounds.fs export (example-07-drafted-enclosure); local enum Color, function tag, and defineFeature constants extendSurface/measureDistance beside imported std names are silent in existing Onshape fixtures/corpus"),
     r!("duplicate-enum-member", Error, "structure", Unverified, "https://cad.onshape.com/FsDoc/top-level.html (Enumeration declarations)", "Enum member declared twice.")
         .onshape("red \"Duplicate enumeration A\" (case 27 [B])"),

@@ -34,7 +34,7 @@ only: symbol visibility, signatures, typechecks. They are never grammar evidence
 | module | contents |
 |---|---|
 | `rules.rs` | The rule registry: one `RuleInfo` per rule with default severity, category, basis, documentation URL, summary, Onshape evidence and behaviour flags (below). `markdown_table()` generates docs/RULES.md (a test keeps it in sync). |
-| `stdlib.rs` | Documentation index (`data/std_index.json`, extracted from library.html): documented std symbols, signatures, recursive definition-map fields (nested `<ul>` name cells), enum members. |
+| `stdlib.rs` | Documentation index (`data/std_index.json`, extracted from library.html): documented std symbols, signatures, recursive definition-map fields (nested `<ul>` name cells), enum members. Beside the documentation, what the library's source tells (`extract_std_index.py --reexports`, checked by the gate): every module of the source (`source_modules`) and what each one re-exports (`reexports`), so that `--no-std` reads a symbol's visibility as `--std` does (`StdIndex::reexported`). |
 | `stdgraph.rs` | A local std copy as data: export graph per module, declared signatures of undocumented functions, field facts read from the source (`definition.x` reads, precondition checks, doc comments) for named functions and const/var function literals, the copy's FeatureScript version. |
 | `facts.rs` | Observed Onshape and cited std-source behaviour as data (`data/onshape_facts.json`), each entry with its evidence, e.g. definition fields that are documented as required but not required in practice or are waived under a value-aware condition. |
 | `imports.rs` | Import maps and resolution of other Feature Studios (`<eid>.fs` beside the file or `--import-map`), near-miss matching. |

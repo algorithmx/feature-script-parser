@@ -84,6 +84,13 @@ else
   python3 tools/corpus/std_history.py --check
 fi
 
+step "the Standard Library re-exports on record"
+if [ -n "${FS_STD_DIR:-}" ]; then
+  python3 tools/extract_std_index.py --reexports "$FS_STD_DIR" crates/fs-analysis/data/std_index.json --check
+else
+  echo "skipped: no Standard Library copy (set FS_STD_DIR)"
+fi
+
 step "the baseline document"
 python3 tools/update_baselines.py --check
 

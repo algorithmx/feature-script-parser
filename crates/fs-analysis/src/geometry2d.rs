@@ -25,6 +25,7 @@ use crate::facts_ir::Call;
 use crate::model::{ModuleModel, NsKind};
 use crate::operations::HelperSummary;
 use crate::scope::literal_key;
+use crate::units::DimVec;
 use crate::{Budget, Finding};
 use fs_syntax::ast::*;
 use fs_syntax::visit::{self, Visitor};
@@ -48,7 +49,10 @@ struct Point2 {
 
 #[derive(Clone, Debug)]
 struct Section<'a> {
+    /// The station as written (a length: in millimeters).
     pos: f64,
+    /// The station in millimeters, where that is known.
+    mm: Option<f64>,
     points: Vec<Point2>,
     span: Span,
     _marker: std::marker::PhantomData<&'a ()>,
@@ -429,7 +433,7 @@ fn literal_kind(consts: &mut ConstEval, init: &Expr, declared: Option<&HashSet<&
     if (4..=MAX_POLYGON_VERTICES).contains(&items.len()) && items.iter().all(|item| point2(consts, item, declared).is_some()) {
         return Some(Kind::Ring);
     }
-    extract_section_table(consts, items, declared).is_some().then_some(Kind::Table)
+    extract_section_table(consts, items, declared, &HashMap::new()).is_some().then_some(Kind::Table)
 }
 
 /// How a value stands to the array it comes from. The array is a table of
@@ -648,6 +652,7 @@ impl<'a> Walk<'a> {
 }
 
 struct ProfileFlow<'a, 'm> {
+    module: &'a Module,
     model: &'m ModuleModel<'a>,
     consts: ConstEval<'m, 'a>,
     units: Vec<Unit<'a>>,
@@ -930,6 +935,7 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
         let units = collector.units.len();
         let literals = collector.literals.len();
         Self {
+            module,
             model,
             consts: ConstEval::new(model),
             units: collector.units,
@@ -1207,13 +1213,14 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
     }
 
     fn report(&mut self, budget: &Budget, out: &mut Vec<Finding>) {
+        let stations = station_units(self.module, &mut self.consts);
         for (idx, literal) in self.literals.iter().enumerate() {
             if budget.exhausted() {
                 return;
             }
             if let Some(Some(lofted)) = self.ground.get(idx) {
                 let declared = declared_of(&self.units, literal.unit);
-                check_literal_table_or_ring(&mut self.consts, literal.init, literal.name, declared, *lofted, out);
+                check_literal_table_or_ring(&mut self.consts, literal.init, literal.name, declared, *lofted, &stations, out);
             }
         }
     }
@@ -1678,6 +1685,7 @@ fn check_literal_table_or_ring(
     name: &str,
     declared: Option<&HashSet<&str>>,
     is_loft: bool,
+    stations: &HashMap<String, Option<f64>>,
     out: &mut Vec<Finding>,
 ) {
     let e = strip_paren(expr);
@@ -1712,13 +1720,19 @@ fn check_literal_table_or_ring(
         }
     }
 
-    // Try section table: array of map literals, each with a numeric station key and a 2D point array key.
-    if let Some(sections) = extract_section_table(consts, items, declared) {
+    // Try section table: array of map literals, each with a station key and a 2D point array key.
+    if let Some(sections) = extract_section_table(consts, items, declared, stations) {
         check_section_table(&sections, name, is_loft, out);
     }
 }
 
-fn extract_section_table<'a>(consts: &mut ConstEval, items: &'a [Expr], declared: Option<&HashSet<&str>>) -> Option<Vec<Section<'a>>> {
+/// `stations`: the length unit the module gives a key, in millimeters per unit.
+fn extract_section_table<'a>(
+    consts: &mut ConstEval,
+    items: &'a [Expr],
+    declared: Option<&HashSet<&str>>,
+    stations: &HashMap<String, Option<f64>>,
+) -> Option<Vec<Section<'a>>> {
     if items.len() < 2 {
         return None;
     }
@@ -1738,8 +1752,10 @@ fn extract_section_table<'a>(consts: &mut ConstEval, items: &'a [Expr], declared
             pts_keys.push(k);
         }
     }
-    let pos_key = num_keys.first()?.clone();
+    let pos_key = station_key(consts, items, declared, &num_keys)?;
     let pts_key = pts_keys.first()?.clone();
+    // A bare number is in the unit the module gives the key; a length needs none.
+    let per_unit = stations.get(pos_key.as_str()).copied().flatten();
 
     let mut sections = Vec::with_capacity(items.len());
     for item in items {
@@ -1752,9 +1768,49 @@ fn extract_section_table<'a>(consts: &mut ConstEval, items: &'a [Expr], declared
         if points.len() > MAX_POLYGON_VERTICES {
             return None;
         }
-        sections.push(Section { pos, points, span: u.span, _marker: std::marker::PhantomData });
+        sections.push(Section {
+            pos: pos.written(),
+            mm: pos.in_millimeters(per_unit),
+            points,
+            span: u.span,
+            _marker: std::marker::PhantomData,
+        });
     }
     Some(sections)
+}
+
+/// The key of the station among the keys with a numeric value: the only one,
+/// else the only one whose value differs between sections. A key that comes
+/// first and never changes (`scale`) is not the station. With several
+/// candidates, which one is the station would be a guess, and the table is
+/// not read.
+fn station_key(consts: &mut ConstEval, items: &[Expr], declared: Option<&HashSet<&str>>, num_keys: &[String]) -> Option<String> {
+    if let [only] = num_keys {
+        return Some(only.clone());
+    }
+    let mut varying = Vec::new();
+    for key in num_keys {
+        let mut values: Vec<f64> = Vec::new();
+        for item in items {
+            let ExprKind::Map(entries) = &strip_paren(item).kind else { continue };
+            let Some(entry) = entries.iter().find(|en| literal_key(&en.key).as_deref() == Some(key.as_str())) else {
+                continue;
+            };
+            if let Some(pos) = station(consts, &entry.value, declared) {
+                let value = pos.written();
+                if !values.iter().any(|other| (other - value).abs() <= GEOM_EPS) {
+                    values.push(value);
+                }
+            }
+        }
+        if values.len() > 1 {
+            varying.push(key.clone());
+        }
+    }
+    match varying.as_slice() {
+        [only] => Some(only.clone()),
+        _ => None,
+    }
 }
 
 fn check_section_table(sections: &[Section<'_>], name: &str, is_loft: bool, out: &mut Vec<Finding>) {
@@ -1805,12 +1861,16 @@ fn check_section_table(sections: &[Section<'_>], name: &str, is_loft: bool, out:
                 curr.span,
                 format!("section at position {} in `{name}` is duplicate or out of axial order after {}", curr.pos, prev.pos),
             ));
-        } else if delta.abs() < 0.1 {
-            out.push(Finding::new(
-                "loft-section-tight-spacing",
-                curr.span,
-                format!("section at position {} in `{name}` is only {:.4} mm from previous station {}", curr.pos, delta.abs(), prev.pos),
-            ));
+        } else if let (Some(mm), Some(prev_mm)) = (curr.mm, prev.mm) {
+            // Only where the stations are known to be lengths in millimeters: a bare number is not read as one.
+            let apart = (mm - prev_mm).abs();
+            if apart < 0.1 {
+                out.push(Finding::new(
+                    "loft-section-tight-spacing",
+                    curr.span,
+                    format!("section at position {} in `{name}` is only {:.4} mm from previous station {}", curr.pos, apart, prev.pos),
+                ));
+            }
         }
 
         // Winding flip between adjacent simple sections.
@@ -1920,9 +1980,112 @@ fn scope_of<'d>(declared: Option<&'d HashSet<&str>>) -> impl Fn(&str) -> LocalVa
     }
 }
 
-/// The axial station of a section: a bare number.
-fn station(consts: &mut ConstEval, e: &Expr, declared: Option<&HashSet<&str>>) -> Option<f64> {
-    consts.number_in(e, &scope_of(declared))
+/// The axial station of a section: a bare number, in whatever unit the module
+/// gives the key, or a length.
+#[derive(Clone, Copy, Debug)]
+enum Station {
+    Number(f64),
+    /// In millimeters.
+    Length(f64),
+}
+
+impl Station {
+    /// As written (a length: in millimeters): the order is read from it.
+    fn written(self) -> f64 {
+        match self {
+            Self::Number(n) | Self::Length(n) => n,
+        }
+    }
+
+    /// In millimeters: a length always; a number where the module gives the
+    /// key a length unit (`per_unit`: millimeters per unit).
+    fn in_millimeters(self, per_unit: Option<f64>) -> Option<f64> {
+        match self {
+            Self::Length(mm) => Some(mm),
+            Self::Number(n) => per_unit.map(|per_unit| n * per_unit),
+        }
+    }
+}
+
+fn station(consts: &mut ConstEval, e: &Expr, declared: Option<&HashSet<&str>>) -> Option<Station> {
+    let scope = scope_of(declared);
+    if let Some(n) = consts.number_in(e, &scope) {
+        return Some(Station::Number(n));
+    }
+    match consts.value_in(e, &scope) {
+        Some(ConstValue::Quantity(dim, mm)) if dim == DimVec::LENGTH && mm.is_finite() => Some(Station::Length(mm)),
+        _ => None,
+    }
+}
+
+/// A length, in millimeters: a bare number is not one.
+fn length_mm(value: Option<ConstValue>) -> Option<f64> {
+    match value {
+        Some(ConstValue::Quantity(dim, mm)) if dim == DimVec::LENGTH && mm.is_finite() => Some(mm),
+        _ => None,
+    }
+}
+
+/// The keys a read of `expr` goes through: `x.<name>` and `x["<name>"]`.
+fn read_keys<'a>(expr: &'a Expr, out: &mut Vec<&'a str>) {
+    struct V<'a, 'o>(&'o mut Vec<&'a str>);
+    impl<'a> Visitor<'a> for V<'a, '_> {
+        fn visit_expr(&mut self, e: &'a Expr) {
+            match &e.kind {
+                ExprKind::Function(_) | ExprKind::Lambda { .. } => return,
+                ExprKind::Member { name, .. } => self.0.push(name.name.as_str()),
+                ExprKind::Index { index, .. } => {
+                    if let ExprKind::Str(key) = &strip_paren(index).kind {
+                        self.0.push(key.as_str());
+                    }
+                }
+                _ => {}
+            }
+            visit::walk_expr(self, e);
+        }
+    }
+    V(out).visit_expr(expr);
+}
+
+/// The length unit the module gives a key of a section table: where it
+/// multiplies a read of the key by a length unit, in millimeters per unit
+/// (`secs[i].position * meter`: 1000). `None` for a key it multiplies by more
+/// than one; a key it never does is absent. A bare number is not assumed to be
+/// in any unit.
+fn station_units(module: &Module, consts: &mut ConstEval) -> HashMap<String, Option<f64>> {
+    struct Products<'a>(Vec<(&'a Expr, &'a Expr)>);
+    impl<'a> Visitor<'a> for Products<'a> {
+        fn visit_expr(&mut self, e: &'a Expr) {
+            if let ExprKind::Binary { op: BinaryOp::Mul, lhs, rhs } = &e.kind {
+                self.0.push((lhs.as_ref(), rhs.as_ref()));
+            }
+            visit::walk_expr(self, e);
+        }
+    }
+    // A unit is a name: reading anything else as one would cost the whole module's arithmetic.
+    let is_name = |e: &&Expr| matches!(strip_paren(e).kind, ExprKind::Ident(_) | ExprKind::Qualified { .. });
+    let mut products = Products(Vec::new());
+    products.visit_module(module);
+    let mut units: HashMap<String, Option<f64>> = HashMap::new();
+    let mut keys: Vec<&str> = Vec::new();
+    for (lhs, rhs) in products.0.iter().filter(|(lhs, rhs)| is_name(lhs) || is_name(rhs)) {
+        let (per_unit, other) = match (length_mm(consts.value(lhs)), length_mm(consts.value(rhs))) {
+            (Some(per_unit), None) => (per_unit, rhs),
+            (None, Some(per_unit)) => (per_unit, lhs),
+            // Neither side is a length unit, or both are.
+            _ => continue,
+        };
+        read_keys(other, &mut keys);
+        for key in &keys {
+            let kept = match units.get(*key) {
+                Some(Some(previous)) if *previous == per_unit => Some(per_unit),
+                None => Some(per_unit),
+                _ => None,
+            };
+            units.insert(key.to_string(), kept);
+        }
+    }
+    units
 }
 
 /// The coordinates of a 2D point, in millimeters: a vector of two lengths

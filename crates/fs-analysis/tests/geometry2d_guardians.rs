@@ -14,6 +14,20 @@ use fs_analysis::{analyze, Options};
 
 const STD: &str = "FeatureScript 3132;\nimport(path : \"onshape/std/common.fs\", version : \"3132.0\");\n";
 
+const SKETCH_LOOP_ONLY: &str = r#"
+function sketchLoop(context is Context, id is Id, pts is array)
+{
+    const s = newSketchOnPlane(context, id, { "sketchPlane" : plane(WORLD_ORIGIN, Z_DIRECTION, X_DIRECTION) });
+    const n = size(pts);
+    for (var i = 0; i < n; i += 1)
+    {
+        const j = (i + 1 == n) ? 0 : i + 1;
+        skLineSegment(s, "seg" ~ i, { "start" : pts[i] * millimeter, "end" : pts[j] * millimeter });
+    }
+    skSolve(s);
+}
+"#;
+
 const SKETCH_AND_LOFT_HELPERS: &str = r#"
 function sketchLoop(context is Context, id is Id, pts is array)
 {
@@ -33,6 +47,8 @@ function loftTable(context is Context, id is Id, secs is array)
     for (var i = 0; i < size(secs); i += 1)
     {
         const pid = id + ("p" ~ i);
+        // The station is a length in millimeters here: the module says so where it uses the key.
+        debug(context, vector(0, 0, secs[i].position) * millimeter);
         sketchLoop(context, pid, secs[i].points);
         qs = append(qs, qSketchRegion(pid, true));
     }
@@ -218,6 +234,110 @@ export function single(context is Context, id is Id) {{ loftTable(context, id + 
     let all_single = rules(&single_loft);
     assert!(!all_single.contains(&"loft-pairwise-span-union".to_string()), "{all_single:?}");
     assert!(!all_single.contains(&"loft-section-tight-spacing".to_string()), "{all_single:?}");
+}
+
+#[test]
+fn the_station_is_the_key_whose_value_is_the_axial_position() {
+    const SQUARE: &str = r#"[vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)]"#;
+    let table = |third: &str| {
+        format!(
+            r#"{STD}{SKETCH_AND_LOFT_HELPERS}
+const SCALED = [
+    {{ "scale" : 1, "z" : 0,  "points" : {SQUARE} }},
+    {{ "scale" : 1, "z" : 10, "points" : {SQUARE} }},
+    {{ "scale" : 1, "z" : {third}, "points" : {SQUARE} }}
+];
+export function build(context is Context, id is Id) {{ loftTable(context, id + "s", SCALED); }}
+"#
+        )
+    };
+    // A number that comes first and never changes is not the station.
+    let found = active_rules(&table("20"));
+    assert!(found.is_empty(), "a constant `scale` is not the station: {found:?}");
+    // ... and the station it hid is read.
+    let found = active_rules(&table("5"));
+    assert!(found.contains(&"loft-section-duplicate-station".to_string()), "10 -> 5 after 0 -> 10 is out of order: {found:?}");
+
+    // Two numbers that both change: which one is the station is not read.
+    let two_changing = format!(
+        r#"{STD}{SKETCH_AND_LOFT_HELPERS}
+const BOTH = [
+    {{ "width" : 4, "z" : 0, "points" : {SQUARE} }},
+    {{ "width" : 6, "z" : 5, "points" : {SQUARE} }}
+];
+export function build(context is Context, id is Id) {{ loftTable(context, id + "b", BOTH); }}
+"#
+    );
+    let found = active_rules(&two_changing);
+    assert!(found.is_empty(), "{found:?}");
+}
+
+#[test]
+fn a_station_may_carry_a_unit_and_tight_spacing_needs_it() {
+    const SQUARE: &str = r#"[vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)]"#;
+    const LOFT_ONLY: &str = r#"
+function loftOnly(context is Context, id is Id, secs is array)
+{
+    var qs = [];
+    for (var i = 0; i < size(secs); i += 1)
+    {
+        const pid = id + ("p" ~ i);
+        sketchLoop(context, pid, secs[i].points);
+        qs = append(qs, qSketchRegion(pid, true));
+    }
+    opLoft(context, id + "loft", { "profileSubqueries" : qs, "bodyType" : ToolBodyType.SOLID });
+}
+"#;
+    // Stations written with a unit: out of axial order, and closer than 0.1 mm.
+    let lengths = format!(
+        r#"{STD}{SKETCH_AND_LOFT_HELPERS}
+const ALONG = [
+    {{ "position" : 0 * millimeter,  "points" : {SQUARE} }},
+    {{ "position" : 5 * millimeter,  "points" : {SQUARE} }},
+    {{ "position" : 4 * millimeter,  "points" : {SQUARE} }},
+    {{ "position" : 4.05 * millimeter, "points" : {SQUARE} }}
+];
+export function build(context is Context, id is Id) {{ loftTable(context, id + "l", ALONG); }}
+"#
+    );
+    let found = rules(&lengths);
+    assert!(found.contains(&"loft-section-duplicate-station".to_string()), "5 mm then 4 mm: {found:?}");
+    assert!(found.contains(&"loft-section-tight-spacing".to_string()), "4 mm and 4.05 mm: {found:?}");
+
+    // In meters, 5 mm apart: not tight.
+    let meters = format!(
+        r#"{STD}{SKETCH_AND_LOFT_HELPERS}
+const IN_METERS = [
+    {{ "position" : 0.005, "points" : {SQUARE} }},
+    {{ "position" : 0.010, "points" : {SQUARE} }},
+    {{ "position" : 0.015, "points" : {SQUARE} }}
+];
+export function build(context is Context, id is Id)
+{{
+    for (var i = 0; i < size(IN_METERS); i += 1)
+    {{
+        debug(context, IN_METERS[i].position * meter);
+    }}
+    loftTable(context, id + "m", IN_METERS);
+}}
+"#
+    );
+    let found = rules(&meters);
+    assert!(!found.contains(&"loft-section-tight-spacing".to_string()), "a table in meters is not tight: {found:?}");
+
+    // Bare numbers where the module never gives the key a unit: their unit is not known.
+    let bare = format!(
+        r#"{STD}{SKETCH_LOOP_ONLY}{LOFT_ONLY}
+const BARE = [
+    {{ "position" : 0, "points" : {SQUARE} }},
+    {{ "position" : 0.05, "points" : {SQUARE} }},
+    {{ "position" : 5, "points" : {SQUARE} }}
+];
+export function build(context is Context, id is Id) {{ loftOnly(context, id + "b", BARE); }}
+"#
+    );
+    let found = rules(&bare);
+    assert!(!found.contains(&"loft-section-tight-spacing".to_string()), "not read as millimeters: {found:?}");
 }
 
 #[test]

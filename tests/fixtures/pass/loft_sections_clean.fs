@@ -10,6 +10,13 @@ const CLEAN_SECTIONS = [
     { "position" : 10, "points" : [vector(2, 2), vector(6, 2), vector(6, 6), vector(2, 6)] }
 ];
 
+// A number that comes first and never changes is not the station.
+const SCALED_SECTIONS = [
+    { "scale" : 1, "position" : 0, "points" : [vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)] },
+    { "scale" : 1, "position" : 5, "points" : [vector(1, 1), vector(5, 1), vector(5, 5), vector(1, 5)] },
+    { "scale" : 1, "position" : 10, "points" : [vector(2, 2), vector(6, 2), vector(6, 6), vector(2, 6)] }
+];
+
 function sketchSec(context is Context, id is Id, sec is map)
 {
     const s = newSketchOnPlane(context, id, { "sketchPlane" : plane(vector(0, 0, sec.position) * millimeter, Z_DIRECTION, X_DIRECTION) });
@@ -33,4 +40,13 @@ export function buildClean(context is Context, id is Id)
         qs = append(qs, qSketchRegion(pid, true));
     }
     opLoft(context, id + "loft", { "profileSubqueries" : qs, "bodyType" : ToolBodyType.SOLID });
+
+    var scaled = [];
+    for (var i = 0; i < size(SCALED_SECTIONS); i += 1)
+    {
+        const sid = id + ("s" ~ i);
+        sketchSec(context, sid, SCALED_SECTIONS[i]);
+        scaled = append(scaled, qSketchRegion(sid, true));
+    }
+    opLoft(context, id + "scaled", { "profileSubqueries" : scaled, "bodyType" : ToolBodyType.SOLID });
 }

@@ -18,6 +18,13 @@ const ISLAND_SECTIONS = [
     { "position" : 1, "points" : [vector(20, 0), vector(24, 0), vector(24, 4), vector(20, 4)] }
 ];
 
+// Stations written with a unit are stations too.
+const LENGTH_STATIONS = [
+    { "position" : 0 * millimeter, "points" : [vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)] },
+    { "position" : 10 * millimeter, "points" : [vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)] },
+    { "position" : 5 * millimeter, "points" : [vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)] }
+];
+
 function sketchSec(context is Context, id is Id, sec is map)
 {
     const s = newSketchOnPlane(context, id, { "sketchPlane" : plane(vector(0, 0, sec.position) * millimeter, Z_DIRECTION, X_DIRECTION) });
@@ -48,9 +55,11 @@ export function buildAll(context is Context, id is Id)
     runLoft(context, id + "a", BOWTIE_SECTIONS);
     runLoft(context, id + "b", FLIP_AND_DUP_SECTIONS);
     runLoft(context, id + "c", ISLAND_SECTIONS);
+    runLoft(context, id + "d", LENGTH_STATIONS);
 }
 
 // expect: sketch-polygon-self-intersection @ 8
 // expect: loft-section-duplicate-station @ 13
 // expect: loft-section-winding-flip @ 13
 // expect: loft-section-disconnected @ 18
+// expect: loft-section-duplicate-station @ 25

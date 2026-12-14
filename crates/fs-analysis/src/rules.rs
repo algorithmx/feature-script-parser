@@ -366,7 +366,7 @@ pub const RULES: &[RuleInfo] = &[
     r!("loft-section-duplicate-station", Warning, "flow", Convention, "https://cad.onshape.com/FsDoc/library.html#opLoft-Context-Id-map", "Consecutive sections in a literal loft section table have duplicate or non-monotonic axial positions.")
         .onshape("runtime only: coincident or reversed loft stations fail regeneration; beyond Onshape static")
         .runtime_contract(),
-    r!("loft-section-tight-spacing", Info, "flow", Convention, "https://cad.onshape.com/FsDoc/library.html#opLoft-Context-Id-map", "Consecutive sections in a literal loft section table are spaced closer than 0.1 mm (potential sliver span unless filtered at runtime).")
+    r!("loft-section-tight-spacing", Info, "flow", Convention, "https://cad.onshape.com/FsDoc/library.html#opLoft-Context-Id-map", "Consecutive sections in a literal loft section table are spaced closer than 0.1 mm, read where the stations are lengths or bare numbers the module multiplies by a length unit (potential sliver span unless filtered at runtime); a bare number is assumed to be in no unit.")
         .onshape("runtime only: near-coincident stations caused sliver-span `@opLoft: LOFT_INVALID` unless filtered at runtime (ORCA A2/A3); allow-by-default advisory")
         .allow_by_default()
         .runtime_contract(),

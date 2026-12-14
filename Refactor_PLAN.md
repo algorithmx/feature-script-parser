@@ -221,8 +221,95 @@ Phase 5 (Feature, Bounds, and Std Typechecks — feature.rs, bounds.rs, eval.rs)
 |---|---|---|
 | **1 (Immediate correctness)** | Fix `OpaquePrefix` shadowing in operations.rs (Layer 3.1) + replace `Dim::Other` with `DimVec` in units.rs (Layer 2.1) + remove `ends_with("unionBodies")` / over-broad `LocalBodyChecker` grounding in geometry2d.rs (Layer 4.1–4.2) | Fixes live soundness bug in helper summaries, `kg + s` leak, and false-positive bomb on real FeatureScript tables |
 | **2 (Shared semantic spine)** | Introduce `CallGraph`, `PreconditionFacts`, `ConstEval`, and unified `StaticType` (Layers 1 & 2.2–2.3) | Eliminates 5-evaluator duplication; closes cross-helper A1 (`vector(0,0,0)` → `INDEX_extrude`), `var`, and `definition.<p>` gaps |
-| **3 (Provenance & closure depth)** | SCC-ordered `HelperSummary`, body-lifecycle (`ConsumedByUnion`/`Deleted`), and `std_index.json` re-export closure (Layers 3.2–3.3 & 5.1) | Closes non-first-tool `UNION` & `opDeleteBodies` crashes, deep helper chains, and `--no-std` B1 parity |
+| **3 (Provenance & closure depth)** | SCC-ordered `HelperSummary`, body-lifecycle (`ConsumedByUnion`/`Deleted`), and `std_index.json` re-export closure (Layers 3.2–3.3 & 5.1); also, by the assignment of 2026-12-13 (section 6), finishing the fact spine (Layer 1, spine Phases 3–5: `operations.rs` on `CallGraph` and `ConstEval`, the 2D pass's callee resolution through the graph, `bounds.rs` on `PreconditionFacts`) and Layer 4.3 (section-table precision) | Closes non-first-tool `UNION` & `opDeleteBodies` crashes, deep helper chains, and `--no-std` B1 parity; retires the last two evaluators of F1 (`StaticVal`, the 2D pass's own callee table) and the bounds pass's separate view of a specification |
 | **4 (Boundary & UX completion)** | Add `tier` to `Diagnostic`, `--tier`/`--strict-contracts` CLI flags, per-file coverage, and `render_text` caveat line (Layer 5.2) | Makes the Tier-1 / Tier-2 / out-of-scope Tier-3 boundary operational for humans, CI gates, and differential scorecards |
+
+### 6. Status
+
+Recorded as each phase ends; the rounds themselves are in [CHANGELOG.md](CHANGELOG.md). Nothing
+of the refactor is committed: a phase stays in the working tree until a commit is asked for.
+
+#### Phase 1: immediate correctness (Layers 2.1, 3.1, 4.1–4.2) — complete (2026-12-13)
+
+| Layer | Delivered |
+|---|---|
+| 2.1 | `DimVec` is four exact exponents (length, angle, mass, time). `+`/`-` needs equal dimensions, `*` and `/` add and subtract exponents, and every unit carries its factor to SI. `kilogram + second`, `newton + pascal` and a velocity plus a bare number are reported; `geometry2d::length_unit_mm` is gone. |
+| 3.1 | The opaque prefix a helper's call pushes carries the IDs that call produces exactly (`OpaquePrefix::known`) and does not cover them: a helper-returned UNION or body is concluded at the call. An opaque helper given a shorter ID still masks that ID, and what else lies under a call's ID stays unknown. |
+| 4.1 | A literal array is a profile only where its values reach a closed `skLineSegment` loop: as an argument, through local aliases, `append`, or a helper that hands it on. An unrelated 2D table beside a sketch or a loft is left alone. |
+| 4.2 | No name decides what a helper is. `geometry2d.rs` reads `HelperSummary::is_pure_union`, computed once and shared with the operation pass, and resolves callees through `ModuleModel` (namespaced, piped, never a shadowing local). |
+
+Deviations: 4.1 follows a helper only when it hands the array on unchanged; a slice or filter
+between the array and the sketch is not followed. Layer 4.3 is assigned to no phase (below).
+
+Evidence: every new guardian fails on the previous source and passes on the new one; the
+complete gate passed with the corpus identical to the `v20` baselines; the five recorded ORCA
+snapshots and the delivered examples give the same diagnostics as before (CHANGELOG, "Refactor
+phase 1").
+
+#### Phase 2: shared semantic spine (Layers 1, 2.2–2.3) — complete (2026-12-13)
+
+| Layer | Delivered |
+|---|---|
+| 1 | `facts_ir.rs`: `CallGraph` (every function body of the module as a unit, each callee resolved the way the module sees it, topological `order()`, `in_cycle`, `unsettled`) and `PreconditionFacts` (what each feature's precondition establishes about `definition.<p>`), built once per file before any body is walked. |
+| 1 | `const_eval.rs`: one bounded constant folder (`ConstValue`: number, quantity, string, boolean, vector, array) with `units::canonical_unit` as the one place a unit becomes its dimension and factor. The 2D pass reads its points and stations from it, and splits calls with `CallGraph`'s `Call::parts`. |
+| 2.2 | `infer_depth` and `infer_dim_depth` are one walk (`infer_at`): `StaticType { tag, dim, sym, computed }`, the tag following the dimension (`number`, `ValueWithUnits`, `Vector`). `call-argument-type` and `return-type-mismatch` see arithmetic, an element of a vector, a call of a function of the module and a precondition fact. |
+| 2.3 | `definition.<p>` is what its precondition established, in the body of the feature that owns it; a specification under a condition establishes nothing, and a parameter the body assigns keeps no fact. `v[i]` on a uniform vector has the element's dimension. A `var` has the dimension of its last assignment, unknown after a construct whose parts may not run, and a sibling branch does not see what another assigned. |
+| 2.3 | `FunctionDimSummaries` (`scope/dims.rs`): each called function is read once as its callers see it, over the call graph and to a fixed point across cycles; it records, per parameter, the dimensions its value is added to and the pairs that must share one, from code that surely runs only. A call is reported under `mixed-unit-vector` or `unit-dimension-mismatch` when every overload of its arity fails: `vector(0, 0, 0)` passed to a helper that adds `origin` to it is caught at the call. |
+| 2.3 | The Standard Library's vector dimensions are data (`units::ResultDim`, `std_result_dim`): `vector`, `zeroVector`, `normalize`, `perpendicularVector`, `norm`, `squaredNorm`, `dot`, `cross`, `angleBetween`, each from its own definition. |
+
+Deviations, each with its evidence:
+
+* `definition-field-type` stays on literal values. The Standard Library passes `2 * PI` to
+  `opRevolve.angleForward`, which it documents as `ValueWithUnits` (`primitives.fs`), so a
+  computed value checked against the documented type is a false positive (`StaticType::computed`).
+* The declarative vector contracts (`plane(origin: LengthVec, …)`, `skLineSegment`,
+  `opExtrude.direction`) are not reporting rules. The Standard Library's own source does not
+  keep them, so they are inference knowledge at most. `ZERO_VECTOR` is not added: it does not
+  exist in the Standard Library.
+* The summaries are not one pass. A function outside every call cycle is read once its callees
+  are; a cycle is read until it settles (at most six rounds) and is dropped when it does not.
+* A `ValueWithUnits` satisfies `is map` (`ValueWithUnits` is a map), so `compatible` treats it
+  as a map and as no other standard type.
+* `ConstEval` folds no enum value, and it replaces the folding of `geometry2d.rs` only (below).
+
+Evidence: the 15 guardians of `static_type_dims.rs` fail on the phase-1 source except the 3
+controls, and all pass now; three guardians written from reading the new code, one of them the
+fifteenth, failed before their fixes. The complete gate passed on the final tree: 319 tests in
+debug and 319 in release, none ignored; the 76 recorded Onshape checks; the corpus identical to
+`v21` and `v21map`; the four mutation suites identical to their baselines; peak RSS 167,584 KiB.
+The five recorded ORCA snapshots and the delivered examples are byte-identical to the phase-1
+build. Against that build the corpus lost nothing and gained six findings:
+`unit-dimension-mismatch` at `decalUtils.fs` 234 and 236, in each of the three reports of the
+std copy.
+
+Carried over:
+
+* Phase 3 owns what belonged to no phase (assigned 2026-12-13; the row of section 5 says so):
+  spine Phases 3–5 (section 4, Layer 1), where `operations.rs` still folds with its own
+  `StaticVal` and reads no `CallGraph`, `geometry2d.rs` still resolves callees with its own
+  table, `bounds.rs` has its own view of a spec and shares only `is_spec_map` with
+  `PreconditionFacts`, and `FunctionDimSummaries` is returned by `scope::check` and read by no
+  other pass yet; and Layer 4.3 (which key of a section table is the station, the spacing
+  threshold only where the unit is known, collinear overlaps and pinch points). The five
+  evaluators of F1 are now three folders (`ConstEval`, `StaticVal`, the interpreter's) and the
+  one type walk.
+* No longer open: a vector plus a scalar is reported since the live session of 2026-12-13,
+  under `unit-dimension-mismatch` (CHANGELOG, "The live session of 2026-12-13"). That session
+  also found the account's parser at 3149, re-ran the 76 recorded checks against it and
+  recorded Onshape's silence on these sums as check 53.
+
+What the two phases taught, for the next ones: measure against a pristine checkout, not an
+intermediate build; treat a plan's fix as a hypothesis until a guardian fails on the old code;
+write the guardian before integrating; run the rustdoc step locally before the gate; never
+retype unchanged code (thread new parameters with a script and diff); and write the invariants
+into the code, since a compacted context loses them. Phase 2 added three: a guardian written for
+a suspected defect can pass for a reason of its own (the units are collected in reverse source
+order; a vector against a scalar is "unknown"), so find out why it passed before moving on;
+read the new code through once more after the tests are green, which found three latent defects
+no failing test pointed at; and expect the pinned sets (the Standard Library's warnings, the
+fixtures) to move when a rule broadens, and classify each move.
+
+#### Phases 3 and 4: not started
 
 ---------------
 

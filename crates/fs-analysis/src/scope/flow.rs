@@ -1,6 +1,58 @@
 //! Control-flow helpers: termination, fall-off and effect analysis.
 
 use fs_syntax::ast::*;
+use std::collections::HashSet;
+
+/// May control leave a statement before its end: a `return`, a `throw`, a
+/// `break` or a `continue` anywhere in it, outside a nested function.
+pub(super) fn may_exit(s: &Stmt) -> bool {
+    struct V(bool);
+    impl fs_syntax::visit::Visitor<'_> for V {
+        fn visit_stmt(&mut self, s: &Stmt) {
+            if matches!(s.kind, StmtKind::Return(_) | StmtKind::Throw(_) | StmtKind::Break | StmtKind::Continue) {
+                self.0 = true;
+            }
+            fs_syntax::visit::walk_stmt(self, s);
+        }
+        fn visit_expr(&mut self, e: &Expr) {
+            // Another function: its exits are not this one's.
+            if let ExprKind::Function(_) | ExprKind::Lambda { .. } = &e.kind {
+                return;
+            }
+            fs_syntax::visit::walk_expr(self, e);
+        }
+    }
+    let mut v = V(false);
+    fs_syntax::visit::Visitor::visit_stmt(&mut v, s);
+    v.0
+}
+
+/// The names assigned anywhere in a module: the root of every assignment
+/// target, and the variables a `for` loop without `var` writes.
+pub(super) fn assigned_names(module: &Module) -> HashSet<String> {
+    struct V(HashSet<String>);
+    impl fs_syntax::visit::Visitor<'_> for V {
+        fn visit_stmt(&mut self, s: &Stmt) {
+            if let StmtKind::ForIn { declared: false, key, value, .. } = &s.kind {
+                for id in key.iter().chain(std::iter::once(value)) {
+                    self.0.insert(id.name.clone());
+                }
+            }
+            fs_syntax::visit::walk_stmt(self, s);
+        }
+        fn visit_expr(&mut self, e: &Expr) {
+            if let ExprKind::Assign { target, .. } = &e.kind {
+                if let Some((name, _)) = super::Resolver::root_ident(target) {
+                    self.0.insert(name.to_string());
+                }
+            }
+            fs_syntax::visit::walk_expr(self, e);
+        }
+    }
+    let mut v = V(HashSet::new());
+    fs_syntax::visit::Visitor::visit_module(&mut v, module);
+    v.0
+}
 
 pub(super) fn is_terminator(s: &Stmt) -> bool {
     match &s.kind {

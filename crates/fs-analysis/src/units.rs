@@ -10,7 +10,7 @@ use std::fmt;
 /// are equal (`operator+`: `precondition lhs.unit == rhs.unit`), so a
 /// dimension is kept exactly: sorting units into a few coarse kinds lets
 /// `kilogram + second` through.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct DimVec {
     pub length: i8, // meter
     pub angle: i8,  // radian
@@ -52,6 +52,12 @@ impl DimVec {
     /// is `lhs * reciprocal(rhs)`): the exponents subtract.
     pub fn quotient(self, other: Self) -> Option<Self> {
         Self::combine(self, other, i8::checked_sub)
+    }
+
+    /// The dimension of a quotient by this one (`reciprocal` in `units.fs`):
+    /// the exponents negate.
+    pub fn inverse(self) -> Option<Self> {
+        Self::combine(Self::UNITLESS, self, i8::checked_sub)
     }
 
     fn combine(self, other: Self, op: fn(i8, i8) -> Option<i8>) -> Option<Self> {
@@ -152,14 +158,14 @@ pub fn unit_dim(name: &str) -> Option<DimVec> {
     unit(name).map(|u| u.dim)
 }
 
-/// The size of the length unit `name` in millimeters (`inch` -> 25.4); `None`
-/// for any other name.
-pub fn length_unit_mm(name: &str) -> Option<f64> {
-    let unit = unit(name)?;
-    (unit.dim == DimVec::LENGTH).then_some(unit.to_si * 1000.0)
+/// The dimension of the unit constant `name` and its size in the canonical
+/// unit of that dimension: the millimeter for a length (`inch` -> 25.4), the
+/// SI unit otherwise (`degree` -> 0.01745..). `None` for any other name.
+pub fn canonical_unit(name: &str) -> Option<(DimVec, f64)> {
+    unit(name).map(|u| (u.dim, if u.dim == DimVec::LENGTH { u.to_si * 1000.0 } else { u.to_si }))
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ScalarDim {
     /// Bare FeatureScript `number` (numeric literal, `is number`, `unitless = 1`),
     /// NOT a `ValueWithUnits`.
@@ -185,13 +191,13 @@ impl ScalarDim {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum VectorDim {
     Uniform(ScalarDim),
     Mixed,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ExprDim {
     Scalar(ScalarDim),
     Vector(VectorDim),
@@ -213,6 +219,100 @@ pub fn vector_const_dim(name: &str) -> Option<VectorDim> {
         "X_DIRECTION" | "Y_DIRECTION" | "Z_DIRECTION" => Some(VectorDim::Uniform(ScalarDim::BareNumber)),
         "WORLD_ORIGIN" => Some(VectorDim::Uniform(ScalarDim::Quantity(DimVec::LENGTH))),
         _ => None,
+    }
+}
+
+/// How the dimension of a Standard Library function's result follows from its
+/// arguments. Each entry is the function's own definition (`vector.fs`,
+/// `units.fs`); a function the Standard Library does not check is not here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ResultDim {
+    /// A vector of the arguments, which must all add up to one dimension
+    /// (`vector(x, y)`, `vector(x, y, z)`, `vector([x, y])`).
+    VectorOfArguments,
+    /// A vector of bare numbers, whatever the arguments: `zeroVector` fills
+    /// with `0`, and `normalize` and `perpendicularVector` return "the
+    /// (unitless) result".
+    UnitlessVector,
+    /// What the elements of the first argument are: `norm(v)` is
+    /// `sqrt(dot(v, v))`, and `sqrt` halves every exponent.
+    ElementOfFirst,
+    /// The element dimensions of the first two arguments, multiplied: `dot`
+    /// sums their products, `cross` subtracts them and returns a vector of them.
+    ProductOfElements { vector: bool },
+    /// The element dimension of the first argument, squared (`squaredNorm(v)`
+    /// is `dot(v, v)`).
+    SquareOfElements,
+    /// This dimension, whatever the arguments (`angleBetween`).
+    Fixed(ExprDim),
+}
+
+/// What a Standard Library function returns, where its definition says.
+pub fn std_result_dim(name: &str) -> Option<ResultDim> {
+    match name {
+        "vector" => Some(ResultDim::VectorOfArguments),
+        "zeroVector" | "normalize" | "perpendicularVector" => Some(ResultDim::UnitlessVector),
+        "norm" => Some(ResultDim::ElementOfFirst),
+        "squaredNorm" => Some(ResultDim::SquareOfElements),
+        "dot" => Some(ResultDim::ProductOfElements { vector: false }),
+        "cross" => Some(ResultDim::ProductOfElements { vector: true }),
+        "angleBetween" => Some(ResultDim::Fixed(ExprDim::Scalar(ScalarDim::Quantity(DimVec::ANGLE)))),
+        _ => None,
+    }
+}
+
+/// Whether a rule reads the element dimension of the first argument, and of the second.
+pub fn reads(rule: ResultDim) -> (bool, bool) {
+    match rule {
+        ResultDim::VectorOfArguments | ResultDim::UnitlessVector | ResultDim::Fixed(_) => (false, false),
+        ResultDim::ElementOfFirst | ResultDim::SquareOfElements => (true, false),
+        ResultDim::ProductOfElements { .. } => (true, true),
+    }
+}
+
+/// The dimension a rule gives, from the element dimensions of the arguments
+/// it reads ([`reads`]).
+pub fn result_dim(rule: ResultDim, first: Option<ScalarDim>, second: Option<ScalarDim>) -> Option<ExprDim> {
+    match rule {
+        ResultDim::UnitlessVector => Some(ExprDim::Vector(VectorDim::Uniform(ScalarDim::BareNumber))),
+        ResultDim::Fixed(dim) => Some(dim),
+        ResultDim::ElementOfFirst => first.map(ExprDim::Scalar),
+        ResultDim::SquareOfElements => first.and_then(|s| scalar_mul(s, s)).map(ExprDim::Scalar),
+        ResultDim::VectorOfArguments => None,
+        ResultDim::ProductOfElements { vector } => first.zip(second).and_then(|(a, b)| scalar_mul(a, b)).map(|s| {
+            if vector {
+                ExprDim::Vector(VectorDim::Uniform(s))
+            } else {
+                ExprDim::Scalar(s)
+            }
+        }),
+    }
+}
+
+/// The dimension of a vector whose elements have these dimensions: uniform
+/// when they all add up to one, mixed when two of them do not, unknown when
+/// one is not a scalar or when there is none.
+pub fn vector_of(items: impl IntoIterator<Item = Option<ExprDim>>) -> Option<VectorDim> {
+    let mut combined: Option<ScalarDim> = None;
+    let mut all_known = true;
+    let mut count = 0usize;
+    for item in items {
+        count = count.saturating_add(1);
+        match item {
+            Some(ExprDim::Scalar(s)) => match combined {
+                None => combined = Some(s),
+                Some(prev) => match scalar_add_compatible(prev, s) {
+                    Ok(next) => combined = Some(next),
+                    Err(_) => return Some(VectorDim::Mixed),
+                },
+            },
+            _ => all_known = false,
+        }
+    }
+    if count == 0 || !all_known {
+        None
+    } else {
+        combined.map(VectorDim::Uniform)
     }
 }
 

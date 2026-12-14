@@ -42,8 +42,8 @@ digests that stand in for them are in `docs/BASELINES.md`.
 |---|---|---|
 | corpus | `python3 tools/corpus/measure.py candidate "$FSCRIPT_BIN"` | six reports over the models and the std copy: nothing changed in the linter's output |
 | corpus (mapped) | `python3 tools/corpus/measure.py candidate-map "$FSCRIPT_BIN" --import-map corpus/import-map.json` | the same with the import map, which resolves 63 element ids the unmapped run cannot |
-| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate" unmapped` | the normalized findings match the `v20` baseline |
-| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate-map" mapped` | the normalized findings match the `v20map` baseline |
+| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate" unmapped` | the normalized findings match the `v21` baseline |
+| corpus baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate-map" mapped` | the normalized findings match the `v21map` baseline |
 | mutation suites | `python3 tools/corpus/mutate.py --relint "runs/$suite" ...` + deterministic `mutation-ops` | the 974 + 974 + 90 recorded mutants plus the 75 operation/semantic corpus mutants are detected with complete recall and matching digests |
 | mutation baseline | `python3 tools/corpus/same.py --baseline "$RUN_DIR/$suite/results.json" "$suite"` | the same, by digest |
 | peak memory | `/usr/bin/time -f '%M' fscript lint corpus/tmp-models --std ... --import-map ... --format json` | records peak RSS for comparison with `docs/BASELINES.md` |
@@ -60,7 +60,7 @@ They are never run by CI.
 
 | gate | command | proves |
 |---|---|---|
-| session | `python3 tools/onshape/probe.py --markdown`, `probe.py --check` | the session is live, the account's parser is the reference version (3132), and the recorded probe agrees |
+| session | `python3 tools/onshape/probe.py --markdown`, `probe.py --check` | the session is live, the account's parser is the reference version (3149 since the session of 2026-12-13; 3132 before), and the recorded probe agrees |
 | a check | `tools/onshape/check.py merge <capture.json>` then `record.py --write` | one check file's Onshape notices are recorded, and the golden test pins the linter's findings against them |
 
 The rules of a live round: third-party documents are opened read-only, and the only

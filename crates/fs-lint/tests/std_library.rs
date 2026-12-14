@@ -41,9 +41,17 @@ fn std_library_lints_nearly_clean() {
     // overload accepts are genuine library issues on rarely-taken paths
     // (matrixWithUnits.fs:164, sheetMetalFlange.fs:3536, topologyUtils.fs:190);
     // the rest are documented doc-vs-library disagreements (GRAMMAR_AUDIT.md).
-    let expected: BTreeMap<&str, usize> =
-        [("call-argument-type", 3), ("return-type-mismatch", 2), ("definition-field-type", 1), ("missing-conditional-definition-field", 1)]
-            .into_iter()
-            .collect();
+    // The two dimension mismatches are a library issue too: `decalUtils.fs:234` and
+    // `:236` add `2 * PI` (no unit) to `theta`, the angle `atan2` returns, and
+    // `units.fs` declares `operator+` for `(ValueWithUnits, ValueWithUnits)` only.
+    let expected: BTreeMap<&str, usize> = [
+        ("call-argument-type", 3),
+        ("return-type-mismatch", 2),
+        ("definition-field-type", 1),
+        ("missing-conditional-definition-field", 1),
+        ("unit-dimension-mismatch", 2),
+    ]
+    .into_iter()
+    .collect();
     assert_eq!(warnings, expected);
 }

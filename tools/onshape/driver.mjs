@@ -290,7 +290,7 @@ export async function restore(tab, eid) {
  * parser does the account have (D5: re-record the checks when it is not the reference version),
  * and what does the harness rely on. `tools/onshape/probe.py` reads and gates on it.
  */
-export async function probe(tab, { referenceVersion = 3132 } = {}) {
+export async function probe(tab, { referenceVersion = 3149 } = {}) {
   const status = await evaluate(tab, () => window.__fsh.status());
   const out = { date: new Date().toISOString(), status };
   if (!status.signedInAs) return out;

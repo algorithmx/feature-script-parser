@@ -4,15 +4,15 @@ Generated from `probe.json` by `tools/onshape/probe.py --markdown`; do not edit 
 
 | fact | value |
 |---|---|
-| date | 2026-12-09T02:12:03.153Z |
+| date | 2026-12-13T11:17:21.817Z |
 | signed in as | Yunlong Lian |
 | page | fs-linter-verification | Feature Studio 1 |
-| Onshape build (`on-version`) | 1.224.1000707.e443743c399d |
-| Feature Studio serialization version | 1.2.24 |
-| committed source microversion | 5c402c4a59762a8d02f50064 |
-| account FeatureScript parser | 3132 |
-| reference version | 3132 |
-| elements | Part Studio 1, Feature Studio 1, Assembly 1, BOM : Assembly 1 |
+| Onshape build (`on-version`) | 1.225.1001168.2b9cc3ddada1 |
+| Feature Studio serialization version | 1.2.26 |
+| committed source microversion | 270cf24ddab145e990a5b5c4 |
+| account FeatureScript parser | 3149 |
+| reference version | 3149 |
+| elements | Part Studio 1, Part Studio 16, Feature Studio 5, Part Studio 21, Part Studio 22, Part Studio 23, Part Studio 19, Part Studio 20, Part Studio 18, Part Studio 17, Part Studio 2, Part Studio 3, Part Studio 4, Part Studio 5, Feature Studio 2, Feature Studio 3, Part Studio 6, Part Studio 7, Part Studio 8, Part Studio 9, Part Studio 10, Feature Studio 4, Part Studio 11, Part Studio 12, Part Studio 13, Part Studio 14, Part Studio 15, Feature Studio 1, Feature Studio 6, Part Studio 24 |
 
 ## Findings (2026-12-07)
 
@@ -78,3 +78,19 @@ Generated from `probe.json` by `tools/onshape/probe.py --markdown`; do not edit 
   the enum in the closure of the file: no marker (check 46d).
 * **Run time was not observed.** Case 12 with Monitor on and the regeneration halves of checks 14 and 21b need a feature
   inserted in Part Studio 1, which the harness does not do; they stay "not observed" (`tests/onshape/pending/README.md`).
+
+## Findings of the session of 2026-12-13 (account parser 3149)
+
+* **The account's parser moved from 3132 to 3149** (Onshape build `1.225.1001168`): `FeatureScript 99999;` is
+  `FeatureScript version number 99999 newer than parser(3149)`. D5 applies, so the 76 recorded checks were re-run
+  before any new work, each from the file's present bytes: 75 read as recorded, notice for notice (severity, line,
+  column and text). Check 46c reproduced its three recorded notices and gained three more because the scratch tab it
+  imports (`496837450ae53b0b1f5abc67`) was deleted after the checks of 2026-12-08: an environment change, not a parser
+  one. The reference version of the session gate is 3149 from this session on. The checks keep their 3132 headers, the
+  documentation index and the std snapshot on record are 3132, and `rules::REFERENCE_VERSION` stays 3132 with them.
+* **The editor marks no sum of mismatched operands** (check 53): a bare number added to a quantity, in either order,
+  in the compound form (`theta += 2 * PI`, the form of `decalUtils.fs` 234 and 236) and in a top-level constant; a
+  `Vector` with a quantity or a bare number. It evaluates no top-level constant while it compiles: an initializer
+  that fails at run time shows nothing, so the run-time answer still needs a feature inserted in a Part Studio.
+* **No document write.** The committed source's microversion is `270cf24ddab145e990a5b5c4` before and after the
+  session, through 78 buffer runs.

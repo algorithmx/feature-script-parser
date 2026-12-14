@@ -59,24 +59,84 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `82d19df0cb7f…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 02 feature precondition var/assign (3132)
 
 `02-feature-precondition-var-assign.fs`
 
 Verdict (v4): MIXED. Severity matches (warnings for var-decl and assignment in feature precondition, plus an info), but both features are silently hidden from the feature list ("Nonconforming feature function ... precondition analysis failed"), so the "features work -> relax to info" branch does NOT hold.
 
-| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 |
-|---|---|---|---|---|---|
-| editor | 11:14 | warning | Nonconforming feature function 'chk02a': precondition analysis failed | ● | ● |
-| editor | 13:5 | info | Variable local set but not used | ● | ● |
-| editor | 14:9 | warning | Unexpected statement type (variable declaration) | ● | ● |
-| editor | 22:14 | warning | Nonconforming feature function 'chk02b': precondition analysis failed | ● | ● |
-| editor | 25:9 | warning | Unexpected statement type (assignment) | ● | ● |
-| editor | 16:14 | warning | Nonconforming feature function 'chk02a': precondition analysis failed |  | ● |
-| editor | 18:5 | info | Variable local set but not used |  | ● |
-| editor | 19:9 | warning | Unexpected statement type (variable declaration) |  | ● |
-| editor | 27:14 | warning | Nonconforming feature function 'chk02b': precondition analysis failed |  | ● |
-| editor | 30:9 | warning | Unexpected statement type (assignment) |  | ● |
+| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|---|
+| editor | 11:14 | warning | Nonconforming feature function 'chk02a': precondition analysis failed | ● | ● |  |
+| editor | 13:5 | info | Variable local set but not used | ● | ● |  |
+| editor | 14:9 | warning | Unexpected statement type (variable declaration) | ● | ● |  |
+| editor | 22:14 | warning | Nonconforming feature function 'chk02b': precondition analysis failed | ● | ● |  |
+| editor | 25:9 | warning | Unexpected statement type (assignment) | ● | ● |  |
+| editor | 16:14 | warning | Nonconforming feature function 'chk02a': precondition analysis failed |  | ● | ● |
+| editor | 18:5 | info | Variable local set but not used |  | ● | ● |
+| editor | 19:9 | warning | Unexpected statement type (variable declaration) |  | ● | ● |
+| editor | 27:14 | warning | Nonconforming feature function 'chk02b': precondition analysis failed |  | ● | ● |
+| editor | 30:9 | warning | Unexpected statement type (assignment) |  | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -190,15 +250,106 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `25e2ecf2253a…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02a': precondition analysis failed
+
+		16:14   	
+Feature Studio 1
+	
+	
+Variable local set but not used
+
+		18:5   	
+Feature Studio 1
+	
+	
+Unexpected statement type (variable declaration)
+
+		19:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02b': precondition analysis failed
+
+		27:14   	
+Feature Studio 1
+	
+	
+Unexpected statement type (assignment)
+
+		30:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 03 function precondition const and C-for (3132)
 
 `03-function-precondition-const-and-cfor.fs`
 
 Verdict (v4): CONTRADICTS the linter's warnings: Onshape accepts const and C-style-for (var i / i += 1) in function preconditions and predicates with no marker, and they execute correctly (the function precondition is enforced at runtime).
 
-| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 |
-|---|---|---|---|---|---|
-| runtime | 25:9 | warning | Precondition of sumAllowed failed (isIn(entry.key, allowed)) | ● |  |
+| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|---|
+| runtime | 25:9 | warning | Precondition of sumAllowed failed (isIn(entry.key, allowed)) | ● |  |  |
 
 ### v4 record (hand-written, verbatim)
 
@@ -240,18 +391,78 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `7ac4ae7a88bc…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 04 return undefined typed (3132)
 
 `04-return-undefined-typed.fs`
 
 Verdict (v4): CONFIRMS (no static markers; explicit `return undefined;` and bare `return;` fail at runtime with "Function with a return type returned undefined." for custom and builtin types — consistent with the linter's return-type-mismatch warning being a true positive).
 
-| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 |
-|---|---|---|---|---|---|
-| runtime | 12:38 | warning | Function with a return type returned undefined. | ● |  |
-| runtime | 13:37 | warning | Function with a return type returned undefined. | ● |  |
-| runtime | 14:36 | warning | Function with a return type returned undefined. | ● |  |
-| runtime | 16:41 | warning | Function with a return type returned undefined. | ● |  |
+| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|---|
+| runtime | 12:38 | warning | Function with a return type returned undefined. | ● |  |  |
+| runtime | 13:37 | warning | Function with a return type returned undefined. | ● |  |  |
+| runtime | 14:36 | warning | Function with a return type returned undefined. | ● |  |  |
+| runtime | 16:41 | warning | Function with a return type returned undefined. | ● |  |  |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -316,17 +527,77 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `8b3b32b7e247…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 05 std call overload mismatch (3132)
 
 `05-std-call-overload-mismatch.fs`
 
 Verdict (v4): MIXED (no static editor markers, so the linter's `error` is stronger than Onshape's static check; but all three are real runtime failures — warning notice + THROWS — so call-argument-type is a true positive, severity warning at runtime rather than error).
 
-| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 |
-|---|---|---|---|---|---|
-| runtime | 31:65 | warning | No matching function for regenError(ErrorStringEnum (string), string) | ● |  |
-| runtime | 33:73 | warning | Call connectedComponents(Context, Query (map), EntityType (string)) does not match connectedComponents(..., ..., AdjacencyType) | ● |  |
-| runtime | 34:56 | warning | Call transpose(map) does not match transpose(Matrix) | ● |  |
+| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|---|
+| runtime | 31:65 | warning | No matching function for regenError(ErrorStringEnum (string), string) | ● |  |  |
+| runtime | 33:73 | warning | Call connectedComponents(Context, Query (map), EntityType (string)) does not match connectedComponents(..., ..., AdjacencyType) | ● |  |  |
+| runtime | 34:56 | warning | Call transpose(map) does not match transpose(Matrix) | ● |  |  |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -392,6 +663,66 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `382798299f91…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 06 version-gated undeclared parameter (3132)
 
 `06-version-gated-undeclared-parameter.fs`
@@ -432,6 +763,66 @@ completion `settled`, buffer round-trip exact, sha256 `08a1a39bf32c…`.
 FeatureScript notices
 Monitor
   Part Studio 1
+```
+
+</details>
+
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `08a1a39bf32c…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
 ```
 
 </details>
@@ -482,17 +873,77 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `3ce56697cfe4…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 08 std symbols and undocumented arity (3132)
 
 `08-std-symbols-and-undocumented-arity.fs`
 
 Verdict (v4): CONFIRMS for [A] (clean in Onshape, so doc-only unknown-identifier errors are false positives that must be downgraded/extended). CONTRADICTS the "nothing on [B]" part: Onshape statically flags the wrong arity of getCurrentVersion (warning 37:47) and it throws at runtime, so std-source signatures would catch a real error.
 
-| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 |
-|---|---|---|---|---|---|
-| editor | 37:47 | warning | Function getCurrentVersion with 2 argument(s) not found | ● | ● |
-| runtime | 37:40 | warning | Function getCurrentVersion with 2 argument(s) not found | ● |  |
-| editor | 42:47 | warning | Function getCurrentVersion with 2 argument(s) not found |  | ● |
+| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|---|
+| editor | 37:47 | warning | Function getCurrentVersion with 2 argument(s) not found | ● | ● |  |
+| runtime | 37:40 | warning | Function getCurrentVersion with 2 argument(s) not found | ● |  |  |
+| editor | 42:47 | warning | Function getCurrentVersion with 2 argument(s) not found |  | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -555,20 +1006,87 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `ae51b32db6c7…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Function getCurrentVersion with 2 argument(s) not found
+
+		42:47   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 09 legacy min/max bound spec (3132)
 
 `09-legacy-minmax-bound-spec.fs`
 
 Verdict (v4): MIXED. Onshape flags the legacy min/max bound spec statically at 3132 (message "min and max no longer allowed"), but as warnings, not errors; it adds a precondition-analysis failure that hides the feature; nothing on [B] and no "entries after the first" marker. Companion 09b (header 347) accepted it silently, so a version-aware downgrade is supported.
 
-| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 |
-|---|---|---|---|---|---|
-| editor | 26:36 | warning | definition.count: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
-| editor | 30:14 | warning | Nonconforming feature function 'chk09': precondition analysis failed | ● | ● |
-| editor | 34:9 | warning | definition.count: Expected a range | ● | ● |
-| editor | 33:36 | warning | definition.count: min and max no longer allowed (see valueBounds.fs documentation) |  | ● |
-| editor | 37:14 | warning | Nonconforming feature function 'chk09': precondition analysis failed |  | ● |
-| editor | 41:9 | warning | definition.count: Expected a range |  | ● |
+| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|---|
+| editor | 26:36 | warning | definition.count: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |  |
+| editor | 30:14 | warning | Nonconforming feature function 'chk09': precondition analysis failed | ● | ● |  |
+| editor | 34:9 | warning | definition.count: Expected a range | ● | ● |  |
+| editor | 33:36 | warning | definition.count: min and max no longer allowed (see valueBounds.fs documentation) |  | ● | ● |
+| editor | 37:14 | warning | Nonconforming feature function 'chk09': precondition analysis failed |  | ● | ● |
+| editor | 41:9 | warning | definition.count: Expected a range |  | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -654,6 +1172,85 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `ce08197ec518…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+definition.count: min and max no longer allowed (see valueBounds.fs documentation)
+
+		33:36   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk09': precondition analysis failed
+
+		37:14   	
+Feature Studio 1
+	
+	
+definition.count: Expected a range
+
+		41:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 09b legacy min/max bound spec at header 347 (companion of 09) (header 347)
 
 `09b-legacy-minmax-bound-spec-v347.fs`
@@ -691,6 +1288,66 @@ completion `settled`, buffer round-trip exact, sha256 `4bc69d3017d0…`.
 FeatureScript notices
 Monitor
   Part Studio 1
+```
+
+</details>
+
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `4bc69d3017d0…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
 ```
 
 </details>
@@ -740,30 +1397,90 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `320bfa5bfcb2…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 11 removed std API (3132)
 
 `11-removed-std-api-current-version.fs`
 
 Verdict (v4): CONFIRMS that all four removed APIs are flagged at 3132 (as warnings; linter predicted unknown-enum-member/unknown-identifier/call-arity errors). MIXED on severity; enum-member [A], unknown id [B], arity [C][D] all flagged. Extra red error (flip) not predicted.
 
-| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 |
-|---|---|---|---|---|---|
-| editor | 24:14 | warning | Nonconforming feature function 'chk11': precondition analysis failed | ● | ● |
-| editor | 28:32 | warning | definition.endBound: Enum used as parameter type must be exported | ● | ● |
-| editor | 29:36 | warning | Invalid enum access: BoundingType.SYMMETRIC | ● | ● |
-| editor | 36:53 | warning | Invalid enum access: BoundingType.SYMMETRIC | ● | ● |
-| editor | 37:54 | warning | Variable SecondDirectionBoundingType not found. | ● | ● |
-| editor | 38:60 | warning | Function setProperty with 4 argument(s) not found | ● | ● |
-| editor | 39:69 | warning | Function clusterVertexQueries with 3 argument(s) not found | ● | ● |
-| editor | 40:41 | error | Cannot use flip as map key because there is a variable or constant with that name.  Use (flip) or 'flip' to disambiguate. | ● | ● |
-| editor | 30:14 | warning | Nonconforming feature function 'chk11': precondition analysis failed |  | ● |
-| editor | 34:32 | warning | definition.endBound: Enum used as parameter type must be exported |  | ● |
-| editor | 35:36 | warning | Invalid enum access: BoundingType.SYMMETRIC |  | ● |
-| editor | 42:53 | warning | Invalid enum access: BoundingType.SYMMETRIC |  | ● |
-| editor | 43:54 | warning | Variable SecondDirectionBoundingType not found. |  | ● |
-| editor | 44:60 | warning | Function setProperty with 4 argument(s) not found |  | ● |
-| editor | 45:69 | warning | Function clusterVertexQueries with 3 argument(s) not found |  | ● |
-| editor | 46:41 | error | Cannot use flip as map key because there is a variable or constant with that name.  Use (flip) or 'flip' to disambiguate. |  | ● |
+| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|---|
+| editor | 24:14 | warning | Nonconforming feature function 'chk11': precondition analysis failed | ● | ● |  |
+| editor | 28:32 | warning | definition.endBound: Enum used as parameter type must be exported | ● | ● |  |
+| editor | 29:36 | warning | Invalid enum access: BoundingType.SYMMETRIC | ● | ● |  |
+| editor | 36:53 | warning | Invalid enum access: BoundingType.SYMMETRIC | ● | ● |  |
+| editor | 37:54 | warning | Variable SecondDirectionBoundingType not found. | ● | ● |  |
+| editor | 38:60 | warning | Function setProperty with 4 argument(s) not found | ● | ● |  |
+| editor | 39:69 | warning | Function clusterVertexQueries with 3 argument(s) not found | ● | ● |  |
+| editor | 40:41 | error | Cannot use flip as map key because there is a variable or constant with that name.  Use (flip) or 'flip' to disambiguate. | ● | ● |  |
+| editor | 30:14 | warning | Nonconforming feature function 'chk11': precondition analysis failed |  | ● | ● |
+| editor | 34:32 | warning | definition.endBound: Enum used as parameter type must be exported |  | ● | ● |
+| editor | 35:36 | warning | Invalid enum access: BoundingType.SYMMETRIC |  | ● | ● |
+| editor | 42:53 | warning | Invalid enum access: BoundingType.SYMMETRIC |  | ● | ● |
+| editor | 43:54 | warning | Variable SecondDirectionBoundingType not found. |  | ● | ● |
+| editor | 44:60 | warning | Function setProperty with 4 argument(s) not found |  | ● | ● |
+| editor | 45:69 | warning | Function clusterVertexQueries with 3 argument(s) not found |  | ● | ● |
+| editor | 46:41 | error | Cannot use flip as map key because there is a variable or constant with that name.  Use (flip) or 'flip' to disambiguate. |  | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -924,18 +1641,130 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `6a8c10325266…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk11': precondition analysis failed
+
+		30:14   	
+Feature Studio 1
+	
+	
+definition.endBound: Enum used as parameter type must be exported
+
+		34:32   	
+Feature Studio 1
+
+		   	
+Feature Studio 1
+	
+	
+Invalid enum access: BoundingType.SYMMETRIC
+
+		35:36   	
+Feature Studio 1
+	
+	
+Invalid enum access: BoundingType.SYMMETRIC
+
+		42:53   	
+Feature Studio 1
+	
+	
+Variable SecondDirectionBoundingType not found.
+
+		43:54   	
+Feature Studio 1
+	
+	
+Function setProperty with 4 argument(s) not found
+
+		44:60   	
+Feature Studio 1
+	
+	
+Function clusterVertexQueries with 3 argument(s) not found
+
+		45:69   	
+Feature Studio 1
+	
+	
+Cannot use flip as map key because there is a variable or constant with that name.  Use (flip) or 'flip' to disambiguate.
+
+		46:41   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 11b removed std API at header 1420 (companion of 11) (header 1420)
 
 `11b-removed-std-api-v1420.fs`
 
 Verdict (v4): MIXED. Old header makes the enum/type names valid (version-aware downgrade justified for those), but the two arity errors remain even at 1420 and throw at runtime.
 
-| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 |
-|---|---|---|---|---|---|
-| editor | 26:61 | warning | Function setProperty with 4 argument(s) not found | ● | ● |
-| editor | 27:70 | warning | Function clusterVertexQueries with 3 argument(s) not found | ● | ● |
-| editor | 31:61 | warning | Function setProperty with 4 argument(s) not found |  | ● |
-| editor | 32:70 | warning | Function clusterVertexQueries with 3 argument(s) not found |  | ● |
+| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|---|
+| editor | 26:61 | warning | Function setProperty with 4 argument(s) not found | ● | ● |  |
+| editor | 27:70 | warning | Function clusterVertexQueries with 3 argument(s) not found | ● | ● |  |
+| editor | 31:61 | warning | Function setProperty with 4 argument(s) not found |  | ● | ● |
+| editor | 32:70 | warning | Function clusterVertexQueries with 3 argument(s) not found |  | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -1009,6 +1838,79 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `dd930819531a…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Function setProperty with 4 argument(s) not found
+
+		31:61   	
+Feature Studio 1
+	
+	
+Function clusterVertexQueries with 3 argument(s) not found
+
+		32:70   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 12 precondition condition forms (3132)
 
 `12-precondition-condition-forms.fs`
@@ -1047,6 +1949,66 @@ completion `settled`, buffer round-trip exact, sha256 `d3ca7f31d312…`.
 FeatureScript notices
 Monitor
   Part Studio 1
+```
+
+</details>
+
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `d3ca7f31d312…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
 ```
 
 </details>
@@ -1092,6 +2054,66 @@ completion `settled`, buffer round-trip exact, sha256 `3f696d8fb257…`.
 FeatureScript notices
 Monitor
   Part Studio 1
+```
+
+</details>
+
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `3f696d8fb257…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
 ```
 
 </details>
@@ -1152,17 +2174,77 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `1c7e8c1ee643…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 15 lowercase type / plane(plane(cs)) (3132)
 
 `15-lowercase-type-and-plane-of-plane.fs`
 
 Verdict (v4): MIXED. [A] is only a yellow warning (not error) and runs; [B] is not a static error but throws at runtime.
 
-| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 |
-|---|---|---|---|---|---|
-| editor | 33:57 | warning | Expected type declaration vector. | ● | ● |
-| runtime | 24:12 | warning | Call plane(Plane (map)) does not match plane(CoordSystem) | ● |  |
-| editor | 38:57 | warning | Expected type declaration vector. |  | ● |
+| stage | line:col | Onshape | notice | v4 | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|---|
+| editor | 33:57 | warning | Expected type declaration vector. | ● | ● | ● |
+| runtime | 24:12 | warning | Call plane(Plane (map)) does not match plane(CoordSystem) | ● |  |  |
+| editor | 38:57 | warning | Expected type declaration vector. |  | ● |  |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -1253,46 +2335,116 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `9363d8d2f1bc…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Expected type declaration vector.
+
+		33:57   	
+Feature Studio 1
+
+		32:17   	
+onshape/std/vector.fs
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 16 the two markers of the legacy bound-spec form — where Onshape puts them for an INLINE spec, and for a (3132)
 
 `16-expected-a-range-positions.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 15:29 | warning | definition.a: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 15:29 | warning | definition.b: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 16:31 | warning | definition.a: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 16:31 | warning | definition.b: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 16:31 | warning | definition.c: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 20:14 | warning | Nonconforming feature function 'chk16a': precondition analysis failed | ● |
-| editor | 24:39 | warning | definition.count: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 24:9 | warning | definition.count: Expected a range | ● |
-| editor | 31:14 | warning | Nonconforming feature function 'chk16b': precondition analysis failed | ● |
-| editor | 35:9 | warning | definition.a: Expected a range | ● |
-| editor | None | warning | definition.b: Expected a range | ● |
-| editor | None | warning | Nonconforming feature function 'chk16c': precondition analysis failed | ● |
-| editor | None | warning | definition.a: Expected a range | ● |
-| editor | None | warning | definition.c: Expected a range | ● |
-| editor | 37:9 | warning | definition.b: Expected a range | ● |
-| editor | 44:14 | warning | Nonconforming feature function 'chk16c': precondition analysis failed | ● |
-| editor | 48:9 | warning | definition.a: Expected a range | ● |
-| editor | 50:9 | warning | definition.b: Expected a range | ● |
-| editor | 52:9 | warning | definition.c: Expected a range | ● |
-| editor | 23:29 | warning | definition.a: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 23:29 | warning | definition.b: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 24:31 | warning | definition.a: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 24:31 | warning | definition.b: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 24:31 | warning | definition.c: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 28:14 | warning | Nonconforming feature function 'chk16a': precondition analysis failed | ● |
-| editor | 32:39 | warning | definition.count: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 32:9 | warning | definition.count: Expected a range | ● |
-| editor | 39:14 | warning | Nonconforming feature function 'chk16b': precondition analysis failed | ● |
-| editor | 43:9 | warning | definition.a: Expected a range | ● |
-| editor | 45:9 | warning | definition.b: Expected a range | ● |
-| editor | 52:14 | warning | Nonconforming feature function 'chk16c': precondition analysis failed | ● |
-| editor | 56:9 | warning | definition.a: Expected a range | ● |
-| editor | 58:9 | warning | definition.b: Expected a range | ● |
-| editor | 60:9 | warning | definition.c: Expected a range | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 15:29 | warning | definition.a: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 15:29 | warning | definition.b: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 16:31 | warning | definition.a: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 16:31 | warning | definition.b: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 16:31 | warning | definition.c: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 20:14 | warning | Nonconforming feature function 'chk16a': precondition analysis failed | ● |  |
+| editor | 24:39 | warning | definition.count: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 24:9 | warning | definition.count: Expected a range | ● |  |
+| editor | 31:14 | warning | Nonconforming feature function 'chk16b': precondition analysis failed | ● |  |
+| editor | 35:9 | warning | definition.a: Expected a range | ● |  |
+| editor | None | warning | definition.b: Expected a range | ● |  |
+| editor | None | warning | Nonconforming feature function 'chk16c': precondition analysis failed | ● |  |
+| editor | None | warning | definition.a: Expected a range | ● |  |
+| editor | None | warning | definition.c: Expected a range | ● |  |
+| editor | 37:9 | warning | definition.b: Expected a range | ● |  |
+| editor | 44:14 | warning | Nonconforming feature function 'chk16c': precondition analysis failed | ● |  |
+| editor | 48:9 | warning | definition.a: Expected a range | ● |  |
+| editor | 50:9 | warning | definition.b: Expected a range | ● |  |
+| editor | 52:9 | warning | definition.c: Expected a range | ● |  |
+| editor | 23:29 | warning | definition.a: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 23:29 | warning | definition.b: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 24:31 | warning | definition.a: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 24:31 | warning | definition.b: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 24:31 | warning | definition.c: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 28:14 | warning | Nonconforming feature function 'chk16a': precondition analysis failed | ● | ● |
+| editor | 32:39 | warning | definition.count: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 32:9 | warning | definition.count: Expected a range | ● | ● |
+| editor | 39:14 | warning | Nonconforming feature function 'chk16b': precondition analysis failed | ● | ● |
+| editor | 43:9 | warning | definition.a: Expected a range | ● | ● |
+| editor | 45:9 | warning | definition.b: Expected a range | ● | ● |
+| editor | 52:14 | warning | Nonconforming feature function 'chk16c': precondition analysis failed | ● | ● |
+| editor | 56:9 | warning | definition.a: Expected a range | ● | ● |
+| editor | 58:9 | warning | definition.b: Expected a range | ● | ● |
+| editor | 60:9 | warning | definition.c: Expected a range | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -1614,6 +2766,157 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `0cb0921772aa…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+definition.a: min and max no longer allowed (see valueBounds.fs documentation)
+
+		23:29   	
+Feature Studio 1
+	
+	
+definition.b: min and max no longer allowed (see valueBounds.fs documentation)
+
+		23:29   	
+Feature Studio 1
+	
+	
+definition.a: min and max no longer allowed (see valueBounds.fs documentation)
+
+		24:31   	
+Feature Studio 1
+	
+	
+definition.b: min and max no longer allowed (see valueBounds.fs documentation)
+
+		24:31   	
+Feature Studio 1
+	
+	
+definition.c: min and max no longer allowed (see valueBounds.fs documentation)
+
+		24:31   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16a': precondition analysis failed
+
+		28:14   	
+Feature Studio 1
+	
+	
+definition.count: min and max no longer allowed (see valueBounds.fs documentation)
+
+		32:39   	
+Feature Studio 1
+	
+	
+definition.count: Expected a range
+
+		32:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16b': precondition analysis failed
+
+		39:14   	
+Feature Studio 1
+	
+	
+definition.a: Expected a range
+
+		43:9   	
+Feature Studio 1
+	
+	
+definition.b: Expected a range
+
+		45:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16c': precondition analysis failed
+
+		52:14   	
+Feature Studio 1
+	
+	
+definition.a: Expected a range
+
+		56:9   	
+Feature Studio 1
+	
+	
+definition.b: Expected a range
+
+		58:9   	
+Feature Studio 1
+	
+	
+definition.c: Expected a range
+
+		60:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 17 an enum parameter type that the module re-exports with `export import` (a transitive chain) (3132)
 
 `17-enum-parameter-export-closure.fs`
@@ -1662,16 +2965,76 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `351ba14c8210…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 17b companion of 17 — the same parameter under a PLAIN `import` (the enum is not re-exported) (3132)
 
 `17b-enum-parameter-plain-import.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 12:14 | warning | Nonconforming feature function 'chk17b': precondition analysis failed | ● |
-| editor | 16:32 | warning | definition.endBound: Enum used as parameter type must be exported | ● |
-| editor | 15:14 | warning | Nonconforming feature function 'chk17b': precondition analysis failed | ● |
-| editor | 19:32 | warning | definition.endBound: Enum used as parameter type must be exported | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 12:14 | warning | Nonconforming feature function 'chk17b': precondition analysis failed | ● |  |
+| editor | 16:32 | warning | definition.endBound: Enum used as parameter type must be exported | ● |  |
+| editor | 15:14 | warning | Nonconforming feature function 'chk17b': precondition analysis failed | ● | ● |
+| editor | 19:32 | warning | definition.endBound: Enum used as parameter type must be exported | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -1770,6 +3133,82 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `231954a93c56…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk17b': precondition analysis failed
+
+		15:14   	
+Feature Studio 1
+	
+	
+definition.endBound: Enum used as parameter type must be exported
+
+		19:32   	
+Feature Studio 1
+
+		   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 17c companion of 17 — `export import` of the module that DECLARES the enum (one step, no chain) (3132)
 
 `17c-enum-parameter-export-import-declarer.fs`
@@ -1818,24 +3257,84 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `cbc24ba4b091…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 18 what Onshape says, statically, for assignment TARGETS that are not variables (3132)
 
 `18-assignment-targets.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 25:9 | warning | Variable plainTarget not found. | ● |
-| editor | 37:9 | warning | Variable compoundTarget not found. | ● |
-| editor | 49:9 | warning | Variable isInteger not found. | ● |
-| editor | 61:9 | warning | Cannot assign to constant LENGTH_BOUNDS. | ● |
-| editor | 73:9 | warning | Variable size not found. | ● |
-| editor | 85:9 | warning | Cannot assign to constant K18. | ● |
-| editor | 30:9 | warning | Variable plainTarget not found. | ● |
-| editor | 42:9 | warning | Variable compoundTarget not found. | ● |
-| editor | 54:9 | warning | Variable isInteger not found. | ● |
-| editor | 66:9 | warning | Cannot assign to constant LENGTH_BOUNDS. | ● |
-| editor | 78:9 | warning | Variable size not found. | ● |
-| editor | 90:9 | warning | Cannot assign to constant K18. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 25:9 | warning | Variable plainTarget not found. | ● |  |
+| editor | 37:9 | warning | Variable compoundTarget not found. | ● |  |
+| editor | 49:9 | warning | Variable isInteger not found. | ● |  |
+| editor | 61:9 | warning | Cannot assign to constant LENGTH_BOUNDS. | ● |  |
+| editor | 73:9 | warning | Variable size not found. | ● |  |
+| editor | 85:9 | warning | Cannot assign to constant K18. | ● |  |
+| editor | 30:9 | warning | Variable plainTarget not found. | ● | ● |
+| editor | 42:9 | warning | Variable compoundTarget not found. | ● | ● |
+| editor | 54:9 | warning | Variable isInteger not found. | ● | ● |
+| editor | 66:9 | warning | Cannot assign to constant LENGTH_BOUNDS. | ● | ● |
+| editor | 78:9 | warning | Variable size not found. | ● | ● |
+| editor | 90:9 | warning | Cannot assign to constant K18. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -2001,24 +3500,121 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `5cdfc21834f5…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Variable plainTarget not found.
+
+		30:9   	
+Feature Studio 1
+	
+	
+Variable compoundTarget not found.
+
+		42:9   	
+Feature Studio 1
+	
+	
+Variable isInteger not found.
+
+		54:9   	
+Feature Studio 1
+	
+	
+Cannot assign to constant LENGTH_BOUNDS.
+
+		66:9   	
+Feature Studio 1
+	
+	
+Variable size not found.
+
+		78:9   	
+Feature Studio 1
+	
+	
+Cannot assign to constant K18.
+
+		90:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 19 undeclared names, with every import resolvable — the baseline for 19b (3132)
 
 `19-undeclared-names.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 15:14 | warning | Nonconforming feature function 'chk19': precondition analysis failed | ● |
-| editor | 19:29 | warning | definition.count: Unrecognized type | ● |
-| editor | 22:17 | warning | Variable lowerRead not found. | ● |
-| editor | 24:17 | warning | Variable UPPER_READ not found. | ● |
-| editor | 26:17 | warning | Function unknownCallee with 1 argument(s) not found | ● |
-| editor | 28:17 | warning | Variable defintion not found. | ● |
-| editor | 18:14 | warning | Nonconforming feature function 'chk19': precondition analysis failed | ● |
-| editor | 22:29 | warning | definition.count: Unrecognized type | ● |
-| editor | 25:17 | warning | Variable lowerRead not found. | ● |
-| editor | 27:17 | warning | Variable UPPER_READ not found. | ● |
-| editor | 29:17 | warning | Function unknownCallee with 1 argument(s) not found | ● |
-| editor | 31:17 | warning | Variable defintion not found. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 15:14 | warning | Nonconforming feature function 'chk19': precondition analysis failed | ● |  |
+| editor | 19:29 | warning | definition.count: Unrecognized type | ● |  |
+| editor | 22:17 | warning | Variable lowerRead not found. | ● |  |
+| editor | 24:17 | warning | Variable UPPER_READ not found. | ● |  |
+| editor | 26:17 | warning | Function unknownCallee with 1 argument(s) not found | ● |  |
+| editor | 28:17 | warning | Variable defintion not found. | ● |  |
+| editor | 18:14 | warning | Nonconforming feature function 'chk19': precondition analysis failed | ● | ● |
+| editor | 22:29 | warning | definition.count: Unrecognized type | ● | ● |
+| editor | 25:17 | warning | Variable lowerRead not found. | ● | ● |
+| editor | 27:17 | warning | Variable UPPER_READ not found. | ● | ● |
+| editor | 29:17 | warning | Function unknownCallee with 1 argument(s) not found | ● | ● |
+| editor | 31:17 | warning | Variable defintion not found. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -2184,26 +3780,123 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `39bbe6c18034…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk19': precondition analysis failed
+
+		18:14   	
+Feature Studio 1
+	
+	
+definition.count: Unrecognized type
+
+		22:29   	
+Feature Studio 1
+	
+	
+Variable lowerRead not found.
+
+		25:17   	
+Feature Studio 1
+	
+	
+Variable UPPER_READ not found.
+
+		27:17   	
+Feature Studio 1
+	
+	
+Function unknownCallee with 1 argument(s) not found
+
+		29:17   	
+Feature Studio 1
+	
+	
+Variable defintion not found.
+
+		31:17   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 19b companion of 19 — the same body under an import that resolves to nothing (3132)
 
 `19b-undeclared-names-unresolved-import.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 3:1 | warning | Module not found for import: (path : "0a0a0a0a0a0a0a0a0a0a0a0a/1b1b1b1b1b1b1b1b1b1b1b1b/2c2c2c2c2c2c2c2c2c2c2c2c", version : "3d3d3d3d3d3d3d3d3d3d3d3d") | ● |
-| editor | 3:1 | warning | 0a0a0a0a0a0a0a0a0a0a0a0a/1b1b1b1b1b1b1b1b1b1b1b1b/2c2c2c2c2c2c2c2c2c2c2c2c@3d3d3d3d3d3d3d3d3d3d3d3d not found. | ● |
-| editor | 17:14 | warning | Nonconforming feature function 'chk19b': precondition analysis failed | ● |
-| editor | 21:29 | warning | definition.count: Unrecognized type | ● |
-| editor | 24:17 | warning | Variable lowerRead not found. | ● |
-| editor | 26:17 | warning | Variable UPPER_READ not found. | ● |
-| editor | 28:17 | warning | Function unknownCallee with 1 argument(s) not found | ● |
-| editor | 30:17 | warning | Variable defintion not found. | ● |
-| editor | 21:14 | warning | Nonconforming feature function 'chk19b': precondition analysis failed | ● |
-| editor | 25:29 | warning | definition.count: Unrecognized type | ● |
-| editor | 28:17 | warning | Variable lowerRead not found. | ● |
-| editor | 30:17 | warning | Variable UPPER_READ not found. | ● |
-| editor | 32:17 | warning | Function unknownCallee with 1 argument(s) not found | ● |
-| editor | 34:17 | warning | Variable defintion not found. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 3:1 | warning | Module not found for import: (path : "0a0a0a0a0a0a0a0a0a0a0a0a/1b1b1b1b1b1b1b1b1b1b1b1b/2c2c2c2c2c2c2c2c2c2c2c2c", version : "3d3d3d3d3d3d3d3d3d3d3d3d") | ● | ● |
+| editor | 3:1 | warning | 0a0a0a0a0a0a0a0a0a0a0a0a/1b1b1b1b1b1b1b1b1b1b1b1b/2c2c2c2c2c2c2c2c2c2c2c2c@3d3d3d3d3d3d3d3d3d3d3d3d not found. | ● | ● |
+| editor | 17:14 | warning | Nonconforming feature function 'chk19b': precondition analysis failed | ● |  |
+| editor | 21:29 | warning | definition.count: Unrecognized type | ● |  |
+| editor | 24:17 | warning | Variable lowerRead not found. | ● |  |
+| editor | 26:17 | warning | Variable UPPER_READ not found. | ● |  |
+| editor | 28:17 | warning | Function unknownCallee with 1 argument(s) not found | ● |  |
+| editor | 30:17 | warning | Variable defintion not found. | ● |  |
+| editor | 21:14 | warning | Nonconforming feature function 'chk19b': precondition analysis failed | ● | ● |
+| editor | 25:29 | warning | definition.count: Unrecognized type | ● | ● |
+| editor | 28:17 | warning | Variable lowerRead not found. | ● | ● |
+| editor | 30:17 | warning | Variable UPPER_READ not found. | ● | ● |
+| editor | 32:17 | warning | Function unknownCallee with 1 argument(s) not found | ● | ● |
+| editor | 34:17 | warning | Variable defintion not found. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -2403,6 +4096,115 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `d590e2dd79bb…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Module not found for import: (path : "0a0a0a0a0a0a0a0a0a0a0a0a/1b1b1b1b1b1b1b1b1b1b1b1b/2c2c2c2c2c2c2c2c2c2c2c2c", version : "3d3d3d3d3d3d3d3d3d3d3d3d")
+
+		3:1   	
+Feature Studio 1
+	
+	
+0a0a0a0a0a0a0a0a0a0a0a0a/1b1b1b1b1b1b1b1b1b1b1b1b/2c2c2c2c2c2c2c2c2c2c2c2c@3d3d3d3d3d3d3d3d3d3d3d3d not found.
+
+		3:1   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk19b': precondition analysis failed
+
+		21:14   	
+Feature Studio 1
+	
+	
+definition.count: Unrecognized type
+
+		25:29   	
+Feature Studio 1
+	
+	
+Variable lowerRead not found.
+
+		28:17   	
+Feature Studio 1
+	
+	
+Variable UPPER_READ not found.
+
+		30:17   	
+Feature Studio 1
+	
+	
+Function unknownCallee with 1 argument(s) not found
+
+		32:17   	
+Feature Studio 1
+	
+	
+Variable defintion not found.
+
+		34:17   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 21 the documented sketch API — a valid call for every symbol of sketch.fs and the sketch queries that the (header 2960)
 
 `21-sketch-coverage.fs`
@@ -2451,14 +4253,74 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `fd738f11eaa7…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 21b companion of 21 — one wrong call per error kind (tests/fixtures/fail/sketch_api_errors.fs, as it is) (header 2960)
 
 `21b-sketch-api-errors.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 20:9 | warning | Function skPoint with 2 argument(s) not found | ● |
-| editor | 24:9 | warning | Function skPoint with 2 argument(s) not found | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 20:9 | warning | Function skPoint with 2 argument(s) not found | ● |  |
+| editor | 24:9 | warning | Function skPoint with 2 argument(s) not found | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -2533,6 +4395,73 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `315ded657dd3…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Function skPoint with 2 argument(s) not found
+
+		24:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 22 the positive control of 17 — tests/fixtures/pass/exported_enum_parameter.fs as it is (header 2960) (header 2960)
 
 `22-exported-enum-parameter.fs`
@@ -2581,18 +4510,78 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `93becf7c4aaf…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 20 20-legacy-minmax-cutoff-442.fs (header 442)
 
 `20-legacy-minmax-cutoff-442.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 11:25 | warning | definition.count: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 14:14 | warning | Nonconforming feature function 'legacy442': precondition analysis failed | ● |
-| editor | 18:9 | warning | definition.count: Expected a range | ● |
-| editor | 14:25 | warning | definition.count: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 17:14 | warning | Nonconforming feature function 'legacy442': precondition analysis failed | ● |
-| editor | 21:9 | warning | definition.count: Expected a range | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 11:25 | warning | definition.count: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 14:14 | warning | Nonconforming feature function 'legacy442': precondition analysis failed | ● |  |
+| editor | 18:9 | warning | definition.count: Expected a range | ● |  |
+| editor | 14:25 | warning | definition.count: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 17:14 | warning | Nonconforming feature function 'legacy442': precondition analysis failed | ● | ● |
+| editor | 21:9 | warning | definition.count: Expected a range | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -2668,6 +4657,85 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `871b22c10b48…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+definition.count: min and max no longer allowed (see valueBounds.fs documentation)
+
+		14:25   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'legacy442': precondition analysis failed
+
+		17:14   	
+Feature Studio 1
+	
+	
+definition.count: Expected a range
+
+		21:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 20b 20b-legacy-minmax-cutoff-432.fs (header 432)
 
 `20b-legacy-minmax-cutoff-432.fs`
@@ -2702,16 +4770,76 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `e8763b28521a…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 20c 20c-removed-std-name-cutoff-1540.fs (header 1540)
 
 `20c-removed-std-name-cutoff-1540.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 9:18 | error | Variable SecondDirectionBoundingType not found. | ● |
-| editor | 10:18 | error | Invalid enum access: BoundingType.SYMMETRIC | ● |
-| editor | 12:18 | error | Variable SecondDirectionBoundingType not found. | ● |
-| editor | 13:18 | error | Invalid enum access: BoundingType.SYMMETRIC | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 9:18 | error | Variable SecondDirectionBoundingType not found. | ● |  |
+| editor | 10:18 | error | Invalid enum access: BoundingType.SYMMETRIC | ● |  |
+| editor | 12:18 | error | Variable SecondDirectionBoundingType not found. | ● | ● |
+| editor | 13:18 | error | Invalid enum access: BoundingType.SYMMETRIC | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -2774,6 +4902,79 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `6ae9f87af97e…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Variable SecondDirectionBoundingType not found.
+
+		12:18   	
+Feature Studio 1
+	
+	
+Invalid enum access: BoundingType.SYMMETRIC
+
+		13:18   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 20d 20d-removed-std-name-cutoff-1521.fs (header 1521)
 
 `20d-removed-std-name-cutoff-1521.fs`
@@ -2808,16 +5009,76 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `a3bb453e975e…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 20e 20e-query-filter-cutoff-275.fs (header 275)
 
 `20e-query-filter-cutoff-275.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 10:14 | warning | Nonconforming feature function 'q': precondition analysis failed | ● |
-| editor | 13:9 | warning | definition.edges: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 12:14 | warning | Nonconforming feature function 'q': precondition analysis failed | ● |
-| editor | 15:9 | warning | definition.edges: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 10:14 | warning | Nonconforming feature function 'q': precondition analysis failed | ● |  |
+| editor | 13:9 | warning | definition.edges: Missing filter and no ALWAYS_HIDDEN UI hint | ● |  |
+| editor | 12:14 | warning | Nonconforming feature function 'q': precondition analysis failed | ● | ● |
+| editor | 15:9 | warning | definition.edges: Missing filter and no ALWAYS_HIDDEN UI hint | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -2880,6 +5141,79 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `3ef450a2f973…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'q': precondition analysis failed
+
+		12:14   	
+Feature Studio 1
+	
+	
+definition.edges: Missing filter and no ALWAYS_HIDDEN UI hint
+
+		15:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 20f 20f-query-filter-cutoff-255.fs (header 255)
 
 `20f-query-filter-cutoff-255.fs`
@@ -2914,98 +5248,158 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `30abc55034b8…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 23 which types a feature parameter may be declared with — `definition.<p> is T;` in a precondition, one (3132)
 
 `23-parameter-spec-types.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 17:14 | warning | Nonconforming feature function 'chk23Number': precondition analysis failed | ● |
-| editor | 21:31 | warning | definition.pNumber: Unrecognized type | ● |
-| editor | 28:14 | warning | Nonconforming feature function 'chk23Map': precondition analysis failed | ● |
-| editor | 32:28 | warning | definition.pMap: Unrecognized type | ● |
-| editor | 39:14 | warning | Nonconforming feature function 'chk23Array': precondition analysis failed | ● |
-| editor | 43:9 | warning | definition.pArray: Array parameter requires annotation field "Item name" | ● |
-| editor | 43:9 | warning | Array parameter must be followed by a for loop over its items | ● |
-| editor | 50:14 | warning | Nonconforming feature function 'chk23Vector': precondition analysis failed | ● |
-| editor | 54:31 | warning | definition.pVector: Cannot create parameter for non-enum user type Vector | ● |
-| editor | 61:14 | warning | Nonconforming feature function 'chk23Plane': precondition analysis failed | ● |
-| editor | 65:30 | warning | definition.pPlane: Cannot create parameter for non-enum user type Plane | ● |
-| editor | 72:14 | warning | Nonconforming feature function 'chk23Query': precondition analysis failed | ● |
-| editor | 75:9 | warning | definition.pQuery: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 105:14 | warning | Nonconforming feature function 'chk23CoordSystem': precondition analysis failed | ● |
-| editor | 109:36 | warning | definition.pCoordSystem: Cannot create parameter for non-enum user type CoordSystem | ● |
-| editor | 116:14 | warning | Nonconforming feature function 'chk23Box': precondition analysis failed | ● |
-| editor | 120:28 | warning | definition.pBox: Unrecognized type | ● |
-| editor | 127:14 | warning | Nonconforming feature function 'chk23Anything': precondition analysis failed | ● |
-| editor | 131:33 | warning | No declaration found for type anything. | ● |
-| editor | 131:33 | warning | definition.pAnything: Unrecognized type | ● |
-| editor | 138:14 | warning | Nonconforming feature function 'chk23ValueWithUnits': precondition analysis failed | ● |
-| editor | 142:39 | warning | definition.pValueWithUnits: Cannot create parameter for non-enum user type ValueWithUnits | ● |
-| editor | 149:14 | warning | Nonconforming feature function 'chk23LookupTablePath': precondition analysis failed | ● |
-| editor | 152:9 | warning | definition.pLookupTablePath: Lookup table has no 'Lookup Table' annotation | ● |
-| editor | 171:14 | warning | Nonconforming feature function 'chk23Expression': precondition analysis failed | ● |
-| editor | 175:35 | warning | No declaration found for type Expression. | ● |
-| editor | 175:35 | warning | definition.pExpression: Unrecognized type | ● |
-| editor | 182:14 | warning | Nonconforming feature function 'chk23Path': precondition analysis failed | ● |
-| editor | 186:29 | warning | definition.pPath: Cannot create parameter for non-enum user type Path | ● |
-| editor | 204:14 | warning | Nonconforming feature function 'chk23Transform': precondition analysis failed | ● |
-| editor | 208:34 | warning | definition.pTransform: Cannot create parameter for non-enum user type Transform | ● |
-| editor | 215:14 | warning | Nonconforming feature function 'chk23Matrix': precondition analysis failed | ● |
-| editor | 219:31 | warning | definition.pMatrix: Cannot create parameter for non-enum user type Matrix | ● |
-| editor | 226:14 | warning | Nonconforming feature function 'chk23Face': precondition analysis failed | ● |
-| editor | 230:29 | warning | No declaration found for type Face. | ● |
-| editor | 230:29 | warning | definition.pFace: Unrecognized type | ● |
-| editor | 237:14 | warning | Nonconforming feature function 'chk23Id': precondition analysis failed | ● |
-| editor | 241:27 | warning | definition.pId: Cannot create parameter for non-enum user type Id | ● |
-| editor | 248:14 | warning | Nonconforming feature function 'chk23Context': precondition analysis failed | ● |
-| editor | 252:32 | warning | definition.pContext: Cannot create parameter for non-enum user type Context | ● |
-| editor | 259:14 | warning | Nonconforming feature function 'chk23NoSuchType': precondition analysis failed | ● |
-| editor | 263:35 | warning | No declaration found for type NoSuchType23. | ● |
-| editor | 263:35 | warning | definition.pNoSuchType: Unrecognized type | ● |
-| editor | 23:14 | warning | Nonconforming feature function 'chk23Number': precondition analysis failed | ● |
-| editor | 27:31 | warning | definition.pNumber: Unrecognized type | ● |
-| editor | 34:14 | warning | Nonconforming feature function 'chk23Map': precondition analysis failed | ● |
-| editor | 38:28 | warning | definition.pMap: Unrecognized type | ● |
-| editor | 45:14 | warning | Nonconforming feature function 'chk23Array': precondition analysis failed | ● |
-| editor | 49:9 | warning | definition.pArray: Array parameter requires annotation field "Item name" | ● |
-| editor | 49:9 | warning | Array parameter must be followed by a for loop over its items | ● |
-| editor | 56:14 | warning | Nonconforming feature function 'chk23Vector': precondition analysis failed | ● |
-| editor | 60:31 | warning | definition.pVector: Cannot create parameter for non-enum user type Vector | ● |
-| editor | 67:14 | warning | Nonconforming feature function 'chk23Plane': precondition analysis failed | ● |
-| editor | 71:30 | warning | definition.pPlane: Cannot create parameter for non-enum user type Plane | ● |
-| editor | 78:14 | warning | Nonconforming feature function 'chk23Query': precondition analysis failed | ● |
-| editor | 81:9 | warning | definition.pQuery: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 111:14 | warning | Nonconforming feature function 'chk23CoordSystem': precondition analysis failed | ● |
-| editor | 115:36 | warning | definition.pCoordSystem: Cannot create parameter for non-enum user type CoordSystem | ● |
-| editor | 122:14 | warning | Nonconforming feature function 'chk23Box': precondition analysis failed | ● |
-| editor | 126:28 | warning | definition.pBox: Unrecognized type | ● |
-| editor | 133:14 | warning | Nonconforming feature function 'chk23Anything': precondition analysis failed | ● |
-| editor | 137:33 | warning | No declaration found for type anything. | ● |
-| editor | 137:33 | warning | definition.pAnything: Unrecognized type | ● |
-| editor | 144:14 | warning | Nonconforming feature function 'chk23ValueWithUnits': precondition analysis failed | ● |
-| editor | 148:39 | warning | definition.pValueWithUnits: Cannot create parameter for non-enum user type ValueWithUnits | ● |
-| editor | 155:14 | warning | Nonconforming feature function 'chk23LookupTablePath': precondition analysis failed | ● |
-| editor | 158:9 | warning | definition.pLookupTablePath: Lookup table has no 'Lookup Table' annotation | ● |
-| editor | 177:14 | warning | Nonconforming feature function 'chk23Expression': precondition analysis failed | ● |
-| editor | 181:35 | warning | No declaration found for type Expression. | ● |
-| editor | 181:35 | warning | definition.pExpression: Unrecognized type | ● |
-| editor | 188:14 | warning | Nonconforming feature function 'chk23Path': precondition analysis failed | ● |
-| editor | 192:29 | warning | definition.pPath: Cannot create parameter for non-enum user type Path | ● |
-| editor | 210:14 | warning | Nonconforming feature function 'chk23Transform': precondition analysis failed | ● |
-| editor | 214:34 | warning | definition.pTransform: Cannot create parameter for non-enum user type Transform | ● |
-| editor | 221:14 | warning | Nonconforming feature function 'chk23Matrix': precondition analysis failed | ● |
-| editor | 225:31 | warning | definition.pMatrix: Cannot create parameter for non-enum user type Matrix | ● |
-| editor | 232:14 | warning | Nonconforming feature function 'chk23Face': precondition analysis failed | ● |
-| editor | 236:29 | warning | No declaration found for type Face. | ● |
-| editor | 236:29 | warning | definition.pFace: Unrecognized type | ● |
-| editor | 243:14 | warning | Nonconforming feature function 'chk23Id': precondition analysis failed | ● |
-| editor | 247:27 | warning | definition.pId: Cannot create parameter for non-enum user type Id | ● |
-| editor | 254:14 | warning | Nonconforming feature function 'chk23Context': precondition analysis failed | ● |
-| editor | 258:32 | warning | definition.pContext: Cannot create parameter for non-enum user type Context | ● |
-| editor | 265:14 | warning | Nonconforming feature function 'chk23NoSuchType': precondition analysis failed | ● |
-| editor | 269:35 | warning | No declaration found for type NoSuchType23. | ● |
-| editor | 269:35 | warning | definition.pNoSuchType: Unrecognized type | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 17:14 | warning | Nonconforming feature function 'chk23Number': precondition analysis failed | ● |  |
+| editor | 21:31 | warning | definition.pNumber: Unrecognized type | ● |  |
+| editor | 28:14 | warning | Nonconforming feature function 'chk23Map': precondition analysis failed | ● |  |
+| editor | 32:28 | warning | definition.pMap: Unrecognized type | ● |  |
+| editor | 39:14 | warning | Nonconforming feature function 'chk23Array': precondition analysis failed | ● |  |
+| editor | 43:9 | warning | definition.pArray: Array parameter requires annotation field "Item name" | ● |  |
+| editor | 43:9 | warning | Array parameter must be followed by a for loop over its items | ● |  |
+| editor | 50:14 | warning | Nonconforming feature function 'chk23Vector': precondition analysis failed | ● |  |
+| editor | 54:31 | warning | definition.pVector: Cannot create parameter for non-enum user type Vector | ● |  |
+| editor | 61:14 | warning | Nonconforming feature function 'chk23Plane': precondition analysis failed | ● |  |
+| editor | 65:30 | warning | definition.pPlane: Cannot create parameter for non-enum user type Plane | ● |  |
+| editor | 72:14 | warning | Nonconforming feature function 'chk23Query': precondition analysis failed | ● |  |
+| editor | 75:9 | warning | definition.pQuery: Missing filter and no ALWAYS_HIDDEN UI hint | ● |  |
+| editor | 105:14 | warning | Nonconforming feature function 'chk23CoordSystem': precondition analysis failed | ● |  |
+| editor | 109:36 | warning | definition.pCoordSystem: Cannot create parameter for non-enum user type CoordSystem | ● |  |
+| editor | 116:14 | warning | Nonconforming feature function 'chk23Box': precondition analysis failed | ● |  |
+| editor | 120:28 | warning | definition.pBox: Unrecognized type | ● |  |
+| editor | 127:14 | warning | Nonconforming feature function 'chk23Anything': precondition analysis failed | ● |  |
+| editor | 131:33 | warning | No declaration found for type anything. | ● |  |
+| editor | 131:33 | warning | definition.pAnything: Unrecognized type | ● |  |
+| editor | 138:14 | warning | Nonconforming feature function 'chk23ValueWithUnits': precondition analysis failed | ● |  |
+| editor | 142:39 | warning | definition.pValueWithUnits: Cannot create parameter for non-enum user type ValueWithUnits | ● |  |
+| editor | 149:14 | warning | Nonconforming feature function 'chk23LookupTablePath': precondition analysis failed | ● |  |
+| editor | 152:9 | warning | definition.pLookupTablePath: Lookup table has no 'Lookup Table' annotation | ● |  |
+| editor | 171:14 | warning | Nonconforming feature function 'chk23Expression': precondition analysis failed | ● |  |
+| editor | 175:35 | warning | No declaration found for type Expression. | ● |  |
+| editor | 175:35 | warning | definition.pExpression: Unrecognized type | ● |  |
+| editor | 182:14 | warning | Nonconforming feature function 'chk23Path': precondition analysis failed | ● |  |
+| editor | 186:29 | warning | definition.pPath: Cannot create parameter for non-enum user type Path | ● |  |
+| editor | 204:14 | warning | Nonconforming feature function 'chk23Transform': precondition analysis failed | ● |  |
+| editor | 208:34 | warning | definition.pTransform: Cannot create parameter for non-enum user type Transform | ● |  |
+| editor | 215:14 | warning | Nonconforming feature function 'chk23Matrix': precondition analysis failed | ● |  |
+| editor | 219:31 | warning | definition.pMatrix: Cannot create parameter for non-enum user type Matrix | ● |  |
+| editor | 226:14 | warning | Nonconforming feature function 'chk23Face': precondition analysis failed | ● |  |
+| editor | 230:29 | warning | No declaration found for type Face. | ● |  |
+| editor | 230:29 | warning | definition.pFace: Unrecognized type | ● |  |
+| editor | 237:14 | warning | Nonconforming feature function 'chk23Id': precondition analysis failed | ● |  |
+| editor | 241:27 | warning | definition.pId: Cannot create parameter for non-enum user type Id | ● |  |
+| editor | 248:14 | warning | Nonconforming feature function 'chk23Context': precondition analysis failed | ● |  |
+| editor | 252:32 | warning | definition.pContext: Cannot create parameter for non-enum user type Context | ● |  |
+| editor | 259:14 | warning | Nonconforming feature function 'chk23NoSuchType': precondition analysis failed | ● |  |
+| editor | 263:35 | warning | No declaration found for type NoSuchType23. | ● |  |
+| editor | 263:35 | warning | definition.pNoSuchType: Unrecognized type | ● |  |
+| editor | 23:14 | warning | Nonconforming feature function 'chk23Number': precondition analysis failed | ● | ● |
+| editor | 27:31 | warning | definition.pNumber: Unrecognized type | ● | ● |
+| editor | 34:14 | warning | Nonconforming feature function 'chk23Map': precondition analysis failed | ● | ● |
+| editor | 38:28 | warning | definition.pMap: Unrecognized type | ● | ● |
+| editor | 45:14 | warning | Nonconforming feature function 'chk23Array': precondition analysis failed | ● | ● |
+| editor | 49:9 | warning | definition.pArray: Array parameter requires annotation field "Item name" | ● | ● |
+| editor | 49:9 | warning | Array parameter must be followed by a for loop over its items | ● | ● |
+| editor | 56:14 | warning | Nonconforming feature function 'chk23Vector': precondition analysis failed | ● | ● |
+| editor | 60:31 | warning | definition.pVector: Cannot create parameter for non-enum user type Vector | ● | ● |
+| editor | 67:14 | warning | Nonconforming feature function 'chk23Plane': precondition analysis failed | ● | ● |
+| editor | 71:30 | warning | definition.pPlane: Cannot create parameter for non-enum user type Plane | ● | ● |
+| editor | 78:14 | warning | Nonconforming feature function 'chk23Query': precondition analysis failed | ● | ● |
+| editor | 81:9 | warning | definition.pQuery: Missing filter and no ALWAYS_HIDDEN UI hint | ● | ● |
+| editor | 111:14 | warning | Nonconforming feature function 'chk23CoordSystem': precondition analysis failed | ● | ● |
+| editor | 115:36 | warning | definition.pCoordSystem: Cannot create parameter for non-enum user type CoordSystem | ● | ● |
+| editor | 122:14 | warning | Nonconforming feature function 'chk23Box': precondition analysis failed | ● | ● |
+| editor | 126:28 | warning | definition.pBox: Unrecognized type | ● | ● |
+| editor | 133:14 | warning | Nonconforming feature function 'chk23Anything': precondition analysis failed | ● | ● |
+| editor | 137:33 | warning | No declaration found for type anything. | ● | ● |
+| editor | 137:33 | warning | definition.pAnything: Unrecognized type | ● | ● |
+| editor | 144:14 | warning | Nonconforming feature function 'chk23ValueWithUnits': precondition analysis failed | ● | ● |
+| editor | 148:39 | warning | definition.pValueWithUnits: Cannot create parameter for non-enum user type ValueWithUnits | ● | ● |
+| editor | 155:14 | warning | Nonconforming feature function 'chk23LookupTablePath': precondition analysis failed | ● | ● |
+| editor | 158:9 | warning | definition.pLookupTablePath: Lookup table has no 'Lookup Table' annotation | ● | ● |
+| editor | 177:14 | warning | Nonconforming feature function 'chk23Expression': precondition analysis failed | ● | ● |
+| editor | 181:35 | warning | No declaration found for type Expression. | ● | ● |
+| editor | 181:35 | warning | definition.pExpression: Unrecognized type | ● | ● |
+| editor | 188:14 | warning | Nonconforming feature function 'chk23Path': precondition analysis failed | ● | ● |
+| editor | 192:29 | warning | definition.pPath: Cannot create parameter for non-enum user type Path | ● | ● |
+| editor | 210:14 | warning | Nonconforming feature function 'chk23Transform': precondition analysis failed | ● | ● |
+| editor | 214:34 | warning | definition.pTransform: Cannot create parameter for non-enum user type Transform | ● | ● |
+| editor | 221:14 | warning | Nonconforming feature function 'chk23Matrix': precondition analysis failed | ● | ● |
+| editor | 225:31 | warning | definition.pMatrix: Cannot create parameter for non-enum user type Matrix | ● | ● |
+| editor | 232:14 | warning | Nonconforming feature function 'chk23Face': precondition analysis failed | ● | ● |
+| editor | 236:29 | warning | No declaration found for type Face. | ● | ● |
+| editor | 236:29 | warning | definition.pFace: Unrecognized type | ● | ● |
+| editor | 243:14 | warning | Nonconforming feature function 'chk23Id': precondition analysis failed | ● | ● |
+| editor | 247:27 | warning | definition.pId: Cannot create parameter for non-enum user type Id | ● | ● |
+| editor | 254:14 | warning | Nonconforming feature function 'chk23Context': precondition analysis failed | ● | ● |
+| editor | 258:32 | warning | definition.pContext: Cannot create parameter for non-enum user type Context | ● | ● |
+| editor | 265:14 | warning | Nonconforming feature function 'chk23NoSuchType': precondition analysis failed | ● | ● |
+| editor | 269:35 | warning | No declaration found for type NoSuchType23. | ● | ● |
+| editor | 269:35 | warning | definition.pNoSuchType: Unrecognized type | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -3601,28 +5995,347 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `0a14e5e86519…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Number': precondition analysis failed
+
+		23:14   	
+Feature Studio 1
+	
+	
+definition.pNumber: Unrecognized type
+
+		27:31   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Map': precondition analysis failed
+
+		34:14   	
+Feature Studio 1
+	
+	
+definition.pMap: Unrecognized type
+
+		38:28   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Array': precondition analysis failed
+
+		45:14   	
+Feature Studio 1
+	
+	
+definition.pArray: Array parameter requires annotation field "Item name"
+
+		49:9   	
+Feature Studio 1
+	
+	
+Array parameter must be followed by a for loop over its items
+
+		49:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Vector': precondition analysis failed
+
+		56:14   	
+Feature Studio 1
+	
+	
+definition.pVector: Cannot create parameter for non-enum user type Vector
+
+		60:31   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Plane': precondition analysis failed
+
+		67:14   	
+Feature Studio 1
+	
+	
+definition.pPlane: Cannot create parameter for non-enum user type Plane
+
+		71:30   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Query': precondition analysis failed
+
+		78:14   	
+Feature Studio 1
+	
+	
+definition.pQuery: Missing filter and no ALWAYS_HIDDEN UI hint
+
+		81:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23CoordSystem': precondition analysis failed
+
+		111:14   	
+Feature Studio 1
+	
+	
+definition.pCoordSystem: Cannot create parameter for non-enum user type CoordSystem
+
+		115:36   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Box': precondition analysis failed
+
+		122:14   	
+Feature Studio 1
+	
+	
+definition.pBox: Unrecognized type
+
+		126:28   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Anything': precondition analysis failed
+
+		133:14   	
+Feature Studio 1
+	
+	
+No declaration found for type anything.
+
+		137:33   	
+Feature Studio 1
+	
+	
+definition.pAnything: Unrecognized type
+
+		137:33   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23ValueWithUnits': precondition analysis failed
+
+		144:14   	
+Feature Studio 1
+	
+	
+definition.pValueWithUnits: Cannot create parameter for non-enum user type ValueWithUnits
+
+		148:39   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23LookupTablePath': precondition analysis failed
+
+		155:14   	
+Feature Studio 1
+	
+	
+definition.pLookupTablePath: Lookup table has no 'Lookup Table' annotation
+
+		158:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Expression': precondition analysis failed
+
+		177:14   	
+Feature Studio 1
+	
+	
+No declaration found for type Expression.
+
+		181:35   	
+Feature Studio 1
+	
+	
+definition.pExpression: Unrecognized type
+
+		181:35   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Path': precondition analysis failed
+
+		188:14   	
+Feature Studio 1
+	
+	
+definition.pPath: Cannot create parameter for non-enum user type Path
+
+		192:29   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Transform': precondition analysis failed
+
+		210:14   	
+Feature Studio 1
+	
+	
+definition.pTransform: Cannot create parameter for non-enum user type Transform
+
+		214:34   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Matrix': precondition analysis failed
+
+		221:14   	
+Feature Studio 1
+	
+	
+definition.pMatrix: Cannot create parameter for non-enum user type Matrix
+
+		225:31   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Face': precondition analysis failed
+
+		232:14   	
+Feature Studio 1
+	
+	
+No declaration found for type Face.
+
+		236:29   	
+Feature Studio 1
+	
+	
+definition.pFace: Unrecognized type
+
+		236:29   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Id': precondition analysis failed
+
+		243:14   	
+Feature Studio 1
+	
+	
+definition.pId: Cannot create parameter for non-enum user type Id
+
+		247:27   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23Context': precondition analysis failed
+
+		254:14   	
+Feature Studio 1
+	
+	
+definition.pContext: Cannot create parameter for non-enum user type Context
+
+		258:32   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23NoSuchType': precondition analysis failed
+
+		265:14   	
+Feature Studio 1
+	
+	
+No declaration found for type NoSuchType23.
+
+		269:35   	
+Feature Studio 1
+	
+	
+definition.pNoSuchType: Unrecognized type
+
+		269:35   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 24 the colour of "Variable X not found." and "Function X with N argument(s) not found" by context (3132)
 
 `24-unknown-name-colour-by-context.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 13:23 | error | Variable missingTop not found. | ● |
-| editor | 14:21 | error | Variable missingPrivate not found. | ● |
-| editor | 14:7 | warning | Unused declaration: PRIVATE_TOP | ● |
-| editor | 15:25 | error | Function missingCallTop with 1 argument(s) not found | ● |
-| editor | 19:12 | warning | Variable missingInFunction not found. | ● |
-| editor | 34:17 | warning | Variable missingInFeature not found. | ● |
-| editor | 35:17 | warning | Function missingCalleeInFeature with 1 argument(s) not found | ● |
-| editor | 36:17 | error | Variable missingInDefault not found. | ● |
-| editor | 15:23 | error | Variable missingTop not found. | ● |
-| editor | 16:21 | error | Variable missingPrivate not found. | ● |
-| editor | 16:7 | warning | Unused declaration: PRIVATE_TOP | ● |
-| editor | 17:25 | error | Function missingCallTop with 1 argument(s) not found | ● |
-| editor | 21:12 | warning | Variable missingInFunction not found. | ● |
-| editor | 36:17 | warning | Variable missingInFeature not found. | ● |
-| editor | 37:17 | warning | Function missingCalleeInFeature with 1 argument(s) not found | ● |
-| editor | 38:17 | error | Variable missingInDefault not found. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 13:23 | error | Variable missingTop not found. | ● |  |
+| editor | 14:21 | error | Variable missingPrivate not found. | ● |  |
+| editor | 14:7 | warning | Unused declaration: PRIVATE_TOP | ● |  |
+| editor | 15:25 | error | Function missingCallTop with 1 argument(s) not found | ● |  |
+| editor | 19:12 | warning | Variable missingInFunction not found. | ● |  |
+| editor | 34:17 | warning | Variable missingInFeature not found. | ● |  |
+| editor | 35:17 | warning | Function missingCalleeInFeature with 1 argument(s) not found | ● |  |
+| editor | 36:17 | error | Variable missingInDefault not found. | ● |  |
+| editor | 15:23 | error | Variable missingTop not found. | ● | ● |
+| editor | 16:21 | error | Variable missingPrivate not found. | ● | ● |
+| editor | 16:7 | warning | Unused declaration: PRIVATE_TOP | ● | ● |
+| editor | 17:25 | error | Function missingCallTop with 1 argument(s) not found | ● | ● |
+| editor | 21:12 | warning | Variable missingInFunction not found. | ● | ● |
+| editor | 36:17 | warning | Variable missingInFeature not found. | ● | ● |
+| editor | 37:17 | warning | Function missingCalleeInFeature with 1 argument(s) not found | ● | ● |
+| editor | 38:17 | error | Variable missingInDefault not found. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -3763,52 +6476,161 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `4bda16340055…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Variable missingTop not found.
+
+		15:23   	
+Feature Studio 1
+	
+	
+Variable missingPrivate not found.
+
+		16:21   	
+Feature Studio 1
+	
+	
+Unused declaration: PRIVATE_TOP
+
+		16:7   	
+Feature Studio 1
+	
+	
+Function missingCallTop with 1 argument(s) not found
+
+		17:25   	
+Feature Studio 1
+	
+	
+Variable missingInFunction not found.
+
+		21:12   	
+Feature Studio 1
+	
+	
+Variable missingInFeature not found.
+
+		36:17   	
+Feature Studio 1
+	
+	
+Function missingCalleeInFeature with 1 argument(s) not found
+
+		37:17   	
+Feature Studio 1
+	
+	
+Variable missingInDefault not found.
+
+		38:17   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 02b the statements a feature precondition can hold other than parameter specifications (3132)
 
 `02b-precondition-other-statements.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 14:14 | warning | Nonconforming feature function 'chk02ba': precondition analysis failed | ● |
-| editor | 19:9 | warning | Unexpected expression type (string) | ● |
-| editor | 26:14 | warning | Nonconforming feature function 'chk02bb': precondition analysis failed | ● |
-| editor | 31:9 | warning | Unexpected statement type (try) | ● |
-| editor | 38:14 | warning | Nonconforming feature function 'chk02bc': precondition analysis failed | ● |
-| editor | 43:9 | warning | Unexpected statement type (loop) | ● |
-| editor | 50:14 | warning | Nonconforming feature function 'chk02bd': precondition analysis failed | ● |
-| editor | 55:9 | warning | Unexpected statement type (throw) | ● |
-| editor | 62:14 | warning | Nonconforming feature function 'chk02bf': precondition analysis failed | ● |
-| editor | 67:32 | warning | No matching predicate declaration for println | ● |
-| editor | 74:14 | warning | Nonconforming feature function 'chk02bg': precondition analysis failed | ● |
-| editor | 79:9 | warning | Unexpected statement type (loop) | ● |
-| editor | 86:14 | warning | Nonconforming feature function 'chk02bh': precondition analysis failed | ● |
-| editor | 91:11 | warning | No matching predicate declaration for println | ● |
-| editor | 98:14 | warning | Nonconforming feature function 'chk02bi': precondition analysis failed | ● |
-| editor | 103:9 | warning | Unexpected expression type (box reference) | ● |
-| editor | 110:14 | warning | Nonconforming feature function 'chk02bj': precondition analysis failed | ● |
-| editor | 115:9 | warning | No matching predicate declaration for size | ● |
-| editor | 122:14 | warning | Nonconforming feature function 'chk02bm': precondition analysis failed | ● |
-| editor | 127:9 | warning | No matching predicate declaration for println | ● |
-| editor | 20:14 | warning | Nonconforming feature function 'chk02ba': precondition analysis failed | ● |
-| editor | 25:9 | warning | Unexpected expression type (string) | ● |
-| editor | 32:14 | warning | Nonconforming feature function 'chk02bb': precondition analysis failed | ● |
-| editor | 37:9 | warning | Unexpected statement type (try) | ● |
-| editor | 44:14 | warning | Nonconforming feature function 'chk02bc': precondition analysis failed | ● |
-| editor | 49:9 | warning | Unexpected statement type (loop) | ● |
-| editor | 56:14 | warning | Nonconforming feature function 'chk02bd': precondition analysis failed | ● |
-| editor | 61:9 | warning | Unexpected statement type (throw) | ● |
-| editor | 68:14 | warning | Nonconforming feature function 'chk02bf': precondition analysis failed | ● |
-| editor | 73:32 | warning | No matching predicate declaration for println | ● |
-| editor | 80:14 | warning | Nonconforming feature function 'chk02bg': precondition analysis failed | ● |
-| editor | 85:9 | warning | Unexpected statement type (loop) | ● |
-| editor | 92:14 | warning | Nonconforming feature function 'chk02bh': precondition analysis failed | ● |
-| editor | 97:11 | warning | No matching predicate declaration for println | ● |
-| editor | 104:14 | warning | Nonconforming feature function 'chk02bi': precondition analysis failed | ● |
-| editor | 109:9 | warning | Unexpected expression type (box reference) | ● |
-| editor | 116:14 | warning | Nonconforming feature function 'chk02bj': precondition analysis failed | ● |
-| editor | 121:9 | warning | No matching predicate declaration for size | ● |
-| editor | 128:14 | warning | Nonconforming feature function 'chk02bm': precondition analysis failed | ● |
-| editor | 133:9 | warning | No matching predicate declaration for println | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 14:14 | warning | Nonconforming feature function 'chk02ba': precondition analysis failed | ● |  |
+| editor | 19:9 | warning | Unexpected expression type (string) | ● |  |
+| editor | 26:14 | warning | Nonconforming feature function 'chk02bb': precondition analysis failed | ● |  |
+| editor | 31:9 | warning | Unexpected statement type (try) | ● |  |
+| editor | 38:14 | warning | Nonconforming feature function 'chk02bc': precondition analysis failed | ● |  |
+| editor | 43:9 | warning | Unexpected statement type (loop) | ● |  |
+| editor | 50:14 | warning | Nonconforming feature function 'chk02bd': precondition analysis failed | ● |  |
+| editor | 55:9 | warning | Unexpected statement type (throw) | ● |  |
+| editor | 62:14 | warning | Nonconforming feature function 'chk02bf': precondition analysis failed | ● |  |
+| editor | 67:32 | warning | No matching predicate declaration for println | ● |  |
+| editor | 74:14 | warning | Nonconforming feature function 'chk02bg': precondition analysis failed | ● |  |
+| editor | 79:9 | warning | Unexpected statement type (loop) | ● |  |
+| editor | 86:14 | warning | Nonconforming feature function 'chk02bh': precondition analysis failed | ● |  |
+| editor | 91:11 | warning | No matching predicate declaration for println | ● |  |
+| editor | 98:14 | warning | Nonconforming feature function 'chk02bi': precondition analysis failed | ● |  |
+| editor | 103:9 | warning | Unexpected expression type (box reference) | ● |  |
+| editor | 110:14 | warning | Nonconforming feature function 'chk02bj': precondition analysis failed | ● |  |
+| editor | 115:9 | warning | No matching predicate declaration for size | ● |  |
+| editor | 122:14 | warning | Nonconforming feature function 'chk02bm': precondition analysis failed | ● |  |
+| editor | 127:9 | warning | No matching predicate declaration for println | ● |  |
+| editor | 20:14 | warning | Nonconforming feature function 'chk02ba': precondition analysis failed | ● | ● |
+| editor | 25:9 | warning | Unexpected expression type (string) | ● | ● |
+| editor | 32:14 | warning | Nonconforming feature function 'chk02bb': precondition analysis failed | ● | ● |
+| editor | 37:9 | warning | Unexpected statement type (try) | ● | ● |
+| editor | 44:14 | warning | Nonconforming feature function 'chk02bc': precondition analysis failed | ● | ● |
+| editor | 49:9 | warning | Unexpected statement type (loop) | ● | ● |
+| editor | 56:14 | warning | Nonconforming feature function 'chk02bd': precondition analysis failed | ● | ● |
+| editor | 61:9 | warning | Unexpected statement type (throw) | ● | ● |
+| editor | 68:14 | warning | Nonconforming feature function 'chk02bf': precondition analysis failed | ● | ● |
+| editor | 73:32 | warning | No matching predicate declaration for println | ● | ● |
+| editor | 80:14 | warning | Nonconforming feature function 'chk02bg': precondition analysis failed | ● | ● |
+| editor | 85:9 | warning | Unexpected statement type (loop) | ● | ● |
+| editor | 92:14 | warning | Nonconforming feature function 'chk02bh': precondition analysis failed | ● | ● |
+| editor | 97:11 | warning | No matching predicate declaration for println | ● | ● |
+| editor | 104:14 | warning | Nonconforming feature function 'chk02bi': precondition analysis failed | ● | ● |
+| editor | 109:9 | warning | Unexpected expression type (box reference) | ● | ● |
+| editor | 116:14 | warning | Nonconforming feature function 'chk02bj': precondition analysis failed | ● | ● |
+| editor | 121:9 | warning | No matching predicate declaration for size | ● | ● |
+| editor | 128:14 | warning | Nonconforming feature function 'chk02bm': precondition analysis failed | ● | ● |
+| editor | 133:9 | warning | No matching predicate declaration for println | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -4105,60 +6927,241 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `af521bf099b8…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02ba': precondition analysis failed
+
+		20:14   	
+Feature Studio 1
+	
+	
+Unexpected expression type (string)
+
+		25:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02bb': precondition analysis failed
+
+		32:14   	
+Feature Studio 1
+	
+	
+Unexpected statement type (try)
+
+		37:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02bc': precondition analysis failed
+
+		44:14   	
+Feature Studio 1
+	
+	
+Unexpected statement type (loop)
+
+		49:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02bd': precondition analysis failed
+
+		56:14   	
+Feature Studio 1
+	
+	
+Unexpected statement type (throw)
+
+		61:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02bf': precondition analysis failed
+
+		68:14   	
+Feature Studio 1
+	
+	
+No matching predicate declaration for println
+
+		73:32   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02bg': precondition analysis failed
+
+		80:14   	
+Feature Studio 1
+	
+	
+Unexpected statement type (loop)
+
+		85:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02bh': precondition analysis failed
+
+		92:14   	
+Feature Studio 1
+	
+	
+No matching predicate declaration for println
+
+		97:11   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02bi': precondition analysis failed
+
+		104:14   	
+Feature Studio 1
+	
+	
+Unexpected expression type (box reference)
+
+		109:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02bj': precondition analysis failed
+
+		116:14   	
+Feature Studio 1
+	
+	
+No matching predicate declaration for size
+
+		121:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02bm': precondition analysis failed
+
+		128:14   	
+Feature Studio 1
+	
+	
+No matching predicate declaration for println
+
+		133:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 02c calls in a feature precondition that are not parameter specifications (3132)
 
 `02c-precondition-call-forms.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 25:14 | warning | Nonconforming feature function 'chk02c1': precondition analysis failed | ● |
-| editor | 28:9 | warning | No matching predicate declaration for println | ● |
-| editor | 37:14 | warning | Nonconforming feature function 'chk02c2': precondition analysis failed | ● |
-| editor | 42:9 | warning | No matching predicate declaration for println | ● |
-| editor | 49:14 | warning | Nonconforming feature function 'chk02c3': precondition analysis failed | ● |
-| editor | 52:57 | warning | definition.t: Lookup table expression is not an identifier | ● |
-| editor | 54:9 | warning | definition.t: No matching predicate declaration for println | ● |
-| editor | 61:14 | warning | Nonconforming feature function 'chk02c4': precondition analysis failed | ● |
-| editor | 66:9 | warning | No matching predicate declaration for println | ● |
-| editor | 73:14 | warning | Nonconforming feature function 'chk02c5': precondition analysis failed | ● |
-| editor | 77:34 | warning | definition.ratio: Expected bounds to be a map | ● |
-| editor | 77:9 | warning | definition.ratio: Expected a range | ● |
-| editor | 78:9 | warning | definition.ratio: No matching predicate declaration for println | ● |
-| editor | 85:14 | warning | Nonconforming feature function 'chk02c6': precondition analysis failed | ● |
-| editor | 90:13 | warning | Function missingPred02c with 1 argument(s) not found | ● |
-| editor | 90:13 | warning | No matching predicate declaration for missingPred02c | ● |
-| editor | 101:14 | warning | Nonconforming feature function 'chk02c7': precondition analysis failed | ● |
-| editor | 106:13 | warning | Could not identify parameter id in either operand of comparison in if. | ● |
-| editor | 117:14 | warning | Nonconforming feature function 'chk02c8': precondition analysis failed | ● |
-| editor | 121:29 | warning | definition.ratio: Cannot create parameter for non-enum user type RealBoundSpec | ● |
-| editor | 122:13 | warning | Function isReal with 1 argument(s) not found | ● |
-| editor | 122:13 | warning | definition.ratio: Invalid predicate in if statement condition. | ● |
-| editor | 133:14 | warning | Nonconforming feature function 'chk02c9': precondition analysis failed | ● |
-| editor | 138:13 | warning | Could not identify parameter id in either operand of comparison in if. | ● |
-| editor | 32:14 | warning | Nonconforming feature function 'chk02c1': precondition analysis failed | ● |
-| editor | 35:9 | warning | No matching predicate declaration for println | ● |
-| editor | 44:14 | warning | Nonconforming feature function 'chk02c2': precondition analysis failed | ● |
-| editor | 49:9 | warning | No matching predicate declaration for println | ● |
-| editor | 56:14 | warning | Nonconforming feature function 'chk02c3': precondition analysis failed | ● |
-| editor | 59:57 | warning | definition.t: Lookup table expression is not an identifier | ● |
-| editor | 61:9 | warning | definition.t: No matching predicate declaration for println | ● |
-| editor | 68:14 | warning | Nonconforming feature function 'chk02c4': precondition analysis failed | ● |
-| editor | 73:9 | warning | No matching predicate declaration for println | ● |
-| editor | 80:14 | warning | Nonconforming feature function 'chk02c5': precondition analysis failed | ● |
-| editor | 84:34 | warning | definition.ratio: Expected bounds to be a map | ● |
-| editor | 84:9 | warning | definition.ratio: Expected a range | ● |
-| editor | 85:9 | warning | definition.ratio: No matching predicate declaration for println | ● |
-| editor | 92:14 | warning | Nonconforming feature function 'chk02c6': precondition analysis failed | ● |
-| editor | 97:13 | warning | Function missingPred02c with 1 argument(s) not found | ● |
-| editor | 97:13 | warning | No matching predicate declaration for missingPred02c | ● |
-| editor | 108:14 | warning | Nonconforming feature function 'chk02c7': precondition analysis failed | ● |
-| editor | 113:13 | warning | Could not identify parameter id in either operand of comparison in if. | ● |
-| editor | 124:14 | warning | Nonconforming feature function 'chk02c8': precondition analysis failed | ● |
-| editor | 128:29 | warning | definition.ratio: Cannot create parameter for non-enum user type RealBoundSpec | ● |
-| editor | 129:13 | warning | Function isReal with 1 argument(s) not found | ● |
-| editor | 129:13 | warning | definition.ratio: Invalid predicate in if statement condition. | ● |
-| editor | 140:14 | warning | Nonconforming feature function 'chk02c9': precondition analysis failed | ● |
-| editor | 145:13 | warning | Could not identify parameter id in either operand of comparison in if. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 25:14 | warning | Nonconforming feature function 'chk02c1': precondition analysis failed | ● |  |
+| editor | 28:9 | warning | No matching predicate declaration for println | ● |  |
+| editor | 37:14 | warning | Nonconforming feature function 'chk02c2': precondition analysis failed | ● |  |
+| editor | 42:9 | warning | No matching predicate declaration for println | ● |  |
+| editor | 49:14 | warning | Nonconforming feature function 'chk02c3': precondition analysis failed | ● |  |
+| editor | 52:57 | warning | definition.t: Lookup table expression is not an identifier | ● |  |
+| editor | 54:9 | warning | definition.t: No matching predicate declaration for println | ● |  |
+| editor | 61:14 | warning | Nonconforming feature function 'chk02c4': precondition analysis failed | ● |  |
+| editor | 66:9 | warning | No matching predicate declaration for println | ● |  |
+| editor | 73:14 | warning | Nonconforming feature function 'chk02c5': precondition analysis failed | ● |  |
+| editor | 77:34 | warning | definition.ratio: Expected bounds to be a map | ● |  |
+| editor | 77:9 | warning | definition.ratio: Expected a range | ● |  |
+| editor | 78:9 | warning | definition.ratio: No matching predicate declaration for println | ● |  |
+| editor | 85:14 | warning | Nonconforming feature function 'chk02c6': precondition analysis failed | ● |  |
+| editor | 90:13 | warning | Function missingPred02c with 1 argument(s) not found | ● |  |
+| editor | 90:13 | warning | No matching predicate declaration for missingPred02c | ● |  |
+| editor | 101:14 | warning | Nonconforming feature function 'chk02c7': precondition analysis failed | ● |  |
+| editor | 106:13 | warning | Could not identify parameter id in either operand of comparison in if. | ● |  |
+| editor | 117:14 | warning | Nonconforming feature function 'chk02c8': precondition analysis failed | ● |  |
+| editor | 121:29 | warning | definition.ratio: Cannot create parameter for non-enum user type RealBoundSpec | ● |  |
+| editor | 122:13 | warning | Function isReal with 1 argument(s) not found | ● |  |
+| editor | 122:13 | warning | definition.ratio: Invalid predicate in if statement condition. | ● |  |
+| editor | 133:14 | warning | Nonconforming feature function 'chk02c9': precondition analysis failed | ● |  |
+| editor | 138:13 | warning | Could not identify parameter id in either operand of comparison in if. | ● |  |
+| editor | 32:14 | warning | Nonconforming feature function 'chk02c1': precondition analysis failed | ● | ● |
+| editor | 35:9 | warning | No matching predicate declaration for println | ● | ● |
+| editor | 44:14 | warning | Nonconforming feature function 'chk02c2': precondition analysis failed | ● | ● |
+| editor | 49:9 | warning | No matching predicate declaration for println | ● | ● |
+| editor | 56:14 | warning | Nonconforming feature function 'chk02c3': precondition analysis failed | ● | ● |
+| editor | 59:57 | warning | definition.t: Lookup table expression is not an identifier | ● | ● |
+| editor | 61:9 | warning | definition.t: No matching predicate declaration for println | ● | ● |
+| editor | 68:14 | warning | Nonconforming feature function 'chk02c4': precondition analysis failed | ● | ● |
+| editor | 73:9 | warning | No matching predicate declaration for println | ● | ● |
+| editor | 80:14 | warning | Nonconforming feature function 'chk02c5': precondition analysis failed | ● | ● |
+| editor | 84:34 | warning | definition.ratio: Expected bounds to be a map | ● | ● |
+| editor | 84:9 | warning | definition.ratio: Expected a range | ● | ● |
+| editor | 85:9 | warning | definition.ratio: No matching predicate declaration for println | ● | ● |
+| editor | 92:14 | warning | Nonconforming feature function 'chk02c6': precondition analysis failed | ● | ● |
+| editor | 97:13 | warning | Function missingPred02c with 1 argument(s) not found | ● | ● |
+| editor | 97:13 | warning | No matching predicate declaration for missingPred02c | ● | ● |
+| editor | 108:14 | warning | Nonconforming feature function 'chk02c7': precondition analysis failed | ● | ● |
+| editor | 113:13 | warning | Could not identify parameter id in either operand of comparison in if. | ● | ● |
+| editor | 124:14 | warning | Nonconforming feature function 'chk02c8': precondition analysis failed | ● | ● |
+| editor | 128:29 | warning | definition.ratio: Cannot create parameter for non-enum user type RealBoundSpec | ● | ● |
+| editor | 129:13 | warning | Function isReal with 1 argument(s) not found | ● | ● |
+| editor | 129:13 | warning | definition.ratio: Invalid predicate in if statement condition. | ● | ● |
+| editor | 140:14 | warning | Nonconforming feature function 'chk02c9': precondition analysis failed | ● | ● |
+| editor | 145:13 | warning | Could not identify parameter id in either operand of comparison in if. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -4507,18 +7510,223 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `d90e9bf0af6f…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02c1': precondition analysis failed
+
+		32:14   	
+Feature Studio 1
+	
+	
+No matching predicate declaration for println
+
+		35:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02c2': precondition analysis failed
+
+		44:14   	
+Feature Studio 1
+	
+	
+No matching predicate declaration for println
+
+		49:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02c3': precondition analysis failed
+
+		56:14   	
+Feature Studio 1
+	
+	
+definition.t: Lookup table expression is not an identifier
+
+		59:57   	
+Feature Studio 1
+	
+	
+definition.t: No matching predicate declaration for println
+
+		61:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02c4': precondition analysis failed
+
+		68:14   	
+Feature Studio 1
+	
+	
+No matching predicate declaration for println
+
+		73:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02c5': precondition analysis failed
+
+		80:14   	
+Feature Studio 1
+	
+	
+definition.ratio: Expected bounds to be a map
+
+		84:34   	
+Feature Studio 1
+	
+	
+definition.ratio: Expected a range
+
+		84:9   	
+Feature Studio 1
+	
+	
+definition.ratio: No matching predicate declaration for println
+
+		85:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02c6': precondition analysis failed
+
+		92:14   	
+Feature Studio 1
+	
+	
+Function missingPred02c with 1 argument(s) not found
+
+		97:13   	
+Feature Studio 1
+	
+	
+No matching predicate declaration for missingPred02c
+
+		97:13   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02c7': precondition analysis failed
+
+		108:14   	
+Feature Studio 1
+	
+	
+Could not identify parameter id in either operand of comparison in if.
+
+		113:13   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02c8': precondition analysis failed
+
+		124:14   	
+Feature Studio 1
+	
+	
+definition.ratio: Cannot create parameter for non-enum user type RealBoundSpec
+
+		128:29   	
+Feature Studio 1
+	
+	
+Function isReal with 1 argument(s) not found
+
+		129:13   	
+Feature Studio 1
+	
+	
+definition.ratio: Invalid predicate in if statement condition.
+
+		129:13   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02c9': precondition analysis failed
+
+		140:14   	
+Feature Studio 1
+	
+	
+Could not identify parameter id in either operand of comparison in if.
+
+		145:13   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 02d `break;` and `continue;` where no loop encloses them (3132)
 
 `02d-break-outside-loop.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 15:5 | error | Statement 'break' is not inside a loop. | ● |
-| editor | 22:5 | error | Statement 'continue' is not inside a loop. | ● |
-| editor | 42:34 | error | Statement 'break' is not inside a loop. | ● |
-| editor | 19:5 | error | Statement 'break' is not inside a loop. | ● |
-| editor | 26:5 | error | Statement 'continue' is not inside a loop. | ● |
-| editor | 46:34 | error | Statement 'break' is not inside a loop. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 15:5 | error | Statement 'break' is not inside a loop. | ● |  |
+| editor | 22:5 | error | Statement 'continue' is not inside a loop. | ● |  |
+| editor | 42:34 | error | Statement 'break' is not inside a loop. | ● |  |
+| editor | 19:5 | error | Statement 'break' is not inside a loop. | ● | ● |
+| editor | 26:5 | error | Statement 'continue' is not inside a loop. | ● | ● |
+| editor | 46:34 | error | Statement 'break' is not inside a loop. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -4594,16 +7802,95 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `f8e046ac639a…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Statement 'break' is not inside a loop.
+
+		19:5   	
+Feature Studio 1
+	
+	
+Statement 'continue' is not inside a loop.
+
+		26:5   	
+Feature Studio 1
+	
+	
+Statement 'break' is not inside a loop.
+
+		46:34   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 04b variable declarations and assignments in the precondition of an ordinary function (3132)
 
 `04b-function-preconditions.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 17:9 | error | Variable declarations are not allowed within predicates or preconditions. | ● |
-| editor | 26:9 | error | Assignment statements are not allowed within predicates or preconditions. | ● |
-| editor | 21:9 | error | Variable declarations are not allowed within predicates or preconditions. | ● |
-| editor | 30:9 | error | Assignment statements are not allowed within predicates or preconditions. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 17:9 | error | Variable declarations are not allowed within predicates or preconditions. | ● |  |
+| editor | 26:9 | error | Assignment statements are not allowed within predicates or preconditions. | ● |  |
+| editor | 21:9 | error | Variable declarations are not allowed within predicates or preconditions. | ● | ● |
+| editor | 30:9 | error | Assignment statements are not allowed within predicates or preconditions. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -4666,46 +7953,119 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `48f532eb2a85…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Variable declarations are not allowed within predicates or preconditions.
+
+		21:9   	
+Feature Studio 1
+	
+	
+Assignment statements are not allowed within predicates or preconditions.
+
+		30:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 16b the bounds argument of a quantity predicate when it is not a valid spec (3132)
 
 `16b-bounds-argument-forms.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 14:24 | warning | definition.pC: Only a unit or (unitless) allowed as a bounds map key | ● |
-| editor | 16:24 | warning | definition.pF: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 16:24 | warning | definition.pH: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 19:14 | warning | Nonconforming feature function 'chk16ba': precondition analysis failed | ● |
-| editor | 23:33 | warning | definition.pA: Expected bounds to be a map | ● |
-| editor | 23:9 | warning | definition.pA: Expected a range | ● |
-| editor | 30:14 | warning | Nonconforming feature function 'chk16bb': precondition analysis failed | ● |
-| editor | 34:35 | warning | definition.pB: Only a unit or (unitless) allowed as a bounds map key | ● |
-| editor | 34:9 | warning | definition.pB: Expected a range | ● |
-| editor | 41:14 | warning | Nonconforming feature function 'chk16bc': precondition analysis failed | ● |
-| editor | 45:9 | warning | definition.pC: Expected a range | ● |
-| editor | 74:14 | warning | Nonconforming feature function 'chk16bf': precondition analysis failed | ● |
-| editor | 78:9 | warning | definition.pF: Expected a range | ● |
-| editor | 85:14 | warning | Nonconforming feature function 'chk16bg': precondition analysis failed | ● |
-| editor | 89:60 | warning | definition.pG: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 96:14 | warning | Nonconforming feature function 'chk16bh': precondition analysis failed | ● |
-| editor | 100:9 | warning | definition.pH: Expected a range | ● |
-| editor | 24:24 | warning | definition.pC: Only a unit or (unitless) allowed as a bounds map key | ● |
-| editor | 26:24 | warning | definition.pF: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 26:24 | warning | definition.pH: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 29:14 | warning | Nonconforming feature function 'chk16ba': precondition analysis failed | ● |
-| editor | 33:33 | warning | definition.pA: Expected bounds to be a map | ● |
-| editor | 33:9 | warning | definition.pA: Expected a range | ● |
-| editor | 40:14 | warning | Nonconforming feature function 'chk16bb': precondition analysis failed | ● |
-| editor | 44:35 | warning | definition.pB: Only a unit or (unitless) allowed as a bounds map key | ● |
-| editor | 44:9 | warning | definition.pB: Expected a range | ● |
-| editor | 51:14 | warning | Nonconforming feature function 'chk16bc': precondition analysis failed | ● |
-| editor | 55:9 | warning | definition.pC: Expected a range | ● |
-| editor | 84:14 | warning | Nonconforming feature function 'chk16bf': precondition analysis failed | ● |
-| editor | 88:9 | warning | definition.pF: Expected a range | ● |
-| editor | 95:14 | warning | Nonconforming feature function 'chk16bg': precondition analysis failed | ● |
-| editor | 99:60 | warning | definition.pG: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 106:14 | warning | Nonconforming feature function 'chk16bh': precondition analysis failed | ● |
-| editor | 110:9 | warning | definition.pH: Expected a range | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 14:24 | warning | definition.pC: Only a unit or (unitless) allowed as a bounds map key | ● |  |
+| editor | 16:24 | warning | definition.pF: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 16:24 | warning | definition.pH: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 19:14 | warning | Nonconforming feature function 'chk16ba': precondition analysis failed | ● |  |
+| editor | 23:33 | warning | definition.pA: Expected bounds to be a map | ● |  |
+| editor | 23:9 | warning | definition.pA: Expected a range | ● |  |
+| editor | 30:14 | warning | Nonconforming feature function 'chk16bb': precondition analysis failed | ● |  |
+| editor | 34:35 | warning | definition.pB: Only a unit or (unitless) allowed as a bounds map key | ● |  |
+| editor | 34:9 | warning | definition.pB: Expected a range | ● |  |
+| editor | 41:14 | warning | Nonconforming feature function 'chk16bc': precondition analysis failed | ● |  |
+| editor | 45:9 | warning | definition.pC: Expected a range | ● |  |
+| editor | 74:14 | warning | Nonconforming feature function 'chk16bf': precondition analysis failed | ● |  |
+| editor | 78:9 | warning | definition.pF: Expected a range | ● |  |
+| editor | 85:14 | warning | Nonconforming feature function 'chk16bg': precondition analysis failed | ● |  |
+| editor | 89:60 | warning | definition.pG: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 96:14 | warning | Nonconforming feature function 'chk16bh': precondition analysis failed | ● |  |
+| editor | 100:9 | warning | definition.pH: Expected a range | ● |  |
+| editor | 24:24 | warning | definition.pC: Only a unit or (unitless) allowed as a bounds map key | ● | ● |
+| editor | 26:24 | warning | definition.pF: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 26:24 | warning | definition.pH: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 29:14 | warning | Nonconforming feature function 'chk16ba': precondition analysis failed | ● | ● |
+| editor | 33:33 | warning | definition.pA: Expected bounds to be a map | ● | ● |
+| editor | 33:9 | warning | definition.pA: Expected a range | ● | ● |
+| editor | 40:14 | warning | Nonconforming feature function 'chk16bb': precondition analysis failed | ● | ● |
+| editor | 44:35 | warning | definition.pB: Only a unit or (unitless) allowed as a bounds map key | ● | ● |
+| editor | 44:9 | warning | definition.pB: Expected a range | ● | ● |
+| editor | 51:14 | warning | Nonconforming feature function 'chk16bc': precondition analysis failed | ● | ● |
+| editor | 55:9 | warning | definition.pC: Expected a range | ● | ● |
+| editor | 84:14 | warning | Nonconforming feature function 'chk16bf': precondition analysis failed | ● | ● |
+| editor | 88:9 | warning | definition.pF: Expected a range | ● | ● |
+| editor | 95:14 | warning | Nonconforming feature function 'chk16bg': precondition analysis failed | ● | ● |
+| editor | 99:60 | warning | definition.pG: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 106:14 | warning | Nonconforming feature function 'chk16bh': precondition analysis failed | ● | ● |
+| editor | 110:9 | warning | definition.pH: Expected a range | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -4963,56 +8323,219 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `da0d4f03a315…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+definition.pC: Only a unit or (unitless) allowed as a bounds map key
+
+		24:24   	
+Feature Studio 1
+	
+	
+definition.pF: min and max no longer allowed (see valueBounds.fs documentation)
+
+		26:24   	
+Feature Studio 1
+	
+	
+definition.pH: min and max no longer allowed (see valueBounds.fs documentation)
+
+		26:24   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ba': precondition analysis failed
+
+		29:14   	
+Feature Studio 1
+	
+	
+definition.pA: Expected bounds to be a map
+
+		33:33   	
+Feature Studio 1
+	
+	
+definition.pA: Expected a range
+
+		33:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16bb': precondition analysis failed
+
+		40:14   	
+Feature Studio 1
+	
+	
+definition.pB: Only a unit or (unitless) allowed as a bounds map key
+
+		44:35   	
+Feature Studio 1
+	
+	
+definition.pB: Expected a range
+
+		44:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16bc': precondition analysis failed
+
+		51:14   	
+Feature Studio 1
+	
+	
+definition.pC: Expected a range
+
+		55:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16bf': precondition analysis failed
+
+		84:14   	
+Feature Studio 1
+	
+	
+definition.pF: Expected a range
+
+		88:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16bg': precondition analysis failed
+
+		95:14   	
+Feature Studio 1
+	
+	
+definition.pG: min and max no longer allowed (see valueBounds.fs documentation)
+
+		99:60   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16bh': precondition analysis failed
+
+		106:14   	
+Feature Studio 1
+	
+	
+definition.pH: Expected a range
+
+		110:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 16c which spec shapes get "Expected a range" (3132)
 
 `16c-range-shapes.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 14:14 | warning | Nonconforming feature function 'chk16ca': precondition analysis failed | ● |
-| editor | 18:45 | warning | definition.pA: Expect bounds value to have 3 elements | ● |
-| editor | 18:9 | warning | definition.pA: Expected a range | ● |
-| editor | 25:14 | warning | Nonconforming feature function 'chk16cb': precondition analysis failed | ● |
-| editor | 29:45 | warning | definition.pB: First map entry must have a min and a max | ● |
-| editor | 29:9 | warning | definition.pB: Expected a range | ● |
-| editor | 36:14 | warning | Nonconforming feature function 'chk16cc': precondition analysis failed | ● |
-| editor | 40:45 | warning | definition.pC: Expect bounds value to have 3 elements | ● |
-| editor | 40:9 | warning | definition.pC: Expected a range | ● |
-| editor | 58:14 | warning | Nonconforming feature function 'chk16ce': precondition analysis failed | ● |
-| editor | 62:50 | warning | definition.pE: First map entry must have a min and a max | ● |
-| editor | 62:9 | warning | definition.pE: Expected a range | ● |
-| editor | 69:14 | warning | Nonconforming feature function 'chk16cf': precondition analysis failed | ● |
-| editor | 73:9 | warning | definition.pF: Expected a range | ● |
-| editor | 80:14 | warning | Nonconforming feature function 'chk16cg': precondition analysis failed | ● |
-| editor | 84:36 | warning | definition.pG: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 84:9 | warning | definition.pG: Expected a range | ● |
-| editor | 91:14 | warning | Nonconforming feature function 'chk16ch': precondition analysis failed | ● |
-| editor | 95:45 | warning | definition.pH: Expect bounds values to all be numbers | ● |
-| editor | 95:9 | warning | definition.pH: Expected a range | ● |
-| editor | 102:14 | warning | Nonconforming feature function 'chk16ci': precondition analysis failed | ● |
-| editor | 106:69 | warning | definition.pI: Only the first map entry may have a min and a max | ● |
-| editor | 21:14 | warning | Nonconforming feature function 'chk16ca': precondition analysis failed | ● |
-| editor | 25:45 | warning | definition.pA: Expect bounds value to have 3 elements | ● |
-| editor | 25:9 | warning | definition.pA: Expected a range | ● |
-| editor | 32:14 | warning | Nonconforming feature function 'chk16cb': precondition analysis failed | ● |
-| editor | 36:45 | warning | definition.pB: First map entry must have a min and a max | ● |
-| editor | 36:9 | warning | definition.pB: Expected a range | ● |
-| editor | 43:14 | warning | Nonconforming feature function 'chk16cc': precondition analysis failed | ● |
-| editor | 47:45 | warning | definition.pC: Expect bounds value to have 3 elements | ● |
-| editor | 47:9 | warning | definition.pC: Expected a range | ● |
-| editor | 65:14 | warning | Nonconforming feature function 'chk16ce': precondition analysis failed | ● |
-| editor | 69:50 | warning | definition.pE: First map entry must have a min and a max | ● |
-| editor | 69:9 | warning | definition.pE: Expected a range | ● |
-| editor | 76:14 | warning | Nonconforming feature function 'chk16cf': precondition analysis failed | ● |
-| editor | 80:9 | warning | definition.pF: Expected a range | ● |
-| editor | 87:14 | warning | Nonconforming feature function 'chk16cg': precondition analysis failed | ● |
-| editor | 91:36 | warning | definition.pG: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 91:9 | warning | definition.pG: Expected a range | ● |
-| editor | 98:14 | warning | Nonconforming feature function 'chk16ch': precondition analysis failed | ● |
-| editor | 102:45 | warning | definition.pH: Expect bounds values to all be numbers | ● |
-| editor | 102:9 | warning | definition.pH: Expected a range | ● |
-| editor | 109:14 | warning | Nonconforming feature function 'chk16ci': precondition analysis failed | ● |
-| editor | 113:69 | warning | definition.pI: Only the first map entry may have a min and a max | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 14:14 | warning | Nonconforming feature function 'chk16ca': precondition analysis failed | ● |  |
+| editor | 18:45 | warning | definition.pA: Expect bounds value to have 3 elements | ● |  |
+| editor | 18:9 | warning | definition.pA: Expected a range | ● |  |
+| editor | 25:14 | warning | Nonconforming feature function 'chk16cb': precondition analysis failed | ● |  |
+| editor | 29:45 | warning | definition.pB: First map entry must have a min and a max | ● |  |
+| editor | 29:9 | warning | definition.pB: Expected a range | ● |  |
+| editor | 36:14 | warning | Nonconforming feature function 'chk16cc': precondition analysis failed | ● |  |
+| editor | 40:45 | warning | definition.pC: Expect bounds value to have 3 elements | ● |  |
+| editor | 40:9 | warning | definition.pC: Expected a range | ● |  |
+| editor | 58:14 | warning | Nonconforming feature function 'chk16ce': precondition analysis failed | ● |  |
+| editor | 62:50 | warning | definition.pE: First map entry must have a min and a max | ● |  |
+| editor | 62:9 | warning | definition.pE: Expected a range | ● |  |
+| editor | 69:14 | warning | Nonconforming feature function 'chk16cf': precondition analysis failed | ● |  |
+| editor | 73:9 | warning | definition.pF: Expected a range | ● |  |
+| editor | 80:14 | warning | Nonconforming feature function 'chk16cg': precondition analysis failed | ● |  |
+| editor | 84:36 | warning | definition.pG: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 84:9 | warning | definition.pG: Expected a range | ● |  |
+| editor | 91:14 | warning | Nonconforming feature function 'chk16ch': precondition analysis failed | ● |  |
+| editor | 95:45 | warning | definition.pH: Expect bounds values to all be numbers | ● |  |
+| editor | 95:9 | warning | definition.pH: Expected a range | ● |  |
+| editor | 102:14 | warning | Nonconforming feature function 'chk16ci': precondition analysis failed | ● |  |
+| editor | 106:69 | warning | definition.pI: Only the first map entry may have a min and a max | ● |  |
+| editor | 21:14 | warning | Nonconforming feature function 'chk16ca': precondition analysis failed | ● | ● |
+| editor | 25:45 | warning | definition.pA: Expect bounds value to have 3 elements | ● | ● |
+| editor | 25:9 | warning | definition.pA: Expected a range | ● | ● |
+| editor | 32:14 | warning | Nonconforming feature function 'chk16cb': precondition analysis failed | ● | ● |
+| editor | 36:45 | warning | definition.pB: First map entry must have a min and a max | ● | ● |
+| editor | 36:9 | warning | definition.pB: Expected a range | ● | ● |
+| editor | 43:14 | warning | Nonconforming feature function 'chk16cc': precondition analysis failed | ● | ● |
+| editor | 47:45 | warning | definition.pC: Expect bounds value to have 3 elements | ● | ● |
+| editor | 47:9 | warning | definition.pC: Expected a range | ● | ● |
+| editor | 65:14 | warning | Nonconforming feature function 'chk16ce': precondition analysis failed | ● | ● |
+| editor | 69:50 | warning | definition.pE: First map entry must have a min and a max | ● | ● |
+| editor | 69:9 | warning | definition.pE: Expected a range | ● | ● |
+| editor | 76:14 | warning | Nonconforming feature function 'chk16cf': precondition analysis failed | ● | ● |
+| editor | 80:9 | warning | definition.pF: Expected a range | ● | ● |
+| editor | 87:14 | warning | Nonconforming feature function 'chk16cg': precondition analysis failed | ● | ● |
+| editor | 91:36 | warning | definition.pG: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 91:9 | warning | definition.pG: Expected a range | ● | ● |
+| editor | 98:14 | warning | Nonconforming feature function 'chk16ch': precondition analysis failed | ● | ● |
+| editor | 102:45 | warning | definition.pH: Expect bounds values to all be numbers | ● | ● |
+| editor | 102:9 | warning | definition.pH: Expected a range | ● | ● |
+| editor | 109:14 | warning | Nonconforming feature function 'chk16ci': precondition analysis failed | ● | ● |
+| editor | 113:69 | warning | definition.pI: Only the first map entry may have a min and a max | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -5338,6 +8861,199 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `5c28ae007824…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ca': precondition analysis failed
+
+		21:14   	
+Feature Studio 1
+	
+	
+definition.pA: Expect bounds value to have 3 elements
+
+		25:45   	
+Feature Studio 1
+	
+	
+definition.pA: Expected a range
+
+		25:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16cb': precondition analysis failed
+
+		32:14   	
+Feature Studio 1
+	
+	
+definition.pB: First map entry must have a min and a max
+
+		36:45   	
+Feature Studio 1
+	
+	
+definition.pB: Expected a range
+
+		36:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16cc': precondition analysis failed
+
+		43:14   	
+Feature Studio 1
+	
+	
+definition.pC: Expect bounds value to have 3 elements
+
+		47:45   	
+Feature Studio 1
+	
+	
+definition.pC: Expected a range
+
+		47:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ce': precondition analysis failed
+
+		65:14   	
+Feature Studio 1
+	
+	
+definition.pE: First map entry must have a min and a max
+
+		69:50   	
+Feature Studio 1
+	
+	
+definition.pE: Expected a range
+
+		69:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16cf': precondition analysis failed
+
+		76:14   	
+Feature Studio 1
+	
+	
+definition.pF: Expected a range
+
+		80:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16cg': precondition analysis failed
+
+		87:14   	
+Feature Studio 1
+	
+	
+definition.pG: min and max no longer allowed (see valueBounds.fs documentation)
+
+		91:36   	
+Feature Studio 1
+	
+	
+definition.pG: Expected a range
+
+		91:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ch': precondition analysis failed
+
+		98:14   	
+Feature Studio 1
+	
+	
+definition.pH: Expect bounds values to all be numbers
+
+		102:45   	
+Feature Studio 1
+	
+	
+definition.pH: Expected a range
+
+		102:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ci': precondition analysis failed
+
+		109:14   	
+Feature Studio 1
+	
+	
+definition.pI: Only the first map entry may have a min and a max
+
+		113:69   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 17d a Standard Library enum as a parameter type, with the std module that declares it in this (3132)
 
 `17d-std-enum-parameter-export-import.fs`
@@ -5372,34 +9088,94 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `90f4ff14aadc…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 18b assignment targets check 18 left open (3132)
 
 `18b-assignment-targets-more.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 27:9 | warning | Variable localFn18b not found. | ● |
-| editor | 39:9 | warning | Variable localPred18b not found. | ● |
-| editor | 51:9 | warning | Variable isLength not found. | ● |
-| editor | 63:9 | warning | Cannot assign to enum Mode18b. | ● |
-| editor | 87:9 | warning | Cannot assign to constant K18B. | ● |
-| editor | 100:9 | warning | Cannot assign to constant c18b. | ● |
-| editor | 113:9 | warning | Cannot assign to constant bx18b. | ● |
-| editor | 138:9 | warning | Cannot assign to constant K18B. | ● |
-| editor | 150:9 | warning | Expected constant or enum: Vector | ● |
-| editor | 150:9 | warning | Variable Vector not found. | ● |
-| editor | 162:9 | warning | Cannot assign to constant meter. | ● |
-| editor | 31:9 | warning | Variable localFn18b not found. | ● |
-| editor | 43:9 | warning | Variable localPred18b not found. | ● |
-| editor | 55:9 | warning | Variable isLength not found. | ● |
-| editor | 67:9 | warning | Cannot assign to enum Mode18b. | ● |
-| editor | 91:9 | warning | Cannot assign to constant K18B. | ● |
-| editor | 104:9 | warning | Cannot assign to constant c18b. | ● |
-| editor | 117:9 | warning | Cannot assign to constant bx18b. | ● |
-| editor | 142:9 | warning | Cannot assign to constant K18B. | ● |
-| editor | 154:9 | warning | Expected constant or enum: Vector | ● |
-| editor | 154:9 | warning | Variable Vector not found. | ● |
-| editor | 166:9 | warning | Cannot assign to constant meter. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 27:9 | warning | Variable localFn18b not found. | ● |  |
+| editor | 39:9 | warning | Variable localPred18b not found. | ● |  |
+| editor | 51:9 | warning | Variable isLength not found. | ● |  |
+| editor | 63:9 | warning | Cannot assign to enum Mode18b. | ● |  |
+| editor | 87:9 | warning | Cannot assign to constant K18B. | ● |  |
+| editor | 100:9 | warning | Cannot assign to constant c18b. | ● |  |
+| editor | 113:9 | warning | Cannot assign to constant bx18b. | ● |  |
+| editor | 138:9 | warning | Cannot assign to constant K18B. | ● |  |
+| editor | 150:9 | warning | Expected constant or enum: Vector | ● |  |
+| editor | 150:9 | warning | Variable Vector not found. | ● |  |
+| editor | 162:9 | warning | Cannot assign to constant meter. | ● |  |
+| editor | 31:9 | warning | Variable localFn18b not found. | ● | ● |
+| editor | 43:9 | warning | Variable localPred18b not found. | ● | ● |
+| editor | 55:9 | warning | Variable isLength not found. | ● | ● |
+| editor | 67:9 | warning | Cannot assign to enum Mode18b. | ● | ● |
+| editor | 91:9 | warning | Cannot assign to constant K18B. | ● | ● |
+| editor | 104:9 | warning | Cannot assign to constant c18b. | ● | ● |
+| editor | 117:9 | warning | Cannot assign to constant bx18b. | ● | ● |
+| editor | 142:9 | warning | Cannot assign to constant K18B. | ● | ● |
+| editor | 154:9 | warning | Expected constant or enum: Vector | ● | ● |
+| editor | 154:9 | warning | Variable Vector not found. | ● | ● |
+| editor | 166:9 | warning | Cannot assign to constant meter. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -5579,22 +9355,149 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `88033899b246…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Variable localFn18b not found.
+
+		31:9   	
+Feature Studio 1
+	
+	
+Variable localPred18b not found.
+
+		43:9   	
+Feature Studio 1
+	
+	
+Variable isLength not found.
+
+		55:9   	
+Feature Studio 1
+	
+	
+Cannot assign to enum Mode18b.
+
+		67:9   	
+Feature Studio 1
+	
+	
+Cannot assign to constant K18B.
+
+		91:9   	
+Feature Studio 1
+	
+	
+Cannot assign to constant c18b.
+
+		104:9   	
+Feature Studio 1
+	
+	
+Cannot assign to constant bx18b.
+
+		117:9   	
+Feature Studio 1
+	
+	
+Cannot assign to constant K18B.
+
+		142:9   	
+Feature Studio 1
+	
+	
+Expected constant or enum: Vector
+
+		154:9   	
+Feature Studio 1
+	
+	
+Variable Vector not found.
+
+		154:9   	
+Feature Studio 1
+	
+	
+Cannot assign to constant meter.
+
+		166:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 18c assignment targets check 18 and 18b left open (3132)
 
 `18c-assignment-targets-members.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 27:9 | warning | Expected constant or enum: Wrap18c | ● |
-| editor | 27:9 | warning | Variable Wrap18c not found. | ● |
-| editor | 39:9 | warning | Cannot assign to constant K18C. | ● |
-| editor | 51:9 | warning | Cannot assign to enum EntityType. | ● |
-| editor | 77:9 | warning | Cannot assign to constant a18c. | ● |
-| editor | 32:9 | warning | Expected constant or enum: Wrap18c | ● |
-| editor | 32:9 | warning | Variable Wrap18c not found. | ● |
-| editor | 44:9 | warning | Cannot assign to constant K18C. | ● |
-| editor | 56:9 | warning | Cannot assign to enum EntityType. | ● |
-| editor | 82:9 | warning | Cannot assign to constant a18c. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 27:9 | warning | Expected constant or enum: Wrap18c | ● |  |
+| editor | 27:9 | warning | Variable Wrap18c not found. | ● |  |
+| editor | 39:9 | warning | Cannot assign to constant K18C. | ● |  |
+| editor | 51:9 | warning | Cannot assign to enum EntityType. | ● |  |
+| editor | 77:9 | warning | Cannot assign to constant a18c. | ● |  |
+| editor | 32:9 | warning | Expected constant or enum: Wrap18c | ● | ● |
+| editor | 32:9 | warning | Variable Wrap18c not found. | ● | ● |
+| editor | 44:9 | warning | Cannot assign to constant K18C. | ● | ● |
+| editor | 56:9 | warning | Cannot assign to enum EntityType. | ● | ● |
+| editor | 82:9 | warning | Cannot assign to constant a18c. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -5696,42 +9599,133 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `ecdfb727c3b1…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Expected constant or enum: Wrap18c
+
+		32:9   	
+Feature Studio 1
+	
+	
+Variable Wrap18c not found.
+
+		32:9   	
+Feature Studio 1
+	
+	
+Cannot assign to constant K18C.
+
+		44:9   	
+Feature Studio 1
+	
+	
+Cannot assign to enum EntityType.
+
+		56:9   	
+Feature Studio 1
+	
+	
+Cannot assign to constant a18c.
+
+		82:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 23b parameter types and forms check 23 left open (3132)
 
 `23b-parameter-spec-types-more.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 22:30 | warning | definition.pSize: Lookup table missing metadata | ● |
-| editor | 28:30 | warning | definition.pSize: Lookup table missing entries entry | ● |
-| editor | 28:30 | warning | definition.pKind: Lookup table missing entries entry | ● |
-| editor | 50:14 | warning | Nonconforming feature function 'chk23bMap': precondition analysis failed | ● |
-| editor | 54:28 | warning | definition.pMap: Unrecognized type | ● |
-| editor | 61:14 | warning | Nonconforming feature function 'chk23bFunction': precondition analysis failed | ● |
-| editor | 65:33 | warning | definition.pFunction: Unrecognized type | ● |
-| editor | 116:14 | warning | Nonconforming feature function 'chk23bArrayNoLoop': precondition analysis failed | ● |
-| editor | 122:9 | warning | Array parameter must be followed by a for loop over its items | ● |
-| editor | 129:14 | warning | Nonconforming feature function 'chk23bArrayLoopLate': precondition analysis failed | ● |
-| editor | 133:9 | warning | Array parameter must be followed by a for loop over its items | ● |
-| editor | 136:26 | warning | Array parameter not defined before loop | ● |
-| editor | 158:14 | warning | Nonconforming feature function 'chk23bLookupNoDisplay': precondition analysis failed | ● |
-| editor | 169:14 | warning | Nonconforming feature function 'chk23bLookupNoEntries': precondition analysis failed | ● |
-| editor | 191:14 | warning | Nonconforming feature function 'chk23bLookupNested': precondition analysis failed | ● |
-| editor | 28:30 | warning | definition.pSize: Lookup table missing metadata | ● |
-| editor | 34:30 | warning | definition.pSize: Lookup table missing entries entry | ● |
-| editor | 34:30 | warning | definition.pKind: Lookup table missing entries entry | ● |
-| editor | 56:14 | warning | Nonconforming feature function 'chk23bMap': precondition analysis failed | ● |
-| editor | 60:28 | warning | definition.pMap: Unrecognized type | ● |
-| editor | 67:14 | warning | Nonconforming feature function 'chk23bFunction': precondition analysis failed | ● |
-| editor | 71:33 | warning | definition.pFunction: Unrecognized type | ● |
-| editor | 122:14 | warning | Nonconforming feature function 'chk23bArrayNoLoop': precondition analysis failed | ● |
-| editor | 128:9 | warning | Array parameter must be followed by a for loop over its items | ● |
-| editor | 135:14 | warning | Nonconforming feature function 'chk23bArrayLoopLate': precondition analysis failed | ● |
-| editor | 139:9 | warning | Array parameter must be followed by a for loop over its items | ● |
-| editor | 142:26 | warning | Array parameter not defined before loop | ● |
-| editor | 164:14 | warning | Nonconforming feature function 'chk23bLookupNoDisplay': precondition analysis failed | ● |
-| editor | 175:14 | warning | Nonconforming feature function 'chk23bLookupNoEntries': precondition analysis failed | ● |
-| editor | 197:14 | warning | Nonconforming feature function 'chk23bLookupNested': precondition analysis failed | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 22:30 | warning | definition.pSize: Lookup table missing metadata | ● |  |
+| editor | 28:30 | warning | definition.pSize: Lookup table missing entries entry | ● |  |
+| editor | 28:30 | warning | definition.pKind: Lookup table missing entries entry | ● |  |
+| editor | 50:14 | warning | Nonconforming feature function 'chk23bMap': precondition analysis failed | ● |  |
+| editor | 54:28 | warning | definition.pMap: Unrecognized type | ● |  |
+| editor | 61:14 | warning | Nonconforming feature function 'chk23bFunction': precondition analysis failed | ● |  |
+| editor | 65:33 | warning | definition.pFunction: Unrecognized type | ● |  |
+| editor | 116:14 | warning | Nonconforming feature function 'chk23bArrayNoLoop': precondition analysis failed | ● |  |
+| editor | 122:9 | warning | Array parameter must be followed by a for loop over its items | ● |  |
+| editor | 129:14 | warning | Nonconforming feature function 'chk23bArrayLoopLate': precondition analysis failed | ● |  |
+| editor | 133:9 | warning | Array parameter must be followed by a for loop over its items | ● |  |
+| editor | 136:26 | warning | Array parameter not defined before loop | ● |  |
+| editor | 158:14 | warning | Nonconforming feature function 'chk23bLookupNoDisplay': precondition analysis failed | ● |  |
+| editor | 169:14 | warning | Nonconforming feature function 'chk23bLookupNoEntries': precondition analysis failed | ● |  |
+| editor | 191:14 | warning | Nonconforming feature function 'chk23bLookupNested': precondition analysis failed | ● |  |
+| editor | 28:30 | warning | definition.pSize: Lookup table missing metadata | ● | ● |
+| editor | 34:30 | warning | definition.pSize: Lookup table missing entries entry | ● | ● |
+| editor | 34:30 | warning | definition.pKind: Lookup table missing entries entry | ● | ● |
+| editor | 56:14 | warning | Nonconforming feature function 'chk23bMap': precondition analysis failed | ● | ● |
+| editor | 60:28 | warning | definition.pMap: Unrecognized type | ● | ● |
+| editor | 67:14 | warning | Nonconforming feature function 'chk23bFunction': precondition analysis failed | ● | ● |
+| editor | 71:33 | warning | definition.pFunction: Unrecognized type | ● | ● |
+| editor | 122:14 | warning | Nonconforming feature function 'chk23bArrayNoLoop': precondition analysis failed | ● | ● |
+| editor | 128:9 | warning | Array parameter must be followed by a for loop over its items | ● | ● |
+| editor | 135:14 | warning | Nonconforming feature function 'chk23bArrayLoopLate': precondition analysis failed | ● | ● |
+| editor | 139:9 | warning | Array parameter must be followed by a for loop over its items | ● | ● |
+| editor | 142:26 | warning | Array parameter not defined before loop | ● | ● |
+| editor | 164:14 | warning | Nonconforming feature function 'chk23bLookupNoDisplay': precondition analysis failed | ● | ● |
+| editor | 175:14 | warning | Nonconforming feature function 'chk23bLookupNoEntries': precondition analysis failed | ● | ● |
+| editor | 197:14 | warning | Nonconforming feature function 'chk23bLookupNested': precondition analysis failed | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -5963,38 +9957,189 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `11d346fac3ad…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+definition.pSize: Lookup table missing metadata
+
+		28:30   	
+Feature Studio 1
+	
+	
+definition.pSize: Lookup table missing entries entry
+
+		34:30   	
+Feature Studio 1
+	
+	
+definition.pKind: Lookup table missing entries entry
+
+		34:30   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23bMap': precondition analysis failed
+
+		56:14   	
+Feature Studio 1
+	
+	
+definition.pMap: Unrecognized type
+
+		60:28   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23bFunction': precondition analysis failed
+
+		67:14   	
+Feature Studio 1
+	
+	
+definition.pFunction: Unrecognized type
+
+		71:33   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23bArrayNoLoop': precondition analysis failed
+
+		122:14   	
+Feature Studio 1
+	
+	
+Array parameter must be followed by a for loop over its items
+
+		128:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23bArrayLoopLate': precondition analysis failed
+
+		135:14   	
+Feature Studio 1
+	
+	
+Array parameter must be followed by a for loop over its items
+
+		139:9   	
+Feature Studio 1
+	
+	
+Array parameter not defined before loop
+
+		142:26   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23bLookupNoDisplay': precondition analysis failed
+
+		164:14   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23bLookupNoEntries': precondition analysis failed
+
+		175:14   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23bLookupNested': precondition analysis failed
+
+		197:14   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 24b the colour of an unknown name in the contexts check 24 left open (3132)
 
 `24b-unknown-name-colour-more-contexts.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 14:71 | warning | Variable missingInAnn not found. | ● |
-| editor | 15:14 | warning | Nonconforming feature function 'chk24b': precondition analysis failed | ● |
-| editor | 21:9 | warning | Function missingPredicate with 1 argument(s) not found | ● |
-| editor | 21:9 | warning | No matching predicate declaration for missingPredicate | ● |
-| editor | 22:34 | warning | Variable missingBounds not found. | ● |
-| editor | 22:34 | warning | definition.ratio: Expected bounds to be a map | ● |
-| editor | 22:9 | warning | definition.ratio: Expected a range | ● |
-| editor | 28:48 | warning | Variable missingInLambda not found. | ● |
-| editor | 33:13 | warning | Variable missingPipeSource not found. | ● |
-| editor | 33:13 | warning | Function missingPipeFn with 2 argument(s) not found | ● |
-| editor | 46:12 | warning | Variable missingHidden not found. | ● |
-| editor | 51:30 | error | Variable NEAR__TOP not found. | ● |
-| editor | 55:12 | warning | Variable NEAR__TOP not found. | ● |
-| editor | 22:71 | warning | Variable missingInAnn not found. | ● |
-| editor | 23:14 | warning | Nonconforming feature function 'chk24b': precondition analysis failed | ● |
-| editor | 29:9 | warning | Function missingPredicate with 1 argument(s) not found | ● |
-| editor | 29:9 | warning | No matching predicate declaration for missingPredicate | ● |
-| editor | 30:34 | warning | Variable missingBounds not found. | ● |
-| editor | 30:34 | warning | definition.ratio: Expected bounds to be a map | ● |
-| editor | 30:9 | warning | definition.ratio: Expected a range | ● |
-| editor | 36:48 | warning | Variable missingInLambda not found. | ● |
-| editor | 41:13 | warning | Variable missingPipeSource not found. | ● |
-| editor | 41:13 | warning | Function missingPipeFn with 2 argument(s) not found | ● |
-| editor | 54:12 | warning | Variable missingHidden not found. | ● |
-| editor | 59:30 | error | Variable NEAR__TOP not found. | ● |
-| editor | 63:12 | warning | Variable NEAR__TOP not found. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 14:71 | warning | Variable missingInAnn not found. | ● |  |
+| editor | 15:14 | warning | Nonconforming feature function 'chk24b': precondition analysis failed | ● |  |
+| editor | 21:9 | warning | Function missingPredicate with 1 argument(s) not found | ● |  |
+| editor | 21:9 | warning | No matching predicate declaration for missingPredicate | ● |  |
+| editor | 22:34 | warning | Variable missingBounds not found. | ● |  |
+| editor | 22:34 | warning | definition.ratio: Expected bounds to be a map | ● |  |
+| editor | 22:9 | warning | definition.ratio: Expected a range | ● |  |
+| editor | 28:48 | warning | Variable missingInLambda not found. | ● |  |
+| editor | 33:13 | warning | Variable missingPipeSource not found. | ● |  |
+| editor | 33:13 | warning | Function missingPipeFn with 2 argument(s) not found | ● |  |
+| editor | 46:12 | warning | Variable missingHidden not found. | ● |  |
+| editor | 51:30 | error | Variable NEAR__TOP not found. | ● |  |
+| editor | 55:12 | warning | Variable NEAR__TOP not found. | ● |  |
+| editor | 22:71 | warning | Variable missingInAnn not found. | ● | ● |
+| editor | 23:14 | warning | Nonconforming feature function 'chk24b': precondition analysis failed | ● | ● |
+| editor | 29:9 | warning | Function missingPredicate with 1 argument(s) not found | ● | ● |
+| editor | 29:9 | warning | No matching predicate declaration for missingPredicate | ● | ● |
+| editor | 30:34 | warning | Variable missingBounds not found. | ● | ● |
+| editor | 30:34 | warning | definition.ratio: Expected bounds to be a map | ● | ● |
+| editor | 30:9 | warning | definition.ratio: Expected a range | ● | ● |
+| editor | 36:48 | warning | Variable missingInLambda not found. | ● | ● |
+| editor | 41:13 | warning | Variable missingPipeSource not found. | ● | ● |
+| editor | 41:13 | warning | Function missingPipeFn with 2 argument(s) not found | ● | ● |
+| editor | 54:12 | warning | Variable missingHidden not found. | ● | ● |
+| editor | 59:30 | error | Variable NEAR__TOP not found. | ● | ● |
+| editor | 63:12 | warning | Variable NEAR__TOP not found. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -6201,36 +10346,175 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `a65b3a1ba8ae…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Variable missingInAnn not found.
+
+		22:71   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk24b': precondition analysis failed
+
+		23:14   	
+Feature Studio 1
+	
+	
+Function missingPredicate with 1 argument(s) not found
+
+		29:9   	
+Feature Studio 1
+	
+	
+No matching predicate declaration for missingPredicate
+
+		29:9   	
+Feature Studio 1
+	
+	
+Variable missingBounds not found.
+
+		30:34   	
+Feature Studio 1
+	
+	
+definition.ratio: Expected bounds to be a map
+
+		30:34   	
+Feature Studio 1
+	
+	
+definition.ratio: Expected a range
+
+		30:9   	
+Feature Studio 1
+	
+	
+Variable missingInLambda not found.
+
+		36:48   	
+Feature Studio 1
+	
+	
+Variable missingPipeSource not found.
+
+		41:13   	
+Feature Studio 1
+	
+	
+Function missingPipeFn with 2 argument(s) not found
+
+		41:13   	
+Feature Studio 1
+	
+	
+Variable missingHidden not found.
+
+		54:12   	
+Feature Studio 1
+	
+	
+Variable NEAR__TOP not found.
+
+		59:30   	
+Feature Studio 1
+	
+	
+Variable NEAR__TOP not found.
+
+		63:12   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 24c which analyses Onshape runs in an ordinary function body (3132)
 
 `24c-type-markers-by-context.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 22:9 | warning | Non-boolean operand | ● |
-| editor | 24:14 | warning | Expected type declaration vector. | ● |
-| editor | 31:13 | warning | Invalid enum access: Mode24c.NOPE | ● |
-| editor | 35:27 | error | Invalid enum access: Mode24c.NOPE | ● |
-| editor | 36:26 | error | Invalid enum access: EntityType.NOPE | ● |
-| editor | 37:30 | error | Invalid enum access: BoundingType.SYMMETRIC | ● |
-| editor | 48:17 | warning | Invalid enum access: Mode24c.NOPE | ● |
-| editor | 52:29 | warning | Variable missingInPlainAnn not found. | ● |
-| editor | 55:23 | warning | Variable missingInEnumAnn not found. | ● |
-| editor | 58:30 | warning | Variable missingInFnAnn not found. | ● |
-| editor | 64:16 | warning | Variable missingInPrecondition not found. | ● |
-| editor | 64:9 | warning | Function isReal with 1 argument(s) not found | ● |
-| editor | 30:9 | warning | Non-boolean operand | ● |
-| editor | 32:14 | warning | Expected type declaration vector. | ● |
-| editor | 39:13 | warning | Invalid enum access: Mode24c.NOPE | ● |
-| editor | 43:27 | error | Invalid enum access: Mode24c.NOPE | ● |
-| editor | 44:26 | error | Invalid enum access: EntityType.NOPE | ● |
-| editor | 45:30 | error | Invalid enum access: BoundingType.SYMMETRIC | ● |
-| editor | 56:17 | warning | Invalid enum access: Mode24c.NOPE | ● |
-| editor | 60:29 | warning | Variable missingInPlainAnn not found. | ● |
-| editor | 63:23 | warning | Variable missingInEnumAnn not found. | ● |
-| editor | 66:30 | warning | Variable missingInFnAnn not found. | ● |
-| editor | 72:16 | warning | Variable missingInPrecondition not found. | ● |
-| editor | 72:9 | warning | Function isReal with 1 argument(s) not found | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 22:9 | warning | Non-boolean operand | ● |  |
+| editor | 24:14 | warning | Expected type declaration vector. | ● |  |
+| editor | 31:13 | warning | Invalid enum access: Mode24c.NOPE | ● |  |
+| editor | 35:27 | error | Invalid enum access: Mode24c.NOPE | ● |  |
+| editor | 36:26 | error | Invalid enum access: EntityType.NOPE | ● |  |
+| editor | 37:30 | error | Invalid enum access: BoundingType.SYMMETRIC | ● |  |
+| editor | 48:17 | warning | Invalid enum access: Mode24c.NOPE | ● |  |
+| editor | 52:29 | warning | Variable missingInPlainAnn not found. | ● |  |
+| editor | 55:23 | warning | Variable missingInEnumAnn not found. | ● |  |
+| editor | 58:30 | warning | Variable missingInFnAnn not found. | ● |  |
+| editor | 64:16 | warning | Variable missingInPrecondition not found. | ● |  |
+| editor | 64:9 | warning | Function isReal with 1 argument(s) not found | ● |  |
+| editor | 30:9 | warning | Non-boolean operand | ● | ● |
+| editor | 32:14 | warning | Expected type declaration vector. | ● | ● |
+| editor | 39:13 | warning | Invalid enum access: Mode24c.NOPE | ● | ● |
+| editor | 43:27 | error | Invalid enum access: Mode24c.NOPE | ● | ● |
+| editor | 44:26 | error | Invalid enum access: EntityType.NOPE | ● | ● |
+| editor | 45:30 | error | Invalid enum access: BoundingType.SYMMETRIC | ● | ● |
+| editor | 56:17 | warning | Invalid enum access: Mode24c.NOPE | ● | ● |
+| editor | 60:29 | warning | Variable missingInPlainAnn not found. | ● | ● |
+| editor | 63:23 | warning | Variable missingInEnumAnn not found. | ● | ● |
+| editor | 66:30 | warning | Variable missingInFnAnn not found. | ● | ● |
+| editor | 72:16 | warning | Variable missingInPrecondition not found. | ● | ● |
+| editor | 72:9 | warning | Function isReal with 1 argument(s) not found | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -6434,28 +10718,164 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `49d0b6d56680…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Non-boolean operand
+
+		30:9   	
+Feature Studio 1
+	
+	
+Expected type declaration vector.
+
+		32:14   	
+Feature Studio 1
+
+		32:17   	
+onshape/std/vector.fs
+	
+	
+Invalid enum access: Mode24c.NOPE
+
+		39:13   	
+Feature Studio 1
+	
+	
+Invalid enum access: Mode24c.NOPE
+
+		43:27   	
+Feature Studio 1
+	
+	
+Invalid enum access: EntityType.NOPE
+
+		44:26   	
+Feature Studio 1
+	
+	
+Invalid enum access: BoundingType.SYMMETRIC
+
+		45:30   	
+Feature Studio 1
+	
+	
+Invalid enum access: Mode24c.NOPE
+
+		56:17   	
+Feature Studio 1
+	
+	
+Variable missingInPlainAnn not found.
+
+		60:29   	
+Feature Studio 1
+	
+	
+Variable missingInEnumAnn not found.
+
+		63:23   	
+Feature Studio 1
+	
+	
+Variable missingInFnAnn not found.
+
+		66:30   	
+Feature Studio 1
+	
+	
+Variable missingInPrecondition not found.
+
+		72:16   	
+Feature Studio 1
+	
+	
+Function isReal with 1 argument(s) not found
+
+		72:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 24d the colour at module level, and directly in a feature body, of rules whose evidence (3132)
 
 `24d-module-level-colours.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 20:29 | warning | Non-boolean operand | ● |
-| editor | 21:30 | error | Function cross with 1 argument(s) not found | ● |
-| editor | 22:27 | error | Function Missing24d::thing with 0 argument(s) not found | ● |
-| editor | 23:30 | error | Function Std24d::noSuchStdFunction with 0 argument(s) not found | ● |
-| editor | 24:24 | error | Expected type declaration vector. | ● |
-| editor | 36:13 | warning | Non-boolean operand | ● |
-| editor | 38:18 | warning | Expected type declaration vector. | ● |
-| editor | 39:17 | warning | Function cross with 1 argument(s) not found | ● |
-| editor | 25:29 | warning | Non-boolean operand | ● |
-| editor | 26:30 | error | Function cross with 1 argument(s) not found | ● |
-| editor | 27:27 | error | Function Missing24d::thing with 0 argument(s) not found | ● |
-| editor | 28:30 | error | Function Std24d::noSuchStdFunction with 0 argument(s) not found | ● |
-| editor | 29:24 | error | Expected type declaration vector. | ● |
-| editor | 41:13 | warning | Non-boolean operand | ● |
-| editor | 43:18 | warning | Expected type declaration vector. | ● |
-| editor | 44:17 | warning | Function cross with 1 argument(s) not found | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 20:29 | warning | Non-boolean operand | ● |  |
+| editor | 21:30 | error | Function cross with 1 argument(s) not found | ● |  |
+| editor | 22:27 | error | Function Missing24d::thing with 0 argument(s) not found | ● |  |
+| editor | 23:30 | error | Function Std24d::noSuchStdFunction with 0 argument(s) not found | ● |  |
+| editor | 24:24 | error | Expected type declaration vector. | ● |  |
+| editor | 36:13 | warning | Non-boolean operand | ● |  |
+| editor | 38:18 | warning | Expected type declaration vector. | ● |  |
+| editor | 39:17 | warning | Function cross with 1 argument(s) not found | ● |  |
+| editor | 25:29 | warning | Non-boolean operand | ● | ● |
+| editor | 26:30 | error | Function cross with 1 argument(s) not found | ● | ● |
+| editor | 27:27 | error | Function Missing24d::thing with 0 argument(s) not found | ● | ● |
+| editor | 28:30 | error | Function Std24d::noSuchStdFunction with 0 argument(s) not found | ● | ● |
+| editor | 29:24 | error | Expected type declaration vector. | ● | ● |
+| editor | 41:13 | warning | Non-boolean operand | ● | ● |
+| editor | 43:18 | warning | Expected type declaration vector. | ● | ● |
+| editor | 44:17 | warning | Function cross with 1 argument(s) not found | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -6610,24 +11030,139 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `93f6e4e95ed4…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Non-boolean operand
+
+		25:29   	
+Feature Studio 1
+	
+	
+Function cross with 1 argument(s) not found
+
+		26:30   	
+Feature Studio 1
+	
+	
+Function Missing24d::thing with 0 argument(s) not found
+
+		27:27   	
+Feature Studio 1
+	
+	
+Function Std24d::noSuchStdFunction with 0 argument(s) not found
+
+		28:30   	
+Feature Studio 1
+	
+	
+Expected type declaration vector.
+
+		29:24   	
+Feature Studio 1
+
+		32:17   	
+onshape/std/vector.fs
+	
+	
+Non-boolean operand
+
+		41:13   	
+Feature Studio 1
+	
+	
+Expected type declaration vector.
+
+		43:18   	
+Feature Studio 1
+
+		32:17   	
+onshape/std/vector.fs
+	
+	
+Function cross with 1 argument(s) not found
+
+		44:17   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 26 which unused top-level declarations Onshape marks (3132)
 
 `26-unused-declarations.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 14:7 | warning | Unused declaration: UNUSED_PLAIN_26 | ● |
-| editor | 15:23 | error | Variable missingErr26 not found. | ● |
-| editor | 15:7 | warning | Unused declaration: UNUSED_ERR_26 | ● |
-| editor | 16:10 | warning | Unused declaration: unusedFn26 | ● |
-| editor | 19:6 | warning | Unused declaration: UnusedEnum26 | ● |
-| editor | 21:10 | warning | Unused declaration: usesIt26 | ● |
-| editor | 19:7 | warning | Unused declaration: UNUSED_PLAIN_26 | ● |
-| editor | 20:23 | error | Variable missingErr26 not found. | ● |
-| editor | 20:7 | warning | Unused declaration: UNUSED_ERR_26 | ● |
-| editor | 21:10 | warning | Unused declaration: unusedFn26 | ● |
-| editor | 24:6 | warning | Unused declaration: UnusedEnum26 | ● |
-| editor | 26:10 | warning | Unused declaration: usesIt26 | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 14:7 | warning | Unused declaration: UNUSED_PLAIN_26 | ● |  |
+| editor | 15:23 | error | Variable missingErr26 not found. | ● |  |
+| editor | 15:7 | warning | Unused declaration: UNUSED_ERR_26 | ● |  |
+| editor | 16:10 | warning | Unused declaration: unusedFn26 | ● |  |
+| editor | 19:6 | warning | Unused declaration: UnusedEnum26 | ● |  |
+| editor | 21:10 | warning | Unused declaration: usesIt26 | ● |  |
+| editor | 19:7 | warning | Unused declaration: UNUSED_PLAIN_26 | ● | ● |
+| editor | 20:23 | error | Variable missingErr26 not found. | ● | ● |
+| editor | 20:7 | warning | Unused declaration: UNUSED_ERR_26 | ● | ● |
+| editor | 21:10 | warning | Unused declaration: unusedFn26 | ● | ● |
+| editor | 24:6 | warning | Unused declaration: UnusedEnum26 | ● | ● |
+| editor | 26:10 | warning | Unused declaration: usesIt26 | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -6742,30 +11277,127 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `a3f7933ec372…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Unused declaration: UNUSED_PLAIN_26
+
+		19:7   	
+Feature Studio 1
+	
+	
+Variable missingErr26 not found.
+
+		20:23   	
+Feature Studio 1
+	
+	
+Unused declaration: UNUSED_ERR_26
+
+		20:7   	
+Feature Studio 1
+	
+	
+Unused declaration: unusedFn26
+
+		21:10   	
+Feature Studio 1
+	
+	
+Unused declaration: UnusedEnum26
+
+		24:6   	
+Feature Studio 1
+	
+	
+Unused declaration: usesIt26
+
+		26:10   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 42b the three name/type checks of onshape-case 42, without the parse error that masked them (3132)
 
 `42b-names-and-types-unmasked.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 17:14 | warning | No declaration found for type NoSuchType42b. | ● |
-| editor | 22:36 | error | No declaration found for type NoSuchType42b. | ● |
-| editor | 27:23 | error | No declaration found for type NoSuchType42b. | ● |
-| editor | 35:14 | warning | No declaration found for type NoSuchType42b. | ● |
-| editor | 43:20 | warning | No declaration found for type NoSuchType42b. | ● |
-| editor | 48:32 | error | No declaration found for type NoSuchType42b. | ● |
-| editor | 52:14 | warning | No declaration found for type nmuber. | ● |
-| editor | 59:12 | warning | Function Missing42b::thing with 0 argument(s) not found | ● |
-| editor | 65:12 | warning | Function Std42b::noSuchStdFunction with 0 argument(s) not found | ● |
-| editor | 23:14 | warning | No declaration found for type NoSuchType42b. | ● |
-| editor | 28:36 | error | No declaration found for type NoSuchType42b. | ● |
-| editor | 33:23 | error | No declaration found for type NoSuchType42b. | ● |
-| editor | 41:14 | warning | No declaration found for type NoSuchType42b. | ● |
-| editor | 49:20 | warning | No declaration found for type NoSuchType42b. | ● |
-| editor | 54:32 | error | No declaration found for type NoSuchType42b. | ● |
-| editor | 58:14 | warning | No declaration found for type nmuber. | ● |
-| editor | 65:12 | warning | Function Missing42b::thing with 0 argument(s) not found | ● |
-| editor | 71:12 | warning | Function Std42b::noSuchStdFunction with 0 argument(s) not found | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 17:14 | warning | No declaration found for type NoSuchType42b. | ● |  |
+| editor | 22:36 | error | No declaration found for type NoSuchType42b. | ● |  |
+| editor | 27:23 | error | No declaration found for type NoSuchType42b. | ● |  |
+| editor | 35:14 | warning | No declaration found for type NoSuchType42b. | ● |  |
+| editor | 43:20 | warning | No declaration found for type NoSuchType42b. | ● |  |
+| editor | 48:32 | error | No declaration found for type NoSuchType42b. | ● |  |
+| editor | 52:14 | warning | No declaration found for type nmuber. | ● |  |
+| editor | 59:12 | warning | Function Missing42b::thing with 0 argument(s) not found | ● |  |
+| editor | 65:12 | warning | Function Std42b::noSuchStdFunction with 0 argument(s) not found | ● |  |
+| editor | 23:14 | warning | No declaration found for type NoSuchType42b. | ● | ● |
+| editor | 28:36 | error | No declaration found for type NoSuchType42b. | ● | ● |
+| editor | 33:23 | error | No declaration found for type NoSuchType42b. | ● | ● |
+| editor | 41:14 | warning | No declaration found for type NoSuchType42b. | ● | ● |
+| editor | 49:20 | warning | No declaration found for type NoSuchType42b. | ● | ● |
+| editor | 54:32 | error | No declaration found for type NoSuchType42b. | ● | ● |
+| editor | 58:14 | warning | No declaration found for type nmuber. | ● | ● |
+| editor | 65:12 | warning | Function Missing42b::thing with 0 argument(s) not found | ● | ● |
+| editor | 71:12 | warning | Function Std42b::noSuchStdFunction with 0 argument(s) not found | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -6919,38 +11551,153 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `03c3da494469…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+No declaration found for type NoSuchType42b.
+
+		23:14   	
+Feature Studio 1
+	
+	
+No declaration found for type NoSuchType42b.
+
+		28:36   	
+Feature Studio 1
+	
+	
+No declaration found for type NoSuchType42b.
+
+		33:23   	
+Feature Studio 1
+	
+	
+No declaration found for type NoSuchType42b.
+
+		41:14   	
+Feature Studio 1
+	
+	
+No declaration found for type NoSuchType42b.
+
+		49:20   	
+Feature Studio 1
+	
+	
+No declaration found for type NoSuchType42b.
+
+		54:32   	
+Feature Studio 1
+	
+	
+No declaration found for type nmuber.
+
+		58:14   	
+Feature Studio 1
+	
+	
+Function Missing42b::thing with 0 argument(s) not found
+
+		65:12   	
+Feature Studio 1
+	
+	
+Function Std42b::noSuchStdFunction with 0 argument(s) not found
+
+		71:12   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 23c array parameters — the valid form, and the prefix of their messages (3132)
 
 `23c-array-parameter-forms.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 15:14 | warning | Nonconforming feature function 'chk23c1': precondition analysis failed | ● |
-| editor | 18:61 | warning | definition.items: Array parameter with MaxNumberOfPicks must have a driven query | ● |
-| editor | 19:9 | warning | definition.items: Array parameter requires annotation field "Item name" | ● |
-| editor | 20:26 | warning | definition.items: Array parameter not defined before loop | ● |
-| editor | 65:14 | warning | Nonconforming feature function 'chk23c4': precondition analysis failed | ● |
-| editor | 69:27 | warning | definition.bad: Unrecognized type | ● |
-| editor | 71:9 | warning | definition.parts: Array parameter requires annotation field "Item name" | ● |
-| editor | 71:9 | warning | Array parameter must be followed by a for loop over its items | ● |
-| editor | 78:14 | warning | Nonconforming feature function 'chk23c5': precondition analysis failed | ● |
-| editor | 82:9 | warning | definition.parts: Array parameter requires annotation field "Item name" | ● |
-| editor | 94:14 | warning | Nonconforming feature function 'chk23c6': precondition analysis failed | ● |
-| editor | 102:13 | warning | group.inner: Cannot define an array parameter within the loop of another array parameter | ● |
-| editor | 103:13 | warning | group.inner: Cannot define an array parameter loop inside the loop of another array parameter. | ● |
-| editor | 21:14 | warning | Nonconforming feature function 'chk23c1': precondition analysis failed | ● |
-| editor | 24:61 | warning | definition.items: Array parameter with MaxNumberOfPicks must have a driven query | ● |
-| editor | 25:9 | warning | definition.items: Array parameter requires annotation field "Item name" | ● |
-| editor | 26:26 | warning | definition.items: Array parameter not defined before loop | ● |
-| editor | 71:14 | warning | Nonconforming feature function 'chk23c4': precondition analysis failed | ● |
-| editor | 75:27 | warning | definition.bad: Unrecognized type | ● |
-| editor | 77:9 | warning | definition.parts: Array parameter requires annotation field "Item name" | ● |
-| editor | 77:9 | warning | Array parameter must be followed by a for loop over its items | ● |
-| editor | 84:14 | warning | Nonconforming feature function 'chk23c5': precondition analysis failed | ● |
-| editor | 88:9 | warning | definition.parts: Array parameter requires annotation field "Item name" | ● |
-| editor | 100:14 | warning | Nonconforming feature function 'chk23c6': precondition analysis failed | ● |
-| editor | 108:13 | warning | group.inner: Cannot define an array parameter within the loop of another array parameter | ● |
-| editor | 109:13 | warning | group.inner: Cannot define an array parameter loop inside the loop of another array parameter. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 15:14 | warning | Nonconforming feature function 'chk23c1': precondition analysis failed | ● |  |
+| editor | 18:61 | warning | definition.items: Array parameter with MaxNumberOfPicks must have a driven query | ● |  |
+| editor | 19:9 | warning | definition.items: Array parameter requires annotation field "Item name" | ● |  |
+| editor | 20:26 | warning | definition.items: Array parameter not defined before loop | ● |  |
+| editor | 65:14 | warning | Nonconforming feature function 'chk23c4': precondition analysis failed | ● |  |
+| editor | 69:27 | warning | definition.bad: Unrecognized type | ● |  |
+| editor | 71:9 | warning | definition.parts: Array parameter requires annotation field "Item name" | ● |  |
+| editor | 71:9 | warning | Array parameter must be followed by a for loop over its items | ● |  |
+| editor | 78:14 | warning | Nonconforming feature function 'chk23c5': precondition analysis failed | ● |  |
+| editor | 82:9 | warning | definition.parts: Array parameter requires annotation field "Item name" | ● |  |
+| editor | 94:14 | warning | Nonconforming feature function 'chk23c6': precondition analysis failed | ● |  |
+| editor | 102:13 | warning | group.inner: Cannot define an array parameter within the loop of another array parameter | ● |  |
+| editor | 103:13 | warning | group.inner: Cannot define an array parameter loop inside the loop of another array parameter. | ● |  |
+| editor | 21:14 | warning | Nonconforming feature function 'chk23c1': precondition analysis failed | ● | ● |
+| editor | 24:61 | warning | definition.items: Array parameter with MaxNumberOfPicks must have a driven query | ● | ● |
+| editor | 25:9 | warning | definition.items: Array parameter requires annotation field "Item name" | ● | ● |
+| editor | 26:26 | warning | definition.items: Array parameter not defined before loop | ● | ● |
+| editor | 71:14 | warning | Nonconforming feature function 'chk23c4': precondition analysis failed | ● | ● |
+| editor | 75:27 | warning | definition.bad: Unrecognized type | ● | ● |
+| editor | 77:9 | warning | definition.parts: Array parameter requires annotation field "Item name" | ● | ● |
+| editor | 77:9 | warning | Array parameter must be followed by a for loop over its items | ● | ● |
+| editor | 84:14 | warning | Nonconforming feature function 'chk23c5': precondition analysis failed | ● | ● |
+| editor | 88:9 | warning | definition.parts: Array parameter requires annotation field "Item name" | ● | ● |
+| editor | 100:14 | warning | Nonconforming feature function 'chk23c6': precondition analysis failed | ● | ● |
+| editor | 108:13 | warning | group.inner: Cannot define an array parameter within the loop of another array parameter | ● | ● |
+| editor | 109:13 | warning | group.inner: Cannot define an array parameter loop inside the loop of another array parameter. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -7156,84 +11903,223 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `b102ecc0eebc…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23c1': precondition analysis failed
+
+		21:14   	
+Feature Studio 1
+	
+	
+definition.items: Array parameter with MaxNumberOfPicks must have a driven query
+
+		24:61   	
+Feature Studio 1
+	
+	
+definition.items: Array parameter requires annotation field "Item name"
+
+		25:9   	
+Feature Studio 1
+	
+	
+definition.items: Array parameter not defined before loop
+
+		26:26   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23c4': precondition analysis failed
+
+		71:14   	
+Feature Studio 1
+	
+	
+definition.bad: Unrecognized type
+
+		75:27   	
+Feature Studio 1
+	
+	
+definition.parts: Array parameter requires annotation field "Item name"
+
+		77:9   	
+Feature Studio 1
+	
+	
+Array parameter must be followed by a for loop over its items
+
+		77:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23c5': precondition analysis failed
+
+		84:14   	
+Feature Studio 1
+	
+	
+definition.parts: Array parameter requires annotation field "Item name"
+
+		88:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23c6': precondition analysis failed
+
+		100:14   	
+Feature Studio 1
+	
+	
+group.inner: Cannot define an array parameter within the loop of another array parameter
+
+		108:13   	
+Feature Studio 1
+	
+	
+group.inner: Cannot define an array parameter loop inside the loop of another array parameter.
+
+		109:13   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 02e a visibility condition on a parameter that is not defined before it (3132)
 
 `02e-condition-undefined-parameter.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 31:14 | warning | Nonconforming feature function 'chk02ea': precondition analysis failed | ● |
-| editor | 37:13 | warning | Condition must refer to existing parameter. | ● |
-| editor | 51:14 | warning | Nonconforming feature function 'chk02eb': precondition analysis failed | ● |
-| editor | 54:13 | warning | Condition must refer to existing parameter. | ● |
-| editor | 65:14 | warning | Nonconforming feature function 'chk02ec': precondition analysis failed | ● |
-| editor | 69:26 | warning | definition.tC: Unrecognized type | ● |
-| editor | 71:13 | warning | definition.tC: Condition must refer to existing parameter. | ● |
-| editor | 82:14 | warning | Nonconforming feature function 'chk02ed': precondition analysis failed | ● |
-| editor | 86:26 | warning | definition.tD: Unrecognized type | ● |
-| editor | 88:13 | warning | definition.tD: Only previously defined parameters allowed in comparisons. | ● |
-| editor | 99:14 | warning | Nonconforming feature function 'chk02ee': precondition analysis failed | ● |
-| editor | 105:31 | warning | Operand that is compared to must be precomputable. | ● |
-| editor | 119:14 | warning | Nonconforming feature function 'chk02ef': precondition analysis failed | ● |
-| editor | 125:31 | warning | Condition must refer to existing parameter. | ● |
-| editor | 156:14 | warning | Nonconforming feature function 'chk02eh': precondition analysis failed | ● |
-| editor | 160:26 | warning | definition.tH: Enum used as parameter type must be exported | ● |
-| editor | 162:13 | warning | definition.tH: Only previously defined parameters allowed in comparisons. | ● |
-| editor | 173:14 | warning | Nonconforming feature function 'chk02ei': precondition analysis failed | ● |
-| editor | 177:33 | warning | definition.qI: Expected bounds to be a map | ● |
-| editor | 177:9 | warning | definition.qI: Expected a range | ● |
-| editor | 179:13 | warning | definition.qI: Condition must refer to existing parameter. | ● |
-| editor | 190:14 | warning | Nonconforming feature function 'chk02ej': precondition analysis failed | ● |
-| editor | 197:26 | warning | definition.tJ: Unrecognized type | ● |
-| editor | 210:14 | warning | Nonconforming feature function 'chk02ek': precondition analysis failed | ● |
-| editor | 213:13 | warning | Only previously defined parameters allowed in comparisons. | ● |
-| editor | 223:14 | warning | Nonconforming feature function 'chk02el': precondition analysis failed | ● |
-| editor | 227:26 | warning | definition.tL: Unrecognized type | ● |
-| editor | 229:30 | warning | Variable MissingEnum02e not found. | ● |
-| editor | 229:30 | warning | definition.tL: Operand that is compared to must be precomputable. | ● |
-| editor | 240:14 | warning | Nonconforming feature function 'chk02em': precondition analysis failed | ● |
-| editor | 244:26 | warning | definition.tM: Unrecognized type | ● |
-| editor | 246:30 | warning | Variable noSuchThing02e not found. | ● |
-| editor | 246:30 | warning | definition.tM: Operand that is compared to must be precomputable. | ● |
-| editor | 257:14 | warning | Nonconforming feature function 'chk02en': precondition analysis failed | ● |
-| editor | 263:31 | warning | Variable MissingEnum02e not found. | ● |
-| editor | 263:31 | warning | Operand that is compared to must be precomputable. | ● |
-| editor | 32:14 | warning | Nonconforming feature function 'chk02ea': precondition analysis failed | ● |
-| editor | 38:13 | warning | Condition must refer to existing parameter. | ● |
-| editor | 52:14 | warning | Nonconforming feature function 'chk02eb': precondition analysis failed | ● |
-| editor | 55:13 | warning | Condition must refer to existing parameter. | ● |
-| editor | 66:14 | warning | Nonconforming feature function 'chk02ec': precondition analysis failed | ● |
-| editor | 70:26 | warning | definition.tC: Unrecognized type | ● |
-| editor | 72:13 | warning | definition.tC: Condition must refer to existing parameter. | ● |
-| editor | 83:14 | warning | Nonconforming feature function 'chk02ed': precondition analysis failed | ● |
-| editor | 87:26 | warning | definition.tD: Unrecognized type | ● |
-| editor | 89:13 | warning | definition.tD: Only previously defined parameters allowed in comparisons. | ● |
-| editor | 100:14 | warning | Nonconforming feature function 'chk02ee': precondition analysis failed | ● |
-| editor | 106:31 | warning | Operand that is compared to must be precomputable. | ● |
-| editor | 120:14 | warning | Nonconforming feature function 'chk02ef': precondition analysis failed | ● |
-| editor | 126:31 | warning | Condition must refer to existing parameter. | ● |
-| editor | 157:14 | warning | Nonconforming feature function 'chk02eh': precondition analysis failed | ● |
-| editor | 161:26 | warning | definition.tH: Enum used as parameter type must be exported | ● |
-| editor | 163:13 | warning | definition.tH: Only previously defined parameters allowed in comparisons. | ● |
-| editor | 174:14 | warning | Nonconforming feature function 'chk02ei': precondition analysis failed | ● |
-| editor | 178:33 | warning | definition.qI: Expected bounds to be a map | ● |
-| editor | 178:9 | warning | definition.qI: Expected a range | ● |
-| editor | 180:13 | warning | definition.qI: Condition must refer to existing parameter. | ● |
-| editor | 191:14 | warning | Nonconforming feature function 'chk02ej': precondition analysis failed | ● |
-| editor | 198:26 | warning | definition.tJ: Unrecognized type | ● |
-| editor | 211:14 | warning | Nonconforming feature function 'chk02ek': precondition analysis failed | ● |
-| editor | 214:13 | warning | Only previously defined parameters allowed in comparisons. | ● |
-| editor | 224:14 | warning | Nonconforming feature function 'chk02el': precondition analysis failed | ● |
-| editor | 228:26 | warning | definition.tL: Unrecognized type | ● |
-| editor | 230:30 | warning | Variable MissingEnum02e not found. | ● |
-| editor | 230:30 | warning | definition.tL: Operand that is compared to must be precomputable. | ● |
-| editor | 241:14 | warning | Nonconforming feature function 'chk02em': precondition analysis failed | ● |
-| editor | 245:26 | warning | definition.tM: Unrecognized type | ● |
-| editor | 247:30 | warning | Variable noSuchThing02e not found. | ● |
-| editor | 247:30 | warning | definition.tM: Operand that is compared to must be precomputable. | ● |
-| editor | 258:14 | warning | Nonconforming feature function 'chk02en': precondition analysis failed | ● |
-| editor | 264:31 | warning | Variable MissingEnum02e not found. | ● |
-| editor | 264:31 | warning | Operand that is compared to must be precomputable. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 31:14 | warning | Nonconforming feature function 'chk02ea': precondition analysis failed | ● |  |
+| editor | 37:13 | warning | Condition must refer to existing parameter. | ● |  |
+| editor | 51:14 | warning | Nonconforming feature function 'chk02eb': precondition analysis failed | ● |  |
+| editor | 54:13 | warning | Condition must refer to existing parameter. | ● |  |
+| editor | 65:14 | warning | Nonconforming feature function 'chk02ec': precondition analysis failed | ● |  |
+| editor | 69:26 | warning | definition.tC: Unrecognized type | ● |  |
+| editor | 71:13 | warning | definition.tC: Condition must refer to existing parameter. | ● |  |
+| editor | 82:14 | warning | Nonconforming feature function 'chk02ed': precondition analysis failed | ● |  |
+| editor | 86:26 | warning | definition.tD: Unrecognized type | ● |  |
+| editor | 88:13 | warning | definition.tD: Only previously defined parameters allowed in comparisons. | ● |  |
+| editor | 99:14 | warning | Nonconforming feature function 'chk02ee': precondition analysis failed | ● |  |
+| editor | 105:31 | warning | Operand that is compared to must be precomputable. | ● |  |
+| editor | 119:14 | warning | Nonconforming feature function 'chk02ef': precondition analysis failed | ● |  |
+| editor | 125:31 | warning | Condition must refer to existing parameter. | ● |  |
+| editor | 156:14 | warning | Nonconforming feature function 'chk02eh': precondition analysis failed | ● |  |
+| editor | 160:26 | warning | definition.tH: Enum used as parameter type must be exported | ● |  |
+| editor | 162:13 | warning | definition.tH: Only previously defined parameters allowed in comparisons. | ● |  |
+| editor | 173:14 | warning | Nonconforming feature function 'chk02ei': precondition analysis failed | ● |  |
+| editor | 177:33 | warning | definition.qI: Expected bounds to be a map | ● |  |
+| editor | 177:9 | warning | definition.qI: Expected a range | ● |  |
+| editor | 179:13 | warning | definition.qI: Condition must refer to existing parameter. | ● |  |
+| editor | 190:14 | warning | Nonconforming feature function 'chk02ej': precondition analysis failed | ● |  |
+| editor | 197:26 | warning | definition.tJ: Unrecognized type | ● |  |
+| editor | 210:14 | warning | Nonconforming feature function 'chk02ek': precondition analysis failed | ● |  |
+| editor | 213:13 | warning | Only previously defined parameters allowed in comparisons. | ● |  |
+| editor | 223:14 | warning | Nonconforming feature function 'chk02el': precondition analysis failed | ● |  |
+| editor | 227:26 | warning | definition.tL: Unrecognized type | ● |  |
+| editor | 229:30 | warning | Variable MissingEnum02e not found. | ● |  |
+| editor | 229:30 | warning | definition.tL: Operand that is compared to must be precomputable. | ● |  |
+| editor | 240:14 | warning | Nonconforming feature function 'chk02em': precondition analysis failed | ● |  |
+| editor | 244:26 | warning | definition.tM: Unrecognized type | ● |  |
+| editor | 246:30 | warning | Variable noSuchThing02e not found. | ● |  |
+| editor | 246:30 | warning | definition.tM: Operand that is compared to must be precomputable. | ● |  |
+| editor | 257:14 | warning | Nonconforming feature function 'chk02en': precondition analysis failed | ● |  |
+| editor | 263:31 | warning | Variable MissingEnum02e not found. | ● |  |
+| editor | 263:31 | warning | Operand that is compared to must be precomputable. | ● |  |
+| editor | 32:14 | warning | Nonconforming feature function 'chk02ea': precondition analysis failed | ● | ● |
+| editor | 38:13 | warning | Condition must refer to existing parameter. | ● | ● |
+| editor | 52:14 | warning | Nonconforming feature function 'chk02eb': precondition analysis failed | ● | ● |
+| editor | 55:13 | warning | Condition must refer to existing parameter. | ● | ● |
+| editor | 66:14 | warning | Nonconforming feature function 'chk02ec': precondition analysis failed | ● | ● |
+| editor | 70:26 | warning | definition.tC: Unrecognized type | ● | ● |
+| editor | 72:13 | warning | definition.tC: Condition must refer to existing parameter. | ● | ● |
+| editor | 83:14 | warning | Nonconforming feature function 'chk02ed': precondition analysis failed | ● | ● |
+| editor | 87:26 | warning | definition.tD: Unrecognized type | ● | ● |
+| editor | 89:13 | warning | definition.tD: Only previously defined parameters allowed in comparisons. | ● | ● |
+| editor | 100:14 | warning | Nonconforming feature function 'chk02ee': precondition analysis failed | ● | ● |
+| editor | 106:31 | warning | Operand that is compared to must be precomputable. | ● | ● |
+| editor | 120:14 | warning | Nonconforming feature function 'chk02ef': precondition analysis failed | ● | ● |
+| editor | 126:31 | warning | Condition must refer to existing parameter. | ● | ● |
+| editor | 157:14 | warning | Nonconforming feature function 'chk02eh': precondition analysis failed | ● | ● |
+| editor | 161:26 | warning | definition.tH: Enum used as parameter type must be exported | ● | ● |
+| editor | 163:13 | warning | definition.tH: Only previously defined parameters allowed in comparisons. | ● | ● |
+| editor | 174:14 | warning | Nonconforming feature function 'chk02ei': precondition analysis failed | ● | ● |
+| editor | 178:33 | warning | definition.qI: Expected bounds to be a map | ● | ● |
+| editor | 178:9 | warning | definition.qI: Expected a range | ● | ● |
+| editor | 180:13 | warning | definition.qI: Condition must refer to existing parameter. | ● | ● |
+| editor | 191:14 | warning | Nonconforming feature function 'chk02ej': precondition analysis failed | ● | ● |
+| editor | 198:26 | warning | definition.tJ: Unrecognized type | ● | ● |
+| editor | 211:14 | warning | Nonconforming feature function 'chk02ek': precondition analysis failed | ● | ● |
+| editor | 214:13 | warning | Only previously defined parameters allowed in comparisons. | ● | ● |
+| editor | 224:14 | warning | Nonconforming feature function 'chk02el': precondition analysis failed | ● | ● |
+| editor | 228:26 | warning | definition.tL: Unrecognized type | ● | ● |
+| editor | 230:30 | warning | Variable MissingEnum02e not found. | ● | ● |
+| editor | 230:30 | warning | definition.tL: Operand that is compared to must be precomputable. | ● | ● |
+| editor | 241:14 | warning | Nonconforming feature function 'chk02em': precondition analysis failed | ● | ● |
+| editor | 245:26 | warning | definition.tM: Unrecognized type | ● | ● |
+| editor | 247:30 | warning | Variable noSuchThing02e not found. | ● | ● |
+| editor | 247:30 | warning | definition.tM: Operand that is compared to must be precomputable. | ● | ● |
+| editor | 258:14 | warning | Nonconforming feature function 'chk02en': precondition analysis failed | ● | ● |
+| editor | 264:31 | warning | Variable MissingEnum02e not found. | ● | ● |
+| editor | 264:31 | warning | Operand that is compared to must be precomputable. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -7744,48 +12630,328 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `5fd8dc8db409…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02ea': precondition analysis failed
+
+		32:14   	
+Feature Studio 1
+	
+	
+Condition must refer to existing parameter.
+
+		38:13   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02eb': precondition analysis failed
+
+		52:14   	
+Feature Studio 1
+	
+	
+Condition must refer to existing parameter.
+
+		55:13   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02ec': precondition analysis failed
+
+		66:14   	
+Feature Studio 1
+	
+	
+definition.tC: Unrecognized type
+
+		70:26   	
+Feature Studio 1
+	
+	
+definition.tC: Condition must refer to existing parameter.
+
+		72:13   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02ed': precondition analysis failed
+
+		83:14   	
+Feature Studio 1
+	
+	
+definition.tD: Unrecognized type
+
+		87:26   	
+Feature Studio 1
+	
+	
+definition.tD: Only previously defined parameters allowed in comparisons.
+
+		89:13   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02ee': precondition analysis failed
+
+		100:14   	
+Feature Studio 1
+	
+	
+Operand that is compared to must be precomputable.
+
+		106:31   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02ef': precondition analysis failed
+
+		120:14   	
+Feature Studio 1
+	
+	
+Condition must refer to existing parameter.
+
+		126:31   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02eh': precondition analysis failed
+
+		157:14   	
+Feature Studio 1
+	
+	
+definition.tH: Enum used as parameter type must be exported
+
+		161:26   	
+Feature Studio 1
+
+		29:1   	
+Feature Studio 1
+	
+	
+definition.tH: Only previously defined parameters allowed in comparisons.
+
+		163:13   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02ei': precondition analysis failed
+
+		174:14   	
+Feature Studio 1
+	
+	
+definition.qI: Expected bounds to be a map
+
+		178:33   	
+Feature Studio 1
+	
+	
+definition.qI: Expected a range
+
+		178:9   	
+Feature Studio 1
+	
+	
+definition.qI: Condition must refer to existing parameter.
+
+		180:13   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02ej': precondition analysis failed
+
+		191:14   	
+Feature Studio 1
+	
+	
+definition.tJ: Unrecognized type
+
+		198:26   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02ek': precondition analysis failed
+
+		211:14   	
+Feature Studio 1
+	
+	
+Only previously defined parameters allowed in comparisons.
+
+		214:13   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02el': precondition analysis failed
+
+		224:14   	
+Feature Studio 1
+	
+	
+definition.tL: Unrecognized type
+
+		228:26   	
+Feature Studio 1
+	
+	
+Variable MissingEnum02e not found.
+
+		230:30   	
+Feature Studio 1
+	
+	
+definition.tL: Operand that is compared to must be precomputable.
+
+		230:30   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02em': precondition analysis failed
+
+		241:14   	
+Feature Studio 1
+	
+	
+definition.tM: Unrecognized type
+
+		245:26   	
+Feature Studio 1
+	
+	
+Variable noSuchThing02e not found.
+
+		247:30   	
+Feature Studio 1
+	
+	
+definition.tM: Operand that is compared to must be precomputable.
+
+		247:30   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk02en': precondition analysis failed
+
+		258:14   	
+Feature Studio 1
+	
+	
+Variable MissingEnum02e not found.
+
+		264:31   	
+Feature Studio 1
+	
+	
+Operand that is compared to must be precomputable.
+
+		264:31   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 16d a range whose minimum, default and maximum are out of order (3132)
 
 `16d-range-order.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 20:14 | warning | Nonconforming feature function 'chk16da': precondition analysis failed | ● |
-| editor | 24:45 | warning | definition.pA: Min should not be greater than the default | ● |
-| editor | 24:9 | warning | definition.pA: Expected a range | ● |
-| editor | 31:14 | warning | Nonconforming feature function 'chk16db': precondition analysis failed | ● |
-| editor | 35:45 | warning | definition.pB: Max should not be less than the default | ● |
-| editor | 35:9 | warning | definition.pB: Expected a range | ● |
-| editor | 42:14 | warning | Nonconforming feature function 'chk16dc': precondition analysis failed | ● |
-| editor | 46:45 | warning | definition.pC: Min should not be greater than the default | ● |
-| editor | 46:9 | warning | definition.pC: Expected a range | ● |
-| editor | 53:14 | warning | Nonconforming feature function 'chk16dd': precondition analysis failed | ● |
-| editor | 57:45 | warning | definition.pD: Min should not be greater than the default | ● |
-| editor | 57:9 | warning | definition.pD: Expected a range | ● |
-| editor | 64:14 | warning | Nonconforming feature function 'chk16de': precondition analysis failed | ● |
-| editor | 68:45 | warning | definition.pE: Min should not be greater than the default | ● |
-| editor | 68:9 | warning | definition.pE: Expected a range | ● |
-| editor | 86:14 | warning | Nonconforming feature function 'chk16dg': precondition analysis failed | ● |
-| editor | 90:45 | warning | definition.pG: Min should not be greater than the default | ● |
-| editor | 90:9 | warning | definition.pG: Expected a range | ● |
-| editor | 21:14 | warning | Nonconforming feature function 'chk16da': precondition analysis failed | ● |
-| editor | 25:45 | warning | definition.pA: Min should not be greater than the default | ● |
-| editor | 25:9 | warning | definition.pA: Expected a range | ● |
-| editor | 32:14 | warning | Nonconforming feature function 'chk16db': precondition analysis failed | ● |
-| editor | 36:45 | warning | definition.pB: Max should not be less than the default | ● |
-| editor | 36:9 | warning | definition.pB: Expected a range | ● |
-| editor | 43:14 | warning | Nonconforming feature function 'chk16dc': precondition analysis failed | ● |
-| editor | 47:45 | warning | definition.pC: Min should not be greater than the default | ● |
-| editor | 47:9 | warning | definition.pC: Expected a range | ● |
-| editor | 54:14 | warning | Nonconforming feature function 'chk16dd': precondition analysis failed | ● |
-| editor | 58:45 | warning | definition.pD: Min should not be greater than the default | ● |
-| editor | 58:9 | warning | definition.pD: Expected a range | ● |
-| editor | 65:14 | warning | Nonconforming feature function 'chk16de': precondition analysis failed | ● |
-| editor | 69:45 | warning | definition.pE: Min should not be greater than the default | ● |
-| editor | 69:9 | warning | definition.pE: Expected a range | ● |
-| editor | 87:14 | warning | Nonconforming feature function 'chk16dg': precondition analysis failed | ● |
-| editor | 91:45 | warning | definition.pG: Min should not be greater than the default | ● |
-| editor | 91:9 | warning | definition.pG: Expected a range | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 20:14 | warning | Nonconforming feature function 'chk16da': precondition analysis failed | ● |  |
+| editor | 24:45 | warning | definition.pA: Min should not be greater than the default | ● |  |
+| editor | 24:9 | warning | definition.pA: Expected a range | ● |  |
+| editor | 31:14 | warning | Nonconforming feature function 'chk16db': precondition analysis failed | ● |  |
+| editor | 35:45 | warning | definition.pB: Max should not be less than the default | ● |  |
+| editor | 35:9 | warning | definition.pB: Expected a range | ● |  |
+| editor | 42:14 | warning | Nonconforming feature function 'chk16dc': precondition analysis failed | ● |  |
+| editor | 46:45 | warning | definition.pC: Min should not be greater than the default | ● |  |
+| editor | 46:9 | warning | definition.pC: Expected a range | ● |  |
+| editor | 53:14 | warning | Nonconforming feature function 'chk16dd': precondition analysis failed | ● |  |
+| editor | 57:45 | warning | definition.pD: Min should not be greater than the default | ● |  |
+| editor | 57:9 | warning | definition.pD: Expected a range | ● |  |
+| editor | 64:14 | warning | Nonconforming feature function 'chk16de': precondition analysis failed | ● |  |
+| editor | 68:45 | warning | definition.pE: Min should not be greater than the default | ● |  |
+| editor | 68:9 | warning | definition.pE: Expected a range | ● |  |
+| editor | 86:14 | warning | Nonconforming feature function 'chk16dg': precondition analysis failed | ● |  |
+| editor | 90:45 | warning | definition.pG: Min should not be greater than the default | ● |  |
+| editor | 90:9 | warning | definition.pG: Expected a range | ● |  |
+| editor | 21:14 | warning | Nonconforming feature function 'chk16da': precondition analysis failed | ● | ● |
+| editor | 25:45 | warning | definition.pA: Min should not be greater than the default | ● | ● |
+| editor | 25:9 | warning | definition.pA: Expected a range | ● | ● |
+| editor | 32:14 | warning | Nonconforming feature function 'chk16db': precondition analysis failed | ● | ● |
+| editor | 36:45 | warning | definition.pB: Max should not be less than the default | ● | ● |
+| editor | 36:9 | warning | definition.pB: Expected a range | ● | ● |
+| editor | 43:14 | warning | Nonconforming feature function 'chk16dc': precondition analysis failed | ● | ● |
+| editor | 47:45 | warning | definition.pC: Min should not be greater than the default | ● | ● |
+| editor | 47:9 | warning | definition.pC: Expected a range | ● | ● |
+| editor | 54:14 | warning | Nonconforming feature function 'chk16dd': precondition analysis failed | ● | ● |
+| editor | 58:45 | warning | definition.pD: Min should not be greater than the default | ● | ● |
+| editor | 58:9 | warning | definition.pD: Expected a range | ● | ● |
+| editor | 65:14 | warning | Nonconforming feature function 'chk16de': precondition analysis failed | ● | ● |
+| editor | 69:45 | warning | definition.pE: Min should not be greater than the default | ● | ● |
+| editor | 69:9 | warning | definition.pE: Expected a range | ● | ● |
+| editor | 87:14 | warning | Nonconforming feature function 'chk16dg': precondition analysis failed | ● | ● |
+| editor | 91:45 | warning | definition.pG: Min should not be greater than the default | ● | ● |
+| editor | 91:9 | warning | definition.pG: Expected a range | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -8056,108 +13222,277 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `199c1f292db6…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16da': precondition analysis failed
+
+		21:14   	
+Feature Studio 1
+	
+	
+definition.pA: Min should not be greater than the default
+
+		25:45   	
+Feature Studio 1
+	
+	
+definition.pA: Expected a range
+
+		25:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16db': precondition analysis failed
+
+		32:14   	
+Feature Studio 1
+	
+	
+definition.pB: Max should not be less than the default
+
+		36:45   	
+Feature Studio 1
+	
+	
+definition.pB: Expected a range
+
+		36:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16dc': precondition analysis failed
+
+		43:14   	
+Feature Studio 1
+	
+	
+definition.pC: Min should not be greater than the default
+
+		47:45   	
+Feature Studio 1
+	
+	
+definition.pC: Expected a range
+
+		47:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16dd': precondition analysis failed
+
+		54:14   	
+Feature Studio 1
+	
+	
+definition.pD: Min should not be greater than the default
+
+		58:45   	
+Feature Studio 1
+	
+	
+definition.pD: Expected a range
+
+		58:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16de': precondition analysis failed
+
+		65:14   	
+Feature Studio 1
+	
+	
+definition.pE: Min should not be greater than the default
+
+		69:45   	
+Feature Studio 1
+	
+	
+definition.pE: Expected a range
+
+		69:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16dg': precondition analysis failed
+
+		87:14   	
+Feature Studio 1
+	
+	
+definition.pG: Min should not be greater than the default
+
+		91:45   	
+Feature Studio 1
+	
+	
+definition.pG: Expected a range
+
+		91:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 16e the bounds argument when it is neither a spec literal nor an unknown name (3132)
 
 `16e-bounds-argument-values.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 19:17 | warning | definition.pA: Expected bounds to be a map | ● |
-| editor | 20:17 | warning | definition.pB: Expected bounds to be a map | ● |
-| editor | 21:17 | warning | definition.pC: Expected bounds to be a map | ● |
-| editor | 22:17 | warning | definition.pD: Expected bounds to be a map | ● |
-| editor | 24:20 | warning | definition.pM: Expected bounds to be a map | ● |
-| editor | 25:20 | warning | definition.pP: Expected bounds to be a map | ● |
-| editor | 29:22 | warning | definition.pK: Expected bounds to be a map | ● |
-| editor | 30:22 | warning | definition.pL: Expected bounds to be a map | ● |
-| editor | 33:14 | warning | Nonconforming feature function 'chk16ea': precondition analysis failed | ● |
-| editor | 37:9 | warning | definition.pA: Expected a range | ● |
-| editor | 44:14 | warning | Nonconforming feature function 'chk16eb': precondition analysis failed | ● |
-| editor | 48:9 | warning | definition.pB: Expected a range | ● |
-| editor | 55:14 | warning | Nonconforming feature function 'chk16ec': precondition analysis failed | ● |
-| editor | 59:9 | warning | definition.pC: Expected a range | ● |
-| editor | 66:14 | warning | Nonconforming feature function 'chk16ed': precondition analysis failed | ● |
-| editor | 70:9 | warning | definition.pD: Expected a range | ● |
-| editor | 77:14 | warning | Nonconforming feature function 'chk16ee': precondition analysis failed | ● |
-| editor | 81:33 | warning | definition.pE: Expected bounds to be a map | ● |
-| editor | 81:9 | warning | definition.pE: Expected a range | ● |
-| editor | 88:14 | warning | Nonconforming feature function 'chk16ef': precondition analysis failed | ● |
-| editor | 92:33 | warning | definition.pF: Expected bounds to be a map | ● |
-| editor | 92:9 | warning | definition.pF: Expected a range | ● |
-| editor | 99:14 | warning | Nonconforming feature function 'chk16eg': precondition analysis failed | ● |
-| editor | 103:33 | warning | definition.pG: Expected bounds to be a map | ● |
-| editor | 103:9 | warning | definition.pG: Expected a range | ● |
-| editor | 110:14 | warning | Nonconforming feature function 'chk16eh': precondition analysis failed | ● |
-| editor | 114:33 | warning | definition.pH: Expected bounds to be a map | ● |
-| editor | 114:9 | warning | definition.pH: Expected a range | ● |
-| editor | 121:14 | warning | Nonconforming feature function 'chk16ei': precondition analysis failed | ● |
-| editor | 125:33 | warning | definition.pI: Expected bounds to be a map | ● |
-| editor | 125:9 | warning | definition.pI: Expected a range | ● |
-| editor | 132:14 | warning | Nonconforming feature function 'chk16ej': precondition analysis failed | ● |
-| editor | 136:33 | warning | definition.pJ: Expected bounds to be a map | ● |
-| editor | 136:9 | warning | definition.pJ: Expected a range | ● |
-| editor | 143:14 | warning | Nonconforming feature function 'chk16ek': precondition analysis failed | ● |
-| editor | 147:9 | warning | definition.pK: Expected a range | ● |
-| editor | 154:14 | warning | Nonconforming feature function 'chk16el': precondition analysis failed | ● |
-| editor | 158:9 | warning | definition.pL: Expected a range | ● |
-| editor | 165:14 | warning | Nonconforming feature function 'chk16em': precondition analysis failed | ● |
-| editor | 169:9 | warning | definition.pM: Expected a range | ● |
-| editor | 176:14 | warning | Nonconforming feature function 'chk16en': precondition analysis failed | ● |
-| editor | 180:33 | warning | definition.pN: Expected bounds to be a map | ● |
-| editor | 180:9 | warning | definition.pN: Expected a range | ● |
-| editor | 187:14 | warning | Nonconforming feature function 'chk16eo': precondition analysis failed | ● |
-| editor | 191:33 | warning | definition.pO: Expected bounds to be a map | ● |
-| editor | 191:9 | warning | definition.pO: Expected a range | ● |
-| editor | 198:14 | warning | Nonconforming feature function 'chk16ep': precondition analysis failed | ● |
-| editor | 202:9 | warning | definition.pP: Expected a range | ● |
-| editor | 20:17 | warning | definition.pA: Expected bounds to be a map | ● |
-| editor | 21:17 | warning | definition.pB: Expected bounds to be a map | ● |
-| editor | 22:17 | warning | definition.pC: Expected bounds to be a map | ● |
-| editor | 23:17 | warning | definition.pD: Expected bounds to be a map | ● |
-| editor | 25:20 | warning | definition.pM: Expected bounds to be a map | ● |
-| editor | 26:20 | warning | definition.pP: Expected bounds to be a map | ● |
-| editor | 30:22 | warning | definition.pK: Expected bounds to be a map | ● |
-| editor | 31:22 | warning | definition.pL: Expected bounds to be a map | ● |
-| editor | 34:14 | warning | Nonconforming feature function 'chk16ea': precondition analysis failed | ● |
-| editor | 38:9 | warning | definition.pA: Expected a range | ● |
-| editor | 45:14 | warning | Nonconforming feature function 'chk16eb': precondition analysis failed | ● |
-| editor | 49:9 | warning | definition.pB: Expected a range | ● |
-| editor | 56:14 | warning | Nonconforming feature function 'chk16ec': precondition analysis failed | ● |
-| editor | 60:9 | warning | definition.pC: Expected a range | ● |
-| editor | 67:14 | warning | Nonconforming feature function 'chk16ed': precondition analysis failed | ● |
-| editor | 71:9 | warning | definition.pD: Expected a range | ● |
-| editor | 78:14 | warning | Nonconforming feature function 'chk16ee': precondition analysis failed | ● |
-| editor | 82:33 | warning | definition.pE: Expected bounds to be a map | ● |
-| editor | 82:9 | warning | definition.pE: Expected a range | ● |
-| editor | 89:14 | warning | Nonconforming feature function 'chk16ef': precondition analysis failed | ● |
-| editor | 93:33 | warning | definition.pF: Expected bounds to be a map | ● |
-| editor | 93:9 | warning | definition.pF: Expected a range | ● |
-| editor | 100:14 | warning | Nonconforming feature function 'chk16eg': precondition analysis failed | ● |
-| editor | 104:33 | warning | definition.pG: Expected bounds to be a map | ● |
-| editor | 104:9 | warning | definition.pG: Expected a range | ● |
-| editor | 111:14 | warning | Nonconforming feature function 'chk16eh': precondition analysis failed | ● |
-| editor | 115:33 | warning | definition.pH: Expected bounds to be a map | ● |
-| editor | 115:9 | warning | definition.pH: Expected a range | ● |
-| editor | 122:14 | warning | Nonconforming feature function 'chk16ei': precondition analysis failed | ● |
-| editor | 126:33 | warning | definition.pI: Expected bounds to be a map | ● |
-| editor | 126:9 | warning | definition.pI: Expected a range | ● |
-| editor | 133:14 | warning | Nonconforming feature function 'chk16ej': precondition analysis failed | ● |
-| editor | 137:33 | warning | definition.pJ: Expected bounds to be a map | ● |
-| editor | 137:9 | warning | definition.pJ: Expected a range | ● |
-| editor | 144:14 | warning | Nonconforming feature function 'chk16ek': precondition analysis failed | ● |
-| editor | 148:9 | warning | definition.pK: Expected a range | ● |
-| editor | 155:14 | warning | Nonconforming feature function 'chk16el': precondition analysis failed | ● |
-| editor | 159:9 | warning | definition.pL: Expected a range | ● |
-| editor | 166:14 | warning | Nonconforming feature function 'chk16em': precondition analysis failed | ● |
-| editor | 170:9 | warning | definition.pM: Expected a range | ● |
-| editor | 177:14 | warning | Nonconforming feature function 'chk16en': precondition analysis failed | ● |
-| editor | 181:33 | warning | definition.pN: Expected bounds to be a map | ● |
-| editor | 181:9 | warning | definition.pN: Expected a range | ● |
-| editor | 188:14 | warning | Nonconforming feature function 'chk16eo': precondition analysis failed | ● |
-| editor | 192:33 | warning | definition.pO: Expected bounds to be a map | ● |
-| editor | 192:9 | warning | definition.pO: Expected a range | ● |
-| editor | 199:14 | warning | Nonconforming feature function 'chk16ep': precondition analysis failed | ● |
-| editor | 203:9 | warning | definition.pP: Expected a range | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 19:17 | warning | definition.pA: Expected bounds to be a map | ● |  |
+| editor | 20:17 | warning | definition.pB: Expected bounds to be a map | ● |  |
+| editor | 21:17 | warning | definition.pC: Expected bounds to be a map | ● |  |
+| editor | 22:17 | warning | definition.pD: Expected bounds to be a map | ● |  |
+| editor | 24:20 | warning | definition.pM: Expected bounds to be a map | ● |  |
+| editor | 25:20 | warning | definition.pP: Expected bounds to be a map | ● |  |
+| editor | 29:22 | warning | definition.pK: Expected bounds to be a map | ● |  |
+| editor | 30:22 | warning | definition.pL: Expected bounds to be a map | ● |  |
+| editor | 33:14 | warning | Nonconforming feature function 'chk16ea': precondition analysis failed | ● |  |
+| editor | 37:9 | warning | definition.pA: Expected a range | ● |  |
+| editor | 44:14 | warning | Nonconforming feature function 'chk16eb': precondition analysis failed | ● |  |
+| editor | 48:9 | warning | definition.pB: Expected a range | ● |  |
+| editor | 55:14 | warning | Nonconforming feature function 'chk16ec': precondition analysis failed | ● |  |
+| editor | 59:9 | warning | definition.pC: Expected a range | ● |  |
+| editor | 66:14 | warning | Nonconforming feature function 'chk16ed': precondition analysis failed | ● |  |
+| editor | 70:9 | warning | definition.pD: Expected a range | ● |  |
+| editor | 77:14 | warning | Nonconforming feature function 'chk16ee': precondition analysis failed | ● |  |
+| editor | 81:33 | warning | definition.pE: Expected bounds to be a map | ● |  |
+| editor | 81:9 | warning | definition.pE: Expected a range | ● |  |
+| editor | 88:14 | warning | Nonconforming feature function 'chk16ef': precondition analysis failed | ● |  |
+| editor | 92:33 | warning | definition.pF: Expected bounds to be a map | ● |  |
+| editor | 92:9 | warning | definition.pF: Expected a range | ● |  |
+| editor | 99:14 | warning | Nonconforming feature function 'chk16eg': precondition analysis failed | ● |  |
+| editor | 103:33 | warning | definition.pG: Expected bounds to be a map | ● |  |
+| editor | 103:9 | warning | definition.pG: Expected a range | ● |  |
+| editor | 110:14 | warning | Nonconforming feature function 'chk16eh': precondition analysis failed | ● |  |
+| editor | 114:33 | warning | definition.pH: Expected bounds to be a map | ● |  |
+| editor | 114:9 | warning | definition.pH: Expected a range | ● |  |
+| editor | 121:14 | warning | Nonconforming feature function 'chk16ei': precondition analysis failed | ● |  |
+| editor | 125:33 | warning | definition.pI: Expected bounds to be a map | ● |  |
+| editor | 125:9 | warning | definition.pI: Expected a range | ● |  |
+| editor | 132:14 | warning | Nonconforming feature function 'chk16ej': precondition analysis failed | ● |  |
+| editor | 136:33 | warning | definition.pJ: Expected bounds to be a map | ● |  |
+| editor | 136:9 | warning | definition.pJ: Expected a range | ● |  |
+| editor | 143:14 | warning | Nonconforming feature function 'chk16ek': precondition analysis failed | ● |  |
+| editor | 147:9 | warning | definition.pK: Expected a range | ● |  |
+| editor | 154:14 | warning | Nonconforming feature function 'chk16el': precondition analysis failed | ● |  |
+| editor | 158:9 | warning | definition.pL: Expected a range | ● |  |
+| editor | 165:14 | warning | Nonconforming feature function 'chk16em': precondition analysis failed | ● |  |
+| editor | 169:9 | warning | definition.pM: Expected a range | ● |  |
+| editor | 176:14 | warning | Nonconforming feature function 'chk16en': precondition analysis failed | ● |  |
+| editor | 180:33 | warning | definition.pN: Expected bounds to be a map | ● |  |
+| editor | 180:9 | warning | definition.pN: Expected a range | ● |  |
+| editor | 187:14 | warning | Nonconforming feature function 'chk16eo': precondition analysis failed | ● |  |
+| editor | 191:33 | warning | definition.pO: Expected bounds to be a map | ● |  |
+| editor | 191:9 | warning | definition.pO: Expected a range | ● |  |
+| editor | 198:14 | warning | Nonconforming feature function 'chk16ep': precondition analysis failed | ● |  |
+| editor | 202:9 | warning | definition.pP: Expected a range | ● |  |
+| editor | 20:17 | warning | definition.pA: Expected bounds to be a map | ● | ● |
+| editor | 21:17 | warning | definition.pB: Expected bounds to be a map | ● | ● |
+| editor | 22:17 | warning | definition.pC: Expected bounds to be a map | ● | ● |
+| editor | 23:17 | warning | definition.pD: Expected bounds to be a map | ● | ● |
+| editor | 25:20 | warning | definition.pM: Expected bounds to be a map | ● | ● |
+| editor | 26:20 | warning | definition.pP: Expected bounds to be a map | ● | ● |
+| editor | 30:22 | warning | definition.pK: Expected bounds to be a map | ● | ● |
+| editor | 31:22 | warning | definition.pL: Expected bounds to be a map | ● | ● |
+| editor | 34:14 | warning | Nonconforming feature function 'chk16ea': precondition analysis failed | ● | ● |
+| editor | 38:9 | warning | definition.pA: Expected a range | ● | ● |
+| editor | 45:14 | warning | Nonconforming feature function 'chk16eb': precondition analysis failed | ● | ● |
+| editor | 49:9 | warning | definition.pB: Expected a range | ● | ● |
+| editor | 56:14 | warning | Nonconforming feature function 'chk16ec': precondition analysis failed | ● | ● |
+| editor | 60:9 | warning | definition.pC: Expected a range | ● | ● |
+| editor | 67:14 | warning | Nonconforming feature function 'chk16ed': precondition analysis failed | ● | ● |
+| editor | 71:9 | warning | definition.pD: Expected a range | ● | ● |
+| editor | 78:14 | warning | Nonconforming feature function 'chk16ee': precondition analysis failed | ● | ● |
+| editor | 82:33 | warning | definition.pE: Expected bounds to be a map | ● | ● |
+| editor | 82:9 | warning | definition.pE: Expected a range | ● | ● |
+| editor | 89:14 | warning | Nonconforming feature function 'chk16ef': precondition analysis failed | ● | ● |
+| editor | 93:33 | warning | definition.pF: Expected bounds to be a map | ● | ● |
+| editor | 93:9 | warning | definition.pF: Expected a range | ● | ● |
+| editor | 100:14 | warning | Nonconforming feature function 'chk16eg': precondition analysis failed | ● | ● |
+| editor | 104:33 | warning | definition.pG: Expected bounds to be a map | ● | ● |
+| editor | 104:9 | warning | definition.pG: Expected a range | ● | ● |
+| editor | 111:14 | warning | Nonconforming feature function 'chk16eh': precondition analysis failed | ● | ● |
+| editor | 115:33 | warning | definition.pH: Expected bounds to be a map | ● | ● |
+| editor | 115:9 | warning | definition.pH: Expected a range | ● | ● |
+| editor | 122:14 | warning | Nonconforming feature function 'chk16ei': precondition analysis failed | ● | ● |
+| editor | 126:33 | warning | definition.pI: Expected bounds to be a map | ● | ● |
+| editor | 126:9 | warning | definition.pI: Expected a range | ● | ● |
+| editor | 133:14 | warning | Nonconforming feature function 'chk16ej': precondition analysis failed | ● | ● |
+| editor | 137:33 | warning | definition.pJ: Expected bounds to be a map | ● | ● |
+| editor | 137:9 | warning | definition.pJ: Expected a range | ● | ● |
+| editor | 144:14 | warning | Nonconforming feature function 'chk16ek': precondition analysis failed | ● | ● |
+| editor | 148:9 | warning | definition.pK: Expected a range | ● | ● |
+| editor | 155:14 | warning | Nonconforming feature function 'chk16el': precondition analysis failed | ● | ● |
+| editor | 159:9 | warning | definition.pL: Expected a range | ● | ● |
+| editor | 166:14 | warning | Nonconforming feature function 'chk16em': precondition analysis failed | ● | ● |
+| editor | 170:9 | warning | definition.pM: Expected a range | ● | ● |
+| editor | 177:14 | warning | Nonconforming feature function 'chk16en': precondition analysis failed | ● | ● |
+| editor | 181:33 | warning | definition.pN: Expected bounds to be a map | ● | ● |
+| editor | 181:9 | warning | definition.pN: Expected a range | ● | ● |
+| editor | 188:14 | warning | Nonconforming feature function 'chk16eo': precondition analysis failed | ● | ● |
+| editor | 192:33 | warning | definition.pO: Expected bounds to be a map | ● | ● |
+| editor | 192:9 | warning | definition.pO: Expected a range | ● | ● |
+| editor | 199:14 | warning | Nonconforming feature function 'chk16ep': precondition analysis failed | ● | ● |
+| editor | 203:9 | warning | definition.pP: Expected a range | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -8818,6 +14153,355 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `1c0b52dc5568…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+definition.pA: Expected bounds to be a map
+
+		20:17   	
+Feature Studio 1
+	
+	
+definition.pB: Expected bounds to be a map
+
+		21:17   	
+Feature Studio 1
+	
+	
+definition.pC: Expected bounds to be a map
+
+		22:17   	
+Feature Studio 1
+	
+	
+definition.pD: Expected bounds to be a map
+
+		23:17   	
+Feature Studio 1
+	
+	
+definition.pM: Expected bounds to be a map
+
+		25:20   	
+Feature Studio 1
+	
+	
+definition.pP: Expected bounds to be a map
+
+		26:20   	
+Feature Studio 1
+	
+	
+definition.pK: Expected bounds to be a map
+
+		30:22   	
+Feature Studio 1
+	
+	
+definition.pL: Expected bounds to be a map
+
+		31:22   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ea': precondition analysis failed
+
+		34:14   	
+Feature Studio 1
+	
+	
+definition.pA: Expected a range
+
+		38:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16eb': precondition analysis failed
+
+		45:14   	
+Feature Studio 1
+	
+	
+definition.pB: Expected a range
+
+		49:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ec': precondition analysis failed
+
+		56:14   	
+Feature Studio 1
+	
+	
+definition.pC: Expected a range
+
+		60:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ed': precondition analysis failed
+
+		67:14   	
+Feature Studio 1
+	
+	
+definition.pD: Expected a range
+
+		71:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ee': precondition analysis failed
+
+		78:14   	
+Feature Studio 1
+	
+	
+definition.pE: Expected bounds to be a map
+
+		82:33   	
+Feature Studio 1
+	
+	
+definition.pE: Expected a range
+
+		82:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ef': precondition analysis failed
+
+		89:14   	
+Feature Studio 1
+	
+	
+definition.pF: Expected bounds to be a map
+
+		93:33   	
+Feature Studio 1
+	
+	
+definition.pF: Expected a range
+
+		93:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16eg': precondition analysis failed
+
+		100:14   	
+Feature Studio 1
+	
+	
+definition.pG: Expected bounds to be a map
+
+		104:33   	
+Feature Studio 1
+	
+	
+definition.pG: Expected a range
+
+		104:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16eh': precondition analysis failed
+
+		111:14   	
+Feature Studio 1
+	
+	
+definition.pH: Expected bounds to be a map
+
+		115:33   	
+Feature Studio 1
+	
+	
+definition.pH: Expected a range
+
+		115:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ei': precondition analysis failed
+
+		122:14   	
+Feature Studio 1
+	
+	
+definition.pI: Expected bounds to be a map
+
+		126:33   	
+Feature Studio 1
+	
+	
+definition.pI: Expected a range
+
+		126:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ej': precondition analysis failed
+
+		133:14   	
+Feature Studio 1
+	
+	
+definition.pJ: Expected bounds to be a map
+
+		137:33   	
+Feature Studio 1
+	
+	
+definition.pJ: Expected a range
+
+		137:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ek': precondition analysis failed
+
+		144:14   	
+Feature Studio 1
+	
+	
+definition.pK: Expected a range
+
+		148:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16el': precondition analysis failed
+
+		155:14   	
+Feature Studio 1
+	
+	
+definition.pL: Expected a range
+
+		159:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16em': precondition analysis failed
+
+		166:14   	
+Feature Studio 1
+	
+	
+definition.pM: Expected a range
+
+		170:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16en': precondition analysis failed
+
+		177:14   	
+Feature Studio 1
+	
+	
+definition.pN: Expected bounds to be a map
+
+		181:33   	
+Feature Studio 1
+	
+	
+definition.pN: Expected a range
+
+		181:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16eo': precondition analysis failed
+
+		188:14   	
+Feature Studio 1
+	
+	
+definition.pO: Expected bounds to be a map
+
+		192:33   	
+Feature Studio 1
+	
+	
+definition.pO: Expected a range
+
+		192:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ep': precondition analysis failed
+
+		199:14   	
+Feature Studio 1
+	
+	
+definition.pP: Expected a range
+
+		203:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 20g 20g-removed-std-name-as-parameter-type.fs (header 1521)
 
 `20g-removed-std-name-as-parameter-type.fs`
@@ -8852,36 +14536,96 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `8d42c2db0a5f…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 23d a Query parameter without a "Filter" whose UI hint is written as a string (3132)
 
 `23d-query-uihint-strings.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 55:14 | warning | Nonconforming feature function 'chk23dd': precondition analysis failed | ● |
-| editor | 58:9 | warning | definition.d: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 66:14 | warning | Nonconforming feature function 'chk23de': precondition analysis failed | ● |
-| editor | 69:9 | warning | definition.e: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 77:14 | warning | Nonconforming feature function 'chk23df': precondition analysis failed | ● |
-| editor | 80:9 | warning | definition.f: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 99:14 | warning | Nonconforming feature function 'chk23dh': precondition analysis failed | ● |
-| editor | 102:9 | warning | definition.h: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 121:14 | warning | Nonconforming feature function 'chk23dk': precondition analysis failed | ● |
-| editor | 125:9 | warning | definition.k: Can not convert NOPE to UIHint | ● |
-| editor | 143:14 | warning | Nonconforming feature function 'chk23dj': precondition analysis failed | ● |
-| editor | 147:9 | warning | definition.j: Can not convert OPPOSITE_DIRECTON to UIHint | ● |
-| editor | 57:14 | warning | Nonconforming feature function 'chk23dd': precondition analysis failed | ● |
-| editor | 60:9 | warning | definition.d: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 68:14 | warning | Nonconforming feature function 'chk23de': precondition analysis failed | ● |
-| editor | 71:9 | warning | definition.e: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 79:14 | warning | Nonconforming feature function 'chk23df': precondition analysis failed | ● |
-| editor | 82:9 | warning | definition.f: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 101:14 | warning | Nonconforming feature function 'chk23dh': precondition analysis failed | ● |
-| editor | 104:9 | warning | definition.h: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 123:14 | warning | Nonconforming feature function 'chk23dk': precondition analysis failed | ● |
-| editor | 127:9 | warning | definition.k: Can not convert NOPE to UIHint | ● |
-| editor | 145:14 | warning | Nonconforming feature function 'chk23dj': precondition analysis failed | ● |
-| editor | 149:9 | warning | definition.j: Can not convert OPPOSITE_DIRECTON to UIHint | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 55:14 | warning | Nonconforming feature function 'chk23dd': precondition analysis failed | ● |  |
+| editor | 58:9 | warning | definition.d: Missing filter and no ALWAYS_HIDDEN UI hint | ● |  |
+| editor | 66:14 | warning | Nonconforming feature function 'chk23de': precondition analysis failed | ● |  |
+| editor | 69:9 | warning | definition.e: Missing filter and no ALWAYS_HIDDEN UI hint | ● |  |
+| editor | 77:14 | warning | Nonconforming feature function 'chk23df': precondition analysis failed | ● |  |
+| editor | 80:9 | warning | definition.f: Missing filter and no ALWAYS_HIDDEN UI hint | ● |  |
+| editor | 99:14 | warning | Nonconforming feature function 'chk23dh': precondition analysis failed | ● |  |
+| editor | 102:9 | warning | definition.h: Missing filter and no ALWAYS_HIDDEN UI hint | ● |  |
+| editor | 121:14 | warning | Nonconforming feature function 'chk23dk': precondition analysis failed | ● |  |
+| editor | 125:9 | warning | definition.k: Can not convert NOPE to UIHint | ● |  |
+| editor | 143:14 | warning | Nonconforming feature function 'chk23dj': precondition analysis failed | ● |  |
+| editor | 147:9 | warning | definition.j: Can not convert OPPOSITE_DIRECTON to UIHint | ● |  |
+| editor | 57:14 | warning | Nonconforming feature function 'chk23dd': precondition analysis failed | ● | ● |
+| editor | 60:9 | warning | definition.d: Missing filter and no ALWAYS_HIDDEN UI hint | ● | ● |
+| editor | 68:14 | warning | Nonconforming feature function 'chk23de': precondition analysis failed | ● | ● |
+| editor | 71:9 | warning | definition.e: Missing filter and no ALWAYS_HIDDEN UI hint | ● | ● |
+| editor | 79:14 | warning | Nonconforming feature function 'chk23df': precondition analysis failed | ● | ● |
+| editor | 82:9 | warning | definition.f: Missing filter and no ALWAYS_HIDDEN UI hint | ● | ● |
+| editor | 101:14 | warning | Nonconforming feature function 'chk23dh': precondition analysis failed | ● | ● |
+| editor | 104:9 | warning | definition.h: Missing filter and no ALWAYS_HIDDEN UI hint | ● | ● |
+| editor | 123:14 | warning | Nonconforming feature function 'chk23dk': precondition analysis failed | ● | ● |
+| editor | 127:9 | warning | definition.k: Can not convert NOPE to UIHint | ● | ● |
+| editor | 145:14 | warning | Nonconforming feature function 'chk23dj': precondition analysis failed | ● | ● |
+| editor | 149:9 | warning | definition.j: Can not convert OPPOSITE_DIRECTON to UIHint | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -9074,36 +14818,169 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `0e216d96ed07…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23dd': precondition analysis failed
+
+		57:14   	
+Feature Studio 1
+	
+	
+definition.d: Missing filter and no ALWAYS_HIDDEN UI hint
+
+		60:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23de': precondition analysis failed
+
+		68:14   	
+Feature Studio 1
+	
+	
+definition.e: Missing filter and no ALWAYS_HIDDEN UI hint
+
+		71:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23df': precondition analysis failed
+
+		79:14   	
+Feature Studio 1
+	
+	
+definition.f: Missing filter and no ALWAYS_HIDDEN UI hint
+
+		82:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23dh': precondition analysis failed
+
+		101:14   	
+Feature Studio 1
+	
+	
+definition.h: Missing filter and no ALWAYS_HIDDEN UI hint
+
+		104:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23dk': precondition analysis failed
+
+		123:14   	
+Feature Studio 1
+	
+	
+definition.k: Can not convert NOPE to UIHint
+
+		127:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk23dj': precondition analysis failed
+
+		145:14   	
+Feature Studio 1
+	
+	
+definition.j: Can not convert OPPOSITE_DIRECTON to UIHint
+
+		149:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 16f a unit key of another dimension, in forms with no other problem on the line (3132)
 
 `16f-units-other-dimension.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 25:35 | warning | Nonconforming precondition: unknown units in spec: | ● |
-| editor | 36:56 | warning | Nonconforming precondition: unknown units in spec: | ● |
-| editor | 47:34 | warning | Nonconforming precondition: unknown units in spec: | ● |
-| editor | 76:14 | warning | Nonconforming feature function 'chk16ff': precondition analysis failed | ● |
-| editor | 80:35 | warning | definition.pF: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 80:9 | warning | definition.pF: Expected a range | ● |
-| editor | 87:14 | warning | Nonconforming feature function 'chk16fg': precondition analysis failed | ● |
-| editor | 91:35 | warning | definition.pG: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 91:9 | warning | definition.pG: Expected a range | ● |
-| editor | 98:14 | warning | Nonconforming feature function 'chk16fh': precondition analysis failed | ● |
-| editor | 102:36 | warning | definition.pH: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 102:9 | warning | definition.pH: Expected a range | ● |
-| editor | 24:35 | warning | Nonconforming precondition: unknown units in spec: | ● |
-| editor | 35:56 | warning | Nonconforming precondition: unknown units in spec: | ● |
-| editor | 46:34 | warning | Nonconforming precondition: unknown units in spec: | ● |
-| editor | 75:14 | warning | Nonconforming feature function 'chk16ff': precondition analysis failed | ● |
-| editor | 79:35 | warning | definition.pF: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 79:9 | warning | definition.pF: Expected a range | ● |
-| editor | 86:14 | warning | Nonconforming feature function 'chk16fg': precondition analysis failed | ● |
-| editor | 90:35 | warning | definition.pG: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 90:9 | warning | definition.pG: Expected a range | ● |
-| editor | 97:14 | warning | Nonconforming feature function 'chk16fh': precondition analysis failed | ● |
-| editor | 101:36 | warning | definition.pH: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 101:9 | warning | definition.pH: Expected a range | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 25:35 | warning | Nonconforming precondition: unknown units in spec: | ● |  |
+| editor | 36:56 | warning | Nonconforming precondition: unknown units in spec: | ● |  |
+| editor | 47:34 | warning | Nonconforming precondition: unknown units in spec: | ● |  |
+| editor | 76:14 | warning | Nonconforming feature function 'chk16ff': precondition analysis failed | ● |  |
+| editor | 80:35 | warning | definition.pF: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 80:9 | warning | definition.pF: Expected a range | ● |  |
+| editor | 87:14 | warning | Nonconforming feature function 'chk16fg': precondition analysis failed | ● |  |
+| editor | 91:35 | warning | definition.pG: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 91:9 | warning | definition.pG: Expected a range | ● |  |
+| editor | 98:14 | warning | Nonconforming feature function 'chk16fh': precondition analysis failed | ● |  |
+| editor | 102:36 | warning | definition.pH: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 102:9 | warning | definition.pH: Expected a range | ● |  |
+| editor | 24:35 | warning | Nonconforming precondition: unknown units in spec: | ● | ● |
+| editor | 35:56 | warning | Nonconforming precondition: unknown units in spec: | ● | ● |
+| editor | 46:34 | warning | Nonconforming precondition: unknown units in spec: | ● | ● |
+| editor | 75:14 | warning | Nonconforming feature function 'chk16ff': precondition analysis failed | ● | ● |
+| editor | 79:35 | warning | definition.pF: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 79:9 | warning | definition.pF: Expected a range | ● | ● |
+| editor | 86:14 | warning | Nonconforming feature function 'chk16fg': precondition analysis failed | ● | ● |
+| editor | 90:35 | warning | definition.pG: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 90:9 | warning | definition.pG: Expected a range | ● | ● |
+| editor | 97:14 | warning | Nonconforming feature function 'chk16fh': precondition analysis failed | ● | ● |
+| editor | 101:36 | warning | definition.pH: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 101:9 | warning | definition.pH: Expected a range | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -9299,48 +15176,181 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `67aaf306a7da…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming precondition: unknown units in spec: 
+
+		24:35   	
+Feature Studio 1
+	
+	
+Nonconforming precondition: unknown units in spec: 
+
+		35:56   	
+Feature Studio 1
+	
+	
+Nonconforming precondition: unknown units in spec: 
+
+		46:34   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ff': precondition analysis failed
+
+		75:14   	
+Feature Studio 1
+	
+	
+definition.pF: min and max no longer allowed (see valueBounds.fs documentation)
+
+		79:35   	
+Feature Studio 1
+	
+	
+definition.pF: Expected a range
+
+		79:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16fg': precondition analysis failed
+
+		86:14   	
+Feature Studio 1
+	
+	
+definition.pG: min and max no longer allowed (see valueBounds.fs documentation)
+
+		90:35   	
+Feature Studio 1
+	
+	
+definition.pG: Expected a range
+
+		90:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16fh': precondition analysis failed
+
+		97:14   	
+Feature Studio 1
+	
+	
+definition.pH: min and max no longer allowed (see valueBounds.fs documentation)
+
+		101:36   	
+Feature Studio 1
+	
+	
+definition.pH: Expected a range
+
+		101:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 16g a feature declared through std's `defineSheetMetalFeature`, which calls `defineFeature` (3132)
 
 `16g-sheet-metal-feature-wrapper.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 33:34 | warning | Nonconforming precondition: unknown units in spec: | ● |
-| editor | 40:14 | warning | Nonconforming feature function 'chk16gb': precondition analysis failed | ● |
-| editor | 44:25 | warning | definition.b: Unrecognized type | ● |
-| editor | 51:14 | warning | Nonconforming feature function 'chk16gc': precondition analysis failed | ● |
-| editor | 54:9 | warning | definition.c: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 62:14 | warning | Nonconforming feature function 'chk16gd': precondition analysis failed | ● |
-| editor | 64:5 | info | Variable v16g set but not used | ● |
-| editor | 67:9 | warning | Unexpected statement type (variable declaration) | ● |
-| editor | 70:32 | warning | Variable v16g not found. | ● |
-| editor | 74:14 | warning | Nonconforming feature function 'chk16ge': precondition analysis failed | ● |
-| editor | 78:34 | warning | definition.e: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 78:9 | warning | definition.e: Expected a range | ● |
-| editor | 101:24 | warning | Nonconforming feature function 'chk16gg': Call must be to defineFeature | ● |
-| editor | 101:14 | warning | Nonconforming feature function 'chk16gg': precondition analysis failed | ● |
-| editor | 105:25 | warning | definition.g: Unrecognized type | ● |
-| editor | 111:7 | warning | Unused declaration: chk16gh | ● |
-| editor | 122:14 | warning | Nonconforming feature function 'chk16gi': constant must be initialized with defineFeature(...) | ● |
-| editor | 144:14 | warning | Nonconforming feature function 'chk16gk': constant must be initialized with defineFeature(...) | ● |
-| editor | 34:34 | warning | Nonconforming precondition: unknown units in spec: | ● |
-| editor | 41:14 | warning | Nonconforming feature function 'chk16gb': precondition analysis failed | ● |
-| editor | 45:25 | warning | definition.b: Unrecognized type | ● |
-| editor | 52:14 | warning | Nonconforming feature function 'chk16gc': precondition analysis failed | ● |
-| editor | 55:9 | warning | definition.c: Missing filter and no ALWAYS_HIDDEN UI hint | ● |
-| editor | 63:14 | warning | Nonconforming feature function 'chk16gd': precondition analysis failed | ● |
-| editor | 65:5 | info | Variable v16g set but not used | ● |
-| editor | 68:9 | warning | Unexpected statement type (variable declaration) | ● |
-| editor | 71:32 | warning | Variable v16g not found. | ● |
-| editor | 75:14 | warning | Nonconforming feature function 'chk16ge': precondition analysis failed | ● |
-| editor | 79:34 | warning | definition.e: min and max no longer allowed (see valueBounds.fs documentation) | ● |
-| editor | 79:9 | warning | definition.e: Expected a range | ● |
-| editor | 102:24 | warning | Nonconforming feature function 'chk16gg': Call must be to defineFeature | ● |
-| editor | 102:14 | warning | Nonconforming feature function 'chk16gg': precondition analysis failed | ● |
-| editor | 106:25 | warning | definition.g: Unrecognized type | ● |
-| editor | 112:7 | warning | Unused declaration: chk16gh | ● |
-| editor | 123:14 | warning | Nonconforming feature function 'chk16gi': constant must be initialized with defineFeature(...) | ● |
-| editor | 145:14 | warning | Nonconforming feature function 'chk16gk': constant must be initialized with defineFeature(...) | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 33:34 | warning | Nonconforming precondition: unknown units in spec: | ● |  |
+| editor | 40:14 | warning | Nonconforming feature function 'chk16gb': precondition analysis failed | ● |  |
+| editor | 44:25 | warning | definition.b: Unrecognized type | ● |  |
+| editor | 51:14 | warning | Nonconforming feature function 'chk16gc': precondition analysis failed | ● |  |
+| editor | 54:9 | warning | definition.c: Missing filter and no ALWAYS_HIDDEN UI hint | ● |  |
+| editor | 62:14 | warning | Nonconforming feature function 'chk16gd': precondition analysis failed | ● |  |
+| editor | 64:5 | info | Variable v16g set but not used | ● |  |
+| editor | 67:9 | warning | Unexpected statement type (variable declaration) | ● |  |
+| editor | 70:32 | warning | Variable v16g not found. | ● |  |
+| editor | 74:14 | warning | Nonconforming feature function 'chk16ge': precondition analysis failed | ● |  |
+| editor | 78:34 | warning | definition.e: min and max no longer allowed (see valueBounds.fs documentation) | ● |  |
+| editor | 78:9 | warning | definition.e: Expected a range | ● |  |
+| editor | 101:24 | warning | Nonconforming feature function 'chk16gg': Call must be to defineFeature | ● |  |
+| editor | 101:14 | warning | Nonconforming feature function 'chk16gg': precondition analysis failed | ● |  |
+| editor | 105:25 | warning | definition.g: Unrecognized type | ● |  |
+| editor | 111:7 | warning | Unused declaration: chk16gh | ● |  |
+| editor | 122:14 | warning | Nonconforming feature function 'chk16gi': constant must be initialized with defineFeature(...) | ● |  |
+| editor | 144:14 | warning | Nonconforming feature function 'chk16gk': constant must be initialized with defineFeature(...) | ● |  |
+| editor | 34:34 | warning | Nonconforming precondition: unknown units in spec: | ● | ● |
+| editor | 41:14 | warning | Nonconforming feature function 'chk16gb': precondition analysis failed | ● | ● |
+| editor | 45:25 | warning | definition.b: Unrecognized type | ● | ● |
+| editor | 52:14 | warning | Nonconforming feature function 'chk16gc': precondition analysis failed | ● | ● |
+| editor | 55:9 | warning | definition.c: Missing filter and no ALWAYS_HIDDEN UI hint | ● | ● |
+| editor | 63:14 | warning | Nonconforming feature function 'chk16gd': precondition analysis failed | ● | ● |
+| editor | 65:5 | info | Variable v16g set but not used | ● | ● |
+| editor | 68:9 | warning | Unexpected statement type (variable declaration) | ● | ● |
+| editor | 71:32 | warning | Variable v16g not found. | ● | ● |
+| editor | 75:14 | warning | Nonconforming feature function 'chk16ge': precondition analysis failed | ● | ● |
+| editor | 79:34 | warning | definition.e: min and max no longer allowed (see valueBounds.fs documentation) | ● | ● |
+| editor | 79:9 | warning | definition.e: Expected a range | ● | ● |
+| editor | 102:24 | warning | Nonconforming feature function 'chk16gg': Call must be to defineFeature | ● | ● |
+| editor | 102:14 | warning | Nonconforming feature function 'chk16gg': precondition analysis failed | ● | ● |
+| editor | 106:25 | warning | definition.g: Unrecognized type | ● | ● |
+| editor | 112:7 | warning | Unused declaration: chk16gh | ● | ● |
+| editor | 123:14 | warning | Nonconforming feature function 'chk16gi': constant must be initialized with defineFeature(...) | ● | ● |
+| editor | 145:14 | warning | Nonconforming feature function 'chk16gk': constant must be initialized with defineFeature(...) | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -9734,88 +15744,257 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `7d4f01028688…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming precondition: unknown units in spec: 
+
+		34:34   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16gb': precondition analysis failed
+
+		41:14   	
+Feature Studio 1
+	
+	
+definition.b: Unrecognized type
+
+		45:25   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16gc': precondition analysis failed
+
+		52:14   	
+Feature Studio 1
+	
+	
+definition.c: Missing filter and no ALWAYS_HIDDEN UI hint
+
+		55:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16gd': precondition analysis failed
+
+		63:14   	
+Feature Studio 1
+	
+	
+Variable v16g set but not used
+
+		65:5   	
+Feature Studio 1
+	
+	
+Unexpected statement type (variable declaration)
+
+		68:9   	
+Feature Studio 1
+	
+	
+Variable v16g not found.
+
+		71:32   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ge': precondition analysis failed
+
+		75:14   	
+Feature Studio 1
+	
+	
+definition.e: min and max no longer allowed (see valueBounds.fs documentation)
+
+		79:34   	
+Feature Studio 1
+	
+	
+definition.e: Expected a range
+
+		79:9   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16gg': Call must be to defineFeature
+
+		102:24   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16gg': precondition analysis failed
+
+		102:14   	
+Feature Studio 1
+	
+	
+definition.g: Unrecognized type
+
+		106:25   	
+Feature Studio 1
+	
+	
+Unused declaration: chk16gh
+
+		112:7   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16gi': constant must be initialized with defineFeature(...)
+
+		123:14   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16gk': constant must be initialized with defineFeature(...)
+
+		145:14   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 28b unused variable position (3132)
 
 `28b-unused-variable-position.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 21:1 | info | Variable a28 set but not used | ● |
-| editor | 27:1 | info | Variable b28 set but not used | ● |
-| editor | 31:5 | info | Variable c28 set but not used | ● |
-| editor | 37:1 | info | Variable e28 set but not used | ● |
-| editor | 39:15 | info | Variable d28 set but not used | ● |
-| editor | 46:5 | info | Variable g28 set but not used | ● |
-| editor | 56:1 | info | Variable j28 set but not used | ● |
-| editor | 56:1 | info | Variable i28 set but not used | ● |
-| editor | 64:14 | warning | Nonconforming feature function 'chk28bh': precondition analysis failed | ● |
-| editor | 66:5 | info | Variable k28 set but not used | ● |
-| editor | 67:9 | warning | Unexpected statement type (variable declaration) | ● |
-| editor | 77:5 | info | Variable l28 set but not used | ● |
-| editor | 83:1 | info | Variable m28 set but not used | ● |
-| editor | 92:19 | info | Variable n28 set but not used | ● |
-| editor | 98:9 | info | Variable p28 set but not used | ● |
-| editor | 98:5 | info | Variable q28 set but not used | ● |
-| editor | 98:5 | info | Variable e28 set but not used | ● |
-| editor | 104:39 | info | Variable r28 set but not used | ● |
-| editor | 111:5 | info | Variable t28 set but not used | ● |
-| editor | 119:5 | info | Variable u28 set but not used | ● |
-| editor | 126:5 | info | Variable v28 set but not used | ● |
-| editor | 136:5 | info | Variable w28 set but not used | ● |
-| editor | 150:5 | info | Variable x28 set but not used | ● |
-| editor | 155:7 | warning | Unused declaration: chk28by | ● |
-| editor | 156:5 | info | Variable y28 set but not used | ● |
-| editor | 161:1 | info | Variable z28 set but not used | ● |
-| editor | 161:10 | warning | Unused declaration: chk28bz | ● |
-| editor | 168:1 | info | Variable aa28 set but not used | ● |
-| editor | 173:1 | info | Variable ab28 set but not used | ● |
-| editor | 173:10 | warning | Unused declaration: chk28bab | ● |
-| editor | 190:9 | info | Variable ac28 set but not used | ● |
-| editor | 200:1 | info | Variable ad28 set but not used | ● |
-| editor | 206:1 | info | Variable ae28 set but not used | ● |
-| editor | 212:1 | info | Variable af28 set but not used | ● |
-| editor | 220:5 | info | Variable ag28 set but not used | ● |
-| editor | 228:1 | info | Variable ah28 set but not used | ● |
-| editor | 236:25 | warning | Nonconforming feature function 'chk28bai': Call must be to defineFeature | ● |
-| editor | 242:5 | info | Variable ai28 set but not used | ● |
-| editor | 20:1 | info | Variable a28 set but not used | ● |
-| editor | 26:1 | info | Variable b28 set but not used | ● |
-| editor | 30:5 | info | Variable c28 set but not used | ● |
-| editor | 36:1 | info | Variable e28 set but not used | ● |
-| editor | 38:15 | info | Variable d28 set but not used | ● |
-| editor | 45:5 | info | Variable g28 set but not used | ● |
-| editor | 55:1 | info | Variable j28 set but not used | ● |
-| editor | 55:1 | info | Variable i28 set but not used | ● |
-| editor | 63:14 | warning | Nonconforming feature function 'chk28bh': precondition analysis failed | ● |
-| editor | 65:5 | info | Variable k28 set but not used | ● |
-| editor | 66:9 | warning | Unexpected statement type (variable declaration) | ● |
-| editor | 76:5 | info | Variable l28 set but not used | ● |
-| editor | 82:1 | info | Variable m28 set but not used | ● |
-| editor | 91:19 | info | Variable n28 set but not used | ● |
-| editor | 97:9 | info | Variable p28 set but not used | ● |
-| editor | 97:5 | info | Variable q28 set but not used | ● |
-| editor | 97:5 | info | Variable e28 set but not used | ● |
-| editor | 103:39 | info | Variable r28 set but not used | ● |
-| editor | 110:5 | info | Variable t28 set but not used | ● |
-| editor | 118:5 | info | Variable u28 set but not used | ● |
-| editor | 125:5 | info | Variable v28 set but not used | ● |
-| editor | 135:5 | info | Variable w28 set but not used | ● |
-| editor | 149:5 | info | Variable x28 set but not used | ● |
-| editor | 154:7 | warning | Unused declaration: chk28by | ● |
-| editor | 155:5 | info | Variable y28 set but not used | ● |
-| editor | 160:1 | info | Variable z28 set but not used | ● |
-| editor | 160:10 | warning | Unused declaration: chk28bz | ● |
-| editor | 167:1 | info | Variable aa28 set but not used | ● |
-| editor | 172:1 | info | Variable ab28 set but not used | ● |
-| editor | 172:10 | warning | Unused declaration: chk28bab | ● |
-| editor | 189:9 | info | Variable ac28 set but not used | ● |
-| editor | 199:1 | info | Variable ad28 set but not used | ● |
-| editor | 205:1 | info | Variable ae28 set but not used | ● |
-| editor | 211:1 | info | Variable af28 set but not used | ● |
-| editor | 219:5 | info | Variable ag28 set but not used | ● |
-| editor | 227:1 | info | Variable ah28 set but not used | ● |
-| editor | 235:25 | warning | Nonconforming feature function 'chk28bai': Call must be to defineFeature | ● |
-| editor | 241:5 | info | Variable ai28 set but not used | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 21:1 | info | Variable a28 set but not used | ● |  |
+| editor | 27:1 | info | Variable b28 set but not used | ● |  |
+| editor | 31:5 | info | Variable c28 set but not used | ● |  |
+| editor | 37:1 | info | Variable e28 set but not used | ● |  |
+| editor | 39:15 | info | Variable d28 set but not used | ● |  |
+| editor | 46:5 | info | Variable g28 set but not used | ● |  |
+| editor | 56:1 | info | Variable j28 set but not used | ● |  |
+| editor | 56:1 | info | Variable i28 set but not used | ● |  |
+| editor | 64:14 | warning | Nonconforming feature function 'chk28bh': precondition analysis failed | ● |  |
+| editor | 66:5 | info | Variable k28 set but not used | ● |  |
+| editor | 67:9 | warning | Unexpected statement type (variable declaration) | ● |  |
+| editor | 77:5 | info | Variable l28 set but not used | ● |  |
+| editor | 83:1 | info | Variable m28 set but not used | ● |  |
+| editor | 92:19 | info | Variable n28 set but not used | ● |  |
+| editor | 98:9 | info | Variable p28 set but not used | ● |  |
+| editor | 98:5 | info | Variable q28 set but not used | ● |  |
+| editor | 98:5 | info | Variable e28 set but not used | ● |  |
+| editor | 104:39 | info | Variable r28 set but not used | ● |  |
+| editor | 111:5 | info | Variable t28 set but not used | ● |  |
+| editor | 119:5 | info | Variable u28 set but not used | ● |  |
+| editor | 126:5 | info | Variable v28 set but not used | ● |  |
+| editor | 136:5 | info | Variable w28 set but not used | ● |  |
+| editor | 150:5 | info | Variable x28 set but not used | ● |  |
+| editor | 155:7 | warning | Unused declaration: chk28by | ● |  |
+| editor | 156:5 | info | Variable y28 set but not used | ● |  |
+| editor | 161:1 | info | Variable z28 set but not used | ● |  |
+| editor | 161:10 | warning | Unused declaration: chk28bz | ● |  |
+| editor | 168:1 | info | Variable aa28 set but not used | ● |  |
+| editor | 173:1 | info | Variable ab28 set but not used | ● |  |
+| editor | 173:10 | warning | Unused declaration: chk28bab | ● |  |
+| editor | 190:9 | info | Variable ac28 set but not used | ● |  |
+| editor | 200:1 | info | Variable ad28 set but not used | ● |  |
+| editor | 206:1 | info | Variable ae28 set but not used | ● |  |
+| editor | 212:1 | info | Variable af28 set but not used | ● |  |
+| editor | 220:5 | info | Variable ag28 set but not used | ● |  |
+| editor | 228:1 | info | Variable ah28 set but not used | ● |  |
+| editor | 236:25 | warning | Nonconforming feature function 'chk28bai': Call must be to defineFeature | ● |  |
+| editor | 242:5 | info | Variable ai28 set but not used | ● |  |
+| editor | 20:1 | info | Variable a28 set but not used | ● | ● |
+| editor | 26:1 | info | Variable b28 set but not used | ● | ● |
+| editor | 30:5 | info | Variable c28 set but not used | ● | ● |
+| editor | 36:1 | info | Variable e28 set but not used | ● | ● |
+| editor | 38:15 | info | Variable d28 set but not used | ● | ● |
+| editor | 45:5 | info | Variable g28 set but not used | ● | ● |
+| editor | 55:1 | info | Variable j28 set but not used | ● | ● |
+| editor | 55:1 | info | Variable i28 set but not used | ● | ● |
+| editor | 63:14 | warning | Nonconforming feature function 'chk28bh': precondition analysis failed | ● | ● |
+| editor | 65:5 | info | Variable k28 set but not used | ● | ● |
+| editor | 66:9 | warning | Unexpected statement type (variable declaration) | ● | ● |
+| editor | 76:5 | info | Variable l28 set but not used | ● | ● |
+| editor | 82:1 | info | Variable m28 set but not used | ● | ● |
+| editor | 91:19 | info | Variable n28 set but not used | ● | ● |
+| editor | 97:9 | info | Variable p28 set but not used | ● | ● |
+| editor | 97:5 | info | Variable q28 set but not used | ● | ● |
+| editor | 97:5 | info | Variable e28 set but not used | ● | ● |
+| editor | 103:39 | info | Variable r28 set but not used | ● | ● |
+| editor | 110:5 | info | Variable t28 set but not used | ● | ● |
+| editor | 118:5 | info | Variable u28 set but not used | ● | ● |
+| editor | 125:5 | info | Variable v28 set but not used | ● | ● |
+| editor | 135:5 | info | Variable w28 set but not used | ● | ● |
+| editor | 149:5 | info | Variable x28 set but not used | ● | ● |
+| editor | 154:7 | warning | Unused declaration: chk28by | ● | ● |
+| editor | 155:5 | info | Variable y28 set but not used | ● | ● |
+| editor | 160:1 | info | Variable z28 set but not used | ● | ● |
+| editor | 160:10 | warning | Unused declaration: chk28bz | ● | ● |
+| editor | 167:1 | info | Variable aa28 set but not used | ● | ● |
+| editor | 172:1 | info | Variable ab28 set but not used | ● | ● |
+| editor | 172:10 | warning | Unused declaration: chk28bab | ● | ● |
+| editor | 189:9 | info | Variable ac28 set but not used | ● | ● |
+| editor | 199:1 | info | Variable ad28 set but not used | ● | ● |
+| editor | 205:1 | info | Variable ae28 set but not used | ● | ● |
+| editor | 211:1 | info | Variable af28 set but not used | ● | ● |
+| editor | 219:5 | info | Variable ag28 set but not used | ● | ● |
+| editor | 227:1 | info | Variable ah28 set but not used | ● | ● |
+| editor | 235:25 | warning | Nonconforming feature function 'chk28bai': Call must be to defineFeature | ● | ● |
+| editor | 241:5 | info | Variable ai28 set but not used | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -10346,48 +16525,337 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `3afa1ef2be38…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Variable a28 set but not used
+
+		20:1   	
+Feature Studio 1
+	
+	
+Variable b28 set but not used
+
+		26:1   	
+Feature Studio 1
+	
+	
+Variable c28 set but not used
+
+		30:5   	
+Feature Studio 1
+	
+	
+Variable e28 set but not used
+
+		36:1   	
+Feature Studio 1
+	
+	
+Variable d28 set but not used
+
+		38:15   	
+Feature Studio 1
+	
+	
+Variable g28 set but not used
+
+		45:5   	
+Feature Studio 1
+	
+	
+Variable j28 set but not used
+
+		55:1   	
+Feature Studio 1
+	
+	
+Variable i28 set but not used
+
+		55:1   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk28bh': precondition analysis failed
+
+		63:14   	
+Feature Studio 1
+	
+	
+Variable k28 set but not used
+
+		65:5   	
+Feature Studio 1
+	
+	
+Unexpected statement type (variable declaration)
+
+		66:9   	
+Feature Studio 1
+	
+	
+Variable l28 set but not used
+
+		76:5   	
+Feature Studio 1
+	
+	
+Variable m28 set but not used
+
+		82:1   	
+Feature Studio 1
+	
+	
+Variable n28 set but not used
+
+		91:19   	
+Feature Studio 1
+	
+	
+Variable p28 set but not used
+
+		97:9   	
+Feature Studio 1
+	
+	
+Variable q28 set but not used
+
+		97:5   	
+Feature Studio 1
+	
+	
+Variable e28 set but not used
+
+		97:5   	
+Feature Studio 1
+	
+	
+Variable r28 set but not used
+
+		103:39   	
+Feature Studio 1
+	
+	
+Variable t28 set but not used
+
+		110:5   	
+Feature Studio 1
+	
+	
+Variable u28 set but not used
+
+		118:5   	
+Feature Studio 1
+	
+	
+Variable v28 set but not used
+
+		125:5   	
+Feature Studio 1
+	
+	
+Variable w28 set but not used
+
+		135:5   	
+Feature Studio 1
+	
+	
+Variable x28 set but not used
+
+		149:5   	
+Feature Studio 1
+	
+	
+Unused declaration: chk28by
+
+		154:7   	
+Feature Studio 1
+	
+	
+Variable y28 set but not used
+
+		155:5   	
+Feature Studio 1
+	
+	
+Variable z28 set but not used
+
+		160:1   	
+Feature Studio 1
+	
+	
+Unused declaration: chk28bz
+
+		160:10   	
+Feature Studio 1
+	
+	
+Variable aa28 set but not used
+
+		167:1   	
+Feature Studio 1
+	
+	
+Variable ab28 set but not used
+
+		172:1   	
+Feature Studio 1
+	
+	
+Unused declaration: chk28bab
+
+		172:10   	
+Feature Studio 1
+	
+	
+Variable ac28 set but not used
+
+		189:9   	
+Feature Studio 1
+	
+	
+Variable ad28 set but not used
+
+		199:1   	
+Feature Studio 1
+	
+	
+Variable ae28 set but not used
+
+		205:1   	
+Feature Studio 1
+	
+	
+Variable af28 set but not used
+
+		211:1   	
+Feature Studio 1
+	
+	
+Variable ag28 set but not used
+
+		219:5   	
+Feature Studio 1
+	
+	
+Variable ah28 set but not used
+
+		227:1   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk28bai': Call must be to defineFeature
+
+		235:25   	
+Feature Studio 1
+	
+	
+Variable ai28 set but not used
+
+		241:5   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 40b feature signature forms (3132)
 
 `40b-feature-signature-forms.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 28:77 | warning | Nonconforming feature function 'chk40ba': third argument (the definition) must be a map | ● |
-| editor | 39:77 | warning | Nonconforming feature function 'chk40bb': third argument (the definition) must be a map | ● |
-| editor | 41:5 | info | Variable v40b set but not used | ● |
-| editor | 47:32 | warning | Variable v40b not found. | ● |
-| editor | 73:77 | warning | Nonconforming feature function 'chk40be': third argument (the definition) must be a map | ● |
-| editor | 84:47 | warning | Nonconforming feature function 'chk40bf': first argument must be a context | ● |
-| editor | 95:67 | warning | Nonconforming feature function 'chk40bg': second argument must be an Id | ● |
-| editor | 106:91 | error | No declaration found for type anything. | ● |
-| editor | 106:77 | warning | Nonconforming feature function 'chk40bh': third argument (the definition) must be a map | ● |
-| editor | 117:77 | warning | Nonconforming feature function 'chk40bi': third argument (the definition) must be a map | ● |
-| editor | 128:77 | warning | Nonconforming feature function 'chk40bj': third argument (the definition) must be a map | ● |
-| editor | 139:47 | warning | Nonconforming feature function 'chk40bk': first argument must be a context | ● |
-| editor | 150:47 | warning | Nonconforming feature function 'chk40bl': first argument must be a context | ● |
-| editor | 160:7 | warning | Unused declaration: chk40bm | ● |
-| editor | 169:7 | warning | Unused declaration: chk40bn | ● |
-| editor | 179:38 | warning | Nonconforming feature function 'chk40bo': must have three arguments: context, id, definition | ● |
-| editor | 181:5 | info | Variable v40o set but not used | ● |
-| editor | 187:32 | warning | Variable v40o not found. | ● |
-| editor | 27:77 | warning | Nonconforming feature function 'chk40ba': third argument (the definition) must be a map | ● |
-| editor | 38:77 | warning | Nonconforming feature function 'chk40bb': third argument (the definition) must be a map | ● |
-| editor | 40:5 | info | Variable v40b set but not used | ● |
-| editor | 46:32 | warning | Variable v40b not found. | ● |
-| editor | 72:77 | warning | Nonconforming feature function 'chk40be': third argument (the definition) must be a map | ● |
-| editor | 83:47 | warning | Nonconforming feature function 'chk40bf': first argument must be a context | ● |
-| editor | 94:67 | warning | Nonconforming feature function 'chk40bg': second argument must be an Id | ● |
-| editor | 105:91 | error | No declaration found for type anything. | ● |
-| editor | 105:77 | warning | Nonconforming feature function 'chk40bh': third argument (the definition) must be a map | ● |
-| editor | 116:77 | warning | Nonconforming feature function 'chk40bi': third argument (the definition) must be a map | ● |
-| editor | 127:77 | warning | Nonconforming feature function 'chk40bj': third argument (the definition) must be a map | ● |
-| editor | 138:47 | warning | Nonconforming feature function 'chk40bk': first argument must be a context | ● |
-| editor | 149:47 | warning | Nonconforming feature function 'chk40bl': first argument must be a context | ● |
-| editor | 159:7 | warning | Unused declaration: chk40bm | ● |
-| editor | 168:7 | warning | Unused declaration: chk40bn | ● |
-| editor | 178:38 | warning | Nonconforming feature function 'chk40bo': must have three arguments: context, id, definition | ● |
-| editor | 180:5 | info | Variable v40o set but not used | ● |
-| editor | 186:32 | warning | Variable v40o not found. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 28:77 | warning | Nonconforming feature function 'chk40ba': third argument (the definition) must be a map | ● |  |
+| editor | 39:77 | warning | Nonconforming feature function 'chk40bb': third argument (the definition) must be a map | ● |  |
+| editor | 41:5 | info | Variable v40b set but not used | ● |  |
+| editor | 47:32 | warning | Variable v40b not found. | ● |  |
+| editor | 73:77 | warning | Nonconforming feature function 'chk40be': third argument (the definition) must be a map | ● |  |
+| editor | 84:47 | warning | Nonconforming feature function 'chk40bf': first argument must be a context | ● |  |
+| editor | 95:67 | warning | Nonconforming feature function 'chk40bg': second argument must be an Id | ● |  |
+| editor | 106:91 | error | No declaration found for type anything. | ● |  |
+| editor | 106:77 | warning | Nonconforming feature function 'chk40bh': third argument (the definition) must be a map | ● |  |
+| editor | 117:77 | warning | Nonconforming feature function 'chk40bi': third argument (the definition) must be a map | ● |  |
+| editor | 128:77 | warning | Nonconforming feature function 'chk40bj': third argument (the definition) must be a map | ● |  |
+| editor | 139:47 | warning | Nonconforming feature function 'chk40bk': first argument must be a context | ● |  |
+| editor | 150:47 | warning | Nonconforming feature function 'chk40bl': first argument must be a context | ● |  |
+| editor | 160:7 | warning | Unused declaration: chk40bm | ● |  |
+| editor | 169:7 | warning | Unused declaration: chk40bn | ● |  |
+| editor | 179:38 | warning | Nonconforming feature function 'chk40bo': must have three arguments: context, id, definition | ● |  |
+| editor | 181:5 | info | Variable v40o set but not used | ● |  |
+| editor | 187:32 | warning | Variable v40o not found. | ● |  |
+| editor | 27:77 | warning | Nonconforming feature function 'chk40ba': third argument (the definition) must be a map | ● | ● |
+| editor | 38:77 | warning | Nonconforming feature function 'chk40bb': third argument (the definition) must be a map | ● | ● |
+| editor | 40:5 | info | Variable v40b set but not used | ● | ● |
+| editor | 46:32 | warning | Variable v40b not found. | ● | ● |
+| editor | 72:77 | warning | Nonconforming feature function 'chk40be': third argument (the definition) must be a map | ● | ● |
+| editor | 83:47 | warning | Nonconforming feature function 'chk40bf': first argument must be a context | ● | ● |
+| editor | 94:67 | warning | Nonconforming feature function 'chk40bg': second argument must be an Id | ● | ● |
+| editor | 105:91 | error | No declaration found for type anything. | ● | ● |
+| editor | 105:77 | warning | Nonconforming feature function 'chk40bh': third argument (the definition) must be a map | ● | ● |
+| editor | 116:77 | warning | Nonconforming feature function 'chk40bi': third argument (the definition) must be a map | ● | ● |
+| editor | 127:77 | warning | Nonconforming feature function 'chk40bj': third argument (the definition) must be a map | ● | ● |
+| editor | 138:47 | warning | Nonconforming feature function 'chk40bk': first argument must be a context | ● | ● |
+| editor | 149:47 | warning | Nonconforming feature function 'chk40bl': first argument must be a context | ● | ● |
+| editor | 159:7 | warning | Unused declaration: chk40bm | ● | ● |
+| editor | 168:7 | warning | Unused declaration: chk40bn | ● | ● |
+| editor | 178:38 | warning | Nonconforming feature function 'chk40bo': must have three arguments: context, id, definition | ● | ● |
+| editor | 180:5 | info | Variable v40o set but not used | ● | ● |
+| editor | 186:32 | warning | Variable v40o not found. | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -10658,20 +17126,189 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `b7ed71e6d481…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk40ba': third argument (the definition) must be a map
+
+		27:77   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk40bb': third argument (the definition) must be a map
+
+		38:77   	
+Feature Studio 1
+	
+	
+Variable v40b set but not used
+
+		40:5   	
+Feature Studio 1
+	
+	
+Variable v40b not found.
+
+		46:32   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk40be': third argument (the definition) must be a map
+
+		72:77   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk40bf': first argument must be a context
+
+		83:47   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk40bg': second argument must be an Id
+
+		94:67   	
+Feature Studio 1
+	
+	
+No declaration found for type anything.
+
+		105:91   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk40bh': third argument (the definition) must be a map
+
+		105:77   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk40bi': third argument (the definition) must be a map
+
+		116:77   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk40bj': third argument (the definition) must be a map
+
+		127:77   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk40bk': first argument must be a context
+
+		138:47   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk40bl': first argument must be a context
+
+		149:47   	
+Feature Studio 1
+	
+	
+Unused declaration: chk40bm
+
+		159:7   	
+Feature Studio 1
+	
+	
+Unused declaration: chk40bn
+
+		168:7   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk40bo': must have three arguments: context, id, definition
+
+		178:38   	
+Feature Studio 1
+	
+	
+Variable v40o set but not used
+
+		180:5   	
+Feature Studio 1
+	
+	
+Variable v40o not found.
+
+		186:32   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 16i bounds argument naming nothing (3132)
 
 `16i-bounds-argument-unknown-name.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 13:14 | warning | Nonconforming feature function 'chk16ia': precondition analysis failed | ● |
-| editor | 17:32 | warning | Variable NO_SUCH_BOUNDS_16I not found. | ● |
-| editor | 17:32 | warning | definition.a: Expected bounds to be a map | ● |
-| editor | 17:9 | warning | definition.a: Expected a range | ● |
-| editor | 14:14 | warning | Nonconforming feature function 'chk16ia': precondition analysis failed | ● |
-| editor | 18:32 | warning | Variable NO_SUCH_BOUNDS_16I not found. | ● |
-| editor | 18:32 | warning | definition.a: Expected bounds to be a map | ● |
-| editor | 18:9 | warning | definition.a: Expected a range | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 13:14 | warning | Nonconforming feature function 'chk16ia': precondition analysis failed | ● |  |
+| editor | 17:32 | warning | Variable NO_SUCH_BOUNDS_16I not found. | ● |  |
+| editor | 17:32 | warning | definition.a: Expected bounds to be a map | ● |  |
+| editor | 17:9 | warning | definition.a: Expected a range | ● |  |
+| editor | 14:14 | warning | Nonconforming feature function 'chk16ia': precondition analysis failed | ● | ● |
+| editor | 18:32 | warning | Variable NO_SUCH_BOUNDS_16I not found. | ● | ● |
+| editor | 18:32 | warning | definition.a: Expected bounds to be a map | ● | ● |
+| editor | 18:9 | warning | definition.a: Expected a range | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -10760,118 +17397,203 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `e34a5eca429c…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk16ia': precondition analysis failed
+
+		14:14   	
+Feature Studio 1
+	
+	
+Variable NO_SUCH_BOUNDS_16I not found.
+
+		18:32   	
+Feature Studio 1
+	
+	
+definition.a: Expected bounds to be a map
+
+		18:32   	
+Feature Studio 1
+	
+	
+definition.a: Expected a range
+
+		18:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 20h query filter operands at 3132 (3132)
 
 `20h-query-filter-operands-3132.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 53:14 | warning | Nonconforming feature function 'chk20hc': precondition analysis failed | ● |
-| editor | 56:47 | warning | definition.c: Unhandled enum type SMProcessType | ● |
-| editor | 56:47 | warning | definition.c: Invalid filter | ● |
-| editor | 63:14 | warning | Nonconforming feature function 'chk20hd': precondition analysis failed | ● |
-| editor | 66:47 | warning | definition.d: Invalid filter expression true | ● |
-| editor | 66:47 | warning | definition.d: Invalid filter | ● |
-| editor | 73:14 | warning | Nonconforming feature function 'chk20he': precondition analysis failed | ● |
-| editor | 76:66 | warning | Variable NoSuchEnum20h not found. | ● |
-| editor | 76:66 | warning | definition.e: Unhandled enum type NoSuchEnum20h | ● |
-| editor | 76:66 | warning | definition.e: Failed operand conversion. | ● |
-| editor | 76:47 | warning | definition.e: Invalid filter | ● |
-| editor | 93:14 | warning | Nonconforming feature function 'chk20hg1': precondition analysis failed | ● |
-| editor | 96:67 | warning | Invalid enum access: EntityType.NO_SUCH_MEMBER | ● |
-| editor | 96:67 | warning | definition.g1: Invalid string (NO_SUCH_MEMBER) for EntityType enum found | ● |
-| editor | 96:67 | warning | definition.g1: Failed operand conversion. | ● |
-| editor | 96:48 | warning | definition.g1: Invalid filter | ● |
-| editor | 103:14 | warning | Nonconforming feature function 'chk20hg2': precondition analysis failed | ● |
-| editor | 106:67 | warning | Invalid enum access: BodyType.NO_SUCH_MEMBER | ● |
-| editor | 106:67 | warning | definition.g2: Invalid string (NO_SUCH_MEMBER) for BodyType enum found | ● |
-| editor | 106:67 | warning | definition.g2: Failed operand conversion. | ● |
-| editor | 106:48 | warning | definition.g2: Invalid filter | ● |
-| editor | 116:67 | warning | Invalid enum access: ActiveSheetMetal.NO_SUCH_MEMBER | ● |
-| editor | 126:67 | warning | Invalid enum access: SketchObject.NO_SUCH_MEMBER | ● |
-| editor | 133:14 | warning | Nonconforming feature function 'chk20hg5': precondition analysis failed | ● |
-| editor | 136:67 | warning | Invalid enum access: QueryFilterCompound.NO_SUCH_MEMBER | ● |
-| editor | 136:67 | warning | definition.g5: Unhandled enum value QueryFilterCompound.NO_SUCH_MEMBER | ● |
-| editor | 136:67 | warning | definition.g5: Failed operand conversion. | ● |
-| editor | 136:48 | warning | definition.g5: Invalid filter | ● |
-| editor | 146:67 | warning | Invalid enum access: SMApplicationType.NO_SUCH_MEMBER | ● |
-| editor | 156:67 | warning | Invalid enum access: InContextObject.NO_SUCH_MEMBER | ● |
-| editor | 173:14 | warning | Nonconforming feature function 'chk20hi': precondition analysis failed | ● |
-| editor | 176:47 | warning | definition.i: Unhandled enum type PartStudioItemType | ● |
-| editor | 176:47 | warning | definition.i: Invalid filter | ● |
-| editor | 185:14 | warning | Nonconforming feature function 'chk20hj': precondition analysis failed | ● |
-| editor | 188:47 | warning | definition.j: Unhandled enum type Chk20hEnum20h | ● |
-| editor | 188:47 | warning | definition.j: Invalid filter | ● |
-| editor | 195:14 | warning | Nonconforming feature function 'chk20hk': precondition analysis failed | ● |
-| editor | 198:47 | warning | definition.k: Invalid filter expression number | ● |
-| editor | 198:47 | warning | definition.k: Invalid filter | ● |
-| editor | 205:14 | warning | Nonconforming feature function 'chk20hl': precondition analysis failed | ● |
-| editor | 208:47 | warning | definition.l: Invalid filter expression array literal | ● |
-| editor | 208:47 | warning | definition.l: Invalid filter | ● |
-| editor | 215:14 | warning | Nonconforming feature function 'chk20hm': precondition analysis failed | ● |
-| editor | 218:66 | warning | definition.m: Unhandled enum type SMProcessType | ● |
-| editor | 218:66 | warning | definition.m: Failed operand conversion. | ● |
-| editor | 218:47 | warning | definition.m: Invalid filter | ● |
-| editor | 227:14 | warning | Nonconforming feature function 'chk20hn': precondition analysis failed | ● |
-| editor | 230:47 | warning | definition.n: Invalid filter expression variable reference | ● |
-| editor | 230:47 | warning | definition.n: Invalid filter | ● |
-| editor | 237:14 | warning | Nonconforming feature function 'chk20ho': precondition analysis failed | ● |
-| editor | 240:66 | warning | definition.o: Invalid filter expression true | ● |
-| editor | 240:66 | warning | definition.o: Failed operand conversion. | ● |
-| editor | 240:47 | warning | definition.o: Invalid filter | ● |
-| editor | 51:14 | warning | Nonconforming feature function 'chk20hc': precondition analysis failed | ● |
-| editor | 54:47 | warning | definition.c: Unhandled enum type SMProcessType | ● |
-| editor | 54:47 | warning | definition.c: Invalid filter | ● |
-| editor | 61:14 | warning | Nonconforming feature function 'chk20hd': precondition analysis failed | ● |
-| editor | 64:47 | warning | definition.d: Invalid filter expression true | ● |
-| editor | 64:47 | warning | definition.d: Invalid filter | ● |
-| editor | 71:14 | warning | Nonconforming feature function 'chk20he': precondition analysis failed | ● |
-| editor | 74:66 | warning | Variable NoSuchEnum20h not found. | ● |
-| editor | 74:66 | warning | definition.e: Unhandled enum type NoSuchEnum20h | ● |
-| editor | 74:66 | warning | definition.e: Failed operand conversion. | ● |
-| editor | 74:47 | warning | definition.e: Invalid filter | ● |
-| editor | 91:14 | warning | Nonconforming feature function 'chk20hg1': precondition analysis failed | ● |
-| editor | 94:67 | warning | Invalid enum access: EntityType.NO_SUCH_MEMBER | ● |
-| editor | 94:67 | warning | definition.g1: Invalid string (NO_SUCH_MEMBER) for EntityType enum found | ● |
-| editor | 94:67 | warning | definition.g1: Failed operand conversion. | ● |
-| editor | 94:48 | warning | definition.g1: Invalid filter | ● |
-| editor | 101:14 | warning | Nonconforming feature function 'chk20hg2': precondition analysis failed | ● |
-| editor | 104:67 | warning | Invalid enum access: BodyType.NO_SUCH_MEMBER | ● |
-| editor | 104:67 | warning | definition.g2: Invalid string (NO_SUCH_MEMBER) for BodyType enum found | ● |
-| editor | 104:67 | warning | definition.g2: Failed operand conversion. | ● |
-| editor | 104:48 | warning | definition.g2: Invalid filter | ● |
-| editor | 114:67 | warning | Invalid enum access: ActiveSheetMetal.NO_SUCH_MEMBER | ● |
-| editor | 124:67 | warning | Invalid enum access: SketchObject.NO_SUCH_MEMBER | ● |
-| editor | 131:14 | warning | Nonconforming feature function 'chk20hg5': precondition analysis failed | ● |
-| editor | 134:67 | warning | Invalid enum access: QueryFilterCompound.NO_SUCH_MEMBER | ● |
-| editor | 134:67 | warning | definition.g5: Unhandled enum value QueryFilterCompound.NO_SUCH_MEMBER | ● |
-| editor | 134:67 | warning | definition.g5: Failed operand conversion. | ● |
-| editor | 134:48 | warning | definition.g5: Invalid filter | ● |
-| editor | 144:67 | warning | Invalid enum access: SMApplicationType.NO_SUCH_MEMBER | ● |
-| editor | 154:67 | warning | Invalid enum access: InContextObject.NO_SUCH_MEMBER | ● |
-| editor | 171:14 | warning | Nonconforming feature function 'chk20hi': precondition analysis failed | ● |
-| editor | 174:47 | warning | definition.i: Unhandled enum type PartStudioItemType | ● |
-| editor | 174:47 | warning | definition.i: Invalid filter | ● |
-| editor | 183:14 | warning | Nonconforming feature function 'chk20hj': precondition analysis failed | ● |
-| editor | 186:47 | warning | definition.j: Unhandled enum type Chk20hEnum20h | ● |
-| editor | 186:47 | warning | definition.j: Invalid filter | ● |
-| editor | 193:14 | warning | Nonconforming feature function 'chk20hk': precondition analysis failed | ● |
-| editor | 196:47 | warning | definition.k: Invalid filter expression number | ● |
-| editor | 196:47 | warning | definition.k: Invalid filter | ● |
-| editor | 203:14 | warning | Nonconforming feature function 'chk20hl': precondition analysis failed | ● |
-| editor | 206:47 | warning | definition.l: Invalid filter expression array literal | ● |
-| editor | 206:47 | warning | definition.l: Invalid filter | ● |
-| editor | 213:14 | warning | Nonconforming feature function 'chk20hm': precondition analysis failed | ● |
-| editor | 216:66 | warning | definition.m: Unhandled enum type SMProcessType | ● |
-| editor | 216:66 | warning | definition.m: Failed operand conversion. | ● |
-| editor | 216:47 | warning | definition.m: Invalid filter | ● |
-| editor | 225:14 | warning | Nonconforming feature function 'chk20hn': precondition analysis failed | ● |
-| editor | 228:47 | warning | definition.n: Invalid filter expression variable reference | ● |
-| editor | 228:47 | warning | definition.n: Invalid filter | ● |
-| editor | 235:14 | warning | Nonconforming feature function 'chk20ho': precondition analysis failed | ● |
-| editor | 238:66 | warning | definition.o: Invalid filter expression true | ● |
-| editor | 238:66 | warning | definition.o: Failed operand conversion. | ● |
-| editor | 238:47 | warning | definition.o: Invalid filter | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 53:14 | warning | Nonconforming feature function 'chk20hc': precondition analysis failed | ● |  |
+| editor | 56:47 | warning | definition.c: Unhandled enum type SMProcessType | ● |  |
+| editor | 56:47 | warning | definition.c: Invalid filter | ● |  |
+| editor | 63:14 | warning | Nonconforming feature function 'chk20hd': precondition analysis failed | ● |  |
+| editor | 66:47 | warning | definition.d: Invalid filter expression true | ● |  |
+| editor | 66:47 | warning | definition.d: Invalid filter | ● |  |
+| editor | 73:14 | warning | Nonconforming feature function 'chk20he': precondition analysis failed | ● |  |
+| editor | 76:66 | warning | Variable NoSuchEnum20h not found. | ● |  |
+| editor | 76:66 | warning | definition.e: Unhandled enum type NoSuchEnum20h | ● |  |
+| editor | 76:66 | warning | definition.e: Failed operand conversion. | ● |  |
+| editor | 76:47 | warning | definition.e: Invalid filter | ● |  |
+| editor | 93:14 | warning | Nonconforming feature function 'chk20hg1': precondition analysis failed | ● |  |
+| editor | 96:67 | warning | Invalid enum access: EntityType.NO_SUCH_MEMBER | ● |  |
+| editor | 96:67 | warning | definition.g1: Invalid string (NO_SUCH_MEMBER) for EntityType enum found | ● |  |
+| editor | 96:67 | warning | definition.g1: Failed operand conversion. | ● |  |
+| editor | 96:48 | warning | definition.g1: Invalid filter | ● |  |
+| editor | 103:14 | warning | Nonconforming feature function 'chk20hg2': precondition analysis failed | ● |  |
+| editor | 106:67 | warning | Invalid enum access: BodyType.NO_SUCH_MEMBER | ● |  |
+| editor | 106:67 | warning | definition.g2: Invalid string (NO_SUCH_MEMBER) for BodyType enum found | ● |  |
+| editor | 106:67 | warning | definition.g2: Failed operand conversion. | ● |  |
+| editor | 106:48 | warning | definition.g2: Invalid filter | ● |  |
+| editor | 116:67 | warning | Invalid enum access: ActiveSheetMetal.NO_SUCH_MEMBER | ● |  |
+| editor | 126:67 | warning | Invalid enum access: SketchObject.NO_SUCH_MEMBER | ● |  |
+| editor | 133:14 | warning | Nonconforming feature function 'chk20hg5': precondition analysis failed | ● |  |
+| editor | 136:67 | warning | Invalid enum access: QueryFilterCompound.NO_SUCH_MEMBER | ● |  |
+| editor | 136:67 | warning | definition.g5: Unhandled enum value QueryFilterCompound.NO_SUCH_MEMBER | ● |  |
+| editor | 136:67 | warning | definition.g5: Failed operand conversion. | ● |  |
+| editor | 136:48 | warning | definition.g5: Invalid filter | ● |  |
+| editor | 146:67 | warning | Invalid enum access: SMApplicationType.NO_SUCH_MEMBER | ● |  |
+| editor | 156:67 | warning | Invalid enum access: InContextObject.NO_SUCH_MEMBER | ● |  |
+| editor | 173:14 | warning | Nonconforming feature function 'chk20hi': precondition analysis failed | ● |  |
+| editor | 176:47 | warning | definition.i: Unhandled enum type PartStudioItemType | ● |  |
+| editor | 176:47 | warning | definition.i: Invalid filter | ● |  |
+| editor | 185:14 | warning | Nonconforming feature function 'chk20hj': precondition analysis failed | ● |  |
+| editor | 188:47 | warning | definition.j: Unhandled enum type Chk20hEnum20h | ● |  |
+| editor | 188:47 | warning | definition.j: Invalid filter | ● |  |
+| editor | 195:14 | warning | Nonconforming feature function 'chk20hk': precondition analysis failed | ● |  |
+| editor | 198:47 | warning | definition.k: Invalid filter expression number | ● |  |
+| editor | 198:47 | warning | definition.k: Invalid filter | ● |  |
+| editor | 205:14 | warning | Nonconforming feature function 'chk20hl': precondition analysis failed | ● |  |
+| editor | 208:47 | warning | definition.l: Invalid filter expression array literal | ● |  |
+| editor | 208:47 | warning | definition.l: Invalid filter | ● |  |
+| editor | 215:14 | warning | Nonconforming feature function 'chk20hm': precondition analysis failed | ● |  |
+| editor | 218:66 | warning | definition.m: Unhandled enum type SMProcessType | ● |  |
+| editor | 218:66 | warning | definition.m: Failed operand conversion. | ● |  |
+| editor | 218:47 | warning | definition.m: Invalid filter | ● |  |
+| editor | 227:14 | warning | Nonconforming feature function 'chk20hn': precondition analysis failed | ● |  |
+| editor | 230:47 | warning | definition.n: Invalid filter expression variable reference | ● |  |
+| editor | 230:47 | warning | definition.n: Invalid filter | ● |  |
+| editor | 237:14 | warning | Nonconforming feature function 'chk20ho': precondition analysis failed | ● |  |
+| editor | 240:66 | warning | definition.o: Invalid filter expression true | ● |  |
+| editor | 240:66 | warning | definition.o: Failed operand conversion. | ● |  |
+| editor | 240:47 | warning | definition.o: Invalid filter | ● |  |
+| editor | 51:14 | warning | Nonconforming feature function 'chk20hc': precondition analysis failed | ● | ● |
+| editor | 54:47 | warning | definition.c: Unhandled enum type SMProcessType | ● | ● |
+| editor | 54:47 | warning | definition.c: Invalid filter | ● | ● |
+| editor | 61:14 | warning | Nonconforming feature function 'chk20hd': precondition analysis failed | ● | ● |
+| editor | 64:47 | warning | definition.d: Invalid filter expression true | ● | ● |
+| editor | 64:47 | warning | definition.d: Invalid filter | ● | ● |
+| editor | 71:14 | warning | Nonconforming feature function 'chk20he': precondition analysis failed | ● | ● |
+| editor | 74:66 | warning | Variable NoSuchEnum20h not found. | ● | ● |
+| editor | 74:66 | warning | definition.e: Unhandled enum type NoSuchEnum20h | ● | ● |
+| editor | 74:66 | warning | definition.e: Failed operand conversion. | ● | ● |
+| editor | 74:47 | warning | definition.e: Invalid filter | ● | ● |
+| editor | 91:14 | warning | Nonconforming feature function 'chk20hg1': precondition analysis failed | ● | ● |
+| editor | 94:67 | warning | Invalid enum access: EntityType.NO_SUCH_MEMBER | ● | ● |
+| editor | 94:67 | warning | definition.g1: Invalid string (NO_SUCH_MEMBER) for EntityType enum found | ● | ● |
+| editor | 94:67 | warning | definition.g1: Failed operand conversion. | ● | ● |
+| editor | 94:48 | warning | definition.g1: Invalid filter | ● | ● |
+| editor | 101:14 | warning | Nonconforming feature function 'chk20hg2': precondition analysis failed | ● | ● |
+| editor | 104:67 | warning | Invalid enum access: BodyType.NO_SUCH_MEMBER | ● | ● |
+| editor | 104:67 | warning | definition.g2: Invalid string (NO_SUCH_MEMBER) for BodyType enum found | ● | ● |
+| editor | 104:67 | warning | definition.g2: Failed operand conversion. | ● | ● |
+| editor | 104:48 | warning | definition.g2: Invalid filter | ● | ● |
+| editor | 114:67 | warning | Invalid enum access: ActiveSheetMetal.NO_SUCH_MEMBER | ● | ● |
+| editor | 124:67 | warning | Invalid enum access: SketchObject.NO_SUCH_MEMBER | ● | ● |
+| editor | 131:14 | warning | Nonconforming feature function 'chk20hg5': precondition analysis failed | ● | ● |
+| editor | 134:67 | warning | Invalid enum access: QueryFilterCompound.NO_SUCH_MEMBER | ● | ● |
+| editor | 134:67 | warning | definition.g5: Unhandled enum value QueryFilterCompound.NO_SUCH_MEMBER | ● | ● |
+| editor | 134:67 | warning | definition.g5: Failed operand conversion. | ● | ● |
+| editor | 134:48 | warning | definition.g5: Invalid filter | ● | ● |
+| editor | 144:67 | warning | Invalid enum access: SMApplicationType.NO_SUCH_MEMBER | ● | ● |
+| editor | 154:67 | warning | Invalid enum access: InContextObject.NO_SUCH_MEMBER | ● | ● |
+| editor | 171:14 | warning | Nonconforming feature function 'chk20hi': precondition analysis failed | ● | ● |
+| editor | 174:47 | warning | definition.i: Unhandled enum type PartStudioItemType | ● | ● |
+| editor | 174:47 | warning | definition.i: Invalid filter | ● | ● |
+| editor | 183:14 | warning | Nonconforming feature function 'chk20hj': precondition analysis failed | ● | ● |
+| editor | 186:47 | warning | definition.j: Unhandled enum type Chk20hEnum20h | ● | ● |
+| editor | 186:47 | warning | definition.j: Invalid filter | ● | ● |
+| editor | 193:14 | warning | Nonconforming feature function 'chk20hk': precondition analysis failed | ● | ● |
+| editor | 196:47 | warning | definition.k: Invalid filter expression number | ● | ● |
+| editor | 196:47 | warning | definition.k: Invalid filter | ● | ● |
+| editor | 203:14 | warning | Nonconforming feature function 'chk20hl': precondition analysis failed | ● | ● |
+| editor | 206:47 | warning | definition.l: Invalid filter expression array literal | ● | ● |
+| editor | 206:47 | warning | definition.l: Invalid filter | ● | ● |
+| editor | 213:14 | warning | Nonconforming feature function 'chk20hm': precondition analysis failed | ● | ● |
+| editor | 216:66 | warning | definition.m: Unhandled enum type SMProcessType | ● | ● |
+| editor | 216:66 | warning | definition.m: Failed operand conversion. | ● | ● |
+| editor | 216:47 | warning | definition.m: Invalid filter | ● | ● |
+| editor | 225:14 | warning | Nonconforming feature function 'chk20hn': precondition analysis failed | ● | ● |
+| editor | 228:47 | warning | definition.n: Invalid filter expression variable reference | ● | ● |
+| editor | 228:47 | warning | definition.n: Invalid filter | ● | ● |
+| editor | 235:14 | warning | Nonconforming feature function 'chk20ho': precondition analysis failed | ● | ● |
+| editor | 238:66 | warning | definition.o: Invalid filter expression true | ● | ● |
+| editor | 238:66 | warning | definition.o: Failed operand conversion. | ● | ● |
+| editor | 238:47 | warning | definition.o: Invalid filter | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -11596,33 +18318,412 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `1a2c484912d8…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20hc': precondition analysis failed
+
+		51:14   	
+Feature Studio 1
+	
+	
+definition.c: Unhandled enum type SMProcessType
+
+		54:47   	
+Feature Studio 1
+	
+	
+definition.c: Invalid filter
+
+		54:47   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20hd': precondition analysis failed
+
+		61:14   	
+Feature Studio 1
+	
+	
+definition.d: Invalid filter expression true
+
+		64:47   	
+Feature Studio 1
+	
+	
+definition.d: Invalid filter
+
+		64:47   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20he': precondition analysis failed
+
+		71:14   	
+Feature Studio 1
+	
+	
+Variable NoSuchEnum20h not found.
+
+		74:66   	
+Feature Studio 1
+	
+	
+definition.e: Unhandled enum type NoSuchEnum20h
+
+		74:66   	
+Feature Studio 1
+	
+	
+definition.e: Failed operand conversion.
+
+		74:66   	
+Feature Studio 1
+	
+	
+definition.e: Invalid filter
+
+		74:47   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20hg1': precondition analysis failed
+
+		91:14   	
+Feature Studio 1
+	
+	
+Invalid enum access: EntityType.NO_SUCH_MEMBER
+
+		94:67   	
+Feature Studio 1
+	
+	
+definition.g1: Invalid string (NO_SUCH_MEMBER) for EntityType enum found
+
+		94:67   	
+Feature Studio 1
+	
+	
+definition.g1: Failed operand conversion.
+
+		94:67   	
+Feature Studio 1
+	
+	
+definition.g1: Invalid filter
+
+		94:48   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20hg2': precondition analysis failed
+
+		101:14   	
+Feature Studio 1
+	
+	
+Invalid enum access: BodyType.NO_SUCH_MEMBER
+
+		104:67   	
+Feature Studio 1
+	
+	
+definition.g2: Invalid string (NO_SUCH_MEMBER) for BodyType enum found
+
+		104:67   	
+Feature Studio 1
+	
+	
+definition.g2: Failed operand conversion.
+
+		104:67   	
+Feature Studio 1
+	
+	
+definition.g2: Invalid filter
+
+		104:48   	
+Feature Studio 1
+	
+	
+Invalid enum access: ActiveSheetMetal.NO_SUCH_MEMBER
+
+		114:67   	
+Feature Studio 1
+	
+	
+Invalid enum access: SketchObject.NO_SUCH_MEMBER
+
+		124:67   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20hg5': precondition analysis failed
+
+		131:14   	
+Feature Studio 1
+	
+	
+Invalid enum access: QueryFilterCompound.NO_SUCH_MEMBER
+
+		134:67   	
+Feature Studio 1
+	
+	
+definition.g5: Unhandled enum value QueryFilterCompound.NO_SUCH_MEMBER
+
+		134:67   	
+Feature Studio 1
+	
+	
+definition.g5: Failed operand conversion.
+
+		134:67   	
+Feature Studio 1
+	
+	
+definition.g5: Invalid filter
+
+		134:48   	
+Feature Studio 1
+	
+	
+Invalid enum access: SMApplicationType.NO_SUCH_MEMBER
+
+		144:67   	
+Feature Studio 1
+	
+	
+Invalid enum access: InContextObject.NO_SUCH_MEMBER
+
+		154:67   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20hi': precondition analysis failed
+
+		171:14   	
+Feature Studio 1
+	
+	
+definition.i: Unhandled enum type PartStudioItemType
+
+		174:47   	
+Feature Studio 1
+	
+	
+definition.i: Invalid filter
+
+		174:47   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20hj': precondition analysis failed
+
+		183:14   	
+Feature Studio 1
+	
+	
+definition.j: Unhandled enum type Chk20hEnum20h
+
+		186:47   	
+Feature Studio 1
+	
+	
+definition.j: Invalid filter
+
+		186:47   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20hk': precondition analysis failed
+
+		193:14   	
+Feature Studio 1
+	
+	
+definition.k: Invalid filter expression number
+
+		196:47   	
+Feature Studio 1
+	
+	
+definition.k: Invalid filter
+
+		196:47   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20hl': precondition analysis failed
+
+		203:14   	
+Feature Studio 1
+	
+	
+definition.l: Invalid filter expression array literal
+
+		206:47   	
+Feature Studio 1
+	
+	
+definition.l: Invalid filter
+
+		206:47   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20hm': precondition analysis failed
+
+		213:14   	
+Feature Studio 1
+	
+	
+definition.m: Unhandled enum type SMProcessType
+
+		216:66   	
+Feature Studio 1
+	
+	
+definition.m: Failed operand conversion.
+
+		216:66   	
+Feature Studio 1
+	
+	
+definition.m: Invalid filter
+
+		216:47   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20hn': precondition analysis failed
+
+		225:14   	
+Feature Studio 1
+	
+	
+definition.n: Invalid filter expression variable reference
+
+		228:47   	
+Feature Studio 1
+	
+	
+definition.n: Invalid filter
+
+		228:47   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk20ho': precondition analysis failed
+
+		235:14   	
+Feature Studio 1
+	
+	
+definition.o: Invalid filter expression true
+
+		238:66   	
+Feature Studio 1
+	
+	
+definition.o: Failed operand conversion.
+
+		238:66   	
+Feature Studio 1
+	
+	
+definition.o: Invalid filter
+
+		238:47   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 43 a call with too few arguments when an argument's type is not known statically (3132)
 
 `43-call-arity-untyped-argument.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 15:10 | warning | Unused declaration: twoArgs43 | ● |
-| editor | 17:10 | warning | Unused declaration: untypedCtx43 | ● |
-| editor | 22:10 | warning | Unused declaration: typedCtx43 | ● |
-| editor | 27:10 | warning | Unused declaration: typedQuery43 | ● |
-| editor | 32:10 | warning | Unused declaration: untypedQuery43 | ● |
-| editor | 52:9 | warning | Function skPoint with 2 argument(s) not found | ● |
-| editor | 54:17 | warning | Function twoArgs43 with 1 argument(s) not found | ● |
-| editor | 26:10 | warning | Unused declaration: twoArgs43 | ● |
-| editor | 30:10 | warning | Unused declaration: untypedCtx43 | ● |
-| editor | 35:10 | warning | Unused declaration: typedCtx43 | ● |
-| editor | 40:10 | warning | Unused declaration: typedQuery43 | ● |
-| editor | 45:10 | warning | Unused declaration: untypedQuery43 | ● |
-| editor | 65:9 | warning | Function skPoint with 2 argument(s) not found | ● |
-| editor | 67:17 | warning | Function twoArgs43 with 1 argument(s) not found | ● |
-| editor | 27:10 | warning | Unused declaration: twoArgs43 | ● |
-| editor | 31:10 | warning | Unused declaration: untypedCtx43 | ● |
-| editor | 36:10 | warning | Unused declaration: typedCtx43 | ● |
-| editor | 41:10 | warning | Unused declaration: typedQuery43 | ● |
-| editor | 46:10 | warning | Unused declaration: untypedQuery43 | ● |
-| editor | 66:9 | warning | Function skPoint with 2 argument(s) not found | ● |
-| editor | 68:17 | warning | Function twoArgs43 with 1 argument(s) not found | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 15:10 | warning | Unused declaration: twoArgs43 | ● |  |
+| editor | 17:10 | warning | Unused declaration: untypedCtx43 | ● |  |
+| editor | 22:10 | warning | Unused declaration: typedCtx43 | ● |  |
+| editor | 27:10 | warning | Unused declaration: typedQuery43 | ● |  |
+| editor | 32:10 | warning | Unused declaration: untypedQuery43 | ● |  |
+| editor | 52:9 | warning | Function skPoint with 2 argument(s) not found | ● |  |
+| editor | 54:17 | warning | Function twoArgs43 with 1 argument(s) not found | ● |  |
+| editor | 26:10 | warning | Unused declaration: twoArgs43 | ● |  |
+| editor | 30:10 | warning | Unused declaration: untypedCtx43 | ● |  |
+| editor | 35:10 | warning | Unused declaration: typedCtx43 | ● |  |
+| editor | 40:10 | warning | Unused declaration: typedQuery43 | ● |  |
+| editor | 45:10 | warning | Unused declaration: untypedQuery43 | ● |  |
+| editor | 65:9 | warning | Function skPoint with 2 argument(s) not found | ● |  |
+| editor | 67:17 | warning | Function twoArgs43 with 1 argument(s) not found | ● |  |
+| editor | 27:10 | warning | Unused declaration: twoArgs43 | ● | ● |
+| editor | 31:10 | warning | Unused declaration: untypedCtx43 | ● | ● |
+| editor | 36:10 | warning | Unused declaration: typedCtx43 | ● | ● |
+| editor | 41:10 | warning | Unused declaration: typedQuery43 | ● | ● |
+| editor | 46:10 | warning | Unused declaration: untypedQuery43 | ● | ● |
+| editor | 66:9 | warning | Function skPoint with 2 argument(s) not found | ● | ● |
+| editor | 68:17 | warning | Function twoArgs43 with 1 argument(s) not found | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -11816,6 +18917,109 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `e5cb35f54893…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Unused declaration: twoArgs43
+
+		27:10   	
+Feature Studio 1
+	
+	
+Unused declaration: untypedCtx43
+
+		31:10   	
+Feature Studio 1
+	
+	
+Unused declaration: typedCtx43
+
+		36:10   	
+Feature Studio 1
+	
+	
+Unused declaration: typedQuery43
+
+		41:10   	
+Feature Studio 1
+	
+	
+Unused declaration: untypedQuery43
+
+		46:10   	
+Feature Studio 1
+	
+	
+Function skPoint with 2 argument(s) not found
+
+		66:9   	
+Feature Studio 1
+	
+	
+Function twoArgs43 with 1 argument(s) not found
+
+		68:17   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 44 the valid lookup-table form of the documentation (tests/fixtures/pass/soda_lookup_table.fs as it is: header 2960) (header 2960)
 
 `44-lookup-table-valid-form.fs`
@@ -11850,20 +19054,80 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `4d1009cb522c…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 45 the import of a Part Studio of the same document (imports.html: a Part Studio exports (3132)
 
 `45-part-studio-import.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-07 |
-|---|---|---|---|---|
-| editor | 12:1 | warning | Module not found for import: (path : "5c4827037dfdd49592efe95a", version : "6315f4926fa4be3649c956a7") | ● |
-| editor | 12:1 | warning | 5c4827037dfdd49592efe95a@6315f4926fa4be3649c956a7 not found. | ● |
-| editor | 14:25 | error | Variable PS45::build not found. | ● |
-| editor | 23:17 | warning | Variable PS45::build not found. | ● |
-| editor | 18:1 | warning | Module not found for import: (path : "5c4827037dfdd49592efe95a", version : "6315f4926fa4be3649c956a7") | ● |
-| editor | 18:1 | warning | 5c4827037dfdd49592efe95a@6315f4926fa4be3649c956a7 not found. | ● |
-| editor | 20:25 | error | Variable PS45::build not found. | ● |
-| editor | 29:17 | warning | Variable PS45::build not found. | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-07 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 12:1 | warning | Module not found for import: (path : "5c4827037dfdd49592efe95a", version : "6315f4926fa4be3649c956a7") | ● |  |
+| editor | 12:1 | warning | 5c4827037dfdd49592efe95a@6315f4926fa4be3649c956a7 not found. | ● |  |
+| editor | 14:25 | error | Variable PS45::build not found. | ● |  |
+| editor | 23:17 | warning | Variable PS45::build not found. | ● |  |
+| editor | 18:1 | warning | Module not found for import: (path : "5c4827037dfdd49592efe95a", version : "6315f4926fa4be3649c956a7") | ● | ● |
+| editor | 18:1 | warning | 5c4827037dfdd49592efe95a@6315f4926fa4be3649c956a7 not found. | ● | ● |
+| editor | 20:25 | error | Variable PS45::build not found. | ● | ● |
+| editor | 29:17 | warning | Variable PS45::build not found. | ● | ● |
 
 ### harness run 2026-12-07 (parser 3132)
 
@@ -11943,14 +19207,99 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `9fb13a5ea1da…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Module not found for import: (path : "5c4827037dfdd49592efe95a", version : "6315f4926fa4be3649c956a7")
+
+		18:1   	
+Feature Studio 1
+	
+	
+5c4827037dfdd49592efe95a@6315f4926fa4be3649c956a7 not found.
+
+		18:1   	
+Feature Studio 1
+	
+	
+Variable PS45::build not found.
+
+		20:25   	
+Feature Studio 1
+	
+	
+Variable PS45::build not found.
+
+		29:17   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 46 the plain import of another tab of this document that exists and is committed (3132)
 
 `46-import-another-tab.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-08 |
-|---|---|---|---|---|
-| editor | 32:14 | warning | Nonconforming feature function 'chk46': precondition analysis failed | ● |
-| editor | 35:30 | warning | definition.choice: Enum used as parameter type must be exported | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-08 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 32:14 | warning | Nonconforming feature function 'chk46': precondition analysis failed | ● | ● |
+| editor | 35:30 | warning | definition.choice: Enum used as parameter type must be exported | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -11996,16 +19345,92 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `8a0e8601f4c7…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk46': precondition analysis failed
+
+		32:14   	
+Feature Studio 1
+	
+	
+definition.choice: Enum used as parameter type must be exported
+
+		35:30   	
+Feature Studio 1
+
+		18:1   	
+b74348fe8f9f7332da84bef5
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 46b companion of 46: the invalid uses under the plain import of the tab (3132)
 
 `46b-import-another-tab-errors.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-08 |
-|---|---|---|---|---|
-| editor | 24:19 | warning | Variable scratchHidden not found. | ● |
-| editor | 25:19 | warning | Variable noSuchName46 not found. | ● |
-| editor | 26:19 | warning | Function scratchFunction with 2 argument(s) not found | ● |
-| editor | 27:19 | warning | Invalid enum access: ScratchEnum.GAMMA | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-08 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 24:19 | warning | Variable scratchHidden not found. | ● | ● |
+| editor | 25:19 | warning | Variable noSuchName46 not found. | ● | ● |
+| editor | 26:19 | warning | Function scratchFunction with 2 argument(s) not found | ● | ● |
+| editor | 27:19 | warning | Invalid enum access: ScratchEnum.GAMMA | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -12062,15 +19487,103 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `9d586bc4b8c6…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Variable scratchHidden not found.
+
+		24:19   	
+Feature Studio 1
+	
+	
+Variable noSuchName46 not found.
+
+		25:19   	
+Feature Studio 1
+	
+	
+Function scratchFunction with 2 argument(s) not found
+
+		26:19   	
+Feature Studio 1
+	
+	
+Invalid enum access: ScratchEnum.GAMMA
+
+		27:19   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 46c the namespaced import of another tab of this document that exists and is committed (3132)
 
 `46c-namespaced-import-another-tab.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-08 |
-|---|---|---|---|---|
-| editor | 29:27 | error | Variable T46::scratchHidden not found. | ● |
-| editor | 30:28 | error | Variable T46::noSuchMember46 not found. | ● |
-| editor | 31:26 | error | Function T46::scratchFunction with 2 argument(s) not found | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-08 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 29:27 | error | Variable T46::scratchHidden not found. | ● | ● |
+| editor | 30:28 | error | Variable T46::noSuchMember46 not found. | ● | ● |
+| editor | 31:26 | error | Function T46::scratchFunction with 2 argument(s) not found | ● | ● |
+| editor | 24:1 | warning | Module not found for import: (path : "496837450ae53b0b1f5abc67", version : "000000000000000000000000") |  | ● |
+| editor | 24:1 | warning | 496837450ae53b0b1f5abc67@000000000000000000000000 not found. |  | ● |
+| editor | 32:31 | error | Variable T46v::scratchPlain not found. |  | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -12120,6 +19633,103 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `e7fa48a67169…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Module not found for import: (path : "496837450ae53b0b1f5abc67", version : "000000000000000000000000")
+
+		24:1   	
+Feature Studio 1
+	
+	
+496837450ae53b0b1f5abc67@000000000000000000000000 not found.
+
+		24:1   	
+Feature Studio 1
+	
+	
+Variable T46::scratchHidden not found.
+
+		29:27   	
+Feature Studio 1
+	
+	
+Variable T46::noSuchMember46 not found.
+
+		30:28   	
+Feature Studio 1
+	
+	
+Function T46::scratchFunction with 2 argument(s) not found
+
+		31:26   	
+Feature Studio 1
+	
+	
+Variable T46v::scratchPlain not found.
+
+		32:31   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 46d an enum supplied by a resolved import of another tab as a parameter type, under `export import` (3132)
 
 `46d-export-import-enum-parameter.fs`
@@ -12147,15 +19757,75 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `f942f8d3a5a0…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 46e the tab's exported enum as a parameter type through the namespaced import (`is NS::Enum`) (3132)
 
 `46e-namespaced-enum-parameter.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-08 |
-|---|---|---|---|---|
-| editor | 24:14 | warning | Nonconforming feature function 'chk46e': precondition analysis failed | ● |
-| editor | 27:30 | warning | definition.choice: Enum used as parameter type must be exported | ● |
-| editor | 30:62 | warning | Invalid enum access: T46::ScratchEnum.GAMMA | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-08 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 24:14 | warning | Nonconforming feature function 'chk46e': precondition analysis failed | ● | ● |
+| editor | 27:30 | warning | definition.choice: Enum used as parameter type must be exported | ● | ● |
+| editor | 30:62 | warning | Invalid enum access: T46::ScratchEnum.GAMMA | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -12208,14 +19878,96 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `27f18696bdbe…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk46e': precondition analysis failed
+
+		24:14   	
+Feature Studio 1
+	
+	
+definition.choice: Enum used as parameter type must be exported
+
+		27:30   	
+Feature Studio 1
+
+		   	
+Feature Studio 1
+	
+	
+Invalid enum access: T46::ScratchEnum.GAMMA
+
+		30:62   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 47 the bracketed form of a type declaration (`type X [...]`) (3132)
 
 `47-type-declaration-brackets.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-08 |
-|---|---|---|---|---|
-| editor | 19:11 | error | missing NUMBER at ']' | ● |
-| editor | 23:11 | error | mismatched input 'x' expecting NUMBER | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-08 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 19:11 | error | missing NUMBER at ']' | ● | ● |
+| editor | 23:11 | error | mismatched input 'x' expecting NUMBER | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -12251,13 +20003,86 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `11f1da3b7cca…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+missing NUMBER at ']'
+
+		19:11   	
+Feature Studio 1
+	
+	
+mismatched input 'x' expecting NUMBER
+
+		23:11   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 48 the order of `export` and `annotation` on a declaration (3132)
 
 `48-export-annotation-order.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-08 |
-|---|---|---|---|---|
-| editor | 16:8 | error | mismatched input 'annotation' expecting {'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-08 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 16:8 | error | mismatched input 'annotation' expecting {'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -12286,14 +20111,81 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `cf94291a9090…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+mismatched input 'annotation' expecting {'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}
+
+		16:8   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 49 the statement form of `switch` (arms separated by `;`) (3132)
 
 `49-switch-statement-form.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-08 |
-|---|---|---|---|---|
-| editor | 16:35 | error | mismatched input ';' expecting {',', '}'} | ● |
-| editor | 16:39 | error | no viable alternative at input '2 :' | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-08 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 16:35 | error | mismatched input ';' expecting {',', '}'} | ● | ● |
+| editor | 16:39 | error | no viable alternative at input '2 :' | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -12330,13 +20222,86 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `7b9e57bb70fe…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+mismatched input ';' expecting {',', '}'}
+
+		16:35   	
+Feature Studio 1
+	
+	
+no viable alternative at input '2 :'
+
+		16:39   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 50 the `typeconvert` keyword (3132)
 
 `50-typeconvert-keyword.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-08 |
-|---|---|---|---|---|
-| editor | 15:13 | error | extraneous input 'typeconvert' expecting TOP_SEMI | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-08 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 15:13 | error | extraneous input 'typeconvert' expecting TOP_SEMI | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -12365,13 +20330,80 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `6ef4daf2c39b…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+extraneous input 'typeconvert' expecting TOP_SEMI
+
+		15:13   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 51 a `\\u` escape that is half of a surrogate pair (3132)
 
 `51-unicode-escape-surrogate-pair.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-08 |
-|---|---|---|---|---|
-| editor | 15:10 | warning | Unused declaration: f51 | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-08 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 15:10 | warning | Unused declaration: f51 | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -12402,14 +20434,81 @@ Monitor
 
 </details>
 
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `ca487332c048…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Unused declaration: f51
+
+		15:10   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## 52 the postfix `++` on an operand that cannot be assigned to (3132)
 
 `52-postfix-increment-operand.fs`
 
-| stage | line:col | Onshape | notice | harness 2026-12-08 |
-|---|---|---|---|---|
-| editor | 19:5 | error | Autoincrement operators (++ and --) are not allowed | ● |
-| editor | 20:5 | error | Autoincrement operators (++ and --) are not allowed | ● |
+| stage | line:col | Onshape | notice | harness 2026-12-08 | harness 2026-12-13 |
+|---|---|---|---|---|---|
+| editor | 19:5 | error | Autoincrement operators (++ and --) are not allowed | ● | ● |
+| editor | 20:5 | error | Autoincrement operators (++ and --) are not allowed | ● | ● |
 
 The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
 
@@ -12441,6 +20540,162 @@ Autoincrement operators (++ and --) are not allowed
 Feature Studio 1
 Monitor
   Part Studio 1
+```
+
+</details>
+
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `053b5d183142…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Autoincrement operators (++ and --) are not allowed
+
+		19:5   	
+Feature Studio 1
+	
+	
+Autoincrement operators (++ and --) are not allowed
+
+		20:5   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 53 `+` and `-` between values no declared overload takes: a quantity and a bare number, a vector and a scalar (3132)
+
+`53-operator-operand-kinds.fs`
+
+Verdict (v4): Onshape marks none of the lines and evaluates no top-level constant while it compiles: each linter finding is beyond Onshape static.
+
+No notices in any run (clean in Onshape).
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | warning | `unit-dimension-mismatch` | 23:40 | cannot mix unitless `number` with angle `ValueWithUnits` (no `(number, ValueWithUnits)` operator exists; multiply the unitless number by a unit such as `millimeter`) … | **linter-only**: beyond Onshape static: Onshape marks nothing here (check 53); the sum throws at regeneration (ORCA A1: `Can not add number and ValueWithUnits (map).`) and Onshape reports it only then |
+| 2 | warning | `unit-dimension-mismatch` | 24:40 | cannot mix unitless `number` with angle `ValueWithUnits` (no `(number, ValueWithUnits)` operator exists; multiply the unitless number by a unit such as `millimeter`) … | **linter-only**: beyond Onshape static: Onshape marks nothing here (check 53); the sum throws at regeneration (ORCA A1: `Can not add number and ValueWithUnits (map).`) and Onshape reports it only then |
+| 3 | warning | `unit-dimension-mismatch` | 25:40 | cannot add or subtract a `Vector` and length `ValueWithUnits` (no `(Vector, ValueWithUnits)` operator exists; `vector.fs` declares `operator+` and `operator-` for two `Vector` only) … | **linter-only**: beyond Onshape static: Onshape marks nothing here (check 53); no declared operator takes a `Vector` and a scalar (`vector.fs`), and regeneration was not observed |
+| 4 | warning | `unit-dimension-mismatch` | 26:38 | cannot add or subtract a `Vector` and unitless `number` (no `(Vector, number)` operator exists; `vector.fs` declares `operator+` and `operator-` for two `Vector` only) … | **linter-only**: beyond Onshape static: Onshape marks nothing here (check 53); no declared operator takes a `Vector` and a scalar (`vector.fs`), and regeneration was not observed |
+| 5 | warning | `unit-dimension-mismatch` | 34:9 | cannot mix unitless `number` with `ValueWithUnits` (no `(number, ValueWithUnits)` operator exists; multiply the unitless number by a unit such as `millimeter`) … | **linter-only**: beyond Onshape static: Onshape marks nothing here (check 53); the sum throws at regeneration (ORCA A1: `Can not add number and ValueWithUnits (map).`) and Onshape reports it only then |
+| 6 | warning | `unit-dimension-mismatch` | 36:9 | cannot mix unitless `number` with `ValueWithUnits` (no `(number, ValueWithUnits)` operator exists; multiply the unitless number by a unit such as `millimeter`) … | **linter-only**: beyond Onshape static: Onshape marks nothing here (check 53); the sum throws at regeneration (ORCA A1: `Can not add number and ValueWithUnits (map).`) and Onshape reports it only then |
+| 7 | warning | `unit-dimension-mismatch` | 43:15 | cannot mix unitless `number` with `ValueWithUnits` (no `(number, ValueWithUnits)` operator exists; multiply the unitless number by a unit such as `millimeter`) … | **linter-only**: beyond Onshape static: Onshape marks nothing here (check 53); the sum throws at regeneration (ORCA A1: `Can not add number and ValueWithUnits (map).`) and Onshape reports it only then |
+| 8 | warning | `unit-dimension-mismatch` | 44:15 | cannot add or subtract a `Vector` and length `ValueWithUnits` (no `(Vector, ValueWithUnits)` operator exists; `vector.fs` declares `operator+` and `operator-` for two `Vector` only) … | **linter-only**: beyond Onshape static: Onshape marks nothing here (check 53); no declared operator takes a `Vector` and a scalar (`vector.fs`), and regeneration was not observed |
+| 9 | warning | `unit-dimension-mismatch` | 45:15 | cannot add or subtract length `ValueWithUnits` and a `Vector` (no `(ValueWithUnits, Vector)` operator exists; `vector.fs` declares `operator+` and `operator-` for two `Vector` only) … | **linter-only**: beyond Onshape static: Onshape marks nothing here (check 53); no declared operator takes a `Vector` and a scalar (`vector.fs`), and regeneration was not observed |
+| 10 | warning | `unit-dimension-mismatch` | 46:15 | cannot add or subtract a `Vector` and length `ValueWithUnits` (no `(Vector, ValueWithUnits)` operator exists; `vector.fs` declares `operator+` and `operator-` for two `Vector` only) … | **linter-only**: beyond Onshape static: Onshape marks nothing here (check 53); no declared operator takes a `Vector` and a scalar (`vector.fs`), and regeneration was not observed |
+
+### harness run 2026-12-13 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `d8983cfcfcb0…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
 ```
 
 </details>

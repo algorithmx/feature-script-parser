@@ -41,3 +41,8 @@ export const docForms = defineFeature(function(context is Context, id is Id, def
     }
     {
     });
+
+// The same statement cannot be computed either: `definition.len` is a length (the `isLength` specification above), so
+// adding a bare number to it fails (refactor phase 2: a feature parameter is what its
+// precondition established, inside the precondition too).
+// expect: unit-dimension-mismatch @ 40

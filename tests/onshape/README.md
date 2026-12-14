@@ -1,7 +1,8 @@
 # Onshape evidence
 
 Everything here was written for this repo and run in Onshape FeatureScript 3132 (Feature
-Studios in a private document); no third-party code.
+Studios in a private document); no third-party code. The checks were run again on 2026-12-13
+with the account's parser at 3149 and read the same (`PROBE.md`).
 
 * `cases/`: the 45 calibration cases (`NN-slug.fs`), `MANIFEST.md` (what each case tests,
   the markers expected, the doc sections), `results.csv` and `results/batch*.md` (what
@@ -9,11 +10,12 @@ Studios in a private document); no third-party code.
   `apply_version.sh` (stamps a `FeatureScript` version into copies for pasting) and
   `tools/` (`gen.py` regenerates the cases and the manifest from `cases_[abc].py`;
   `build_results_csv.py` builds `results.csv` from the batch notes).
-* `checks/`: one file per question about Onshape's static behaviour (76 files: 70 after the
+* `checks/`: one file per question about Onshape's static behaviour (77 files: 70 after the
   v6 round — 62 re-captured with their final header, then 43 `call-arity` on a std `const`
   function literal, 44 the valid lookup-table form, 45 the import of a Part Studio, and
   46–46e the import of another tab of the document, plain, namespaced and as an enum
-  parameter type — and six grammar questions of the session of 2026-12-08, checks 47–52),
+  parameter type — six grammar questions of the session of 2026-12-08, checks 47–52, and
+  check 53 of the session of 2026-12-13, the operand kinds `+` and `-` take),
   each
   with its header (`// CHECK`, `// WHY`, the linter's state before the check, `// OBSERVE`,
   the final `// LINTER:` / `// DECISION:`), `results.json` (every run with the file's sha256

@@ -20,10 +20,11 @@
 //! body, never from its name.
 
 use crate::ast_util::strip_paren;
+use crate::const_eval::{ConstEval, ConstValue, LocalValue};
+use crate::facts_ir::Call;
 use crate::model::{ModuleModel, NsKind};
 use crate::operations::HelperSummary;
 use crate::scope::literal_key;
-use crate::units::length_unit_mm;
 use crate::{Budget, Finding};
 use fs_syntax::ast::*;
 use fs_syntax::visit::{self, Visitor};
@@ -54,13 +55,14 @@ struct Section<'a> {
 }
 
 pub fn check(module: &Module, model: &ModuleModel, helpers: &HashMap<String, HelperSummary>, budget: &Budget, out: &mut Vec<Finding>) {
+    let mut consts = ConstEval::new(model);
     // 1. Chains of literal `skLineSegment` calls, and the pairwise-loft advisory.
     for (params, body) in top_level_bodies(module) {
         if budget.exhausted() {
             return;
         }
         let callees = Callees::new(model, declared_names(params, body));
-        check_inline_sk_line_segments(body, &callees, out);
+        check_inline_sk_line_segments(body, &callees, &mut consts, out);
         check_pairwise_loft_loop(body, &callees, helpers, out);
     }
     // 2. Literal arrays whose values reach a closed sketch loop.
@@ -92,24 +94,6 @@ fn top_level_bodies(module: &Module) -> Vec<(&[Param], &Block)> {
         }
     }
     bodies
-}
-
-/// A callee and the arguments it is given (`a->f(b)` reads as `f(a, b)`). A
-/// call in parentheses is that call.
-fn split_call(expr: &Expr) -> Option<(&Expr, Vec<&Expr>)> {
-    match &strip_paren(expr).kind {
-        ExprKind::Call { callee, args } => Some((callee.as_ref(), args.iter().collect())),
-        ExprKind::Pipe { receiver, call } => match &strip_paren(call).kind {
-            ExprKind::Call { callee, args } => {
-                let mut all = Vec::with_capacity(args.len().saturating_add(1));
-                all.push(receiver.as_ref());
-                all.extend(args.iter());
-                Some((callee.as_ref(), all))
-            }
-            _ => None,
-        },
-        _ => None,
-    }
 }
 
 /// The expressions directly inside `e`. Those of a nested function or lambda
@@ -273,17 +257,19 @@ impl<'m, 'a> Callees<'m, 'a> {
     }
 }
 
-fn check_inline_sk_line_segments(block: &Block, callees: &Callees, out: &mut Vec<Finding>) {
-    struct InlineScan<'c, 'm, 'a, 'o> {
+fn check_inline_sk_line_segments<'m, 'a>(block: &Block, callees: &Callees<'m, 'a>, consts: &mut ConstEval<'m, 'a>, out: &mut Vec<Finding>) {
+    struct InlineScan<'v, 'c, 'm, 'a, 'o> {
         callees: &'c Callees<'m, 'a>,
+        consts: &'c mut ConstEval<'m, 'a>,
         out: &'o mut Vec<Finding>,
+        _marker: std::marker::PhantomData<&'v ()>,
     }
-    impl<'a> Visitor<'a> for InlineScan<'_, '_, 'a, '_> {
-        fn visit_block(&mut self, block: &'a Block) {
+    impl<'v> Visitor<'v> for InlineScan<'v, '_, '_, '_, '_> {
+        fn visit_block(&mut self, block: &'v Block) {
             let mut segs: Vec<(Point2, Point2, Span)> = Vec::new();
             for stmt in &block.stmts {
                 if let StmtKind::Expr(expr) = &stmt.kind {
-                    if let Some((start, end)) = extract_sk_line_segment(expr, self.callees) {
+                    if let Some((start, end)) = extract_sk_line_segment(expr, self.callees, &mut *self.consts) {
                         segs.push((start, end, expr.span));
                         continue;
                     }
@@ -294,7 +280,7 @@ fn check_inline_sk_line_segments(block: &Block, callees: &Callees, out: &mut Vec
             flush_inline_chain(&mut segs, self.out);
         }
     }
-    let mut scan = InlineScan { callees, out };
+    let mut scan = InlineScan { callees, consts, out, _marker: std::marker::PhantomData };
     scan.visit_block(block);
 }
 
@@ -334,7 +320,7 @@ fn check_pairwise_loft_loop(block: &Block, callees: &Callees, helpers: &HashMap<
             }
         }
         fn visit_expr(&mut self, expr: &'a Expr) {
-            if let Some((callee, args)) = split_call(expr) {
+            if let Some((callee, args)) = Call::parts(expr) {
                 match self.callees.std_name(callee) {
                     Some("opBoolean") => {
                         if args.get(2).is_some_and(|def| union_operation(def, self.callees)) {
@@ -365,7 +351,7 @@ fn check_pairwise_loft_loop(block: &Block, callees: &Callees, helpers: &HashMap<
         fn visit_expr(&mut self, expr: &'a Expr) {
             match &expr.kind {
                 ExprKind::Call { .. } | ExprKind::Pipe { .. } => {
-                    if let Some((callee, args)) = split_call(expr) {
+                    if let Some((callee, args)) = Call::parts(expr) {
                         let two_profiles = args.get(2).is_some_and(|def| match &strip_paren(def).kind {
                             ExprKind::Map(entries) => entries.iter().any(|en| {
                                 literal_key(&en.key).as_deref() == Some("profileSubqueries")
@@ -380,7 +366,7 @@ fn check_pairwise_loft_loop(block: &Block, callees: &Callees, helpers: &HashMap<
                 }
                 ExprKind::Assign { op: AssignOp::Assign, target, value } => {
                     if let ExprKind::Ident(tname) = &strip_paren(target).kind {
-                        if let Some((callee, args)) = split_call(value) {
+                        if let Some((callee, args)) = Call::parts(value) {
                             if self.callees.std_name(callee) == Some("append")
                                 && args.first().is_some_and(|a| matches!(&strip_paren(a).kind, ExprKind::Ident(an) if an == tname))
                             {
@@ -417,6 +403,8 @@ fn check_pairwise_loft_loop(block: &Block, callees: &Callees, helpers: &HashMap<
 struct Literal<'a> {
     name: &'a str,
     init: &'a Expr,
+    /// The function it is declared in (`None`: at the module's top level).
+    unit: Option<usize>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -436,12 +424,12 @@ impl Kind {
 }
 
 /// Is `init` a literal this pass can check?
-fn literal_kind(init: &Expr) -> Option<Kind> {
+fn literal_kind(consts: &mut ConstEval, init: &Expr, declared: Option<&HashSet<&str>>) -> Option<Kind> {
     let ExprKind::Array(items) = &strip_paren(init).kind else { return None };
-    if (4..=MAX_POLYGON_VERTICES).contains(&items.len()) && items.iter().all(|item| extract_point2(item).is_some()) {
+    if (4..=MAX_POLYGON_VERTICES).contains(&items.len()) && items.iter().all(|item| point2(consts, item, declared).is_some()) {
         return Some(Kind::Ring);
     }
-    extract_section_table(items).is_some().then_some(Kind::Table)
+    extract_section_table(consts, items, declared).is_some().then_some(Kind::Table)
 }
 
 /// How a value stands to the array it comes from. The array is a table of
@@ -661,6 +649,7 @@ impl<'a> Walk<'a> {
 
 struct ProfileFlow<'a, 'm> {
     model: &'m ModuleModel<'a>,
+    consts: ConstEval<'m, 'a>,
     units: Vec<Unit<'a>>,
     /// The units holding a function of that name.
     named: HashMap<&'a str, Vec<usize>>,
@@ -714,7 +703,7 @@ impl<'a> Visitor<'a> for Collector<'a> {
                         if let Some(name) = name.filter(|name| !self.by_name.contains_key(name)) {
                             let idx = self.literals.len();
                             self.by_name.insert(name, idx);
-                            self.literals.push(Literal { name, init });
+                            self.literals.push(Literal { name, init, unit: None });
                         }
                     }
                     ExprKind::Ident(target) => {
@@ -821,7 +810,7 @@ struct LoftScan<'c, 'a, 'm> {
 impl<'a> Visitor<'a> for LoftScan<'_, 'a, '_> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         if let StmtKind::Const(d) = &stmt.kind {
-            if let Some((callee, args)) = d.init.as_ref().and_then(split_call) {
+            if let Some((callee, args)) = d.init.as_ref().and_then(Call::parts) {
                 if let Resolved::Std(name) = self.ctx.resolve(self.unit, callee) {
                     if NEW_SKETCHES.contains(&name) {
                         if let Some(ExprKind::Ident(id)) = args.get(1).map(|arg| &strip_paren(arg).kind) {
@@ -854,7 +843,7 @@ impl<'a> Visitor<'a> for LoftScan<'_, 'a, '_> {
                 }
             }
             ExprKind::Call { .. } | ExprKind::Pipe { .. } => {
-                if let Some((callee, args)) = split_call(expr) {
+                if let Some((callee, args)) = Call::parts(expr) {
                     match self.ctx.resolve(self.unit, callee) {
                         Resolved::Std("opLoft") => self.loft(args.get(2).copied()),
                         Resolved::Local(unit) => self.lofted_arguments(unit, &args),
@@ -885,7 +874,7 @@ impl<'a> LoftScan<'_, 'a, '_> {
 
     /// The IDs of the sketches whose regions an expression holds (`qSketchRegion(id)`).
     fn region_ids(&self, expr: &'a Expr, ids: &mut BTreeSet<&'a str>) {
-        if let Some((callee, args)) = split_call(expr) {
+        if let Some((callee, args)) = Call::parts(expr) {
             if let Resolved::Std("qSketchRegion") = self.ctx.resolve(self.unit, callee) {
                 if let Some(ExprKind::Ident(id)) = args.first().map(|arg| &strip_paren(arg).kind) {
                     if self.declared(id) {
@@ -942,6 +931,7 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
         let literals = collector.literals.len();
         Self {
             model,
+            consts: ConstEval::new(model),
             units: collector.units,
             named,
             literals: collector.literals,
@@ -1120,7 +1110,10 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
         if let Some(kind) = self.kinds.get(literal).copied().flatten() {
             return Some(kind);
         }
-        let kind = self.literals.get(literal).and_then(|literal| literal_kind(literal.init));
+        let kind = self
+            .literals
+            .get(literal)
+            .and_then(|literal| literal_kind(&mut self.consts, literal.init, declared_of(&self.units, literal.unit)));
         if let Some(slot) = self.kinds.get_mut(literal) {
             *slot = kind;
         }
@@ -1213,13 +1206,14 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
         Lofting { ids, handles }
     }
 
-    fn report(&self, budget: &Budget, out: &mut Vec<Finding>) {
+    fn report(&mut self, budget: &Budget, out: &mut Vec<Finding>) {
         for (idx, literal) in self.literals.iter().enumerate() {
             if budget.exhausted() {
                 return;
             }
             if let Some(Some(lofted)) = self.ground.get(idx) {
-                check_literal_table_or_ring(literal.init, literal.name, *lofted, out);
+                let declared = declared_of(&self.units, literal.unit);
+                check_literal_table_or_ring(&mut self.consts, literal.init, literal.name, declared, *lofted, out);
             }
         }
     }
@@ -1334,12 +1328,12 @@ fn read_stmt<'a, 'm>(ctx: &mut ProfileFlow<'a, 'm>, walk: &mut Walk<'a>, stmt: &
 /// sections is a literal of its own; any other array is read from its elements.
 fn declaration_flows<'a, 'm>(ctx: &mut ProfileFlow<'a, 'm>, walk: &mut Walk<'a>, decl: &'a VarDecl, init: &'a Expr) -> Flows {
     let ExprKind::Array(items) = &strip_paren(init).kind else { return flows_of(ctx, walk, init) };
-    if let Some(kind) = literal_kind(init) {
+    if let Some(kind) = literal_kind(&mut ctx.consts, init, declared_of(&ctx.units, Some(walk.unit))) {
         let idx = match ctx.local_literals.get(&decl.span.start) {
             Some(&idx) => idx,
             None => {
                 let idx = ctx.literals.len();
-                ctx.literals.push(Literal { name: decl.name.name.as_str(), init });
+                ctx.literals.push(Literal { name: decl.name.name.as_str(), init, unit: Some(walk.unit) });
                 ctx.kinds.push(Some(kind));
                 ctx.ground.push(None);
                 ctx.local_literals.insert(decl.span.start, idx);
@@ -1383,7 +1377,7 @@ fn flows_of<'a, 'm>(ctx: &mut ProfileFlow<'a, 'm>, walk: &mut Walk<'a>, e: &'a E
 }
 
 fn call_flows<'a, 'm>(ctx: &mut ProfileFlow<'a, 'm>, walk: &mut Walk<'a>, e: &'a Expr) -> Flows {
-    let Some((callee, args)) = split_call(e) else {
+    let Some((callee, args)) = Call::parts(e) else {
         for child in child_exprs(e) {
             flows_of(ctx, walk, child);
         }
@@ -1675,9 +1669,21 @@ fn assign_flows<'a, 'm>(ctx: &mut ProfileFlow<'a, 'm>, walk: &mut Walk<'a>, e: &
 // The 2D checks
 // ---------------------------------------------------------------------------
 
-fn check_literal_table_or_ring(expr: &Expr, name: &str, is_loft: bool, out: &mut Vec<Finding>) {
+/// Is a ring of literal points self-intersecting, and is a table of literal
+/// sections well-formed? `declared` are the names of the scope the literal is
+/// read in (a parameter or local of it hides the module's constants).
+fn check_literal_table_or_ring(
+    consts: &mut ConstEval,
+    expr: &Expr,
+    name: &str,
+    declared: Option<&HashSet<&str>>,
+    is_loft: bool,
+    out: &mut Vec<Finding>,
+) {
     let e = strip_paren(expr);
-    let ExprKind::Array(items) = &e.kind else { return };
+    let ExprKind::Array(items) = &e.kind else {
+        return;
+    };
     if items.is_empty() {
         return;
     }
@@ -1687,7 +1693,7 @@ fn check_literal_table_or_ring(expr: &Expr, name: &str, is_loft: bool, out: &mut
         let mut pts = Vec::with_capacity(items.len());
         let mut all_pts = true;
         for item in items {
-            if let Some(pt) = extract_point2(item) {
+            if let Some(pt) = point2(consts, item, declared) {
                 pts.push(pt);
             } else {
                 all_pts = false;
@@ -1707,12 +1713,12 @@ fn check_literal_table_or_ring(expr: &Expr, name: &str, is_loft: bool, out: &mut
     }
 
     // Try section table: array of map literals, each with a numeric station key and a 2D point array key.
-    if let Some(sections) = extract_section_table(items) {
+    if let Some(sections) = extract_section_table(consts, items, declared) {
         check_section_table(&sections, name, is_loft, out);
     }
 }
 
-fn extract_section_table<'a>(items: &'a [Expr]) -> Option<Vec<Section<'a>>> {
+fn extract_section_table<'a>(consts: &mut ConstEval, items: &'a [Expr], declared: Option<&HashSet<&str>>) -> Option<Vec<Section<'a>>> {
     if items.len() < 2 {
         return None;
     }
@@ -1723,10 +1729,12 @@ fn extract_section_table<'a>(items: &'a [Expr]) -> Option<Vec<Section<'a>>> {
     let mut num_keys = Vec::new();
     let mut pts_keys = Vec::new();
     for en in first_entries {
-        let Some(k) = literal_key(&en.key) else { continue };
-        if eval_literal_number(&en.value).is_some() {
+        let Some(k) = literal_key(&en.key) else {
+            continue;
+        };
+        if station(consts, &en.value, declared).is_some() {
             num_keys.push(k);
-        } else if extract_point2_array(&en.value).is_some() {
+        } else if point2_array(consts, &en.value, declared).is_some() {
             pts_keys.push(k);
         }
     }
@@ -1739,8 +1747,8 @@ fn extract_section_table<'a>(items: &'a [Expr]) -> Option<Vec<Section<'a>>> {
         let ExprKind::Map(entries) = &u.kind else { return None };
         let pos_expr = entries.iter().find(|en| literal_key(&en.key).as_deref() == Some(pos_key.as_str()))?;
         let pts_expr = entries.iter().find(|en| literal_key(&en.key).as_deref() == Some(pts_key.as_str()))?;
-        let pos = eval_literal_number(&pos_expr.value)?;
-        let points = extract_point2_array(&pts_expr.value)?;
+        let pos = station(consts, &pos_expr.value, declared)?;
+        let points = point2_array(consts, &pts_expr.value, declared)?;
         if points.len() > MAX_POLYGON_VERTICES {
             return None;
         }
@@ -1882,8 +1890,8 @@ fn flush_inline_chain(segs: &mut Vec<(Point2, Point2, Span)>, out: &mut Vec<Find
     segs.clear();
 }
 
-fn extract_sk_line_segment(expr: &Expr, callees: &Callees) -> Option<(Point2, Point2)> {
-    let (callee, args) = split_call(expr)?;
+fn extract_sk_line_segment(expr: &Expr, callees: &Callees, consts: &mut ConstEval) -> Option<(Point2, Point2)> {
+    let (callee, args) = Call::parts(expr)?;
     if callees.std_name(callee) != Some("skLineSegment") {
         return None;
     }
@@ -1891,108 +1899,48 @@ fn extract_sk_line_segment(expr: &Expr, callees: &Callees) -> Option<(Point2, Po
     let ExprKind::Map(entries) = &strip_paren(def).kind else { return None };
     let start_e = entries.iter().find(|en| literal_key(&en.key).as_deref() == Some("start"))?;
     let end_e = entries.iter().find(|en| literal_key(&en.key).as_deref() == Some("end"))?;
-    Some((extract_point2(&start_e.value)?, extract_point2(&end_e.value)?))
+    let declared = &callees.shadowed;
+    Some((point2(consts, &start_e.value, Some(declared))?, point2(consts, &end_e.value, Some(declared))?))
 }
 
-fn extract_point2_array(expr: &Expr) -> Option<Vec<Point2>> {
-    let ExprKind::Array(items) = &strip_paren(expr).kind else { return None };
-    if items.len() < 3 {
-        return None;
-    }
-    let mut pts = Vec::with_capacity(items.len());
-    for item in items {
-        pts.push(extract_point2(item)?);
-    }
-    Some(pts)
+/// The names the function a literal is declared in declares: a constant of
+/// the module is read through them.
+fn declared_of<'u, 'a>(units: &'u [Unit<'a>], unit: Option<usize>) -> Option<&'u HashSet<&'a str>> {
+    unit.and_then(|unit| units.get(unit)).map(|unit| &unit.declared)
 }
 
-fn extract_point2(expr: &Expr) -> Option<Point2> {
-    let e = strip_paren(expr);
-    match &e.kind {
-        ExprKind::Binary { op: BinaryOp::Mul, lhs, rhs } => {
-            if let Some(scale) = eval_length_scale(rhs) {
-                let p = extract_point2(lhs)?;
-                return Some(Point2 { x: p.x * scale, y: p.y * scale });
-            }
-            if let Some(scale) = eval_length_scale(lhs) {
-                let p = extract_point2(rhs)?;
-                return Some(Point2 { x: p.x * scale, y: p.y * scale });
-            }
-            None
+/// How a name of the scope a literal is read in resolves before the module's constants.
+fn scope_of<'d>(declared: Option<&'d HashSet<&str>>) -> impl Fn(&str) -> LocalValue + 'd {
+    move |name| {
+        if declared.is_some_and(|names| names.contains(name)) {
+            LocalValue::Shadowed
+        } else {
+            LocalValue::None
         }
-        ExprKind::As { expr: inner, ty } if ty.name == "Vector" => {
-            let ExprKind::Array(items) = &strip_paren(inner).kind else { return None };
-            if items.len() == 2 {
-                let x = eval_length_or_number(items.first()?)?;
-                let y = eval_length_or_number(items.get(1)?)?;
-                Some(Point2 { x, y })
-            } else {
-                None
-            }
-        }
-        ExprKind::Call { callee, args } if matches!(&strip_paren(callee).kind, ExprKind::Ident(n) if n == "vector") => {
-            match args.as_slice() {
-                [a, b] => Some(Point2 { x: eval_length_or_number(a)?, y: eval_length_or_number(b)? }),
-                [single] => {
-                    let ExprKind::Array(items) = &strip_paren(single).kind else { return None };
-                    if items.len() == 2 {
-                        Some(Point2 { x: eval_length_or_number(items.first()?)?, y: eval_length_or_number(items.get(1)?)? })
-                    } else {
-                        None
-                    }
-                }
-                _ => None,
-            }
-        }
+    }
+}
+
+/// The axial station of a section: a bare number.
+fn station(consts: &mut ConstEval, e: &Expr, declared: Option<&HashSet<&str>>) -> Option<f64> {
+    consts.number_in(e, &scope_of(declared))
+}
+
+/// The coordinates of a 2D point, in millimeters: a vector of two lengths
+/// (`vector(x, y)`, `[x, y] as Vector`, `v * millimeter`, a sum of those), or of two bare numbers.
+fn point2(consts: &mut ConstEval, e: &Expr, declared: Option<&HashSet<&str>>) -> Option<Point2> {
+    match consts.value_in(e, &scope_of(declared))? {
+        ConstValue::Vector(items) if items.len() == 2 => Some(Point2 { x: items.first()?.mm()?, y: items.get(1)?.mm()? }),
         _ => None,
     }
 }
 
-fn eval_length_scale(expr: &Expr) -> Option<f64> {
-    match &strip_paren(expr).kind {
-        ExprKind::Ident(n) => length_unit_mm(n),
-        _ => eval_literal_number(expr),
+/// A ring of at least three 2D points: an array literal.
+fn point2_array(consts: &mut ConstEval, e: &Expr, declared: Option<&HashSet<&str>>) -> Option<Vec<Point2>> {
+    let ExprKind::Array(items) = &strip_paren(e).kind else { return None };
+    if items.len() < 3 {
+        return None;
     }
-}
-
-fn eval_length_or_number(expr: &Expr) -> Option<f64> {
-    if let Some(n) = eval_literal_number(expr) {
-        return Some(n);
-    }
-    if let ExprKind::Binary { op: BinaryOp::Mul, lhs, rhs } = &strip_paren(expr).kind {
-        if let (Some(n), Some(u)) = (eval_literal_number(lhs), eval_length_scale(rhs)) {
-            return Some(n * u);
-        }
-        if let (Some(u), Some(n)) = (eval_length_scale(lhs), eval_literal_number(rhs)) {
-            return Some(u * n);
-        }
-    }
-    None
-}
-
-fn eval_literal_number(expr: &Expr) -> Option<f64> {
-    let v = match &strip_paren(expr).kind {
-        ExprKind::Number(n) => *n,
-        ExprKind::Unary { op: UnaryOp::Neg, expr: inner } => -eval_literal_number(inner)?,
-        ExprKind::Binary { op, lhs, rhs } => {
-            let l = eval_literal_number(lhs)?;
-            let r = eval_literal_number(rhs)?;
-            match op {
-                BinaryOp::Add => l + r,
-                BinaryOp::Sub => l - r,
-                BinaryOp::Mul => l * r,
-                BinaryOp::Div => {
-                    if r.abs() <= GEOM_EPS {
-                        return None;
-                    }
-                    l / r
-                }
-                _ => return None,
-            }
-        }
-        _ => return None,
-    };
-    v.is_finite().then_some(v)
+    items.iter().map(|item| point2(consts, item, declared)).collect()
 }
 
 fn cross2(p: Point2, q: Point2, r: Point2) -> f64 {

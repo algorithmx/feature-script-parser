@@ -21,15 +21,15 @@ Six reports per run: the models against the mirror, against the snapshot and wit
 std copy; the std snapshot against itself and against the mirror; the mirror against
 itself.
 
-| report | unmapped (`v20`) | mapped (`v20map`) |
+| report | unmapped (`v21`) | mapped (`v21map`) |
 |---|---|---|
-| `mirror_self` | `aefc6079809ee9331b5d456712a504158f5257209d5f2b1b9e1c278b5204abe4` | `aefc6079809ee9331b5d456712a504158f5257209d5f2b1b9e1c278b5204abe4` |
+| `mirror_self` | `d2759224172e4e934b2a8018165197a971b8f193dedb6ac77b255738a33a58ee` | `d2759224172e4e934b2a8018165197a971b8f193dedb6ac77b255738a33a58ee` |
 | `models_mirror` | `d4d826c2b979b60d46f59515d281f69a084678cba3e8b1367950e5f572f12e26` | `ce819e4293b09d320d891a16417dcb607e3509eda7dad9ffaaa990b773d5c83a` |
 | `models_nostd` | `88419fa601b519956458c75eb3469b85d76c8b76dd5e1ac564176aba66ec4b6e` | `45be885ffe4367b7b8f3544a0cec4dd72fd5b85060c2d205604d2a38130f5884` |
 | `models_snap` | `67c638c533a174cd76947507ef1e9b4840faa21aca2b4fa006692682d6e560be` | `217c0a3969fa08af1c6d73d7aca449ca36933f8b886f9befffea1f89da8589c4` |
-| `snap_mirror` | `7bd6983949887c776c69b7d4403ea06fe51921ea386dbfd03a60685e05bf31cc` | `7bd6983949887c776c69b7d4403ea06fe51921ea386dbfd03a60685e05bf31cc` |
-| `snap_self` | `b603d0d6a17d177beefc166c23ab1f2906d0f4938af10de3cb9bc4607e54d8a6` | `b603d0d6a17d177beefc166c23ab1f2906d0f4938af10de3cb9bc4607e54d8a6` |
-| **all** | `c89fe00dce6336b6c3bc1cb5ddf89e521c6eb3583518ac10bdff7f4f5f28e6d8` | `32bd5c90255486274a0030590736d3915af412fd83b1d59a24212d03dcbd7c2c` |
+| `snap_mirror` | `c87b7f55f7a5e31a33c0ca37829ca7004765dcf0774453a82a7f5f4a9a869908` | `c87b7f55f7a5e31a33c0ca37829ca7004765dcf0774453a82a7f5f4a9a869908` |
+| `snap_self` | `404b92144937dc79286a88f7d30896e8d4c37192d309ab91c451abd3c980f9f0` | `404b92144937dc79286a88f7d30896e8d4c37192d309ab91c451abd3c980f9f0` |
+| **all** | `6ab159d87d9e5499fea990822da90dd606b8bc12ac0e4e2912f7773f2ef50aaf` | `03d2e240c09a29ec21bc6f23511a16fb4bb27fd98c29ceb6d997a16dd5052ca5` |
 
 The last three reports are the std copy and the snapshot, which the import map does not
 touch; the first three are the models, where the map resolves the element ids the
@@ -58,7 +58,16 @@ suite changed for the bounds/metadata remediation, and every detection status st
 The earlier `-v18` tag made message order deterministic: 101 records moved only in order.
 The `-v17` tag predates it, and `-v16` predates `increment-operator` becoming an error.
 
-The corpus moved to `-v20` for the example-round remediation. Const-function field facts
+The corpus moved to `-v21` for the unified static types (Refactor_PLAN.md, phase 2):
+six findings added, none removed, all in the std copy, the same two lines in each of
+its three reports (`unit-dimension-mismatch` at `decalUtils.fs` 234 and 236). There
+`theta`, the angle `atan2` returns (`units.fs:897`), gets `2 * PI` added to it and
+subtracted from it, and `units.fs:558` declares `operator+` for two `ValueWithUnits`
+only: a true positive by the library's own declarations, in a branch the
+library itself never reaches; the editor marks nothing there (Onshape check 53),
+and regeneration was not observed. The model reports did not move in either mode.
+
+The earlier `-v20` baseline moved for the example-round remediation. Const-function field facts
 added seven std-source `unknown-definition-field` warnings and removed 18 model / 41
 snapshot unconfirmed infos; four `inferReferenceOptions` infos left. The `faceNames`
 message now names the actual `optionalParameters` map, a wording change that predates

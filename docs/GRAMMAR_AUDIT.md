@@ -143,8 +143,10 @@ and the matching rule's severity was lowered rather than the grammar relaxed.
     copy);
   * `switch-expression` at 29 sites.
 * `fscript lint` over the whole library (std copy auto-detected), from 3,163 errors, 1,206
-  warnings and 141 infos at the start of milestone 2 to **0 errors, 7 warnings, 41 infos**
-  after the Onshape 3132 calibration:
+  warnings and 141 infos at the start of milestone 2 to **0 errors, 9 warnings, 41 infos**
+  after the Onshape 3132 calibration and the unified static types (the two dimension
+  warnings came with the latter; the corpus moved to `v21` with them; the set is the same
+  with the account's parser at 3149):
 
 | severity | rule | count | status |
 |---|---|---|---|
@@ -152,6 +154,7 @@ and the matching rule's severity was lowered rather than the grammar relaxed.
 | warning | `return-type-mismatch` | 2 | `return undefined;` in a `returns EdgeCurvatureResult` function (bridgingCurve.fs:1424); `return;` in a `returns map` function (ruledSurface.fs:994). Onshape: runtime "Function with a return type returned undefined." (case 32). |
 | warning | `definition-field-type` | 1 | Doc vs library, see D10 |
 | warning | `missing-conditional-definition-field` | 1 | Doc vs library, see D10 |
+| warning | `unit-dimension-mismatch` | 2 | Library issue, by the library's own declarations: `decalUtils.fs:234` and `:236` add `2 * PI`, no unit, to `theta`, the angle `atan2` returns (`units.fs:897`); `operator+` is declared for two `ValueWithUnits` only (`units.fs:558`). The cylindrical branch of `getDecalUvSpacePosition`, which the library itself never reaches (its one caller inside the library takes the planar branch). The editor marks nothing there (check 53); regeneration was not observed. |
 | info | `missing-definition-field` | 29 | Doc vs library, see D9 (was 97; `setAttribute` `name`/`attribute` and `getAttributes` `name` are optional per case 10) |
 | info | `undeclared-definition-parameter` | 8 | `defineFeature` defaults for FeatureScript-only parameters (allowed by library.html#defineFeature-function-map) |
 | info | `unreachable-code` | 4 | True positives (code after a `throw`, or after an if/else that returns on every path); Onshape shows no marker (case 28 [F]) |

@@ -183,12 +183,16 @@ fn dim_vec_keeps_every_dimension_exact_in_four_bytes() {
     assert_eq!(DimVec::PRESSURE.to_string(), "mass·length^-1·time^-2");
     assert_eq!(DimVec::FREQUENCY.to_string(), "time^-1");
 
-    // Length units carry their size, so the 2D pass needs no table of its own.
-    assert_eq!(fs_analysis::units::length_unit_mm("millimeter"), Some(1.0));
-    assert_eq!(fs_analysis::units::length_unit_mm("inch"), Some(25.4));
-    assert_eq!(fs_analysis::units::length_unit_mm("foot"), Some(304.8));
-    assert_eq!(fs_analysis::units::length_unit_mm("yard"), Some(914.4));
-    assert_eq!(fs_analysis::units::length_unit_mm("degree"), None);
+    // Every unit carries its size in the canonical unit of its dimension (the millimeter for a
+    // length): the one table the constant folder, and through it the 2D pass, reads.
+    let mm = |name| fs_analysis::units::canonical_unit(name).filter(|(dim, _)| *dim == DimVec::LENGTH).map(|(_, size)| size);
+    assert_eq!(mm("millimeter"), Some(1.0));
+    assert_eq!(mm("inch"), Some(25.4));
+    assert_eq!(mm("foot"), Some(304.8));
+    assert_eq!(mm("yard"), Some(914.4));
+    assert_eq!(mm("degree"), None);
+    assert_eq!(fs_analysis::units::canonical_unit("degree"), Some((DimVec::ANGLE, std::f64::consts::PI / 180.0)));
+    assert_eq!(fs_analysis::units::canonical_unit("radian"), Some((DimVec::ANGLE, 1.0)));
 }
 
 #[test]

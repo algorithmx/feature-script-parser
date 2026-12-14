@@ -664,3 +664,132 @@ Case 12 and the sketch probes still need Part Studio execution. The recorded v4
 precondition failure explains why check 14 stopped before either constraint. Two pending
 companions correct the sketch setup and isolate the calls for the next observation.
 The sources, operator steps and recording table are in [pending checks](tests/onshape/pending/README.md).
+
+## Refactor phases 1 and 2 (2026-12-13)
+
+[Refactor_PLAN.md](Refactor_PLAN.md) section 6 has the status per layer and the carry-overs;
+this is the review of what the two phases landed, and of what was read again after the tests
+were green. Phase 1 (layers 2.1, 3.1 and 4.1–4.2) changed behaviour only where the earlier
+analysis was wrong. Phase 2 (layers 1, 2.2 and 2.3) replaced five evaluators with a fact spine,
+one constant folder and one type walk, and widened what four rules can see. No rule, severity
+or schema changed.
+
+### What landed
+
+1. **Exact dimensions.** A dimension is four base exponents with the factor to SI per unit;
+   `kilogram + second` and `newton + pascal` are reported, and the 2D pass has no unit table of
+   its own.
+2. **A helper's results are concluded at its call.** The opaque prefix the call pushes carries
+   the IDs the call produces exactly and does not cover them.
+3. **The 2D pass follows the values.** A literal array is a profile only where its values reach
+   a closed `skLineSegment` loop, and no helper is what its name says.
+4. **The fact spine.** `facts_ir.rs` builds the call graph and the precondition facts once per
+   file; `const_eval.rs` is the one constant folder.
+5. **One walk.** `StaticType` is the type an `is` test can tell, the physical dimension and the
+   parameters whose value it is. Variables are read as what their last assignment gave them.
+6. **Function summaries.** Each called function is read once as its callers see it, over the
+   call graph, and a call is checked against what its callee's body requires.
+7. **Three defects found by reading the new code.** A call cycle that closes through the unit
+   read first left that unit unmarked (`in_cycle`; the summaries were not affected, they read
+   `unsettled`). A wrapper took the requirements of every overload of a name and was reported at
+   calls that are fine. The constant folder read a module's own `meter` as the Standard
+   Library's. Each has a guardian that failed before its fix.
+
+### Reviewed and kept, each with its reason
+
+* `definition-field-type` checks literal values only: the Standard Library passes `2 * PI` to
+  `opRevolve.angleForward`, documented as `ValueWithUnits`.
+* The documented vector contracts (`plane(origin: LengthVec, …)`) are not reporting rules; the
+  library's own source does not keep them. `ZERO_VECTOR` does not exist in the library.
+* A `ValueWithUnits` is a map, so a value of that type satisfies `is map` and no other standard
+  type.
+* A specification under a condition establishes nothing; a quantity predicate whose bounds are
+  no spec map establishes nothing (the recorded check 02e depends on it); a parameter the
+  feature's body assigns keeps no fact (`definition.axis = try(evAxis(…))`).
+* A requirement is recorded from code that surely runs only; a call cycle that does not settle
+  is relied on by nothing; a call is reported when every overload of its arity fails, and once.
+* Phase 2's behaviour change was measured against the phase-1 build, not against Onshape: no
+  live session was held, and the two findings it adds to the Standard Library are classified
+  from the library's declarations alone.
+
+### What is still open, and why
+
+* Spine Phases 3–5 belonged to no phase of the plan's sequence (`operations.rs` keeps its own
+  folder and reads no call graph, `geometry2d.rs` its own callee table, `bounds.rs` its own view
+  of a spec), and Layer 4.3 to none either. The session of 2026-12-13 assigned them to Phase 3
+  (below).
+* A vector plus a scalar was unknown to the dimension algebra and not reported, although
+  `vector.fs` declares `operator+` for two `Vector` only. It is reported since the session of
+  2026-12-13 (below).
+* Layer 4.3 (the station key of a section table, the spacing threshold where the unit is known,
+  collinear overlaps and pinch points) is assigned to no phase.
+* The corpus is `v21`/`v21map` with the two `decalUtils.fs` findings classified from the
+  library's declarations. The editor marks nothing there (check 53, session of 2026-12-13) and
+  regeneration was not observed; if the runtime accepts that sum after all, they are the two
+  false positives to withdraw.
+
+### Verification
+
+Run directory `runs/gate-20261213-183816`. `cargo fmt --check` and
+`cargo clippy --workspace --all-targets --locked -- -D warnings` clean; the documentation
+builds with `-D warnings`; **319 tests pass in debug and 319 in release**; the corpus tools'
+tests and both fuzz gates pass; 76 Onshape check records verify and `RESULTS.md` is current;
+the corpus reports are identical to `v21`/`v21map`, the baseline taken in this round (six
+findings added to `v20`, none removed); all four mutation suites are identical to their
+baselines, the operation one with complete recall; peak RSS 167,584 KiB. The five recorded ORCA
+snapshots and the delivered examples are byte-identical to the phase-1 build. The guardians of
+`static_type_dims.rs` were run against the phase-1 source: the 12 positive ones fail there and
+the 3 controls pass. One lint process over the mapped models takes 6.0 s where the phase-1
+build takes 5.9 s (five runs each, alternating).
+
+## The live session of 2026-12-13 (parser 3149)
+
+The session was held to conclude the three items the refactor left open: whether Onshape accepts
+the sum the two `decalUtils.fs` findings rest on, the `Vector` with a scalar, and the parts of the
+plan no phase owns. Its session gate found the account's parser at 3149.
+
+### What landed
+
+1. **The checks were re-run at parser 3149.** 75 of the 76 read as recorded, notice for notice;
+   check 46c reproduced its recorded notices and gained three, because the scratch tab it imports
+   was deleted after 2026-12-08. The runs are on record and the session gate's reference version
+   is 3149. The checks keep their 3132 headers: the documentation index and the std snapshot on
+   record are 3132.
+2. **Check 53 records what the editor marks for a sum no declared operator takes:** nothing, in
+   no operand order, not the compound form, not a top-level constant, which it does not evaluate
+   while it compiles.
+3. **A `Vector` beside a scalar is reported** under `unit-dimension-mismatch`, in the walk, in a
+   compound assignment and at a call whose arguments make a helper's sum fail, unless the module
+   declares a binary operator.
+
+### Reviewed and kept, each with its reason
+
+* The two `decalUtils.fs` findings stay. The sum has shipped since version 2241.0 in a branch
+  the library itself never reaches: the library's one caller of `getDecalUvSpacePosition` takes
+  its planar branch. A true positive by the library's declarations (`units.fs:558`, `:897`),
+  with regeneration not observed.
+* A `var` keeps a dimension and no type, so `var g = v; g += 1 * millimeter;` is not read where
+  only a declaration typed `v` as a `Vector`.
+
+### What is still open, and why
+
+* Regeneration was observed live once only, for a bare number added to a quantity (ORCA A1). For
+  a `Vector` with a scalar, and for the two `decalUtils.fs` lines, the runtime answer rests on
+  the library's declarations: observing it needs a feature inserted in a Part Studio, which the
+  harness does not do.
+* The std snapshot and the documentation index on record are 3132 while the account's parser is
+  3149: the parser moved, the evidence base was re-run against it and stands; a newer std
+  snapshot has not been pulled.
+* Spine Phases 3–5 and Layer 4.3 now belong to phases of the plan (section 5 of
+  `Refactor_PLAN.md`); none of them is started.
+
+### Verification
+
+Run directory `runs/gate-20261213-192645`. `cargo fmt --check` and
+`cargo clippy --workspace --all-targets --locked -- -D warnings` clean; the documentation
+builds with `-D warnings`; **321 tests pass in debug and 321 in release**; the corpus tools'
+tests and both fuzz gates pass; 77 Onshape check records verify and `RESULTS.md` is current;
+the corpus reports are identical to `v21`/`v21map`; all four mutation suites are identical to
+their baselines; peak RSS 167,648 KiB. The five recorded ORCA snapshots and the delivered
+examples are byte-identical. The guardian of the `Vector` beside a scalar failed on the previous
+source, where none of its nine sums was reported.

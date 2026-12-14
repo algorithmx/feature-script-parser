@@ -5,6 +5,113 @@ The changes of each round, newest first. The rules' behaviour is documented in
 documentation and with Onshape in [docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md), and the
 memory audit in [docs/MEMORY_AUDIT.md](docs/MEMORY_AUDIT.md).
 
+## The live session of 2026-12-13: parser 3149, and what `+` and `-` take (2026-12-13)
+
+A live Onshape session through the harness: 78 buffer runs of the verification document's
+Feature Studio and no commit (its committed source has the same microversion before and
+after). One rule reports more (`unit-dimension-mismatch`); the corpus stays at `v21` and
+`v21map`.
+
+* **The account's parser is 3149, no longer 3132.** By the project's rule for a moved parser,
+  the 76 recorded checks were re-run before any new work: 75 read as recorded, notice for
+  notice. Check 46c reproduced its three recorded notices and gained three more, because the
+  scratch tab it imports was deleted after the checks of 2026-12-08: the environment, not the
+  parser. Every check now has a run on record at 3149, and the session gate's reference version
+  is 3149. The checks keep their 3132 headers: the documentation index and the std snapshot on
+  record are 3132, and so is `rules::REFERENCE_VERSION`.
+* **Onshape marks no sum of mismatched operands** (new check 53): a bare number added to a
+  quantity, in either order, as `theta += 2 * PI` and in a top-level constant; a `Vector` with
+  a quantity or a bare number. It evaluates no top-level constant while it compiles. Every
+  finding the linter makes on these lines is therefore beyond Onshape static.
+* **A `Vector` is not added to or subtracted from a scalar.** `vector.fs` declares `operator+`
+  and `operator-` for two `Vector`, and `units.fs` for two `ValueWithUnits`: `WORLD_ORIGIN + 1`,
+  `vector(1, 2, 3) * meter + 10 * millimeter`, the compound forms, and a helper's sum reported at
+  its call are findings now, unless the module declares a binary operator of its own. A `var`
+  carries a dimension and no type, so one set from a vector that only a declaration typed is not
+  read. Regeneration was not observed: the finding rests on the library's declarations.
+* **The two `decalUtils.fs` findings are a true positive in a branch the library never
+  reaches.** `getDecalUvSpacePosition` has shipped with `theta += 2 * PI` since version 2241.0
+  (January 2024). Its only caller inside the library, `isDecalNearPlanarFace`, takes the
+  function's planar branch, so the cylindrical branch with the sum runs only where user code
+  calls the exported helper directly, and no corpus studio does. That is how a sum with no
+  operator has shipped for two years. Regeneration was not observed on these lines.
+* **Verification.** The guardian fails on the previous source (none of the nine sums reported)
+  and passes now; the fixture gained three expectations; the Standard Library keeps its two
+  findings; the five recorded ORCA snapshots and the delivered examples are byte-identical; the
+  corpus is identical to `v21` and `v21map` in both modes. The complete gate passed on the final
+  tree: 321 tests in debug and 321 in release with none ignored, the 77 recorded Onshape checks,
+  both `v21` corpus baselines, the four mutation suites and peak RSS 167,648 KiB.
+
+## Refactor phase 2: the shared semantic spine (2026-12-13)
+
+Phase 2 of [Refactor_PLAN.md](Refactor_PLAN.md): layers 1 and 2.2–2.3. No rule, severity
+or schema changed. The rules below report what they could not see before, and the corpus moved
+to the `v21` and `v21map` baselines for it: six findings added, none removed.
+
+* **One walk gives a value its type and its dimension.** What used to be two recursive walks
+  (`infer_depth` for type tags, `infer_dim_depth` for dimensions, each blind to the other) is
+  one: `StaticType` carries the type an `is` test can tell, the physical dimension and, inside a
+  function read for its callers, which parameters' value it is. `call-argument-type` and
+  `return-type-mismatch` therefore see arithmetic (`0 * millimeter` is a `ValueWithUnits`, no
+  longer an untyped value), an element of a uniform vector (`WORLD_ORIGIN[0] + 1` and
+  `X_DIRECTION[1] + 1 * millimeter` are reported), a call of a function of the module (the type
+  its declarations agree on) and what a feature's precondition established for
+  `definition.<p>` (`definition.wall + 5` is reported).
+* **A variable is read as what its last assignment gave it.** A `var` keeps the dimension of its
+  initializer and of each assignment before a read, `+=`, `*=` and `/=` included. A construct
+  whose parts may not run (a branch, a loop, `try`, the right side of `&&`) leaves the outer
+  variables it assigns unknown, a branch does not see what a sibling assigned, and a nested
+  function uses an enclosing variable's dimension only where nothing ever assigns it.
+* **A call is checked against what its callee does.** Each called function of the module is read
+  once as its callers see it (`FunctionDimSummaries`, over the call graph and to a fixed point
+  across call cycles): per parameter the dimensions its value is added to, and the pairs of
+  parameters it adds to each other, from code that surely runs only. The cross-helper case of the
+  first ORCA false clear is closed: `vector(0, 0, 0)` passed to a helper that adds `origin` to
+  it is reported at the call, under `mixed-unit-vector` or `unit-dimension-mismatch`, when every
+  overload of that arity fails. A wrapper requires what every overload of a name requires.
+* **The Standard Library's vector dimensions are data.** `norm`, `squaredNorm`, `dot`, `cross`,
+  `angleBetween`, `zeroVector`, `normalize` and `perpendicularVector` give their result the
+  dimension their own definitions make of the arguments (`units::ResultDim`).
+* **The fact spine.** `facts_ir.rs` builds, once per file before any body is walked, the call
+  graph (each callee resolved the way the module sees it) and what the preconditions establish;
+  `const_eval.rs` is the one constant folder, with `units::canonical_unit` the one place a unit
+  becomes its dimension and factor. The 2D pass reads its points and stations from it: its own
+  number and length folders and `length_unit_mm` are gone. A declaration of the module hides a
+  Standard Library constant of the same name.
+* **What stayed as it was, and why.** `definition-field-type` checks literal values only: the
+  Standard Library itself passes `2 * PI` to `opRevolve.angleForward`, which it documents as
+  `ValueWithUnits` (`primitives.fs`), so a computed value is not held to the documented type.
+  The documented vector contracts (`plane(origin: LengthVec, …)`) are not reporting rules,
+  because the library's own source does not keep them. `ZERO_VECTOR` is not known to the walk:
+  it does not exist in the Standard Library.
+* **The corpus.** Nothing removed in either import mode, and the model reports did not move. Six
+  findings were added, the same two lines in each of the three reports of the std copy:
+  `unit-dimension-mismatch` at `decalUtils.fs` 234 and 236, where `theta` (the angle `atan2`
+  returns, `units.fs:897`) gets `2 * PI` added to it and subtracted from it while `operator+` is
+  declared for two `ValueWithUnits` only (`units.fs:558`). A library issue by its own
+  declarations, in a branch the library itself never reaches (the session of 2026-12-13,
+  below). The first corpus review of this phase found four ways the new walk would have been
+  wrong, each fixed
+  before the baseline was taken: a `ValueWithUnits` satisfies `is map`; a computed definition
+  field is not held to the documented type; a function of the module that overloads a Standard
+  Library name has the type both agree on; and a parameter the feature's body assigns keeps no
+  precondition fact.
+* **Verification.** 15 guardians in `static_type_dims.rs`: the 12 positive ones fail on the
+  phase-1 source, the 3 controls pass there, and all 15 pass now. One fixture gained the finding
+  the broader rule makes (`definition.len + 1` in a precondition), and the Standard Library's
+  pinned set gained the two above. Proofreading the new code found three latent defects, each
+  with a guardian that failed before its fix (one of them the fifteenth above): a call cycle
+  that closes through the unit read first left that unit unmarked; a wrapper took the
+  requirements of every overload of a name, which reported calls that are fine; and the constant
+  folder read a module's own `meter` as the Standard Library's. The five recorded ORCA snapshots
+  and the delivered examples give byte-identical output to the phase-1 build (snapshot 123 keeps
+  its 15 warnings, five of them `mixed-unit-vector`; snapshot 153 and the delivered examples stay
+  at 0 / 0 / 0). The complete gate passed on the final tree: 319 tests in debug and 319 in
+  release with none ignored, the 76 recorded Onshape checks, both `v21` corpus baselines, the
+  four mutation suites (the operation one with complete recall) and peak RSS 167,584 KiB
+  (167,248 before the refactor). One lint process over the mapped models takes 6.0 s where the
+  phase-1 build takes 5.9 s (five runs each, alternating).
+
 ## Refactor phase 1: immediate correctness (2026-12-13)
 
 Phase 1 of [Refactor_PLAN.md](Refactor_PLAN.md): layers 2.1, 3.1 and 4.1–4.2. No rule, severity

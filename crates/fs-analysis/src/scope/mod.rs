@@ -9,19 +9,27 @@
 //! not say which module re-exports what, any std import makes every
 //! documented std symbol visible (documented limitation).
 
+use crate::facts_ir::{CallGraph, FeatureFacts, PreconditionFacts};
 use crate::model::{GKind, ModuleModel, NsKind, TypeStatus};
 use crate::stdlib::StdIndex;
+use crate::units::ExprDim;
 use crate::Finding;
 use fs_syntax::ast::*;
 use fs_syntax::Span;
-use std::collections::{HashMap, HashSet};
+use std::cell::RefCell;
+use std::collections::{BTreeSet, HashMap, HashSet};
 
 mod calls;
+mod dims;
 mod flow;
 
 pub use calls::base;
-use calls::declared;
-use flow::{block_terminates, has_effect, is_terminator, returns_value};
+pub(crate) use calls::declared;
+pub use calls::StaticType;
+use calls::{decl_ty_dim, Rel};
+use dims::SummaryCx;
+pub use dims::{DimSummary, FunctionDimSummaries};
+use flow::{assigned_names, block_terminates, has_effect, is_terminator, may_exit, returns_value};
 
 #[derive(Debug, Clone)]
 struct Local {
@@ -31,7 +39,24 @@ struct Local {
     /// Parameters and loop variables are not reported as unused.
     silent: bool,
     ty: Option<String>,
-    dim: Option<crate::units::ExprDim>,
+    /// Its dimension where the analysis can tell: a declared one, or the one
+    /// its initializer or the last assignment before a read gave it.
+    dim: Option<ExprDim>,
+    /// The parameters of the function being read whose values it holds.
+    sym: BTreeSet<Rel>,
+    /// Assigned since it was declared.
+    reassigned: bool,
+}
+
+impl Local {
+    /// The type of a read of the variable. A nested function may run after any
+    /// assignment, so the dimension of a variable of the function that encloses
+    /// it is used only where nothing ever assigns it.
+    fn value_type(&self, outer: bool, name: &str, assigned: &HashSet<String>) -> StaticType {
+        let known = !outer || self.is_const || !(self.reassigned || assigned.contains(name));
+        let sym = if known { self.sym.clone() } else { BTreeSet::new() };
+        StaticType { sym, ..StaticType::named(self.ty.clone()).with_dim(self.dim.filter(|_| known)) }
+    }
 }
 
 #[derive(Debug, Default)]
@@ -99,6 +124,62 @@ pub struct Resolver<'m, 'a> {
     /// Non-zero inside a loop body; a lambda body is outside every loop
     /// (Onshape 3132: a `break` there is "not inside a loop", check 02d).
     loop_depth: usize,
+    facts: &'m PreconditionFacts<'a>,
+    graph: &'m CallGraph<'m, 'a>,
+    /// What the module's functions require of their arguments, and return.
+    dims: &'m FunctionDimSummaries,
+    /// The names assigned anywhere in the module.
+    assigned: &'m HashSet<String>,
+    /// Where the scopes of the functions being read begin, innermost last: a
+    /// variable in a scope before the last one belongs to an enclosing function.
+    functions: Vec<usize>,
+    /// The parameters of the feature whose function is being read, and the
+    /// scope holding the parameter the definition comes in.
+    def_facts: Option<(&'m FeatureFacts<'a>, usize)>,
+    /// Set while a function is read for what its body requires of its parameters.
+    summary: Option<RefCell<SummaryCx>>,
+    /// Every assignment to a variable, with the scope it is declared in and
+    /// what the variable was before: a sibling branch is read from what the
+    /// variable was, and after the construct nothing is known of it.
+    flow_writes: Vec<FlowWrite>,
+}
+
+impl<'m, 'a> Resolver<'m, 'a> {
+    fn new(
+        model: &'m ModuleModel<'a>,
+        facts: &'m PreconditionFacts<'a>,
+        graph: &'m CallGraph<'m, 'a>,
+        dims: &'m FunctionDimSummaries,
+        assigned: &'m HashSet<String>,
+        feature_sigs: &HashSet<(u32, u32)>,
+        out: &'m mut Vec<Finding>,
+    ) -> Self {
+        Self {
+            model,
+            facts,
+            graph,
+            dims,
+            assigned,
+            functions: Vec::new(),
+            def_facts: None,
+            summary: None,
+            flow_writes: Vec::new(),
+            scopes: Vec::new(),
+            out,
+            pred_ctx: None,
+            feature_sigs: feature_sigs.clone(),
+            for_header: 0,
+            used_globals: HashSet::new(),
+            annotation_hidden: HashSet::new(),
+            returns: Vec::new(),
+            callee_depth: 0,
+            callee_arity: None,
+            callee_span: None,
+            body_depth: 0,
+            eager: false,
+            loop_depth: 0,
+        }
+    }
 }
 
 /// Where predicate semantics apply, and which restrictions Onshape 3132 enforces there.
@@ -127,24 +208,19 @@ impl PredCtx {
     }
 }
 
-pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
-    let mut r = Resolver {
-        model,
-        scopes: Vec::new(),
-        out,
-        pred_ctx: None,
-        feature_sigs: crate::ast_util::feature_sig_spans(module),
-        for_header: 0,
-        used_globals: HashSet::new(),
-        annotation_hidden: HashSet::new(),
-        returns: Vec::new(),
-        callee_depth: 0,
-        callee_arity: None,
-        callee_span: None,
-        body_depth: 0,
-        eager: false,
-        loop_depth: 0,
-    };
+/// Walk the module. What its functions require of their arguments is read
+/// before the walk, since a call is checked against it, and returned for the
+/// passes that need it ([`FunctionDimSummaries`]).
+pub fn check(
+    module: &Module,
+    model: &ModuleModel,
+    facts: &PreconditionFacts,
+    graph: &CallGraph,
+    out: &mut Vec<Finding>,
+) -> FunctionDimSummaries {
+    let assigned = assigned_names(module);
+    let dims = FunctionDimSummaries::build(graph, facts, &assigned);
+    let mut r = Resolver::new(model, facts, graph, &dims, &assigned, &crate::ast_util::feature_sig_spans(module), out);
     for item in &module.items {
         r.item(item);
     }
@@ -190,6 +266,7 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
         // red parse errors, which suppress every semantic marker.
         r.out.push(Finding::new("unused-declaration", span, format!("Unused declaration: {name}")));
     }
+    dims
 }
 
 fn literal_kind(e: &Expr) -> Option<&'static str> {
@@ -214,9 +291,142 @@ pub fn literal_key(e: &Expr) -> Option<String> {
     }
 }
 
+/// An assignment: the variable, the scope it is declared in, and what the
+/// variable was before it.
+#[derive(Debug, Clone)]
+struct FlowWrite {
+    name: String,
+    scope: usize,
+    dim: Option<ExprDim>,
+    sym: BTreeSet<Rel>,
+}
+
 impl Resolver<'_, '_> {
     fn report(&mut self, rule: &'static str, span: Span, msg: String) {
         self.out.push(Finding::new(rule, span, msg));
+    }
+
+    /// Do the statements being read surely run when the function is called?
+    fn must(&self) -> bool {
+        self.summary.as_ref().is_none_or(|context| context.borrow().must)
+    }
+
+    fn set_must(&self, must: bool) {
+        if let Some(context) = &self.summary {
+            context.borrow_mut().must = must;
+        }
+    }
+
+    /// The first scope of the function being read.
+    fn function_base(&self) -> usize {
+        self.functions.last().copied().unwrap_or(0)
+    }
+
+    /// The scope just pushed is a function's own: the functions nested in its
+    /// body read the variables of the enclosing ones.
+    fn enter_function(&mut self) {
+        self.functions.push(self.scopes.len().saturating_sub(1));
+    }
+
+    fn leave_function(&mut self) {
+        self.functions.pop();
+    }
+
+    /// Code that may not run: the right side of `&&` or `||`, a branch of a
+    /// conditional expression, what a `try` guards.
+    fn may_not_run(&mut self, f: impl FnOnce(&mut Self)) {
+        let must = self.must();
+        self.set_must(false);
+        f(self);
+        self.set_must(must);
+    }
+
+    /// A construct whose parts may not run, or may not run to the end: a
+    /// variable declared outside it that it assigns is not known after it, and
+    /// what follows it surely runs only when none of its parts exits.
+    fn branched(&mut self, exits: bool, f: impl FnOnce(&mut Self)) {
+        let (mark, outer, must) = (self.flow_writes.len(), self.scopes.len(), self.must());
+        self.set_must(false);
+        f(self);
+        self.set_must(must && !exits);
+        self.poison_since(mark, outer);
+    }
+
+    /// One branch of a statement among others: a variable declared outside it
+    /// that it assigns is, for the branches read after it, what it was before.
+    fn sub_branch(&mut self, s: &Stmt) {
+        let (mark, outer) = (self.flow_writes.len(), self.scopes.len());
+        self.sub_stmt(s);
+        let written: Vec<FlowWrite> = self.flow_writes.get(mark..).map_or_else(Vec::new, |writes| writes.iter().rev().cloned().collect());
+        let mut undone: Vec<String> = Vec::new();
+        for write in written {
+            if write.scope < outer && !undone.contains(&write.name) {
+                undone.push(write.name.clone());
+                if let Some(l) = self.lookup_local(&write.name) {
+                    l.dim = write.dim;
+                    l.sym = write.sym;
+                }
+            }
+        }
+    }
+
+    /// The variables a construct assigned: one declared outside it holds
+    /// something else from there on.
+    fn poison_since(&mut self, mark: usize, outer: usize) {
+        let written: Vec<String> = self.flow_writes.drain(mark..).filter(|write| write.scope < outer).map(|write| write.name).collect();
+        for name in written {
+            if let Some(l) = self.lookup_local(&name) {
+                l.dim = None;
+                l.sym.clear();
+            }
+        }
+    }
+
+    /// From here on the variable holds what `value` held. A plain assignment
+    /// gives it the value's dimension; `+=` and `-=` keep its own where the two
+    /// add up, as `*=` and `/=` do where they multiply; a part of it replaced,
+    /// or another compound assignment, leaves its dimension unknown.
+    fn flows_to(&mut self, name: &str, target: &Expr, op: AssignOp, value: &StaticType) {
+        let Some(scope) = self.scopes.iter().rposition(|s| s.vars.contains_key(name)) else { return };
+        let Some(before) = self.lookup_local(name).filter(|l| !l.is_const).map(|l| (l.dim, l.sym.clone())) else { return };
+        self.flow_writes.push(FlowWrite { name: name.to_string(), scope, dim: before.0, sym: before.1 });
+        let Some(l) = self.lookup_local(name) else { return };
+        l.reassigned = true;
+        let whole = matches!(target.kind, ExprKind::Ident(_));
+        l.dim = match (whole, op) {
+            (true, AssignOp::Assign) => value.dim,
+            (true, AssignOp::Add | AssignOp::Sub) => {
+                l.dim.zip(value.dim).and_then(|(l, r)| crate::units::combine_add_sub(l, r).ok().flatten())
+            }
+            (true, AssignOp::Mul) => l.dim.zip(value.dim).and_then(|(l, r)| crate::units::combine_mul(l, r)),
+            (true, AssignOp::Div) => l.dim.zip(value.dim).and_then(|(l, r)| crate::units::combine_div(l, r)),
+            _ => None,
+        };
+        l.sym = if whole && op == AssignOp::Assign { value.sym.clone() } else { BTreeSet::new() };
+    }
+
+    /// The variable holds an element of something unknown from here on.
+    fn holds_unknown(&mut self, name: &str) {
+        let Some(scope) = self.scopes.iter().rposition(|s| s.vars.contains_key(name)) else { return };
+        let Some(before) = self.lookup_local(name).filter(|l| !l.is_const).map(|l| (l.dim, l.sym.clone())) else { return };
+        self.flow_writes.push(FlowWrite { name: name.to_string(), scope, dim: before.0, sym: before.1 });
+        if let Some(l) = self.lookup_local(name) {
+            l.reassigned = true;
+            l.dim = None;
+            l.sym.clear();
+        }
+    }
+
+    /// What a `return` gives, for the summary of the function being read.
+    fn returned(&self, value: Option<&Expr>) {
+        let Some(context) = &self.summary else { return };
+        let t = value.map(|e| self.infer_type(e)).unwrap_or_default();
+        let mut syms = t.sym.iter();
+        let parameter = match (syms.next(), syms.next()) {
+            (Some(Rel::Same(i)), None) => Some(*i),
+            _ => None,
+        };
+        context.borrow_mut().returns.push((t.dim, parameter));
     }
 
     /// Severity by context for the rules Onshape 3132 colours by where the code
@@ -262,10 +472,10 @@ impl Resolver<'_, '_> {
     }
 
     fn declare(&mut self, id: &Ident, is_const: bool, silent: bool, ty: Option<String>) {
-        self.declare_with_dim(id, is_const, silent, ty, None);
+        self.declare_with_dim(id, is_const, silent, ty, None, BTreeSet::new());
     }
 
-    fn declare_with_dim(&mut self, id: &Ident, is_const: bool, silent: bool, ty: Option<String>, dim: Option<crate::units::ExprDim>) {
+    fn declare_with_dim(&mut self, id: &Ident, is_const: bool, silent: bool, ty: Option<String>, dim: Option<ExprDim>, sym: BTreeSet<Rel>) {
         let Some(scope) = self.scopes.last_mut() else { return };
         scope.pending.remove(&id.name);
         if let Some(prev) = scope.vars.get(&id.name) {
@@ -276,7 +486,7 @@ impl Resolver<'_, '_> {
             }
         }
         let Some(scope) = self.scopes.last_mut() else { return };
-        scope.vars.insert(id.name.clone(), Local { span: id.span, is_const, used: false, silent, ty, dim });
+        scope.vars.insert(id.name.clone(), Local { span: id.span, is_const, used: false, silent, ty, dim, sym, reassigned: false });
     }
 
     fn lookup_local(&mut self, name: &str) -> Option<&mut Local> {
@@ -540,6 +750,7 @@ impl Resolver<'_, '_> {
             ItemKind::Operator(o) => self.sig(&o.sig, false, at(item.span)),
             ItemKind::Predicate(p) => {
                 self.push();
+                self.enter_function();
                 self.params(&p.params);
                 let saved = self.enter_body();
                 if let Some(pre) = &p.precondition {
@@ -548,6 +759,7 @@ impl Resolver<'_, '_> {
                 self.predicate_block(&p.body, PredCtx::Predicate);
                 self.leave_body(saved);
                 self.pop();
+                self.leave_function();
             }
             ItemKind::Enum(e) => {
                 for m in &e.members {
@@ -590,11 +802,18 @@ impl Resolver<'_, '_> {
 
     fn params(&mut self, params: &[Param]) {
         for p in params {
-            if let Some(t) = &p.ty {
-                self.type_ref(t);
-            }
-            self.declare_with_dim(&p.name, false, true, p.ty.as_ref().map(|t| declared(&t.name)), Self::decl_ty_dim(p.ty.as_ref()));
+            self.param(p, None);
         }
+    }
+
+    /// A parameter of the function being read. While the function is summarized
+    /// it stands for whatever a caller passes as its argument `i`.
+    fn param(&mut self, p: &Param, argument: Option<usize>) {
+        if let Some(t) = &p.ty {
+            self.type_ref(t);
+        }
+        let sym = argument.map(|i| BTreeSet::from([Rel::Same(i)])).unwrap_or_default();
+        self.declare_with_dim(&p.name, false, true, p.ty.as_ref().map(|t| declared(&t.name)), decl_ty_dim(p.ty.as_ref()), sym);
     }
 
     /// Enter a body (function, lambda, predicate): its code runs only when
@@ -614,6 +833,7 @@ impl Resolver<'_, '_> {
     /// `body_report`: where the body scope's unused variables are shown (check 28b).
     fn sig(&mut self, sig: &FunctionSig, _lambda: bool, body_report: Span) {
         self.push();
+        self.enter_function();
         // Parameter and return types belong to the signature, which Onshape 3132
         // checks at module load (check 42b [A2] [A3]): they stay outside the body.
         self.params(&sig.params);
@@ -621,6 +841,14 @@ impl Resolver<'_, '_> {
             self.type_ref(t);
         }
         let saved = self.enter_body();
+        // The body of a feature reads `definition.<p>` as its precondition established it.
+        let outer_facts = self.def_facts;
+        self.def_facts = self
+            .feature_sigs
+            .contains(&(sig.span.start, sig.span.end))
+            .then_some(self.facts.of(sig))
+            .flatten()
+            .map(|facts| (facts, self.scopes.len().saturating_sub(1)));
         if let Some(pre) = &sig.precondition {
             let ctx = if self.feature_sigs.contains(&(sig.span.start, sig.span.end)) {
                 PredCtx::FeaturePrecondition
@@ -634,8 +862,10 @@ impl Resolver<'_, '_> {
         self.block_at(&sig.body, body_report);
         self.check_fall_off(&sig.body);
         self.returns.pop();
+        self.def_facts = outer_facts;
         self.leave_body(saved);
         self.pop();
+        self.leave_function();
     }
 
     /// top-level.html (Functions): "If a function executes a return without a
@@ -759,16 +989,15 @@ impl Resolver<'_, '_> {
                 if let Some(init) = &v.init {
                     self.expr(init, false);
                 }
-                let ty =
-                    v.ty.as_ref()
-                        .map(|t| declared(&t.name))
-                        // An unconstrained `var` may later hold any type, so only constants
-                        // keep their initializer's inferred type.
-                        .or_else(|| if is_const { v.init.as_ref().and_then(|e| self.infer(e)) } else { None });
-                let dim =
-                    Self::decl_ty_dim(v.ty.as_ref())
-                        .or_else(|| if is_const { v.init.as_ref().and_then(|e| self.infer_dim(e)) } else { None });
-                self.declare_with_dim(&v.name, is_const, false, ty, dim);
+                // An unconstrained `var` may later hold any type, so only a declared type or a
+                // constant's initializer gives it one. A dimension follows the assignments.
+                let value = match (&v.ty, is_const) {
+                    (Some(t), _) => StaticType::tagged(declared(&t.name)).with_dim(decl_ty_dim(v.ty.as_ref())),
+                    (None, true) => v.init.as_ref().map(|e| self.infer_type(e)).unwrap_or_default(),
+                    (None, false) => StaticType { tag: None, ..v.init.as_ref().map(|e| self.infer_type(e)).unwrap_or_default() },
+                };
+                // A type the initializer computed is not kept as the variable's declared type.
+                self.declare_with_dim(&v.name, is_const, false, value.tag.filter(|_| !value.computed), value.dim, value.sym);
             }
             StmtKind::Expr(e) => {
                 if self.pred_ctx.is_none() {
@@ -788,10 +1017,12 @@ impl Resolver<'_, '_> {
             StmtKind::Block(b) => self.block(b),
             StmtKind::If { cond, then, else_ } => {
                 self.cond(cond);
-                self.sub_stmt(then);
-                if let Some(e) = else_ {
-                    self.sub_stmt(e);
-                }
+                self.branched(may_exit(s), |r| {
+                    r.sub_branch(then);
+                    if let Some(e) = else_ {
+                        r.sub_branch(e);
+                    }
+                });
             }
             // The loop is one scope, shown at `for` (check 28b [G] [U]).
             StmtKind::For { init, cond, step, body } => {
@@ -831,7 +1062,7 @@ impl Resolver<'_, '_> {
                     self.expr(st, true);
                     self.for_header = self.for_header.saturating_sub(1);
                 }
-                self.sub_stmt_at(body, at(s.span));
+                self.branched(may_exit(s), |r| r.sub_stmt_at(body, at(s.span)));
                 self.loop_depth = self.loop_depth.saturating_sub(1);
                 self.pop();
             }
@@ -843,7 +1074,12 @@ impl Resolver<'_, '_> {
                     if let Some(k) = key {
                         self.declare(k, false, true, None);
                     }
-                    self.declare(value, false, true, None);
+                    if let Some(element) = self.parameter(iter).and_then(|(_, fact)| Some(StaticType::fact(fact.elem.as_deref()?))) {
+                        // `for (var p in definition.points)`: the precondition said what each `p` is.
+                        self.declare_with_dim(value, false, true, element.tag, element.dim, element.sym);
+                    } else {
+                        self.declare(value, false, true, None);
+                    }
                 } else {
                     // "The var keyword may be omitted; then a previously-declared
                     // variable from the surrounding scope is used." (syntax.html).
@@ -857,7 +1093,10 @@ impl Resolver<'_, '_> {
                     for id in key.iter().chain(std::iter::once(value)) {
                         let is_var = self.lookup_local(&id.name).map(|l| !l.is_const);
                         match is_var {
-                            Some(true) => self.reference(&id.name, id.span, false),
+                            Some(true) => {
+                                self.reference(&id.name, id.span, false);
+                                self.holds_unknown(&id.name);
+                            }
                             _ => {
                                 self.report(
                                     "for-in-undeclared-variable",
@@ -871,14 +1110,14 @@ impl Resolver<'_, '_> {
                         }
                     }
                 }
-                self.sub_stmt_at(body, at(s.span));
+                self.branched(may_exit(s), |r| r.sub_stmt_at(body, at(s.span)));
                 self.loop_depth = self.loop_depth.saturating_sub(1);
                 self.pop();
             }
             StmtKind::While { cond, body } => {
                 self.cond(cond);
                 self.loop_depth = self.loop_depth.saturating_add(1);
-                self.sub_stmt(body);
+                self.branched(may_exit(s), |r| r.sub_stmt(body));
                 self.loop_depth = self.loop_depth.saturating_sub(1);
             }
             StmtKind::Return(e) => {
@@ -888,23 +1127,31 @@ impl Resolver<'_, '_> {
                 if self.pred_ctx.is_none() {
                     self.check_return_value(e.as_ref(), s.span);
                 }
+                self.returned(e.as_ref());
+                self.set_must(false);
             }
             StmtKind::Throw(e) => {
                 if let Some(e) = e {
                     self.expr(e, false);
                 }
+                self.set_must(false);
             }
             StmtKind::Try { body, catch, .. } => {
-                self.block(body);
-                if let Some(c) = catch {
-                    // The catch is shown at `try`, its exception variable too (check 28b [P] [Q]).
-                    self.push_at(at(s.span));
-                    if let Some(p) = &c.param {
-                        self.declare(p, false, false, None);
+                self.branched(may_exit(s), |r| {
+                    let (mark, outer) = (r.flow_writes.len(), r.scopes.len());
+                    r.block(body);
+                    // The catch runs after the block was left anywhere in it.
+                    r.poison_since(mark, outer);
+                    if let Some(c) = catch {
+                        // The catch is shown at `try`, its exception variable too (check 28b [P] [Q]).
+                        r.push_at(at(s.span));
+                        if let Some(p) = &c.param {
+                            r.declare(p, false, false, None);
+                        }
+                        r.block_at(&c.body, at(s.span));
+                        r.pop();
                     }
-                    self.block_at(&c.body, at(s.span));
-                    self.pop();
-                }
+                });
             }
             StmtKind::Break | StmtKind::Continue => {
                 if self.loop_depth == 0 {
@@ -1047,12 +1294,14 @@ impl Resolver<'_, '_> {
             }
         }
         self.expr(value, false);
+        let value_type = self.infer_type(value);
         if matches!(op, AssignOp::Add | AssignOp::Sub) {
-            if let (Some(l), Some(r)) = (self.infer_dim(target), self.infer_dim(value)) {
-                if let Err(detail) = crate::units::combine_add_sub(l, r) {
-                    self.report("unit-dimension-mismatch", Span::new(target.span.start, value.span.end), detail);
-                }
+            if let Err(detail) = self.plus(&self.infer_type(target), &value_type) {
+                self.report("unit-dimension-mismatch", Span::new(target.span.start, value.span.end), detail);
             }
+        }
+        if let Some((name, _)) = Self::root_ident(target) {
+            self.flows_to(name, target, op, &value_type);
         }
     }
 
@@ -1190,7 +1439,11 @@ impl Resolver<'_, '_> {
                     }
                 }
                 self.expr(lhs, false);
-                self.expr(rhs, false);
+                if matches!(op, BinaryOp::And | BinaryOp::Or) {
+                    self.may_not_run(|r| r.expr(rhs, false));
+                } else {
+                    self.expr(rhs, false);
+                }
                 self.check_binary_dim(e.span, *op, lhs, rhs);
             }
             K::Assign { op, target, value } => {
@@ -1207,8 +1460,10 @@ impl Resolver<'_, '_> {
             }
             K::Ternary { cond, then, else_ } => {
                 self.cond(cond);
-                self.expr(then, false);
-                self.expr(else_, false);
+                self.may_not_run(|r| {
+                    r.expr(then, false);
+                    r.expr(else_, false);
+                });
             }
             K::Is { expr, ty } => {
                 self.expr(expr, false);
@@ -1290,7 +1545,10 @@ impl Resolver<'_, '_> {
                 }
             }
             K::Lambda { params, returns, body } => {
+                let (mark, outer, must) = (self.flow_writes.len(), self.scopes.len(), self.must());
                 self.push();
+                self.enter_function();
+                self.set_must(true);
                 self.params(params);
                 if let Some(t) = returns {
                     self.type_ref(t);
@@ -1302,6 +1560,7 @@ impl Resolver<'_, '_> {
                     LambdaBody::Expr(x) => {
                         self.expr(x, false);
                         self.check_return_value(Some(x), x.span);
+                        self.returned(Some(x));
                     }
                     LambdaBody::Block(b) => {
                         self.block_at(b, at(b.span));
@@ -1312,15 +1571,23 @@ impl Resolver<'_, '_> {
                 self.leave_body(ctx);
                 self.pred_ctx = saved;
                 self.pop();
+                self.leave_function();
+                // The function may run after any assignment, and assigns to the variables around it.
+                self.set_must(must);
+                self.poison_since(mark, outer);
             }
             K::Function(sig) => {
                 let saved = self.pred_ctx.take();
+                let (mark, outer, must) = (self.flow_writes.len(), self.scopes.len(), self.must());
+                self.set_must(true);
                 // The body scope of a function literal is shown at the body's `{`
                 // (check 28b [T] [V] [W] [AC]), unlike a named function's.
                 self.sig(sig, true, at(sig.body.span));
                 self.pred_ctx = saved;
+                self.set_must(must);
+                self.poison_since(mark, outer);
             }
-            K::Try { expr, .. } => self.expr(expr, false),
+            K::Try { expr, .. } => self.may_not_run(|r| r.expr(expr, false)),
         }
     }
 

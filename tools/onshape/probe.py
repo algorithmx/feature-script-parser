@@ -74,6 +74,22 @@ FINDINGS = """## Findings (2026-12-07)
   the enum in the closure of the file: no marker (check 46d).
 * **Run time was not observed.** Case 12 with Monitor on and the regeneration halves of checks 14 and 21b need a feature
   inserted in Part Studio 1, which the harness does not do; they stay "not observed" (`tests/onshape/pending/README.md`).
+
+## Findings of the session of 2026-12-13 (account parser 3149)
+
+* **The account's parser moved from 3132 to 3149** (Onshape build `1.225.1001168`): `FeatureScript 99999;` is
+  `FeatureScript version number 99999 newer than parser(3149)`. D5 applies, so the 76 recorded checks were re-run
+  before any new work, each from the file's present bytes: 75 read as recorded, notice for notice (severity, line,
+  column and text). Check 46c reproduced its three recorded notices and gained three more because the scratch tab it
+  imports (`496837450ae53b0b1f5abc67`) was deleted after the checks of 2026-12-08: an environment change, not a parser
+  one. The reference version of the session gate is 3149 from this session on. The checks keep their 3132 headers, the
+  documentation index and the std snapshot on record are 3132, and `rules::REFERENCE_VERSION` stays 3132 with them.
+* **The editor marks no sum of mismatched operands** (check 53): a bare number added to a quantity, in either order,
+  in the compound form (`theta += 2 * PI`, the form of `decalUtils.fs` 234 and 236) and in a top-level constant; a
+  `Vector` with a quantity or a bare number. It evaluates no top-level constant while it compiles: an initializer
+  that fails at run time shows nothing, so the run-time answer still needs a feature inserted in a Part Studio.
+* **No document write.** The committed source's microversion is `270cf24ddab145e990a5b5c4` before and after the
+  session, through 78 buffer runs.
 """
 
 

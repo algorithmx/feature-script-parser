@@ -20,8 +20,10 @@
 
 pub mod ast_util;
 pub mod bounds;
+pub mod const_eval;
 pub mod eval;
 pub mod facts;
+pub mod facts_ir;
 pub mod feature;
 pub mod geometry2d;
 pub mod history;
@@ -248,8 +250,11 @@ pub fn analyze_with_coverage(module: &Module, opts: &Options) -> (Vec<Finding>, 
     let mut exhausted = false;
     model::check_structure(module, &model, graph.as_deref(), &mut out);
     exhausted |= budget.exhausted();
+    // The fact spine: who calls whom and what the preconditions establish, read once for every pass.
+    let facts = facts_ir::PreconditionFacts::build(module, &model);
+    let calls = facts_ir::CallGraph::build(module, &model);
     if !exhausted {
-        scope::check(module, &model, &mut out);
+        scope::check(module, &model, &facts, &calls, &mut out);
         exhausted |= budget.exhausted();
     }
     // What a local helper does to its IDs is computed once and shared: the operation pass applies it, the 2D pass reads which helpers only union.

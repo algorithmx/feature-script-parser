@@ -24,7 +24,7 @@ compare the linter with Onshape on the same text.
 const browser = await agent.browsers.get('iab');
 const h = await import(pathToFileURL('<repo>/tools/onshape/driver.mjs').href);
 const tab = await h.studioTab(browser, 'featureStudio1');        // opens the studio, installs the harness
-const p = await h.probe(tab, { referenceVersion: 3132 });         // D5 gate: save it to tests/onshape/probe.json
+const p = await h.probe(tab, { referenceVersion: 3149 });         // D5 gate: save it to tests/onshape/probe.json
 const rec = await h.runFile(tab, 'tests/onshape/checks/16-....fs');
 await h.restore(tab, h.SESSION.elements.featureStudio1);          // leaves no pending edit
 ```
@@ -47,6 +47,9 @@ python3 tools/onshape/priority.py [p4]                                          
 
 * The editor is an Ace instance; `setValue` replaces the buffer without auto-indent, and the
   buffer is read back to prove the round-trip (`bufEqual`).
+* The account's parser was 3132 through 2026-12-09 and is 3149 from 2026-12-13. `probe.py`
+  stops on any parser but the probe's reference version until the checks are re-run (the v6
+  plan D5): they were, on 2026-12-13, and read the same.
 * Onshape recompiles the **uncommitted** buffer. The committed source is untouched
   (`sourceMicroversion` is the same before and after a session of checks; it follows any
   change to the document instead, such as the scratch tab below). An edit still creates a

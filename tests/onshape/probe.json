@@ -1,7 +1,7 @@
 {
- "date": "2026-12-09T02:12:03.153Z",
+ "date": "2026-12-13T11:17:21.817Z",
  "status": {
-  "buffers": 1933,
+  "buffers": 3259,
   "editor": true,
   "paneOpen": true,
   "signedInAs": "Yunlong Lian",
@@ -15,26 +15,156 @@
    "type": "PARTSTUDIO"
   },
   {
+   "id": "408b5b959c90c610c4468faa",
+   "name": "Part Studio 16",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "bd4b853cbf38d05a87ca8b9e",
+   "name": "Feature Studio 5",
+   "type": "FEATURESTUDIO"
+  },
+  {
+   "id": "9fe006154f60cf461e5f4e5e",
+   "name": "Part Studio 21",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "b777825e45996ff57571ca2a",
+   "name": "Part Studio 22",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "48ba4b5d40f3e8e01754bc2e",
+   "name": "Part Studio 23",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "9a553e2efab46385dfa51c9c",
+   "name": "Part Studio 19",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "2e2d7d9d65a6fb9e3a170726",
+   "name": "Part Studio 20",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "0060c36bc8c4212c0daacb32",
+   "name": "Part Studio 18",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "c9a3784820c3ae1f761fd1ca",
+   "name": "Part Studio 17",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "64dfd0171711e14f2301632a",
+   "name": "Part Studio 2",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "017d851bb208fc911a8a6bf5",
+   "name": "Part Studio 3",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "98496d4b8940d331d7568341",
+   "name": "Part Studio 4",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "a6ad5382361b2e09648fd4c1",
+   "name": "Part Studio 5",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "b4faf8eb95dc713de6d3174b",
+   "name": "Feature Studio 2",
+   "type": "FEATURESTUDIO"
+  },
+  {
+   "id": "e4fac1fb2b70ac7bb6abc417",
+   "name": "Feature Studio 3",
+   "type": "FEATURESTUDIO"
+  },
+  {
+   "id": "d958130f246790dc5f981b88",
+   "name": "Part Studio 6",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "80890c684e9c465f4a42722f",
+   "name": "Part Studio 7",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "7c5392b1a4a30786dc2eab94",
+   "name": "Part Studio 8",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "59ecb37bdede15bf0418bca6",
+   "name": "Part Studio 9",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "6de69457908dae1fba7fe67d",
+   "name": "Part Studio 10",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "68b4590a0cd98b62816a700c",
+   "name": "Feature Studio 4",
+   "type": "FEATURESTUDIO"
+  },
+  {
+   "id": "b0b209655ddff1949ba7962a",
+   "name": "Part Studio 11",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "b70e78af06066d5a66531492",
+   "name": "Part Studio 12",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "a886f6661d30638014315b2d",
+   "name": "Part Studio 13",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "e7a2aaee37d52b92e63dc85b",
+   "name": "Part Studio 14",
+   "type": "PARTSTUDIO"
+  },
+  {
+   "id": "b0ddc6fd7a9710c42920970b",
+   "name": "Part Studio 15",
+   "type": "PARTSTUDIO"
+  },
+  {
    "id": "b74348fe8f9f7332da84bef5",
    "name": "Feature Studio 1",
    "type": "FEATURESTUDIO"
   },
   {
-   "id": "52c05fbf7f578fbb18aa6c55",
-   "name": "Assembly 1",
-   "type": "ASSEMBLY"
+   "id": "16f25e10e720e4df3b6e93c0",
+   "name": "Feature Studio 6",
+   "type": "FEATURESTUDIO"
   },
   {
-   "id": "e0ee404ce18dc7cbf399bd18",
-   "name": "BOM : Assembly 1",
-   "type": "BILLOFMATERIALS"
+   "id": "970ffe16cf4636db1b941323",
+   "name": "Part Studio 24",
+   "type": "PARTSTUDIO"
   }
  ],
- "onshapeVersion": "1.224.1000707.e443743c399d",
+ "onshapeVersion": "1.225.1001168.2b9cc3ddada1",
  "studio": {
-  "serializationVersion": "1.2.24",
-  "sourceMicroversion": "5c402c4a59762a8d02f50064",
-  "bytes": 2842
+  "serializationVersion": "1.2.26",
+  "sourceMicroversion": "270cf24ddab145e990a5b5c4",
+  "bytes": 34386
  },
  "parserProbe": {
   "completion": "settled",
@@ -45,13 +175,13 @@
      "Feature Studio 1"
     ],
     "line": 1,
-    "message": "FeatureScript version number 99999 newer than parser(3132)",
+    "message": "FeatureScript version number 99999 newer than parser(3149)",
     "severity": "error",
-    "text": "FeatureScript version number 99999 newer than parser(3132) 1:15 Feature Studio 1"
+    "text": "FeatureScript version number 99999 newer than parser(3149) 1:15 Feature Studio 1"
    }
   ]
  },
- "parserVersion": 3132,
- "referenceVersion": 3132,
+ "parserVersion": 3149,
+ "referenceVersion": 3149,
  "versionMatches": true
 }

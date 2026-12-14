@@ -3,28 +3,28 @@
  "note": "The digests the linter's output is compared against. A digest is over the normalized diagnostics of a report: the file (relative to the corpus root), the byte offset, the rule, the severity, the message and the basis, sorted. tools/gate.sh compares the runs against this file; docs/BASELINES.md is generated from it.",
  "corpus": {
   "unmapped": {
-   "tag": "v20",
+   "tag": "v21",
    "reports": {
-    "mirror_self": "aefc6079809ee9331b5d456712a504158f5257209d5f2b1b9e1c278b5204abe4",
+    "mirror_self": "d2759224172e4e934b2a8018165197a971b8f193dedb6ac77b255738a33a58ee",
     "models_mirror": "d4d826c2b979b60d46f59515d281f69a084678cba3e8b1367950e5f572f12e26",
     "models_nostd": "88419fa601b519956458c75eb3469b85d76c8b76dd5e1ac564176aba66ec4b6e",
     "models_snap": "67c638c533a174cd76947507ef1e9b4840faa21aca2b4fa006692682d6e560be",
-    "snap_mirror": "7bd6983949887c776c69b7d4403ea06fe51921ea386dbfd03a60685e05bf31cc",
-    "snap_self": "b603d0d6a17d177beefc166c23ab1f2906d0f4938af10de3cb9bc4607e54d8a6"
+    "snap_mirror": "c87b7f55f7a5e31a33c0ca37829ca7004765dcf0774453a82a7f5f4a9a869908",
+    "snap_self": "404b92144937dc79286a88f7d30896e8d4c37192d309ab91c451abd3c980f9f0"
    },
-   "all": "c89fe00dce6336b6c3bc1cb5ddf89e521c6eb3583518ac10bdff7f4f5f28e6d8"
+   "all": "6ab159d87d9e5499fea990822da90dd606b8bc12ac0e4e2912f7773f2ef50aaf"
   },
   "mapped": {
-   "tag": "v20map",
+   "tag": "v21map",
    "reports": {
-    "mirror_self": "aefc6079809ee9331b5d456712a504158f5257209d5f2b1b9e1c278b5204abe4",
+    "mirror_self": "d2759224172e4e934b2a8018165197a971b8f193dedb6ac77b255738a33a58ee",
     "models_mirror": "ce819e4293b09d320d891a16417dcb607e3509eda7dad9ffaaa990b773d5c83a",
     "models_nostd": "45be885ffe4367b7b8f3544a0cec4dd72fd5b85060c2d205604d2a38130f5884",
     "models_snap": "217c0a3969fa08af1c6d73d7aca449ca36933f8b886f9befffea1f89da8589c4",
-    "snap_mirror": "7bd6983949887c776c69b7d4403ea06fe51921ea386dbfd03a60685e05bf31cc",
-    "snap_self": "b603d0d6a17d177beefc166c23ab1f2906d0f4938af10de3cb9bc4607e54d8a6"
+    "snap_mirror": "c87b7f55f7a5e31a33c0ca37829ca7004765dcf0774453a82a7f5f4a9a869908",
+    "snap_self": "404b92144937dc79286a88f7d30896e8d4c37192d309ab91c451abd3c980f9f0"
    },
-   "all": "32bd5c90255486274a0030590736d3915af412fd83b1d59a24212d03dcbd7c2c"
+   "all": "03d2e240c09a29ec21bc6f23511a16fb4bb27fd98c29ceb6d997a16dd5052ca5"
   }
  },
  "mutation": {

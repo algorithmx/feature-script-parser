@@ -38,9 +38,31 @@ export const opRelations = defineFeature(function(context is Context, id is Id, 
             "bodies" : qCreatedBy(id + "fuse", EntityType.BODY),
             "transform" : identityTransform()
         });
+        fCuboid(context, id + "tool", {
+            "corner1" : vector(0, 0, 0) * millimeter,
+            "corner2" : vector(2, 2, 8) * millimeter
+        });
+        opBoolean(context, id + "cut", {
+            "targets" : qCreatedBy(id + "base", EntityType.BODY),
+            "tools" : qCreatedBy(id + "tool", EntityType.BODY),
+            "operationType" : BooleanOperationType.SUBTRACTION
+        });
+        opTransform(context, id + "moveTool", {
+            "bodies" : qCreatedBy(id + "tool", EntityType.BODY),
+            "transform" : identityTransform()
+        });
+        opDeleteBodies(context, id + "removeRib", {
+            "entities" : qCreatedBy(id + "rib", EntityType.BODY)
+        });
+        opTransform(context, id + "moveRib", {
+            "bodies" : qCreatedBy(id + "rib", EntityType.BODY),
+            "transform" : identityTransform()
+        });
     });
 
 // Expected diagnostics (rule @ line), derived from the cited documentation:
 // expect: pattern-instance-name-count @ 26
 // expect: boolean-union-tools @ 32
 // expect: invalid-operation-body-query @ 38
+// expect: invalid-operation-body-query @ 51
+// expect: invalid-operation-body-query @ 58

@@ -2,8 +2,9 @@
 //!
 //! Separates local call-site invariants (`opPattern` literal array counts),
 //! negative identity contracts (destructive `opBoolean` `UNION` never creates a
-//! body under its own ID), control-flow dominance (`boolean-union-tools`), and
-//! heuristic near-miss suggestions (`invalid-operation-body-query`).
+//! body under its own ID), control-flow dominance (`boolean-union-tools`),
+//! heuristic near-miss suggestions, and the lifecycle of a body
+//! (`invalid-operation-body-query`: a body that stopped existing is not found).
 
 use crate::model::{GKind, ModuleModel, NsKind};
 use crate::Finding;
@@ -236,6 +237,26 @@ struct ProducerRecord {
     order: usize,
 }
 
+/// How a body stops existing where it does. Only what holds whatever the
+/// geometry is is recorded: a `UNION` merges the tools that intersect or abut,
+/// and each merged group keeps the identity of its earliest tool
+/// (`geomOperations.fs`), so whether one of its later tools survives is not
+/// known here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BodyEndCause {
+    /// `opDeleteBodies` deleted it.
+    Deleted,
+    /// A boolean whose `keepTools` is off consumed it as a tool, whether or
+    /// not it touched a target.
+    Consumed { operation: &'static str },
+}
+
+struct BodyEnd {
+    cause: BodyEndCause,
+    path: ControlPath,
+    order: usize,
+}
+
 /// A helper that could not be read in full may have created anything under
 /// the ID it was given. The prefix stands for that ID and everything under it,
 /// beside [`Self::known`]: what a summarized helper produces exactly.
@@ -273,6 +294,7 @@ struct Flow {
     producers_by_id: HashMap<IdKey, Vec<ProducerRecord>>,
     opaque_prefixes: Vec<OpaquePrefix>,
     consumers: Vec<Consumer>,
+    body_ends: HashMap<IdKey, Vec<BodyEnd>>,
     var_writes: HashMap<VarId, Vec<QueryNode>>,
     var_names: HashMap<VarId, String>,
     poisoned_var_names: HashSet<String>,
@@ -285,6 +307,7 @@ impl Flow {
             producers_by_id: HashMap::new(),
             opaque_prefixes: Vec::new(),
             consumers: Vec::new(),
+            body_ends: HashMap::new(),
             var_writes: HashMap::new(),
             var_names: HashMap::new(),
             poisoned_var_names: HashSet::new(),
@@ -713,9 +736,11 @@ impl<'m, 'a> Collector<'m, 'a> {
                 }
             }
             Some("opBoolean") => {
-                let is_union = field(definition, "operationType")
-                    .map(|e| self.eval_val(e))
-                    .is_some_and(|v| v.is_enum("BooleanOperationType", "UNION"));
+                let operation = field(definition, "operationType").and_then(|e| match self.eval_val(e) {
+                    StaticVal::EnumMember { enum_name, member } if enum_name == "BooleanOperationType" => Some(member),
+                    _ => None,
+                });
+                let is_union = operation.as_deref() == Some("UNION");
                 let keep_tools_off = field(definition, "keepTools").is_none_or(|e| self.eval_val(e).is_absent_or_false());
                 let make_solid_off = field(definition, "makeSolid").is_none_or(|e| self.eval_val(e).is_absent_or_false());
                 let producer_kind = if is_union && keep_tools_off && make_solid_off {
@@ -745,8 +770,17 @@ impl<'m, 'a> Collector<'m, 'a> {
                             grouping_off,
                             queries,
                         });
-                    } else if !queries.is_empty() {
-                        self.flow.consumers.push(Consumer::QueryUse { path, order, queries });
+                    } else {
+                        // An `INTERSECTION` keeps the identity of its earliest tool: which
+                        // tool that is, is not read here.
+                        if keep_tools_off {
+                            if let Some(consumed_by) = operation.as_deref().and_then(consuming_operation) {
+                                self.end_bodies(tools, BodyEndCause::Consumed { operation: consumed_by }, &path, order);
+                            }
+                        }
+                        if !queries.is_empty() {
+                            self.flow.consumers.push(Consumer::QueryUse { path, order, queries });
+                        }
                     }
                 }
             }
@@ -759,7 +793,19 @@ impl<'m, 'a> Collector<'m, 'a> {
                     self.push_field_queries(entries, &["bodies"], path, order);
                 }
             }
-            Some("opDeleteBodies") | Some("opShell") | Some("opFlipOrientation") => {
+            Some("opDeleteBodies") => {
+                self.has_unknown_op = true;
+                if let Some(id) = op_id {
+                    self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
+                }
+                if let Some(entries) = definition {
+                    self.push_field_queries(entries, &["entities"], path.clone(), order);
+                    // Entities other than bodies delete their owning bodies.
+                    let deleted = field(Some(entries), "entities").map(|e| self.eval_query(e));
+                    self.end_bodies(deleted, BodyEndCause::Deleted, &path, order);
+                }
+            }
+            Some("opShell") | Some("opFlipOrientation") => {
                 self.has_unknown_op = true;
                 if let Some(id) = op_id {
                     self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
@@ -896,6 +942,18 @@ impl<'m, 'a> Collector<'m, 'a> {
                 Vec::new()
             }
             _ => Vec::new(),
+        }
+    }
+
+    /// Each body this body made that `query` may name stops existing here.
+    fn end_bodies(&mut self, query: Option<SymbolicQuery>, cause: BodyEndCause, path: &ControlPath, order: usize) {
+        let Some(query) = query else { return };
+        let mut visiting = HashSet::new();
+        let (_, Some(ids)) = resolve_creators(&query.node, &self.flow, path, order, &mut visiting) else {
+            return;
+        };
+        for id in ids {
+            self.flow.body_ends.entry(id).or_default().push(BodyEnd { cause, path: path.clone(), order });
         }
     }
 
@@ -1199,6 +1257,15 @@ fn union_sets(left: Option<BTreeSet<IdKey>>, right: Option<BTreeSet<IdKey>>) -> 
             l.extend(r);
             Some(l)
         }
+        _ => None,
+    }
+}
+
+/// The boolean operations whose tools are consumed when `keepTools` is off.
+fn consuming_operation(member: &str) -> Option<&'static str> {
+    match member {
+        "SUBTRACTION" => Some("SUBTRACTION"),
+        "SUBTRACT_COMPLEMENT" => Some("SUBTRACT_COMPLEMENT"),
         _ => None,
     }
 }
@@ -1824,8 +1891,42 @@ fn check_query(
                     ));
                 }
             }
-            Some(ProducerKind::Body | ProducerKind::Opaque) => {}
+            Some(ProducerKind::Body) => {
+                if let Some(end) = ended_before(flow, id, consumer_path, consumer_order) {
+                    let message = match end.cause {
+                        BodyEndCause::Deleted => {
+                            format!("qCreatedBy targets {id}, a body opDeleteBodies deleted before this query, so the query is empty at regeneration")
+                        }
+                        BodyEndCause::Consumed { operation } => format!(
+                            "qCreatedBy targets {id}, a tool body the {operation} consumed before this query (keepTools is off), so the query is empty at regeneration; keep the tools, or query a body that survives"
+                        ),
+                    };
+                    out.push(Finding::new("invalid-operation-body-query", site.span, message));
+                }
+            }
+            Some(ProducerKind::Opaque) => {}
         }
+    }
+}
+
+/// The latest event before the query, on a path that leads to it, by which the
+/// body stopped existing -- unless the body was made again in between.
+fn ended_before<'f>(flow: &'f Flow, id: &IdKey, consumer_path: &ControlPath, consumer_order: usize) -> Option<&'f BodyEnd> {
+    let end = flow
+        .body_ends
+        .get(id)?
+        .iter()
+        .filter(|end| end.path.is_prefix_of(consumer_path) && end.order < consumer_order)
+        .max_by_key(|end| end.order)?;
+    let made_again = flow.producers_by_id.get(id).is_some_and(|records| {
+        records.iter().any(|rec| {
+            rec.kind == ProducerKind::Body && rec.path.is_prefix_of(consumer_path) && rec.order > end.order && rec.order < consumer_order
+        })
+    });
+    if made_again {
+        None
+    } else {
+        Some(end)
     }
 }
 

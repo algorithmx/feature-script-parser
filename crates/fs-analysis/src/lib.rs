@@ -258,9 +258,9 @@ pub fn analyze_with_coverage(module: &Module, opts: &Options) -> (Vec<Finding>, 
         exhausted |= budget.exhausted();
     }
     // What a local helper does to its IDs is computed once and shared: the operation pass applies it, the 2D pass reads which helpers only union.
-    let helper_summaries = operations::helper_summaries(module, &model);
+    let helper_summaries = operations::helper_summaries(&calls);
     if !exhausted {
-        op_cov = operations::check_with_coverage(module, &model, &helper_summaries, &mut out);
+        op_cov = operations::check_with_coverage(&calls, &helper_summaries, &mut out);
         exhausted |= budget.exhausted();
     }
     if !exhausted {

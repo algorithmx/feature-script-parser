@@ -367,15 +367,20 @@ fn operations_soundness_controls() {
     assert!(rules(&mixed_branches).is_empty(), "{:?}", rules(&mixed_branches));
 
     // Opaque helper taking `id` protects child queries; hierarchical prefix parent matches child; ANY_ID wildcard stays silent.
-    let opaque_helper = feature_wrap(
-        r#"        if (definition.flag) {
+    // Opaque is a helper that cannot be read to its end: `makeThings` calls itself.
+    let branch_body = r#"        if (definition.flag) {
             opBoolean(context, id + "fuse", { "tools" : qNothing(), "operationType" : BooleanOperationType.UNION });
         } else {
             makeThings(context, id);
         }
-        opTransform(context, id + "mv", { "bodies" : qCreatedBy(id + "fuse", EntityType.BODY), "transform" : identityTransform() });"#,
-    ) + "function makeThings(ctx is Context, i is Id) {}\n";
+        opTransform(context, id + "mv", { "bodies" : qCreatedBy(id + "fuse", EntityType.BODY), "transform" : identityTransform() });"#;
+    let opaque_helper =
+        feature_wrap(branch_body) + "function makeThings(ctx is Context, i is Id) { if (i == \"\") { makeThings(ctx, i + \"x\"); } }\n";
     assert!(!rules(&opaque_helper).contains(&"invalid-operation-body-query".to_string()));
+
+    // A helper read to do nothing protects nothing: a UNION never creates a body under its own ID.
+    let does_nothing = feature_wrap(branch_body) + "function makeThings(ctx is Context, i is Id) {}\n";
+    assert!(rules(&does_nothing).contains(&"invalid-operation-body-query".to_string()), "{:?}", rules(&does_nothing));
 
     let hierarchical_prefix = feature_wrap(
         r#"        fCuboid(context, id + "group" + "a", { "corner1" : vector(0, 0, 0) * meter, "corner2" : vector(1, 1, 1) * meter });

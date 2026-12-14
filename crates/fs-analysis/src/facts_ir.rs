@@ -301,6 +301,7 @@ fn order(callees: &[Vec<usize>]) -> (Vec<usize>, Vec<bool>) {
 
 /// The function bodies of a module and the calls between them.
 pub struct CallGraph<'m, 'a> {
+    module: &'a Module,
     model: &'m ModuleModel<'a>,
     units: Vec<Unit<'a>>,
     /// The units a name calls, in source order (its overloads).
@@ -374,10 +375,15 @@ impl<'m, 'a> CallGraph<'m, 'a> {
                 .any(|&v| cyclic.get(v).copied().unwrap_or(false) || unsettled.get(v).copied().unwrap_or(false));
             set(&mut unsettled, u, within || through);
         }
-        Self { model, units, named, calls, calls_of, callees, order, cyclic, unsettled }
+        Self { module, model, units, named, calls, calls_of, callees, order, cyclic, unsettled }
     }
 
     /// The module the graph was built from.
+    pub fn module(&self) -> &'a Module {
+        self.module
+    }
+
+    /// How the module sees the names a body reads.
     pub fn model(&self) -> &'m ModuleModel<'a> {
         self.model
     }

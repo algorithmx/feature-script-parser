@@ -159,9 +159,16 @@ export function caller(context is Context, id is Id)
     // Only the call's own prefix spares what the call is known to produce. An
     // opaque helper given a shorter ID (`makeThings(context, id)`) may have
     // made a body exactly at `id + "x" + "fuse"`, so that UNION is not concluded.
+    // Opaque is a helper that cannot be read to its end: `makeThings` calls itself.
     let shorter_opaque = format!(
         r#"{STD}{SUMMARIZED_HELPERS}
-function makeThings(ctx is Context, i is Id) {{}}
+function makeThings(ctx is Context, i is Id)
+{{
+    if (i == "")
+    {{
+        makeThings(ctx, i + "x");
+    }}
+}}
 
 export function caller(context is Context, id is Id)
 {{
@@ -177,7 +184,29 @@ export function caller(context is Context, id is Id)
     );
     let (r, cov) = run(&shorter_opaque);
     assert!(r.is_empty(), "a shorter opaque prefix still masks a helper-returned ID: {r:?}");
-    assert_eq!(cov.opaque_operation_helpers, 1, "makeThings is opaque: {cov:?}");
+    // Opaque in the body that calls it, and inside its own body.
+    assert_eq!(cov.opaque_operation_helpers, 2, "makeThings is opaque: {cov:?}");
+
+    // A helper read to do nothing made no body anywhere: nothing of it masks the UNION another helper returned.
+    let does_nothing = format!(
+        r#"{STD}{SUMMARIZED_HELPERS}
+function makeNothing(ctx is Context, i is Id) {{}}
+
+export function caller(context is Context, id is Id)
+{{
+    const a = id + "a";
+    fCuboid(context, a, CUBE);
+    const b = id + "b";
+    fCuboid(context, b, CUBE);
+    const u = fuseUnderId(context, id + "x", [a, b]);
+    makeNothing(context, id);
+    opTransform(context, id + "mv", {{ "bodies" : qCreatedBy(u, EntityType.BODY), "transform" : identityTransform() }});
+}}
+"#
+    );
+    let (r, cov) = run(&does_nothing);
+    assert_eq!(r, ["invalid-operation-body-query"], "{r:?}");
+    assert_eq!(cov.opaque_operation_helpers, 0, "a helper that does nothing is not opaque: {cov:?}");
 }
 
 const HELPERS: &str = r#"

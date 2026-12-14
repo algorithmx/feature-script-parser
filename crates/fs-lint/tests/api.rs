@@ -144,7 +144,10 @@ export const f = defineFeature(function(context is Context, id is Id, definition
 fn report_exposes_offline_coverage_and_rule_tiers() {
     let src = r#"FeatureScript 3132;
 import(path : "onshape/std/common.fs", version : "3132.0");
+// Two overloads: which one a call reaches is not read, so a call is opaque.
+// (A helper read to do nothing is not: it creates nothing.)
 function helper(context is Context, id is Id) {}
+function helper(context is Context, id is Id, extra is boolean) {}
 export function run(context is Context, id is Id)
 {
     helper(context, id + "h");
@@ -183,7 +186,9 @@ fn multi_file_coverage_aggregates_and_propagates_to_sarif() {
         r#"FeatureScript 3132;
 import(path : "onshape/std/common.fs", version : "3132.0");
 import(path : "missing-tab.fs", version : "1");
+// Two overloads: which one a call reaches is not read, so a call is opaque.
 function opaqueA(context is Context, id is Id) {}
+function opaqueA(context is Context, id is Id, extra is boolean) {}
 export function runA(context is Context, id is Id)
 {
     opaqueA(context, id + "a");

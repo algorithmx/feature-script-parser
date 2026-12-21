@@ -3,13 +3,13 @@
 // expectations: see the `// expect:` lines at the end of this file
 FeatureScript 2960;
 import(path : "onshape/std/common.fs", version : "2960.0");
-enum Color { RED, GREEN }
+enum C33Color { RED, GREEN }
 
 export function g()
 {
-    var a = Color.BLUE;
+    var a = C33Color.BLUE;
     var b = EntityType.SURFACE;
-    var c = "PURPLE" as Color;
+    var c = "PURPLE" as C33Color;
     return [a, b, c];
 }
 

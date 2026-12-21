@@ -24,11 +24,15 @@ import re
 import sys
 
 
-def source_facts(mirror_dir):
+def source_facts(mirror_dir, documented_callables=()):
     """What the library's source tells that its documentation does not: every module of the
-    source, and what each one re-exports (the modules of its `export import`s). A plain
-    `import` inside a module is not re-exported to whoever imports the module."""
-    modules, reexports = [], {}
+    source, what each one re-exports (the modules of its `export import`s; a plain `import`
+    inside a module is not re-exported to whoever imports the module), and which documented
+    functions and predicates the library in fact exports as constants (`callable_values`: the
+    operations it holds in one, `fCuboid` and its kin, the feature definitions). A function of
+    a module overloads an imported function; beside a constant it is a duplicate (checks 54c,
+    54d)."""
+    modules, reexports, constants = [], {}, set()
     for name in sorted(os.listdir(mirror_dir)):
         path = os.path.join(mirror_dir, name)
         if not name.endswith(".fs") or not os.path.isfile(path):
@@ -39,12 +43,17 @@ def source_facts(mirror_dir):
         targets = re.findall(r'^[ \t]*export import\(\s*path\s*:\s*"onshape/std/([^"/]+)"', source, re.M)
         if targets:
             reexports[name] = sorted(set(targets))
-    return {"reexports": reexports, "source_modules": modules}
+        constants.update(re.findall(r'^[ \t]*export const ([A-Za-z_]\w*)(?: is [^=\n]+)? =', source, re.M))
+    return {
+        "reexports": reexports,
+        "source_modules": modules,
+        "callable_values": sorted(constants.intersection(documented_callables)),
+    }
 
 
 if len(sys.argv) > 1 and sys.argv[1] == "--reexports":
     # The documented symbols come from the page and these from the source:
-    # this rewrites (or checks) the two keys and leaves the rest as it is.
+    # this rewrites (or checks) the three keys and leaves the rest as it is.
     mirror_dir, index_path = sys.argv[2], sys.argv[3]
     check = "--check" in sys.argv[4:]
     with open(index_path, encoding="utf-8") as handle:
@@ -52,7 +61,10 @@ if len(sys.argv) > 1 and sys.argv[1] == "--reexports":
     index = json.loads(original)
     if json.dumps(index, indent=0, sort_keys=False) != original:
         sys.exit("extract_std_index.py: %s is not in this tool's format; regenerate it" % index_path)
-    found = source_facts(mirror_dir)
+    documented_callables = {
+        s["name"] for syms in index["modules"].values() for s in syms if s["kind"] in ("function", "predicate")
+    }
+    found = source_facts(mirror_dir, documented_callables)
     differing = sorted(key for key, value in found.items() if index.get(key) != value)
     if check and differing:
         sys.exit(
@@ -61,12 +73,18 @@ if len(sys.argv) > 1 and sys.argv[1] == "--reexports":
             % (", ".join(differing), index_path, mirror_dir, "set, or not recorded" if any(key not in index for key in differing) else "see the mirror", index_path)
         )
     if check:
-        print("ok: `reexports` (%d modules) and `source_modules` (%d) as in the mirror" % (len(found["reexports"]), len(found["source_modules"])))
+        print(
+            "ok: `reexports` (%d modules), `source_modules` (%d) and `callable_values` (%d) as in the mirror"
+            % (len(found["reexports"]), len(found["source_modules"]), len(found["callable_values"]))
+        )
     else:
         index.update(found)
         with open(index_path, "w", encoding="utf-8") as handle:
             json.dump(index, handle, indent=0, sort_keys=False)
-        print("wrote `reexports` of %d modules and `source_modules` (%d) into %s" % (len(found["reexports"]), len(found["source_modules"]), index_path))
+        print(
+            "wrote `reexports` of %d modules, `source_modules` (%d) and `callable_values` (%d) into %s"
+            % (len(found["reexports"]), len(found["source_modules"]), len(found["callable_values"]), index_path)
+        )
     sys.exit(0)
 
 def parse_condition(raw):

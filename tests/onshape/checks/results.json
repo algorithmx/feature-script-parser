@@ -40058,6 +40058,2575 @@
      }
     }
    ]
+  },
+  {
+   "id": "54a",
+   "file": "54a-declaration-beside-imported.fs",
+   "title": "an enum, a type or a constant of the module beside an imported constant, enum, type, function or predicate",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 18,
+     "col": 6,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'meter'"
+    },
+    {
+     "line": 18,
+     "col": 6,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: meter"
+    },
+    {
+     "line": 19,
+     "col": 6,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'BodyType'"
+    },
+    {
+     "line": 19,
+     "col": 6,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: BodyType"
+    },
+    {
+     "line": 20,
+     "col": 6,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'Circle'"
+    },
+    {
+     "line": 20,
+     "col": 6,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: Circle"
+    },
+    {
+     "line": 21,
+     "col": 6,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'skCircle'"
+    },
+    {
+     "line": 21,
+     "col": 6,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: skCircle"
+    },
+    {
+     "line": 22,
+     "col": 6,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'isInteger'"
+    },
+    {
+     "line": 22,
+     "col": 6,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: isInteger"
+    },
+    {
+     "line": 24,
+     "col": 6,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'inch'"
+    },
+    {
+     "line": 24,
+     "col": 6,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: inch"
+    },
+    {
+     "line": 25,
+     "col": 6,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'AdjacencyType'"
+    },
+    {
+     "line": 25,
+     "col": 6,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: AdjacencyType"
+    },
+    {
+     "line": 26,
+     "col": 6,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'Line'"
+    },
+    {
+     "line": 26,
+     "col": 6,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: Line"
+    },
+    {
+     "line": 27,
+     "col": 6,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'skSolve'"
+    },
+    {
+     "line": 27,
+     "col": 6,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: skSolve"
+    },
+    {
+     "line": 28,
+     "col": 6,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'canBeLine'"
+    },
+    {
+     "line": 28,
+     "col": 6,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: canBeLine"
+    },
+    {
+     "line": 30,
+     "col": 7,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'BoundingType'"
+    },
+    {
+     "line": 30,
+     "col": 7,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: BoundingType"
+    },
+    {
+     "line": 31,
+     "col": 7,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'Plane'"
+    },
+    {
+     "line": 31,
+     "col": 7,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: Plane"
+    },
+    {
+     "line": 32,
+     "col": 7,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'skPoint'"
+    },
+    {
+     "line": 32,
+     "col": 7,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: skPoint"
+    },
+    {
+     "line": 33,
+     "col": 7,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'canBePlane'"
+    },
+    {
+     "line": 33,
+     "col": 7,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: canBePlane"
+    },
+    {
+     "line": 34,
+     "col": 7,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'centimeter'"
+    },
+    {
+     "line": 34,
+     "col": 7,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: centimeter"
+    }
+   ],
+   "verdict": "Every cell of the matrix (enum, type, constant x imported constant, enum, type, function, predicate) is red \"Duplicate top level symbol name 'X'\" with yellow \"Unused declaration: X\" beside it; the linter reports the same thirty.",
+   "runs": [
+    {
+     "date": "2026-12-21T01:49:30.332Z",
+     "method": "harness",
+     "sha256": "8fe16e87070dcdf83a1b7db34629837dfdaaa14114bf29cef207750092cba827",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 18,
+       "col": 6,
+       "message": "Duplicate top level symbol name 'meter'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 18,
+       "col": 6,
+       "message": "Unused declaration: meter"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 19,
+       "col": 6,
+       "message": "Duplicate top level symbol name 'BodyType'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 19,
+       "col": 6,
+       "message": "Unused declaration: BodyType"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 20,
+       "col": 6,
+       "message": "Duplicate top level symbol name 'Circle'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 20,
+       "col": 6,
+       "message": "Unused declaration: Circle"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 21,
+       "col": 6,
+       "message": "Duplicate top level symbol name 'skCircle'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 21,
+       "col": 6,
+       "message": "Unused declaration: skCircle"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 22,
+       "col": 6,
+       "message": "Duplicate top level symbol name 'isInteger'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 22,
+       "col": 6,
+       "message": "Unused declaration: isInteger"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 24,
+       "col": 6,
+       "message": "Duplicate top level symbol name 'inch'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 24,
+       "col": 6,
+       "message": "Unused declaration: inch"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 25,
+       "col": 6,
+       "message": "Duplicate top level symbol name 'AdjacencyType'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 25,
+       "col": 6,
+       "message": "Unused declaration: AdjacencyType"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 26,
+       "col": 6,
+       "message": "Duplicate top level symbol name 'Line'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 26,
+       "col": 6,
+       "message": "Unused declaration: Line"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 27,
+       "col": 6,
+       "message": "Duplicate top level symbol name 'skSolve'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 27,
+       "col": 6,
+       "message": "Unused declaration: skSolve"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 28,
+       "col": 6,
+       "message": "Duplicate top level symbol name 'canBeLine'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 28,
+       "col": 6,
+       "message": "Unused declaration: canBeLine"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 30,
+       "col": 7,
+       "message": "Duplicate top level symbol name 'BoundingType'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 30,
+       "col": 7,
+       "message": "Unused declaration: BoundingType"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 31,
+       "col": 7,
+       "message": "Duplicate top level symbol name 'Plane'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 31,
+       "col": 7,
+       "message": "Unused declaration: Plane"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 32,
+       "col": 7,
+       "message": "Duplicate top level symbol name 'skPoint'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 32,
+       "col": 7,
+       "message": "Unused declaration: skPoint"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 33,
+       "col": 7,
+       "message": "Duplicate top level symbol name 'canBePlane'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 33,
+       "col": 7,
+       "message": "Unused declaration: canBePlane"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 34,
+       "col": 7,
+       "message": "Duplicate top level symbol name 'centimeter'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 34,
+       "col": 7,
+       "message": "Unused declaration: centimeter"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nDuplicate top level symbol name 'meter' \n\n\t\t18:6   \t\nFeature Studio 1\n\n\t\t151:14   \t\nonshape/std/units.fs\n\t\n\t\nUnused declaration: meter\n\n\t\t18:6   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'BodyType' \n\n\t\t19:6   \t\nFeature Studio 1\n\n\t\t265:13   \t\nonshape/std/query.fs\n\t\n\t\nUnused declaration: BodyType\n\n\t\t19:6   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'Circle' \n\n\t\t20:6   \t\nFeature Studio 1\n\n\t\t195:13   \t\nonshape/std/curveGeometry.fs\n\t\n\t\nUnused declaration: Circle\n\n\t\t20:6   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'skCircle' \n\n\t\t21:6   \t\nFeature Studio 1\n\n\t\t445:17   \t\nonshape/std/sketch.fs\n\t\n\t\nUnused declaration: skCircle\n\n\t\t21:6   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'isInteger' \n\n\t\t22:6   \t\nFeature Studio 1\n\n\t\t456:18   \t\nonshape/std/math.fs\n\n\t\t136:18   \t\nonshape/std/valueBounds.fs\n\t\n\t\nUnused declaration: isInteger\n\n\t\t22:6   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'inch' \n\n\t\t24:6   \t\nFeature Studio 1\n\n\t\t163:14   \t\nonshape/std/units.fs\n\t\n\t\nUnused declaration: inch\n\n\t\t24:6   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'AdjacencyType' \n\n\t\t25:6   \t\nFeature Studio 1\n\n\t\t312:13   \t\nonshape/std/query.fs\n\t\n\t\nUnused declaration: AdjacencyType\n\n\t\t25:6   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'Line' \n\n\t\t26:6   \t\nFeature Studio 1\n\n\t\t39:13   \t\nonshape/std/curveGeometry.fs\n\t\n\t\nUnused declaration: Line\n\n\t\t26:6   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'skSolve' \n\n\t\t27:6   \t\nFeature Studio 1\n\n\t\t274:17   \t\nonshape/std/sketch.fs\n\t\n\t\nUnused declaration: skSolve\n\n\t\t27:6   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'canBeLine' \n\n\t\t28:6   \t\nFeature Studio 1\n\n\t\t42:18   \t\nonshape/std/curveGeometry.fs\n\t\n\t\nUnused declaration: canBeLine\n\n\t\t28:6   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'BoundingType' \n\n\t\t30:7   \t\nFeature Studio 1\n\n\t\t21:13   \t\nonshape/std/boundingtype.gen.fs\n\t\n\t\nUnused declaration: BoundingType\n\n\t\t30:7   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'Plane' \n\n\t\t31:7   \t\nFeature Studio 1\n\n\t\t45:13   \t\nonshape/std/surfaceGeometry.fs\n\t\n\t\nUnused declaration: Plane\n\n\t\t31:7   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'skPoint' \n\n\t\t32:7   \t\nFeature Studio 1\n\n\t\t304:17   \t\nonshape/std/sketch.fs\n\t\n\t\nUnused declaration: skPoint\n\n\t\t32:7   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'canBePlane' \n\n\t\t33:7   \t\nFeature Studio 1\n\n\t\t48:18   \t\nonshape/std/surfaceGeometry.fs\n\t\n\t\nUnused declaration: canBePlane\n\n\t\t33:7   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'centimeter' \n\n\t\t34:7   \t\nFeature Studio 1\n\n\t\t155:14   \t\nonshape/std/units.fs\n\t\n\t\nUnused declaration: centimeter\n\n\t\t34:7   \t\nFeature Studio 1\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2504,
+      "endAfterMs": 1533,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         228,
+         265
+        ],
+        [
+         236,
+         257
+        ],
+        [
+         454,
+         19
+        ],
+        [
+         1454,
+         76
+        ],
+        [
+         1454,
+         12
+        ],
+        [
+         1459,
+         3026
+        ],
+        [
+         1464,
+         64
+        ],
+        [
+         1525,
+         49
+        ],
+        [
+         1527,
+         1691
+        ],
+        [
+         1533,
+         6254
+        ],
+        [
+         1533,
+         83
+        ],
+        [
+         1533,
+         19
+        ],
+        [
+         1655,
+         255
+        ],
+        [
+         2445,
+         19
+        ]
+       ],
+       "out": [
+        [
+         25,
+         93
+        ],
+        [
+         26,
+         85
+        ],
+        [
+         247,
+         28
+        ],
+        [
+         1252,
+         3092
+        ],
+        [
+         1459,
+         83
+        ],
+        [
+         2248,
+         28
+        ]
+       ]
+      },
+      "inFrames": 14,
+      "outFrames": 6,
+      "phase": "settled",
+      "replies": 11,
+      "requestAfterMs": 1252,
+      "sinceEndMs": 971
+     }
+    }
+   ]
+  },
+  {
+   "id": "54b",
+   "file": "54b-feature-definition-beside-imported.fs",
+   "title": "a feature definition beside an imported constant, enum, type, function or predicate",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 18,
+     "col": 14,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'second'"
+    },
+    {
+     "line": 29,
+     "col": 14,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'CompareType'"
+    },
+    {
+     "line": 40,
+     "col": 14,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'Cone'"
+    },
+    {
+     "line": 51,
+     "col": 14,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'skFitSpline'"
+    },
+    {
+     "line": 62,
+     "col": 14,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'tolerantEquals'"
+    }
+   ],
+   "verdict": "A feature definition beside an imported constant, enum, type, function or predicate is red \"Duplicate top level symbol name 'X'\"; nothing else for an exported one; the linter reports the same five.",
+   "runs": [
+    {
+     "date": "2026-12-21T01:49:34.003Z",
+     "method": "harness",
+     "sha256": "4832797a53e26556fd8f98f17879b91b82e8d67f52ae87c3bdd26902010002fc",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 18,
+       "col": 14,
+       "message": "Duplicate top level symbol name 'second'"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 29,
+       "col": 14,
+       "message": "Duplicate top level symbol name 'CompareType'"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 40,
+       "col": 14,
+       "message": "Duplicate top level symbol name 'Cone'"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 51,
+       "col": 14,
+       "message": "Duplicate top level symbol name 'skFitSpline'"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 62,
+       "col": 14,
+       "message": "Duplicate top level symbol name 'tolerantEquals'"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nDuplicate top level symbol name 'second' \n\n\t\t18:14   \t\nFeature Studio 1\n\n\t\t265:14   \t\nonshape/std/units.fs\n\t\n\t\nDuplicate top level symbol name 'CompareType' \n\n\t\t29:14   \t\nFeature Studio 1\n\n\t\t607:13   \t\nonshape/std/query.fs\n\t\n\t\nDuplicate top level symbol name 'Cone' \n\n\t\t40:14   \t\nFeature Studio 1\n\n\t\t379:13   \t\nonshape/std/surfaceGeometry.fs\n\t\n\t\nDuplicate top level symbol name 'skFitSpline' \n\n\t\t51:14   \t\nFeature Studio 1\n\n\t\t647:17   \t\nonshape/std/sketch.fs\n\t\n\t\nDuplicate top level symbol name 'tolerantEquals' \n\n\t\t62:14   \t\nFeature Studio 1\n\n\t\t678:18   \t\nonshape/std/units.fs\n\n\t\t430:18   \t\nonshape/std/vector.fs\n\n\t\t57:18   \t\nonshape/std/math.fs\n\n\t\t73:18   \t\nonshape/std/math.fs\n\n\t\t100:18   \t\nonshape/std/transform.fs\n\n\t\t86:18   \t\nonshape/std/coordSystem.fs\n\n\t\t63:18   \t\nonshape/std/curveGeometry.fs\n\n\t\t224:18   \t\nonshape/std/curveGeometry.fs\n\n\t\t278:18   \t\nonshape/std/curveGeometry.fs\n\n\t\t113:18   \t\nonshape/std/surfaceGeometry.fs\n\n\t\t400:18   \t\nonshape/std/surfaceGeometry.fs\n\n\t\t443:18   \t\nonshape/std/surfaceGeometry.fs\n\n\t\t493:18   \t\nonshape/std/surfaceGeometry.fs\n\n\t\t533:18   \t\nonshape/std/surfaceGeometry.fs\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2501,
+      "endAfterMs": 879,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         203,
+         263
+        ],
+        [
+         214,
+         257
+        ],
+        [
+         790,
+         77
+        ],
+        [
+         793,
+         12
+        ],
+        [
+         800,
+         2800
+        ],
+        [
+         805,
+         64
+        ],
+        [
+         851,
+         49
+        ],
+        [
+         853,
+         1897
+        ],
+        [
+         860,
+         3113
+        ],
+        [
+         879,
+         83
+        ],
+        [
+         879,
+         19
+        ],
+        [
+         1002,
+         255
+        ]
+       ],
+       "out": [
+        [
+         3,
+         91
+        ],
+        [
+         4,
+         85
+        ],
+        [
+         578,
+         2876
+        ],
+        [
+         800,
+         83
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 578,
+      "sinceEndMs": 1622
+     }
+    }
+   ]
+  },
+  {
+   "id": "54c",
+   "file": "54c-function-predicate-beside-imported.fs",
+   "title": "a function or a predicate beside an imported constant, enum, type, function or predicate, and beside a name the library holds in a constant",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 22,
+     "col": 10,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'yard'"
+    },
+    {
+     "line": 22,
+     "col": 10,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: yard"
+    },
+    {
+     "line": 23,
+     "col": 10,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'CapType'"
+    },
+    {
+     "line": 23,
+     "col": 10,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: CapType"
+    },
+    {
+     "line": 24,
+     "col": 10,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'Box3d'"
+    },
+    {
+     "line": 24,
+     "col": 10,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: Box3d"
+    },
+    {
+     "line": 25,
+     "col": 10,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: skPoint"
+    },
+    {
+     "line": 26,
+     "col": 11,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'GeometryType'"
+    },
+    {
+     "line": 26,
+     "col": 11,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: GeometryType"
+    },
+    {
+     "line": 27,
+     "col": 11,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'Matrix'"
+    },
+    {
+     "line": 27,
+     "col": 11,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: Matrix"
+    },
+    {
+     "line": 28,
+     "col": 11,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'foot'"
+    },
+    {
+     "line": 28,
+     "col": 11,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: foot"
+    },
+    {
+     "line": 29,
+     "col": 11,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'millimeter'"
+    },
+    {
+     "line": 29,
+     "col": 11,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: millimeter"
+    },
+    {
+     "line": 30,
+     "col": 11,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: tolerantEquals"
+    },
+    {
+     "line": 33,
+     "col": 10,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'tag'"
+    },
+    {
+     "line": 33,
+     "col": 10,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: tag"
+    },
+    {
+     "line": 34,
+     "col": 10,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'opPattern'"
+    },
+    {
+     "line": 34,
+     "col": 10,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: opPattern"
+    },
+    {
+     "line": 35,
+     "col": 10,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'fCuboid'"
+    },
+    {
+     "line": 35,
+     "col": 10,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: fCuboid"
+    }
+   ],
+   "verdict": "A function or predicate beside an imported value, or beside a constant of the library that holds a function (a feature definition, an operation), is red \"Duplicate top level symbol name 'X'\" with yellow \"Unused declaration: X\"; beside a declared function or predicate it is an overload, silent about the name (\"Unused declaration\" alone when not exported). The linter reports the same twenty-two.",
+   "runs": [
+    {
+     "date": "2026-12-21T01:49:36.922Z",
+     "method": "harness",
+     "sha256": "1243db47dc03418e1ca7cea64c12a7d9433b46ec5fe723afec297b9d831a5b5a",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 22,
+       "col": 10,
+       "message": "Duplicate top level symbol name 'yard'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 22,
+       "col": 10,
+       "message": "Unused declaration: yard"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 23,
+       "col": 10,
+       "message": "Duplicate top level symbol name 'CapType'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 23,
+       "col": 10,
+       "message": "Unused declaration: CapType"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 24,
+       "col": 10,
+       "message": "Duplicate top level symbol name 'Box3d'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 24,
+       "col": 10,
+       "message": "Unused declaration: Box3d"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 25,
+       "col": 10,
+       "message": "Unused declaration: skPoint"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 26,
+       "col": 11,
+       "message": "Duplicate top level symbol name 'GeometryType'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 26,
+       "col": 11,
+       "message": "Unused declaration: GeometryType"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 27,
+       "col": 11,
+       "message": "Duplicate top level symbol name 'Matrix'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 27,
+       "col": 11,
+       "message": "Unused declaration: Matrix"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 28,
+       "col": 11,
+       "message": "Duplicate top level symbol name 'foot'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 28,
+       "col": 11,
+       "message": "Unused declaration: foot"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 29,
+       "col": 11,
+       "message": "Duplicate top level symbol name 'millimeter'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 29,
+       "col": 11,
+       "message": "Unused declaration: millimeter"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 30,
+       "col": 11,
+       "message": "Unused declaration: tolerantEquals"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 33,
+       "col": 10,
+       "message": "Duplicate top level symbol name 'tag'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 33,
+       "col": 10,
+       "message": "Unused declaration: tag"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 34,
+       "col": 10,
+       "message": "Duplicate top level symbol name 'opPattern'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 34,
+       "col": 10,
+       "message": "Unused declaration: opPattern"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 35,
+       "col": 10,
+       "message": "Duplicate top level symbol name 'fCuboid'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 35,
+       "col": 10,
+       "message": "Unused declaration: fCuboid"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nDuplicate top level symbol name 'yard' \n\n\t\t22:10   \t\nFeature Studio 1\n\n\t\t171:14   \t\nonshape/std/units.fs\n\t\n\t\nUnused declaration: yard\n\n\t\t22:10   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'CapType' \n\n\t\t23:10   \t\nFeature Studio 1\n\n\t\t370:13   \t\nonshape/std/query.fs\n\t\n\t\nUnused declaration: CapType\n\n\t\t23:10   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'Box3d' \n\n\t\t24:10   \t\nFeature Studio 1\n\n\t\t25:13   \t\nonshape/std/box.fs\n\t\n\t\nUnused declaration: Box3d\n\n\t\t24:10   \t\nFeature Studio 1\n\t\n\t\nUnused declaration: skPoint\n\n\t\t25:10   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'GeometryType' \n\n\t\t26:11   \t\nFeature Studio 1\n\n\t\t342:13   \t\nonshape/std/query.fs\n\t\n\t\nUnused declaration: GeometryType\n\n\t\t26:11   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'Matrix' \n\n\t\t27:11   \t\nFeature Studio 1\n\n\t\t14:13   \t\nonshape/std/matrix.fs\n\t\n\t\nUnused declaration: Matrix\n\n\t\t27:11   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'foot' \n\n\t\t28:11   \t\nFeature Studio 1\n\n\t\t167:14   \t\nonshape/std/units.fs\n\t\n\t\nUnused declaration: foot\n\n\t\t28:11   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'millimeter' \n\n\t\t29:11   \t\nFeature Studio 1\n\n\t\t159:14   \t\nonshape/std/units.fs\n\t\n\t\nUnused declaration: millimeter\n\n\t\t29:11   \t\nFeature Studio 1\n\t\n\t\nUnused declaration: tolerantEquals\n\n\t\t30:11   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'tag' \n\n\t\t33:10   \t\nFeature Studio 1\n\n\t\t285:14   \t\nonshape/std/tag.fs\n\t\n\t\nUnused declaration: tag\n\n\t\t33:10   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'opPattern' \n\n\t\t34:10   \t\nFeature Studio 1\n\n\t\t1301:14   \t\nonshape/std/geomOperations.fs\n\t\n\t\nUnused declaration: opPattern\n\n\t\t34:10   \t\nFeature Studio 1\n\t\n\t\nDuplicate top level symbol name 'fCuboid' \n\n\t\t35:10   \t\nFeature Studio 1\n\n\t\t110:14   \t\nonshape/std/primitives.fs\n\t\n\t\nUnused declaration: fCuboid\n\n\t\t35:10   \t\nFeature Studio 1\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 3309,
+      "endAfterMs": 2410,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         214,
+         263
+        ],
+        [
+         223,
+         257
+        ],
+        [
+         872,
+         78
+        ],
+        [
+         872,
+         12
+        ],
+        [
+         873,
+         3196
+        ],
+        [
+         873,
+         64
+        ],
+        [
+         1118,
+         255
+        ],
+        [
+         2349,
+         49
+        ],
+        [
+         2402,
+         196176
+        ],
+        [
+         2409,
+         4506
+        ],
+        [
+         2410,
+         83
+        ],
+        [
+         2410,
+         19
+        ]
+       ],
+       "out": [
+        [
+         2,
+         91
+        ],
+        [
+         3,
+         85
+        ],
+        [
+         658,
+         3228
+        ],
+        [
+         873,
+         83
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 658,
+      "sinceEndMs": 899
+     }
+    }
+   ]
+  },
+  {
+   "id": "54d",
+   "file": "54d-function-predicate-cannot-share.fs",
+   "title": "a function beside an imported predicate, and a predicate beside an imported function",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 14,
+     "col": 11,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Function 'skLineSegment' cannot share name with any other toplevel"
+    },
+    {
+     "line": 14,
+     "col": 11,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: skLineSegment"
+    },
+    {
+     "line": 15,
+     "col": 11,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Function 'skSolve' cannot share name with any other toplevel"
+    },
+    {
+     "line": 15,
+     "col": 11,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: skSolve"
+    },
+    {
+     "line": 16,
+     "col": 10,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Function 'canBePlane' cannot share name with any other toplevel"
+    },
+    {
+     "line": 16,
+     "col": 10,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: canBePlane"
+    },
+    {
+     "line": 17,
+     "col": 10,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Function 'isLength' cannot share name with any other toplevel"
+    },
+    {
+     "line": 17,
+     "col": 10,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: isLength"
+    },
+    {
+     "line": 18,
+     "col": 10,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Function 'canBeCircle' cannot share name with any other toplevel"
+    },
+    {
+     "line": 18,
+     "col": 10,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: canBeCircle"
+    }
+   ],
+   "verdict": "A function beside an imported predicate, and a predicate beside an imported function: red \"Function 'X' cannot share name with any other toplevel\" with yellow \"Unused declaration: X\"; the linter reports the same ten.",
+   "runs": [
+    {
+     "date": "2026-12-21T01:49:41.998Z",
+     "method": "harness",
+     "sha256": "ca9a2f6ea0b091b9744ae3c8b30d7769982994c576413a4d01eb9f556094f17b",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 14,
+       "col": 11,
+       "message": "Function 'skLineSegment' cannot share name with any other toplevel"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 14,
+       "col": 11,
+       "message": "Unused declaration: skLineSegment"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 15,
+       "col": 11,
+       "message": "Function 'skSolve' cannot share name with any other toplevel"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 15,
+       "col": 11,
+       "message": "Unused declaration: skSolve"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 16,
+       "col": 10,
+       "message": "Function 'canBePlane' cannot share name with any other toplevel"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 16,
+       "col": 10,
+       "message": "Unused declaration: canBePlane"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 17,
+       "col": 10,
+       "message": "Function 'isLength' cannot share name with any other toplevel"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 17,
+       "col": 10,
+       "message": "Unused declaration: isLength"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 18,
+       "col": 10,
+       "message": "Function 'canBeCircle' cannot share name with any other toplevel"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 18,
+       "col": 10,
+       "message": "Unused declaration: canBeCircle"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nFunction 'skLineSegment' cannot share name with any other toplevel\n\n\t\t14:11   \t\nFeature Studio 1\n\n\t\t325:17   \t\nonshape/std/sketch.fs\n\t\n\t\nUnused declaration: skLineSegment\n\n\t\t14:11   \t\nFeature Studio 1\n\t\n\t\nFunction 'skSolve' cannot share name with any other toplevel\n\n\t\t15:11   \t\nFeature Studio 1\n\n\t\t274:17   \t\nonshape/std/sketch.fs\n\t\n\t\nUnused declaration: skSolve\n\n\t\t15:11   \t\nFeature Studio 1\n\t\n\t\nFunction 'canBePlane' cannot share name with any other toplevel\n\n\t\t16:10   \t\nFeature Studio 1\n\n\t\t48:18   \t\nonshape/std/surfaceGeometry.fs\n\t\n\t\nUnused declaration: canBePlane\n\n\t\t16:10   \t\nFeature Studio 1\n\t\n\t\nFunction 'isLength' cannot share name with any other toplevel\n\n\t\t17:10   \t\nFeature Studio 1\n\n\t\t443:18   \t\nonshape/std/units.fs\n\n\t\t66:18   \t\nonshape/std/valueBounds.fs\n\t\n\t\nUnused declaration: isLength\n\n\t\t17:10   \t\nFeature Studio 1\n\t\n\t\nFunction 'canBeCircle' cannot share name with any other toplevel\n\n\t\t18:10   \t\nFeature Studio 1\n\n\t\t198:18   \t\nonshape/std/curveGeometry.fs\n\t\n\t\nUnused declaration: canBeCircle\n\n\t\t18:10   \t\nFeature Studio 1\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2684,
+      "endAfterMs": 948,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         215,
+         263
+        ],
+        [
+         224,
+         257
+        ],
+        [
+         798,
+         79
+        ],
+        [
+         799,
+         12
+        ],
+        [
+         804,
+         1430
+        ],
+        [
+         809,
+         64
+        ],
+        [
+         926,
+         49
+        ],
+        [
+         928,
+         4061
+        ],
+        [
+         934,
+         2527
+        ],
+        [
+         948,
+         83
+        ],
+        [
+         948,
+         19
+        ],
+        [
+         1015,
+         255
+        ]
+       ],
+       "out": [
+        [
+         3,
+         91
+        ],
+        [
+         3,
+         85
+        ],
+        [
+         583,
+         1462
+        ],
+        [
+         804,
+         83
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 583,
+      "sinceEndMs": 1736
+     }
+    }
+   ]
+  },
+  {
+   "id": "54e",
+   "file": "54e-new-header-over-an-old-import.fs",
+   "title": "a feature definition named `extendSurface` under the header of today, over an import at 638",
+   "header_version": 3132,
+   "expect": [],
+   "verdict": "Onshape is silent: the version of the import (638.0, which has no `extendSurface`) decides, not the header (3132). The linter is silent.",
+   "runs": [
+    {
+     "date": "2026-12-21T01:49:59.657Z",
+     "method": "harness",
+     "sha256": "b6a46ea1924b30d643f0734df081391aa1fb6989cb2d93ec660099d720b0e255",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [],
+     "raw": "FeatureScript notices\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 3725,
+      "endAfterMs": 2857,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         205,
+         265
+        ],
+        [
+         217,
+         257
+        ],
+        [
+         1124,
+         19
+        ],
+        [
+         1136,
+         81
+        ],
+        [
+         1137,
+         12
+        ],
+        [
+         1138,
+         1330
+        ],
+        [
+         1146,
+         64
+        ],
+        [
+         1339,
+         255
+        ],
+        [
+         2561,
+         49
+        ],
+        [
+         2856,
+         428725
+        ],
+        [
+         2857,
+         302
+        ],
+        [
+         2857,
+         83
+        ],
+        [
+         2857,
+         19
+        ],
+        [
+         3121,
+         19
+        ]
+       ],
+       "out": [
+        [
+         5,
+         93
+        ],
+        [
+         5,
+         85
+        ],
+        [
+         924,
+         28
+        ],
+        [
+         924,
+         1371
+        ],
+        [
+         1138,
+         83
+        ],
+        [
+         2923,
+         28
+        ]
+       ]
+      },
+      "inFrames": 14,
+      "outFrames": 6,
+      "phase": "settled",
+      "replies": 12,
+      "requestAfterMs": 924,
+      "sinceEndMs": 868
+     }
+    }
+   ]
+  },
+  {
+   "id": "54f",
+   "file": "54f-old-header-over-an-old-import.fs",
+   "title": "the same definition under the header of the import: the shape of the corpus studio, which is on record as silent",
+   "header_version": 638,
+   "expect": [],
+   "verdict": "Onshape is silent, as for the corpus studio at header 638. The linter is silent.",
+   "runs": [
+    {
+     "date": "2026-12-21T01:50:03.796Z",
+     "method": "harness",
+     "sha256": "2bbf63da12f99801f12384236d55e911c10b033b6a8bb0cdfa18e28d17e9e64b",
+     "header_version": 638,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [],
+     "raw": "FeatureScript notices\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2698,
+      "endAfterMs": 1076,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         210,
+         263
+        ],
+        [
+         430,
+         257
+        ],
+        [
+         992,
+         12
+        ],
+        [
+         997,
+         82
+        ],
+        [
+         998,
+         606
+        ],
+        [
+         998,
+         64
+        ],
+        [
+         1062,
+         48
+        ],
+        [
+         1064,
+         584
+        ],
+        [
+         1071,
+         302
+        ],
+        [
+         1076,
+         83
+        ],
+        [
+         1076,
+         19
+        ],
+        [
+         1196,
+         255
+        ]
+       ],
+       "out": [
+        [
+         2,
+         91
+        ],
+        [
+         2,
+         85
+        ],
+        [
+         785,
+         888
+        ],
+        [
+         998,
+         83
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 785,
+      "sinceEndMs": 1622
+     }
+    }
+   ]
+  },
+  {
+   "id": "54g",
+   "file": "54g-old-import-a-name-it-had.fs",
+   "title": "a constant of a name the import had at its version: `Plane` over `geometry.fs` at 638.0",
+   "header_version": 638,
+   "expect": [
+    {
+     "line": 15,
+     "col": 7,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'Plane'"
+    }
+   ],
+   "verdict": "Red \"Duplicate top level symbol name 'Plane'\" alone: the std had the name at 638 (surfaceGeometry.fs), and the old version shows no \"Unused declaration\". The linter reports the duplicate; its unused notice is an info under 1948.",
+   "runs": [
+    {
+     "date": "2026-12-21T01:52:15.799Z",
+     "method": "harness",
+     "sha256": "64fb33f9bf0f6d952754afc86455b050e199a5a5dcf985c435ef1a5f5b742740",
+     "header_version": 638,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 15,
+       "col": 7,
+       "message": "Duplicate top level symbol name 'Plane'"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nDuplicate top level symbol name 'Plane' \n\n\t\t15:7   \t\nFeature Studio 1\n\n\t\t34:13   \t\nonshape/std/surfaceGeometry.fs\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2504,
+      "endAfterMs": 1365,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         214,
+         265
+        ],
+        [
+         229,
+         257
+        ],
+        [
+         996,
+         19
+        ],
+        [
+         1002,
+         90
+        ],
+        [
+         1004,
+         12
+        ],
+        [
+         1011,
+         1081
+        ],
+        [
+         1019,
+         64
+        ],
+        [
+         1215,
+         255
+        ],
+        [
+         1357,
+         428418
+        ],
+        [
+         1357,
+         49
+        ],
+        [
+         1365,
+         444
+        ],
+        [
+         1365,
+         83
+        ],
+        [
+         1365,
+         19
+        ],
+        [
+         1981,
+         19
+        ]
+       ],
+       "out": [
+        [
+         4,
+         93
+        ],
+        [
+         5,
+         85
+        ],
+        [
+         781,
+         28
+        ],
+        [
+         784,
+         1081
+        ],
+        [
+         1011,
+         83
+        ],
+        [
+         1781,
+         28
+        ]
+       ]
+      },
+      "inFrames": 14,
+      "outFrames": 6,
+      "phase": "settled",
+      "replies": 12,
+      "requestAfterMs": 784,
+      "sinceEndMs": 1139
+     }
+    }
+   ]
+  },
+  {
+   "id": "54h",
+   "file": "54h-feature-beside-the-librarys-today.fs",
+   "title": "the definition of check 54e over `geometry.fs` at 3132.0, where the library has the name",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 14,
+     "col": 14,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'extendSurface'"
+    }
+   ],
+   "verdict": "Red \"Duplicate top level symbol name 'extendSurface'\" at the name, over geometry.fs at 3132.0. The linter reports the same.",
+   "runs": [
+    {
+     "date": "2026-12-21T01:50:09.825Z",
+     "method": "harness",
+     "sha256": "774a2d562841192075fc1e7b6bbf6b326496fcfe7807d5310ca573468a88889b",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 14,
+       "col": 14,
+       "message": "Duplicate top level symbol name 'extendSurface'"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nDuplicate top level symbol name 'extendSurface' \n\n\t\t14:14   \t\nFeature Studio 1\n\n\t\t49:14   \t\nonshape/std/extend.fs\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2900,
+      "endAfterMs": 2097,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         202,
+         263
+        ],
+        [
+         209,
+         257
+        ],
+        [
+         965,
+         84
+        ],
+        [
+         966,
+         12
+        ],
+        [
+         971,
+         1063
+        ],
+        [
+         976,
+         64
+        ],
+        [
+         1171,
+         255
+        ],
+        [
+         1644,
+         49
+        ],
+        [
+         2078,
+         1058075
+        ],
+        [
+         2079,
+         444
+        ],
+        [
+         2080,
+         83
+        ],
+        [
+         2097,
+         19
+        ]
+       ],
+       "out": [
+        [
+         2,
+         91
+        ],
+        [
+         2,
+         85
+        ],
+        [
+         755,
+         1063
+        ],
+        [
+         971,
+         83
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 755,
+      "sinceEndMs": 803
+     }
+    }
+   ]
+  },
+  {
+   "id": "54i",
+   "file": "54i-enum-beside-an-imported-type-at-use.fs",
+   "title": "an enum beside an imported type, and what Onshape says where the name is used",
+   "header_version": 2960,
+   "expect": [
+    {
+     "line": 21,
+     "col": 6,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'Color'"
+    },
+    {
+     "line": 21,
+     "col": 6,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: Color"
+    },
+    {
+     "line": 26,
+     "col": 13,
+     "severity": "warning",
+     "rule": "unknown-enum-member",
+     "text": "Invalid enum access: EntityType.SURFACE"
+    }
+   ],
+   "verdict": "Red \"Duplicate top level symbol name 'Color'\" and yellow \"Unused declaration: Color\" on the declaration, yellow \"Invalid enum access: EntityType.SURFACE\" (the linter reports the same three). Onshape-only, at the uses of the colliding name: yellow \"Multiple declarations for Color.\", \"Expected constant or enum: Color\" and \"Variable Color not found.\" on the `Color.BLUE` line, yellow \"Multiple different type declarations for Color.\" on the cast line: not implemented.",
+   "runs": [
+    {
+     "date": "2026-12-21T01:52:18.721Z",
+     "method": "harness",
+     "sha256": "9bbb8d67d105717ea7a588b83477c0d38b847ade080268368928644d1bd23efa",
+     "header_version": 2960,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 21,
+       "col": 6,
+       "message": "Duplicate top level symbol name 'Color'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 21,
+       "col": 6,
+       "message": "Unused declaration: Color"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 25,
+       "col": 13,
+       "message": "Multiple declarations for Color."
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 25,
+       "col": 13,
+       "message": "Expected constant or enum: Color"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 25,
+       "col": 13,
+       "message": "Variable Color not found."
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 26,
+       "col": 13,
+       "message": "Invalid enum access: EntityType.SURFACE"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 27,
+       "col": 25,
+       "message": "Multiple different type declarations for Color."
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nDuplicate top level symbol name 'Color' \n\n\t\t21:6   \t\nFeature Studio 1\n\n\t\t132:13   \t\nonshape/std/properties.fs\n\t\n\t\nUnused declaration: Color\n\n\t\t21:6   \t\nFeature Studio 1\n\t\n\t\nMultiple declarations for Color.\n\n\t\t25:13   \t\nFeature Studio 1\n\t\n\t\nExpected constant or enum: Color\n\n\t\t25:13   \t\nFeature Studio 1\n\t\n\t\nVariable Color not found.\n\n\t\t25:13   \t\nFeature Studio 1\n\t\n\t\nInvalid enum access: EntityType.SURFACE\n\n\t\t26:13   \t\nFeature Studio 1\n\t\n\t\nMultiple different type declarations for Color.\n\n\t\t27:25   \t\nFeature Studio 1\n\n\t\t132:1   \t\nonshape/std/properties.fs\n\n\t\t21:6   \t\nFeature Studio 1\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2689,
+      "endAfterMs": 1612,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         211,
+         263
+        ],
+        [
+         220,
+         257
+        ],
+        [
+         1072,
+         91
+        ],
+        [
+         1075,
+         12
+        ],
+        [
+         1080,
+         1885
+        ],
+        [
+         1084,
+         64
+        ],
+        [
+         1281,
+         255
+        ],
+        [
+         1380,
+         49
+        ],
+        [
+         1604,
+         841930
+        ],
+        [
+         1611,
+         1397
+        ],
+        [
+         1612,
+         83
+        ],
+        [
+         1612,
+         19
+        ]
+       ],
+       "out": [
+        [
+         2,
+         91
+        ],
+        [
+         2,
+         85
+        ],
+        [
+         859,
+         1884
+        ],
+        [
+         1080,
+         83
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 859,
+      "sinceEndMs": 1077
+     }
+    }
+   ]
+  },
+  {
+   "id": "54j",
+   "file": "54j-local-function-named-like-an-operation.fs",
+   "title": "a local function named like an operation of the library (`opPattern`), called in a feature",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 17,
+     "col": 10,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'opPattern'"
+    },
+    {
+     "line": 17,
+     "col": 10,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: opPattern"
+    }
+   ],
+   "verdict": "Red \"Duplicate top level symbol name 'opPattern'\" and yellow \"Unused declaration: opPattern\" on the declaration, though the feature calls it (the linter reports the same two). Onshape-only: yellow \"Multiple declarations for opPattern.\" at the call: not implemented.",
+   "runs": [
+    {
+     "date": "2026-12-21T01:52:21.827Z",
+     "method": "harness",
+     "sha256": "00a90996ce4af3bb3eefd816f59e215017bab22fd97068469db96aca4ada9ebd",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 17,
+       "col": 10,
+       "message": "Duplicate top level symbol name 'opPattern'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 17,
+       "col": 10,
+       "message": "Unused declaration: opPattern"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 32,
+       "col": 9,
+       "message": "Multiple declarations for opPattern."
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nDuplicate top level symbol name 'opPattern' \n\n\t\t17:10   \t\nFeature Studio 1\n\n\t\t1301:14   \t\nonshape/std/geomOperations.fs\n\t\n\t\nUnused declaration: opPattern\n\n\t\t17:10   \t\nFeature Studio 1\n\t\n\t\nMultiple declarations for opPattern.\n\n\t\t32:9   \t\nFeature Studio 1\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2542,
+      "endAfterMs": 1322,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         205,
+         263
+        ],
+        [
+         214,
+         257
+        ],
+        [
+         959,
+         92
+        ],
+        [
+         966,
+         12
+        ],
+        [
+         971,
+         2412
+        ],
+        [
+         978,
+         64
+        ],
+        [
+         1057,
+         48
+        ],
+        [
+         1313,
+         870481
+        ],
+        [
+         1321,
+         723
+        ],
+        [
+         1321,
+         83
+        ],
+        [
+         1322,
+         19
+        ],
+        [
+         1323,
+         255
+        ]
+       ],
+       "out": [
+        [
+         3,
+         91
+        ],
+        [
+         3,
+         85
+        ],
+        [
+         753,
+         2411
+        ],
+        [
+         971,
+         83
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 753,
+      "sinceEndMs": 1220
+     }
+    }
+   ]
+  },
+  {
+   "id": "54k",
+   "file": "54k-top-level-var.fs",
+   "title": "`var` at the top level of a module: the parser's message, beside a name the import has",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 17,
+     "col": null,
+     "severity": "error",
+     "rule": "top-level-var",
+     "text": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}"
+    },
+    {
+     "line": 17,
+     "col": 5,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: millimeter",
+     "linter_only": "beyond Onshape static: Onshape marks the parse error alone on the line, and no semantic marker in a file that does not parse (check 54k; check 26's WHY, cases 21 and 25); the linter reports the declaration it parsed as unused"
+    },
+    {
+     "line": 18,
+     "col": null,
+     "severity": "error",
+     "rule": "top-level-var",
+     "text": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}",
+     "linter_text": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}"
+    },
+    {
+     "line": 18,
+     "col": 5,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: BooleanOperationType",
+     "linter_only": "beyond Onshape static: Onshape marks the parse error alone on the line, and no semantic marker in a file that does not parse (check 54k; check 26's WHY, cases 21 and 25); the linter reports the declaration it parsed as unused"
+    },
+    {
+     "line": 19,
+     "col": null,
+     "severity": "error",
+     "rule": "top-level-var",
+     "text": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}",
+     "linter_text": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}"
+    },
+    {
+     "line": 19,
+     "col": 5,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: Vector",
+     "linter_only": "beyond Onshape static: Onshape marks the parse error alone on the line, and no semantic marker in a file that does not parse (check 54k; check 26's WHY, cases 21 and 25); the linter reports the declaration it parsed as unused"
+    },
+    {
+     "line": 20,
+     "col": null,
+     "severity": "error",
+     "rule": "top-level-var",
+     "text": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}",
+     "linter_text": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}"
+    },
+    {
+     "line": 20,
+     "col": 5,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: skLineSegment",
+     "linter_only": "beyond Onshape static: Onshape marks the parse error alone on the line, and no semantic marker in a file that does not parse (check 54k; check 26's WHY, cases 21 and 25); the linter reports the declaration it parsed as unused"
+    },
+    {
+     "line": 21,
+     "col": null,
+     "severity": "error",
+     "rule": "top-level-var",
+     "text": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}",
+     "linter_text": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}"
+    },
+    {
+     "line": 21,
+     "col": 5,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: isLength",
+     "linter_only": "beyond Onshape static: Onshape marks the parse error alone on the line, and no semantic marker in a file that does not parse (check 54k; check 26's WHY, cases 21 and 25); the linter reports the declaration it parsed as unused"
+    }
+   ],
+   "verdict": "Red \"extraneous input 'var' expecting {...}\" at column 1 of each of the five lines, and nothing else: a parse error suppresses every semantic marker. Onshape's expecting set of the second and later line lacks 'import' (the parser's error recovery); the linter prints one text. The linter's five \"Unused declaration\" stand where Onshape shows the parse error alone.",
+   "runs": [
+    {
+     "date": "2026-12-21T01:50:47.526Z",
+     "method": "harness",
+     "sha256": "6952b0febc37801e1dfc011e17f8bd3b2f07b9e5c6e1cab9d1d6376997156b6e",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 17,
+       "col": 1,
+       "message": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 18,
+       "col": 1,
+       "message": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 19,
+       "col": 1,
+       "message": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 20,
+       "col": 1,
+       "message": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 21,
+       "col": 1,
+       "message": "extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nextraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}\n\n\t\t17:1   \t\nFeature Studio 1\n\t\n\t\nextraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}\n\n\t\t18:1   \t\nFeature Studio 1\n\t\n\t\nextraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}\n\n\t\t19:1   \t\nFeature Studio 1\n\t\n\t\nextraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}\n\n\t\t20:1   \t\nFeature Studio 1\n\t\n\t\nextraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}\n\n\t\t21:1   \t\nFeature Studio 1\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2527,
+      "endAfterMs": 1704,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         201,
+         263
+        ],
+        [
+         215,
+         257
+        ],
+        [
+         1273,
+         88
+        ],
+        [
+         1276,
+         12
+        ],
+        [
+         1283,
+         1611
+        ],
+        [
+         1292,
+         64
+        ],
+        [
+         1292,
+         49
+        ],
+        [
+         1702,
+         892258
+        ],
+        [
+         1703,
+         858
+        ],
+        [
+         1704,
+         83
+        ],
+        [
+         1704,
+         19
+        ],
+        [
+         1705,
+         255
+        ]
+       ],
+       "out": [
+        [
+         3,
+         91
+        ],
+        [
+         4,
+         85
+        ],
+        [
+         1054,
+         1687
+        ],
+        [
+         1283,
+         83
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 1054,
+      "sinceEndMs": 823
+     }
+    }
+   ]
+  },
+  {
+   "id": "54l",
+   "file": "54l-enum-members-beside-an-imported-enum.fs",
+   "title": "an enum beside an imported enum: whose members are seen at a use",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 18,
+     "col": 6,
+     "severity": "error",
+     "rule": "duplicate-imported-top-level",
+     "text": "Duplicate top level symbol name 'BodyType'"
+    },
+    {
+     "line": 18,
+     "col": 6,
+     "severity": "warning",
+     "rule": "unused-declaration",
+     "text": "Unused declaration: BodyType"
+    },
+    {
+     "line": 21,
+     "col": 24,
+     "severity": "error",
+     "rule": "unknown-enum-member",
+     "text": "Invalid enum access: BodyType.LOCAL_ONLY"
+    },
+    {
+     "line": 22,
+     "col": 41,
+     "severity": "error",
+     "rule": "unknown-enum-member",
+     "text": "Invalid enum access: BodyType.LOCAL_ONLY"
+    }
+   ],
+   "verdict": "Onshape reads the import: `BodyType.SOLID` is valid, each `BodyType.LOCAL_ONLY` is red \"Invalid enum access: BodyType.LOCAL_ONLY\" (the linter reports the declaration pair and the two accesses). Onshape-only: red \"Multiple declarations for BodyType.\" at every access, of either member: the use-site notice of a colliding name, not implemented.",
+   "runs": [
+    {
+     "date": "2026-12-21T01:56:41.923Z",
+     "method": "harness",
+     "sha256": "c1e556dc72e4df32cf0ccd73541bd31f98ee8624e843282af2ae6dff7159d700",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 18,
+       "col": 6,
+       "message": "Duplicate top level symbol name 'BodyType'"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 18,
+       "col": 6,
+       "message": "Unused declaration: BodyType"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 20,
+       "col": 24,
+       "message": "Multiple declarations for BodyType."
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 21,
+       "col": 24,
+       "message": "Multiple declarations for BodyType."
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 21,
+       "col": 24,
+       "message": "Invalid enum access: BodyType.LOCAL_ONLY"
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 22,
+       "col": 23,
+       "message": "Multiple declarations for BodyType."
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 22,
+       "col": 41,
+       "message": "Multiple declarations for BodyType."
+      },
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 22,
+       "col": 41,
+       "message": "Invalid enum access: BodyType.LOCAL_ONLY"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nDuplicate top level symbol name 'BodyType' \n\n\t\t18:6   \t\nFeature Studio 1\n\n\t\t265:13   \t\nonshape/std/query.fs\n\t\n\t\nUnused declaration: BodyType\n\n\t\t18:6   \t\nFeature Studio 1\n\t\n\t\nMultiple declarations for BodyType.\n\n\t\t20:24   \t\nFeature Studio 1\n\t\n\t\nMultiple declarations for BodyType.\n\n\t\t21:24   \t\nFeature Studio 1\n\t\n\t\nInvalid enum access: BodyType.LOCAL_ONLY\n\n\t\t21:24   \t\nFeature Studio 1\n\t\n\t\nMultiple declarations for BodyType.\n\n\t\t22:23   \t\nFeature Studio 1\n\t\n\t\nMultiple declarations for BodyType.\n\n\t\t22:41   \t\nFeature Studio 1\n\t\n\t\nInvalid enum access: BodyType.LOCAL_ONLY\n\n\t\t22:41   \t\nFeature Studio 1\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2694,
+      "endAfterMs": 930,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         214,
+         265
+        ],
+        [
+         222,
+         257
+        ],
+        [
+         872,
+         96
+        ],
+        [
+         872,
+         12
+        ],
+        [
+         877,
+         1546
+        ],
+        [
+         882,
+         64
+        ],
+        [
+         882,
+         19
+        ],
+        [
+         926,
+         443
+        ],
+        [
+         930,
+         49
+        ],
+        [
+         930,
+         1302
+        ],
+        [
+         930,
+         83
+        ],
+        [
+         930,
+         19
+        ],
+        [
+         1073,
+         255
+        ]
+       ],
+       "out": [
+        [
+         3,
+         93
+        ],
+        [
+         4,
+         85
+        ],
+        [
+         657,
+         1612
+        ],
+        [
+         658,
+         28
+        ],
+        [
+         877,
+         83
+        ]
+       ]
+      },
+      "inFrames": 13,
+      "outFrames": 5,
+      "phase": "settled",
+      "replies": 11,
+      "requestAfterMs": 657,
+      "sinceEndMs": 1764
+     }
+    }
+   ]
   }
  ]
 }

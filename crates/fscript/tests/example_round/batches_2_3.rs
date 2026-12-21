@@ -211,23 +211,26 @@ fn private_imported_constant_does_not_collide_with_a_local_constant() {
 }
 
 #[test]
-fn feature_definition_can_share_a_name_with_a_std_function() {
-    let s = Studio::new("feature-name-not-constant-collision");
-    s.write(
-        "feature.fs",
-        r#"FeatureScript 3132;
+fn a_feature_definition_beside_a_std_feature_of_the_same_name_is_a_duplicate() {
+    // Onshape: "Duplicate top level symbol name 'extendSurface'" beside the library's own
+    // `extendSurface` (check 54h). The exemption the rule once had rested on two corpus
+    // studios whose imports are older than the names (check 54f).
+    let s = Studio::new("feature-name-is-a-constant-collision");
+    let source = r#"FeatureScript 3132;
 import(path : "onshape/std/geometry.fs", version : "3132.0");
 annotation { "Feature Type Name" : "Extend surface" }
 export const extendSurface = defineFeature(function(context is Context, id is Id, definition is map)
 precondition {}
 {});
-"#,
-    );
-    assert_eq!(lint(&s, &["feature.fs"], &[]), (0, vec![]));
+"#;
+    s.write("feature.fs", source);
+    let (exit, ds) = lint(&s, &["feature.fs"], &[]);
+    assert!(collision_at(&ds, "feature.fs", source, "extendSurface"), "exit {exit}, {ds:?}");
+    assert_eq!(exit, 1, "{ds:?}");
 }
 
 #[test]
-fn feature_name_exemption_does_not_cover_an_ordinary_constant() {
+fn a_feature_definition_and_a_constant_of_one_name_are_both_duplicates() {
     let s = Studio::new("feature-and-constant-collision");
     let feature = r#"FeatureScript 3132;
 import(path : "onshape/std/geometry.fs", version : "3132.0");
@@ -240,10 +243,11 @@ precondition {}
     s.write("feature.fs", &source);
     let (exit, ds) = lint(&s, &["feature.fs"], &[]);
     assert_eq!(exit, 1, "{ds:?}");
-    assert!(
-        ds.iter().any(|d| d["rule"] == "duplicate-imported-top-level" && d["message"].as_str().unwrap().contains("extendSurface")),
-        "{ds:?}"
-    );
+    let duplicates: Vec<_> = ds
+        .iter()
+        .filter(|d| d["rule"] == "duplicate-imported-top-level" && d["message"].as_str().unwrap().contains("extendSurface"))
+        .collect();
+    assert_eq!(duplicates.len(), 2, "the feature definition and the constant: {ds:?}");
 }
 
 #[test]

@@ -217,6 +217,31 @@ fn operation_report(s: &Studio, source: &str) -> Value {
     r
 }
 
+/// A local function named like a library operation duplicates the import
+/// (Onshape says so: "Duplicate top level symbol name", check 54c), nothing
+/// references it, and the operation rules do not read its calls: the report
+/// holds the duplicate and the unused declaration, at line 4, and nothing else.
+/// (Onshape also warns "Multiple declarations for X." at each call, check 54j;
+/// that is not reported here.)
+fn duplicate_of_import_only(r: &Value, name: &str) {
+    let got: Vec<String> = r["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| {
+            format!("{} {} {} {}", d["line"], d["severity"].as_str().unwrap(), d["rule"].as_str().unwrap(), d["message"].as_str().unwrap())
+        })
+        .collect();
+    assert_eq!(
+        got,
+        [
+            format!("4 error duplicate-imported-top-level Duplicate top level symbol name '{name}'"),
+            format!("4 warning unused-declaration Unused declaration: {name}"),
+        ],
+        "{r}"
+    );
+}
+
 // No rule ID exists for these gaps. Require a finding on the relevant call
 // and a message about its inputs so an unrelated diagnostic cannot pass a probe.
 fn operation_span(src: &str, call: &str) -> std::ops::Range<usize> {
@@ -431,7 +456,7 @@ fn tied_operation_id_suggestions_stay_unknown() {
 }
 
 #[test]
-fn shadowed_operation_names_are_not_std_operations() {
+fn a_local_function_named_like_a_std_operation_is_a_duplicate_of_the_import() {
     let s = Studio::new("shadowed-operation");
     let src = change_once(
         RIBS,
@@ -440,11 +465,11 @@ fn shadowed_operation_names_are_not_std_operations() {
     );
     let src = change_once(&src, r#"["a", "b"]"#, r#"["a"]"#);
     let r = operation_report(&s, &src);
-    assert_eq!(r["diagnostics"], json!([]), "{r}");
+    duplicate_of_import_only(&r, "opPattern");
 }
 
 #[test]
-fn shadowed_body_producers_are_not_std_operations() {
+fn a_local_function_named_like_a_body_producer_is_a_duplicate_of_the_import() {
     let s = Studio::new("shadowed-body-producer");
     let src = change_once(
         RIBS,
@@ -453,7 +478,7 @@ fn shadowed_body_producers_are_not_std_operations() {
     );
     let src = change_once(&src, UNION_TOOLS, SPLIT_TOOLS);
     let r = operation_report(&s, &src);
-    assert_eq!(r["diagnostics"], json!([]), "{r}");
+    duplicate_of_import_only(&r, "fCuboid");
 }
 
 #[test]

@@ -74,10 +74,22 @@ class ExtractStdIndexTests(unittest.TestCase):
                 'export import(path : "onshape/std/c.fs", version : "1");\n',
                 encoding="utf-8",
             )
-            for name in ("b.fs", "c.fs", "plain.fs", "notes.txt"):
+            for name in ("c.fs", "plain.fs", "notes.txt"):
                 (mirror / name).write_text("FeatureScript 1;\n", encoding="utf-8")
+            # The documentation calls `opThing`, `fThing`, `realFn` and `isThing` functions and
+            # `PLAIN` a constant; the source holds two of the callables in constants.
+            (mirror / "b.fs").write_text(
+                'FeatureScript 1;\n'
+                'export const opThing = function(context is Context, id is Id) {};\n'
+                'export const fThing = defineFeature(function(context is Context, id is Id, definition is map) {});\n'
+                'export function realFn(x) { return x; }\n'
+                'predicate isThing(v) { v is map; }\n'
+                'export const PLAIN = 3;\n',
+                encoding="utf-8",
+            )
             index = Path(directory) / "std_index.json"
-            documented = {"source": "s", "fetched": "f", "note": "n", "modules": {"a.fs": []}}
+            kinds = [("opThing", "function"), ("fThing", "function"), ("realFn", "function"), ("isThing", "predicate"), ("PLAIN", "const")]
+            documented = {"source": "s", "fetched": "f", "note": "n", "modules": {"a.fs": [], "b.fs": [{"name": n, "kind": k} for n, k in kinds]}}
             index.write_text(json.dumps(documented, indent=0), encoding="utf-8")
 
             def record(*extra):
@@ -93,7 +105,10 @@ class ExtractStdIndexTests(unittest.TestCase):
             # Only a line that starts with `export import` re-exports; a plain import does not.
             self.assertEqual(recorded["reexports"], {"a.fs": ["b.fs", "c.fs"]})
             self.assertEqual(recorded["source_modules"], ["a.fs", "b.fs", "c.fs", "plain.fs"])
-            self.assertEqual({key: value for key, value in recorded.items() if key not in ("reexports", "source_modules")}, documented)
+            # A documented function or predicate the source exports as a constant: not one the
+            # source declares (`realFn`, `isThing`), not a documented constant (`PLAIN`).
+            self.assertEqual(recorded["callable_values"], ["fThing", "opThing"])
+            self.assertEqual({key: value for key, value in recorded.items() if key not in ("reexports", "source_modules", "callable_values")}, documented)
             self.assertEqual(record("--check").returncode, 0)
 
             # The copy moved: the record no longer matches it.

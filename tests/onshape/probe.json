@@ -1,7 +1,7 @@
 {
- "date": "2026-12-13T11:17:21.817Z",
+ "date": "2026-12-21T01:48:55.003Z",
  "status": {
-  "buffers": 3259,
+  "buffers": 34386,
   "editor": true,
   "paneOpen": true,
   "signedInAs": "Yunlong Lian",
@@ -160,14 +160,14 @@
    "type": "PARTSTUDIO"
   }
  ],
- "onshapeVersion": "1.225.1001168.2b9cc3ddada1",
+ "onshapeVersion": "1.225.1001599.13d1600058c8",
  "studio": {
   "serializationVersion": "1.2.26",
   "sourceMicroversion": "270cf24ddab145e990a5b5c4",
   "bytes": 34386
  },
  "parserProbe": {
-  "completion": "settled",
+  "completion": "timeout",
   "notices": [
    {
     "col": 15,

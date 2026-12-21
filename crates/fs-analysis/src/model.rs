@@ -20,6 +20,21 @@ pub enum GKind {
     Type,
 }
 
+/// What the Standard Library exports under a name, as far as it matters to a
+/// declaration of the module that has the same one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Imported {
+    /// A value: a constant (a feature definition, or a function held in one),
+    /// an enum or a type.
+    Value,
+    /// Declared functions only: a function of the module may overload them.
+    Functions,
+    /// Declared predicates only: a predicate of the module may overload them.
+    Predicates,
+    /// A function and a predicate.
+    Callables,
+}
+
 #[derive(Clone, Debug)]
 pub struct Global<'a> {
     pub kind: GKind,
@@ -66,6 +81,14 @@ pub struct ModuleModel<'a> {
     pub std_fallback: bool,
     /// Un-namespaced `onshape/std/<file>` modules imported by this file.
     pub std_imports: Vec<String>,
+    /// Each of those imports with the version it names, as a number
+    /// (`"638.0"`: 638): a collision with a library name needs a library that
+    /// exported the name at that version.
+    pub std_imports_at: Vec<(String, Option<u64>)>,
+    /// Per imported name, the versions of the imports whose exports include
+    /// it (`None`: an import that names no version number, such as another
+    /// tab of the document).
+    imports_seeing: HashMap<String, Vec<Option<u64>>>,
     /// Resolved scopes of namespaced std imports.
     pub ns_scopes: HashMap<String, Arc<Exports>>,
     /// Imports of other Feature Studios that could not be resolved
@@ -205,15 +228,18 @@ impl<'a> ModuleModel<'a> {
                         None if std => {
                             m.std_visible = true;
                             if let Some(f) = imp.path().and_then(std_file) {
-                                let f_str = f.to_string();
-                                if !m.std_imports.contains(&f_str) {
-                                    m.std_imports.push(f_str);
+                                let at = (f.to_string(), version_number(imp.version()));
+                                if !m.std_imports.contains(&at.0) {
+                                    m.std_imports.push(at.0.clone());
                                 }
+                                m.std_imports_at.push(at);
                             }
                             match resolved {
                                 Some(e) => {
                                     let scope = m.std_scope.get_or_insert_with(HashMap::new);
                                     for (k, v) in e.iter() {
+                                        let version = version_number(imp.version());
+                                        m.imports_seeing.entry(k.clone()).or_default().push(version);
                                         let slot = scope.entry(k.clone()).or_default();
                                         for s in v {
                                             if !slot.iter().any(|x| Arc::ptr_eq(x, s)) {
@@ -232,6 +258,7 @@ impl<'a> ModuleModel<'a> {
                                     m.resolved_imports = m.resolved_imports.saturating_add(1);
                                     let scope = m.std_scope.get_or_insert_with(HashMap::new);
                                     for (k, v) in e.iter() {
+                                        m.imports_seeing.entry(k.clone()).or_default().push(None);
                                         let slot = scope.entry(k.clone()).or_default();
                                         for s in v {
                                             if !slot.iter().any(|x| Arc::ptr_eq(x, s)) {
@@ -385,6 +412,78 @@ impl<'a> ModuleModel<'a> {
         !self.scope_syms(name).is_empty() || (self.std_fallback && StdIndex::get().contains(name))
     }
 
+    /// The Standard Library symbol named `name` that the module's imports make
+    /// visible, where an import names a version at which the library exported
+    /// it: a file may import an old library that lacked the name, and Onshape
+    /// reports no collision there whatever the file's own header says (checks
+    /// 54e-54h). An import without a version number is read as today's.
+    /// `None`: no collision.
+    pub(crate) fn imported_collision(&self, name: &str) -> Option<Imported> {
+        let index = StdIndex::get();
+        // The versions of the imports that make the name visible: each one's
+        // exports, following `export import`.
+        let versions: Vec<Option<u64>> = if let Some(seen) = self.imports_seeing.get(name) {
+            seen.clone()
+        } else if self.std_fallback {
+            self.std_imports_at
+                .iter()
+                .filter(|(file, _)| index.lookup(name).iter().any(|s| index.reexported(std::slice::from_ref(file), &s.module)))
+                .map(|(_, version)| *version)
+                .collect()
+        } else {
+            Vec::new()
+        };
+        // An import whose library exported the name: one that names no version
+        // number is read as today's.
+        if !versions.iter().any(|version| match version {
+            None => true,
+            Some(v) => crate::history::presence(name, *v) == crate::history::Presence::Existed,
+        }) {
+            return None;
+        }
+        // What the library declares under the name, from its source where that is at hand.
+        let (mut function, mut predicate) = (false, false);
+        for sym in self.scope_syms(name) {
+            match sym.kind {
+                GKind::Function => function = true,
+                GKind::Predicate => predicate = true,
+                _ => return Some(Imported::Value),
+            }
+        }
+        if !function && !predicate {
+            // Else from the documentation index, which lists as a function also
+            // a value that holds one: the library's source tells them apart.
+            for s in index.lookup(name) {
+                match s.kind.as_str() {
+                    "function" if !index.is_callable_value(name) => function = true,
+                    "predicate" if !index.is_callable_value(name) => predicate = true,
+                    _ => return Some(Imported::Value),
+                }
+            }
+        }
+        match (function, predicate) {
+            (true, true) => Some(Imported::Callables),
+            (true, false) => Some(Imported::Functions),
+            (false, true) => Some(Imported::Predicates),
+            (false, false) => None,
+        }
+    }
+
+    /// Does a declaration of `kind` named `name` duplicate an imported symbol,
+    /// as opposed to overloading one? Onshape reports the duplicate, and reads
+    /// every reference of the name as the import's: to it the declaration is
+    /// unused, and the members of an enum are the import's (checks 54a, 54c,
+    /// 54j, 54l).
+    pub(crate) fn duplicates_import(&self, kind: GKind, name: &str) -> bool {
+        self.imported_collision(name).is_some_and(|imported| match (kind, imported) {
+            // Operators overload by design.
+            (GKind::Var | GKind::Operator, _) => false,
+            (GKind::Const | GKind::Enum | GKind::Type, _) | (_, Imported::Value) => true,
+            (GKind::Function, Imported::Predicates) | (GKind::Predicate, Imported::Functions) => true,
+            (GKind::Function, Imported::Functions) | (GKind::Predicate, Imported::Predicates) | (_, Imported::Callables) => false,
+        })
+    }
+
     /// Under `--no-std` (`std_fallback`), would `name` collide with a
     /// documented std export that the module's imports make visible? A symbol
     /// is visible when its module is imported, or re-exported by one that is,
@@ -427,7 +526,11 @@ impl<'a> ModuleModel<'a> {
             return self.ns_enum_members(ns, inner);
         }
         if let Some(g) = self.effective_global(name) {
-            return (g.kind == GKind::Enum).then(|| g.members.clone());
+            // A local enum beside an imported symbol of the same name: Onshape
+            // reads the import (check 54l).
+            if !self.duplicates_import(g.kind, name) {
+                return (g.kind == GKind::Enum).then(|| g.members.clone());
+            }
         }
         Self::std_enum_members(self.std_documented(name), self.scope_syms(name))
     }
@@ -624,6 +727,16 @@ fn contains_new(e: &Expr) -> Option<Span> {
     v.0
 }
 
+/// The version an import names, as a number (`"638.0"`: 638); `None` for
+/// another form (a microversion id, the mirror's placeholder).
+fn version_number(version: Option<&str>) -> Option<u64> {
+    let digits = version?.split('.').next()?;
+    if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    digits.parse().ok()
+}
+
 /// A version string Onshape accepts in an import: digits with an optional
 /// `.digits` suffix (e.g. "3132.0"). "✨" and "" are rejected (onshape-cases 02, 25).
 /// Version strings of std imports (`onshape/...`) are version numbers ("2960.0").
@@ -747,8 +860,6 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
         }
     }
     // Name-level rules.
-    let feature_spans: HashSet<(u32, u32)> =
-        crate::ast_util::features(module).map(|(_, declaration, _, _)| (declaration.name.span.start, declaration.name.span.end)).collect();
     let mut names: Vec<_> = model.globals.keys().collect();
     names.sort();
     for name in names {
@@ -759,10 +870,22 @@ pub fn check_structure(module: &Module, model: &ModuleModel, graph: Option<&StdG
             let Some(sp) = gs.iter().find(|g| g.kind == GKind::Predicate).map(|g| g.span) else { continue };
             out.push(Finding::new("predicate-function-name-clash", sp, format!("predicate `{name}` has the same name as a function")));
         }
-        if model.std_scope.as_ref().is_some_and(|scope| scope.contains_key(name)) || model.std_fallback_collides(name) {
-            for g in gs.iter().filter(|g| g.kind == GKind::Const && !feature_spans.contains(&(g.span.start, g.span.end))) {
-                out.push(Finding::new("duplicate-imported-top-level", g.span, format!("Duplicate top level symbol name '{name}'")));
+        // Beside a symbol the imports make visible: every value declaration of
+        // the module, a feature definition included, and a function or a
+        // predicate beside an imported value. A function overloads functions and
+        // a predicate predicates; a function and a predicate share no name.
+        for g in gs {
+            if !model.duplicates_import(g.kind, name) {
+                continue;
             }
+            let duplicate =
+                matches!(g.kind, GKind::Const | GKind::Enum | GKind::Type) || model.imported_collision(name) == Some(Imported::Value);
+            let message = if duplicate {
+                format!("Duplicate top level symbol name '{name}'")
+            } else {
+                format!("Function '{name}' cannot share name with any other toplevel")
+            };
+            out.push(Finding::new("duplicate-imported-top-level", g.span, message));
         }
         let singles: Vec<_> = gs.iter().filter(|g| matches!(g.kind, GKind::Const | GKind::Var | GKind::Enum | GKind::Type)).collect();
         if singles.len() > 1 || (!singles.is_empty() && singles.len() != gs.len()) {

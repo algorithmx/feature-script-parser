@@ -418,7 +418,7 @@ fn operations_soundness_controls() {
 }
 
 #[test]
-fn duplicate_imported_top_level_fallback_respects_import_scope_and_exclusions() {
+fn duplicate_imported_top_level_fallback_respects_import_scope_and_overloads() {
     // Narrow std import (`units.fs`): collides on `millimeter`, stays silent on `LENGTH_BOUNDS` (from `valueBounds.fs`).
     let narrow_hit = "FeatureScript 3132;\nimport(path : \"onshape/std/units.fs\", version : \"3132.0\");\nexport const millimeter = 1;\n";
     assert!(rules(narrow_hit).contains(&"duplicate-imported-top-level".to_string()));
@@ -432,7 +432,7 @@ fn duplicate_imported_top_level_fallback_respects_import_scope_and_exclusions() 
         "FeatureScript 3132;\nimport(path : \"onshape/std/geometry.fs\", version : \"3132.0\");\nexport const LENGTH_BOUNDS = 1;\n";
     assert!(rules(geom_hit).contains(&"duplicate-imported-top-level".to_string()));
 
-    // Namespaced import, no std import, and excluded declaration kinds (function/enum/type/defineFeature) stay silent.
+    // Namespaced import and no std import stay silent.
     let namespaced =
         "FeatureScript 3132;\nStd::import(path : \"onshape/std/common.fs\", version : \"3132.0\");\nexport const LENGTH_BOUNDS = 1;\n";
     assert!(!rules(namespaced).contains(&"duplicate-imported-top-level".to_string()));
@@ -440,15 +440,34 @@ fn duplicate_imported_top_level_fallback_respects_import_scope_and_exclusions() 
     let no_import = "FeatureScript 3132;\nexport const LENGTH_BOUNDS = 1;\n";
     assert!(!rules(no_import).contains(&"duplicate-imported-top-level".to_string()));
 
-    let excluded_kinds = format!(
+    // Silent: a name the imports do not make visible (`tag` and `extendSurface`
+    // are not reached from `common.fs`), and an overload of an imported
+    // function or predicate (check 54c).
+    let overload_or_unseen = format!(
         r#"{STD}
-export enum Color {{ RED }}
 export function tag(x) {{ return x; }}
 annotation {{ "Feature Type Name" : "Extend" }}
 export const extendSurface = defineFeature(function(context is Context, id is Id, definition is map)
     precondition {{}}
     {{}});
+function skPoint(x) {{ return x; }}
+predicate isInteger(v) {{ true; }}
 "#
     );
-    assert!(!rules(&excluded_kinds).contains(&"duplicate-imported-top-level".to_string()));
+    assert!(!rules(&overload_or_unseen).contains(&"duplicate-imported-top-level".to_string()));
+
+    // No exception for the kind of the declaration: an enum, a type and a feature
+    // definition beside a visible name are each "Duplicate top level symbol
+    // name" in Onshape (checks 54a, 54b, 54h).
+    let kinds = format!(
+        r#"{STD}
+export enum Color {{ RED }}
+type Line typecheck isLine;
+annotation {{ "Feature Type Name" : "Second" }}
+export const second = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition {{}}
+    {{}});
+"#
+    );
+    assert_eq!(rules(&kinds).iter().filter(|r| *r == "duplicate-imported-top-level").count(), 3);
 }

@@ -4,10 +4,10 @@ Generated from `probe.json` by `tools/onshape/probe.py --markdown`; do not edit 
 
 | fact | value |
 |---|---|
-| date | 2026-12-13T11:17:21.817Z |
+| date | 2026-12-21T01:48:55.003Z |
 | signed in as | Yunlong Lian |
 | page | fs-linter-verification | Feature Studio 1 |
-| Onshape build (`on-version`) | 1.225.1001168.2b9cc3ddada1 |
+| Onshape build (`on-version`) | 1.225.1001599.13d1600058c8 |
 | Feature Studio serialization version | 1.2.26 |
 | committed source microversion | 270cf24ddab145e990a5b5c4 |
 | account FeatureScript parser | 3149 |
@@ -94,3 +94,42 @@ Generated from `probe.json` by `tools/onshape/probe.py --markdown`; do not edit 
   that fails at run time shows nothing, so the run-time answer still needs a feature inserted in a Part Studio.
 * **No document write.** The committed source's microversion is `270cf24ddab145e990a5b5c4` before and after the
   session, through 78 buffer runs.
+
+## Findings of the session of 2026-12-21 (account parser 3149)
+
+* **The session began signed out.** The owner authorized the agent, in writing, to sign in with the password kept
+  in a file of theirs: it was read inside the browser script, typed into the sign-in form, and never displayed,
+  returned or copied anywhere; no verification code was asked for or handled. This is the one exception to the rule
+  that a signed-out session stops the work (`tools/onshape/README.md`); whether it stands was not said, so a later
+  signed-out session stops again.
+* **The account's parser is 3149 still** (Onshape build `1.225.1001599`): D5 did not apply and no recorded check
+  was re-run. Twelve checks were added, 54a-54l.
+* **A declaration beside an import of the same name is a duplicate, whatever its kind** (checks 54a-54d): an enum,
+  a type or a constant beside an imported constant, enum, type, function or predicate, all fifteen cells red
+  "Duplicate top level symbol name 'X'" with yellow "Unused declaration: X"; a feature definition beside any of the
+  five kinds, red alone (exported); a function or a predicate beside an imported value, or beside a constant of the
+  library that holds a function (`tag`, `fCuboid`, `opPattern`), the same pair. A function beside a declared
+  function and a predicate beside declared predicates overload it, silent about the name. A function beside an
+  imported predicate, and a predicate beside an imported function: red "Function 'X' cannot share name with any
+  other toplevel".
+* **The version of the import decides, not the header** (checks 54e-54h): `extendSurface` over `geometry.fs` at
+  638.0 is silent under the header 3132 and under 638 (the std first exported the name at 1112), and the same
+  definition over 3132.0 is a duplicate; `Plane` at 638 is a duplicate, with no "Unused declaration" at that
+  version. So the two corpus studios at header 638 (`extend-surface.fs`, `measure-distance.fs`) were silent for
+  the std's history, not because a feature definition is no duplicate.
+* **An enum beside an imported enum has the import's members** (check 54l): with a local `enum BodyType` beside
+  the std enum, `BodyType.SOLID` is valid and `BodyType.LOCAL_ONLY` red "Invalid enum access", as the linter
+  reports: it reads the import for the members of a colliding enum.
+* **At the uses of a colliding name Onshape adds notices the linter does not report** (checks 54i, 54j, 54l):
+  "Multiple declarations for X." at every member access of an enum that duplicates an import (red beside an
+  imported enum), yellow at the call of a local function named like an operation and at a member access of an enum
+  beside a type, there followed by "Expected constant or enum: X", "Variable X not found." and, at a cast,
+  "Multiple different type declarations for X." Recorded in `results.json`, not implemented.
+* **`var` at the top level** (check 54k): red "extraneous input 'var' expecting {...}" at column 1 of each line
+  and nothing else in the file; the expecting set of the second and later line lacks `'import'` (the parser's error
+  recovery). The linter prints one text.
+* **Two limits met.** A module importing two versions of the std did not settle (the page hung; a reload restored
+  the editor, and the committed source was untouched): mixed versions are not observed. Red parse errors suppress
+  every semantic marker.
+* **No document write.** The committed source's microversion is `270cf24ddab145e990a5b5c4` before and after the
+  session, through the drafts of the matrix and the runs of the eleven checks.

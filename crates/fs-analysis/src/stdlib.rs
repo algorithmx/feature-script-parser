@@ -96,6 +96,9 @@ struct RawIndex {
     reexports: BTreeMap<String, Vec<String>>,
     #[serde(default)]
     source_modules: Vec<String>,
+    /// Documented functions and predicates the library exports as constants.
+    #[serde(default)]
+    callable_values: Vec<String>,
 }
 
 #[derive(Debug)]
@@ -107,6 +110,7 @@ pub struct StdIndex {
     typecheck_of: HashMap<String, String>,
     reexports: BTreeMap<String, Vec<String>>,
     source_modules: HashSet<String>,
+    callable_values: HashSet<String>,
 }
 
 impl StdIndex {
@@ -114,7 +118,7 @@ impl StdIndex {
         static INDEX: OnceLock<StdIndex> = OnceLock::new();
         INDEX.get_or_init(|| {
             let raw: RawIndex = serde_json::from_str(include_str!("../data/std_index.json")).unwrap_or_default();
-            let RawIndex { source, fetched, modules: documented, reexports, source_modules } = raw;
+            let RawIndex { source, fetched, modules: documented, reexports, source_modules, callable_values } = raw;
             let mut by_name: HashMap<String, Vec<StdSymbol>> = HashMap::new();
             let mut typecheck_of = HashMap::new();
             let mut modules = HashSet::new();
@@ -130,7 +134,16 @@ impl StdIndex {
                     }
                 }
             }
-            StdIndex { source, fetched, modules, by_name, typecheck_of, reexports, source_modules: source_modules.into_iter().collect() }
+            StdIndex {
+                source,
+                fetched,
+                modules,
+                by_name,
+                typecheck_of,
+                reexports,
+                source_modules: source_modules.into_iter().collect(),
+                callable_values: callable_values.into_iter().collect(),
+            }
         })
     }
 
@@ -167,6 +180,14 @@ impl StdIndex {
     }
     pub fn module_documented(&self, module_file: &str) -> bool {
         self.modules.contains(module_file)
+    }
+
+    /// Does the library export `name` as a constant, though the documentation
+    /// lists it as a function or a predicate (an operation it holds in one,
+    /// `fCuboid`, a feature definition)? A function of a module overloads an
+    /// imported function; beside such a constant it is a duplicate (check 54c).
+    pub fn is_callable_value(&self, name: &str) -> bool {
+        self.callable_values.contains(name)
     }
 
     /// Is `module` among the modules of the library's source, as recorded?

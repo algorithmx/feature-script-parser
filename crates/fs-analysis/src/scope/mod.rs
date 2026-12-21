@@ -247,7 +247,19 @@ pub fn check(
             continue;
         }
         let Some(name) = item.name() else { continue };
-        if matches!(item.kind, ItemKind::Operator(_)) || used.contains(name) {
+        let kind = match &item.kind {
+            ItemKind::Function(_) => Some(GKind::Function),
+            ItemKind::Predicate(_) => Some(GKind::Predicate),
+            ItemKind::Const(_) | ItemKind::Var(_) => Some(GKind::Const),
+            ItemKind::Enum(_) => Some(GKind::Enum),
+            ItemKind::Type(_) => Some(GKind::Type),
+            _ => None,
+        };
+        // A declaration that duplicates an imported symbol is unused to Onshape
+        // though its name is referenced: every reference goes to the import
+        // (check 54a).
+        let duplicates_import = kind.is_some_and(|kind| model.duplicates_import(kind, name));
+        if matches!(item.kind, ItemKind::Operator(_)) || (used.contains(name) && !duplicates_import) {
             continue;
         }
         let span = match &item.kind {

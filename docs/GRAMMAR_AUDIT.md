@@ -43,7 +43,7 @@ Each item is marked:
 | Topic | Docs | Before | Now |
 |---|---|---|---|
 | Namespaced import `NS::import(path:..., version:...)`, `NS::name`, `NS::Type` | imports.html | parse error | **fixed**: `Import.namespace`, `ExprKind::Qualified`, qualified type refs. The interpreter reports namespaced imports as unsupported at runtime. |
-| Top-level constructs | imports, functions, predicates, operators, constants, enums, types | top-level `var` accepted | lint `top-level-var` (error) with Onshape's "extraneous input 'var' expecting {...}". **Onshape-confirmed** (case 25 [D]). The parser still accepts it so it can recover. |
+| Top-level constructs | imports, functions, predicates, operators, constants, enums, types | top-level `var` accepted | lint `top-level-var` (error) with Onshape's "extraneous input 'var' expecting {...}". **Onshape-confirmed** (case 25 [D]; the whole text at parser 3149, the same on five lines under one header, check 54k, whose expecting set of the second and later line lacks `'import'`). The parser still accepts it so it can recover. |
 | Top-level const may not contain a box | top-level.html (Constant declarations) | — | lint `top-level-box`, now **info**: Onshape 3132 shows no marker (case 25 [E]). **Onshape contradicts the docs** at least statically (D16). |
 | `var x is T;` without initializer | variables.html (type constraints): must be initialized | accepted | **diagnostic** `typed-var-without-initializer`, now **info**: Onshape 3132 accepts it silently (case 22 [A]); D16 |
 | `const x;` | constants must be initialized | accepted | **diagnostic** `const-without-initializer`, now **info**: Onshape 3132 accepts it silently (case 22 [B]); D16 |

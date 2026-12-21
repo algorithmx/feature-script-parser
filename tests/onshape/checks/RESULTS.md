@@ -20700,6 +20700,1795 @@ Monitor
 
 </details>
 
+## 54a an enum, a type or a constant of the module beside an imported constant, enum, type, function or predicate (3132)
+
+`54a-declaration-beside-imported.fs`
+
+Verdict (v4): Every cell of the matrix (enum, type, constant x imported constant, enum, type, function, predicate) is red "Duplicate top level symbol name 'X'" with yellow "Unused declaration: X" beside it; the linter reports the same thirty.
+
+| stage | line:col | Onshape | notice | harness 2026-12-21 |
+|---|---|---|---|---|
+| editor | 18:6 | error | Duplicate top level symbol name 'meter' | ● |
+| editor | 18:6 | warning | Unused declaration: meter | ● |
+| editor | 19:6 | error | Duplicate top level symbol name 'BodyType' | ● |
+| editor | 19:6 | warning | Unused declaration: BodyType | ● |
+| editor | 20:6 | error | Duplicate top level symbol name 'Circle' | ● |
+| editor | 20:6 | warning | Unused declaration: Circle | ● |
+| editor | 21:6 | error | Duplicate top level symbol name 'skCircle' | ● |
+| editor | 21:6 | warning | Unused declaration: skCircle | ● |
+| editor | 22:6 | error | Duplicate top level symbol name 'isInteger' | ● |
+| editor | 22:6 | warning | Unused declaration: isInteger | ● |
+| editor | 24:6 | error | Duplicate top level symbol name 'inch' | ● |
+| editor | 24:6 | warning | Unused declaration: inch | ● |
+| editor | 25:6 | error | Duplicate top level symbol name 'AdjacencyType' | ● |
+| editor | 25:6 | warning | Unused declaration: AdjacencyType | ● |
+| editor | 26:6 | error | Duplicate top level symbol name 'Line' | ● |
+| editor | 26:6 | warning | Unused declaration: Line | ● |
+| editor | 27:6 | error | Duplicate top level symbol name 'skSolve' | ● |
+| editor | 27:6 | warning | Unused declaration: skSolve | ● |
+| editor | 28:6 | error | Duplicate top level symbol name 'canBeLine' | ● |
+| editor | 28:6 | warning | Unused declaration: canBeLine | ● |
+| editor | 30:7 | error | Duplicate top level symbol name 'BoundingType' | ● |
+| editor | 30:7 | warning | Unused declaration: BoundingType | ● |
+| editor | 31:7 | error | Duplicate top level symbol name 'Plane' | ● |
+| editor | 31:7 | warning | Unused declaration: Plane | ● |
+| editor | 32:7 | error | Duplicate top level symbol name 'skPoint' | ● |
+| editor | 32:7 | warning | Unused declaration: skPoint | ● |
+| editor | 33:7 | error | Duplicate top level symbol name 'canBePlane' | ● |
+| editor | 33:7 | warning | Unused declaration: canBePlane | ● |
+| editor | 34:7 | error | Duplicate top level symbol name 'centimeter' | ● |
+| editor | 34:7 | warning | Unused declaration: centimeter | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `duplicate-imported-top-level` | 18:6 | Duplicate top level symbol name 'meter' |  |
+| 2 | warning | `unused-declaration` | 18:6 | Unused declaration: meter |  |
+| 3 | error | `duplicate-imported-top-level` | 19:6 | Duplicate top level symbol name 'BodyType' |  |
+| 4 | warning | `unused-declaration` | 19:6 | Unused declaration: BodyType |  |
+| 5 | error | `duplicate-imported-top-level` | 20:6 | Duplicate top level symbol name 'Circle' |  |
+| 6 | warning | `unused-declaration` | 20:6 | Unused declaration: Circle |  |
+| 7 | error | `duplicate-imported-top-level` | 21:6 | Duplicate top level symbol name 'skCircle' |  |
+| 8 | warning | `unused-declaration` | 21:6 | Unused declaration: skCircle |  |
+| 9 | error | `duplicate-imported-top-level` | 22:6 | Duplicate top level symbol name 'isInteger' |  |
+| 10 | warning | `unused-declaration` | 22:6 | Unused declaration: isInteger |  |
+| 11 | error | `duplicate-imported-top-level` | 24:6 | Duplicate top level symbol name 'inch' |  |
+| 12 | warning | `unused-declaration` | 24:6 | Unused declaration: inch |  |
+| 13 | error | `duplicate-imported-top-level` | 25:6 | Duplicate top level symbol name 'AdjacencyType' |  |
+| 14 | warning | `unused-declaration` | 25:6 | Unused declaration: AdjacencyType |  |
+| 15 | error | `duplicate-imported-top-level` | 26:6 | Duplicate top level symbol name 'Line' |  |
+| 16 | warning | `unused-declaration` | 26:6 | Unused declaration: Line |  |
+| 17 | error | `duplicate-imported-top-level` | 27:6 | Duplicate top level symbol name 'skSolve' |  |
+| 18 | warning | `unused-declaration` | 27:6 | Unused declaration: skSolve |  |
+| 19 | error | `duplicate-imported-top-level` | 28:6 | Duplicate top level symbol name 'canBeLine' |  |
+| 20 | warning | `unused-declaration` | 28:6 | Unused declaration: canBeLine |  |
+| 21 | error | `duplicate-imported-top-level` | 30:7 | Duplicate top level symbol name 'BoundingType' |  |
+| 22 | warning | `unused-declaration` | 30:7 | Unused declaration: BoundingType |  |
+| 23 | error | `duplicate-imported-top-level` | 31:7 | Duplicate top level symbol name 'Plane' |  |
+| 24 | warning | `unused-declaration` | 31:7 | Unused declaration: Plane |  |
+| 25 | error | `duplicate-imported-top-level` | 32:7 | Duplicate top level symbol name 'skPoint' |  |
+| 26 | warning | `unused-declaration` | 32:7 | Unused declaration: skPoint |  |
+| 27 | error | `duplicate-imported-top-level` | 33:7 | Duplicate top level symbol name 'canBePlane' |  |
+| 28 | warning | `unused-declaration` | 33:7 | Unused declaration: canBePlane |  |
+| 29 | error | `duplicate-imported-top-level` | 34:7 | Duplicate top level symbol name 'centimeter' |  |
+| 30 | warning | `unused-declaration` | 34:7 | Unused declaration: centimeter |  |
+
+### harness run 2026-12-21 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `8fe16e87070d…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Duplicate top level symbol name 'meter' 
+
+		18:6   	
+Feature Studio 1
+
+		151:14   	
+onshape/std/units.fs
+	
+	
+Unused declaration: meter
+
+		18:6   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'BodyType' 
+
+		19:6   	
+Feature Studio 1
+
+		265:13   	
+onshape/std/query.fs
+	
+	
+Unused declaration: BodyType
+
+		19:6   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'Circle' 
+
+		20:6   	
+Feature Studio 1
+
+		195:13   	
+onshape/std/curveGeometry.fs
+	
+	
+Unused declaration: Circle
+
+		20:6   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'skCircle' 
+
+		21:6   	
+Feature Studio 1
+
+		445:17   	
+onshape/std/sketch.fs
+	
+	
+Unused declaration: skCircle
+
+		21:6   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'isInteger' 
+
+		22:6   	
+Feature Studio 1
+
+		456:18   	
+onshape/std/math.fs
+
+		136:18   	
+onshape/std/valueBounds.fs
+	
+	
+Unused declaration: isInteger
+
+		22:6   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'inch' 
+
+		24:6   	
+Feature Studio 1
+
+		163:14   	
+onshape/std/units.fs
+	
+	
+Unused declaration: inch
+
+		24:6   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'AdjacencyType' 
+
+		25:6   	
+Feature Studio 1
+
+		312:13   	
+onshape/std/query.fs
+	
+	
+Unused declaration: AdjacencyType
+
+		25:6   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'Line' 
+
+		26:6   	
+Feature Studio 1
+
+		39:13   	
+onshape/std/curveGeometry.fs
+	
+	
+Unused declaration: Line
+
+		26:6   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'skSolve' 
+
+		27:6   	
+Feature Studio 1
+
+		274:17   	
+onshape/std/sketch.fs
+	
+	
+Unused declaration: skSolve
+
+		27:6   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'canBeLine' 
+
+		28:6   	
+Feature Studio 1
+
+		42:18   	
+onshape/std/curveGeometry.fs
+	
+	
+Unused declaration: canBeLine
+
+		28:6   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'BoundingType' 
+
+		30:7   	
+Feature Studio 1
+
+		21:13   	
+onshape/std/boundingtype.gen.fs
+	
+	
+Unused declaration: BoundingType
+
+		30:7   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'Plane' 
+
+		31:7   	
+Feature Studio 1
+
+		45:13   	
+onshape/std/surfaceGeometry.fs
+	
+	
+Unused declaration: Plane
+
+		31:7   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'skPoint' 
+
+		32:7   	
+Feature Studio 1
+
+		304:17   	
+onshape/std/sketch.fs
+	
+	
+Unused declaration: skPoint
+
+		32:7   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'canBePlane' 
+
+		33:7   	
+Feature Studio 1
+
+		48:18   	
+onshape/std/surfaceGeometry.fs
+	
+	
+Unused declaration: canBePlane
+
+		33:7   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'centimeter' 
+
+		34:7   	
+Feature Studio 1
+
+		155:14   	
+onshape/std/units.fs
+	
+	
+Unused declaration: centimeter
+
+		34:7   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 54b a feature definition beside an imported constant, enum, type, function or predicate (3132)
+
+`54b-feature-definition-beside-imported.fs`
+
+Verdict (v4): A feature definition beside an imported constant, enum, type, function or predicate is red "Duplicate top level symbol name 'X'"; nothing else for an exported one; the linter reports the same five.
+
+| stage | line:col | Onshape | notice | harness 2026-12-21 |
+|---|---|---|---|---|
+| editor | 18:14 | error | Duplicate top level symbol name 'second' | ● |
+| editor | 29:14 | error | Duplicate top level symbol name 'CompareType' | ● |
+| editor | 40:14 | error | Duplicate top level symbol name 'Cone' | ● |
+| editor | 51:14 | error | Duplicate top level symbol name 'skFitSpline' | ● |
+| editor | 62:14 | error | Duplicate top level symbol name 'tolerantEquals' | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `duplicate-imported-top-level` | 18:14 | Duplicate top level symbol name 'second' |  |
+| 2 | error | `duplicate-imported-top-level` | 29:14 | Duplicate top level symbol name 'CompareType' |  |
+| 3 | error | `duplicate-imported-top-level` | 40:14 | Duplicate top level symbol name 'Cone' |  |
+| 4 | error | `duplicate-imported-top-level` | 51:14 | Duplicate top level symbol name 'skFitSpline' |  |
+| 5 | error | `duplicate-imported-top-level` | 62:14 | Duplicate top level symbol name 'tolerantEquals' |  |
+
+### harness run 2026-12-21 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `4832797a53e2…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Duplicate top level symbol name 'second' 
+
+		18:14   	
+Feature Studio 1
+
+		265:14   	
+onshape/std/units.fs
+	
+	
+Duplicate top level symbol name 'CompareType' 
+
+		29:14   	
+Feature Studio 1
+
+		607:13   	
+onshape/std/query.fs
+	
+	
+Duplicate top level symbol name 'Cone' 
+
+		40:14   	
+Feature Studio 1
+
+		379:13   	
+onshape/std/surfaceGeometry.fs
+	
+	
+Duplicate top level symbol name 'skFitSpline' 
+
+		51:14   	
+Feature Studio 1
+
+		647:17   	
+onshape/std/sketch.fs
+	
+	
+Duplicate top level symbol name 'tolerantEquals' 
+
+		62:14   	
+Feature Studio 1
+
+		678:18   	
+onshape/std/units.fs
+
+		430:18   	
+onshape/std/vector.fs
+
+		57:18   	
+onshape/std/math.fs
+
+		73:18   	
+onshape/std/math.fs
+
+		100:18   	
+onshape/std/transform.fs
+
+		86:18   	
+onshape/std/coordSystem.fs
+
+		63:18   	
+onshape/std/curveGeometry.fs
+
+		224:18   	
+onshape/std/curveGeometry.fs
+
+		278:18   	
+onshape/std/curveGeometry.fs
+
+		113:18   	
+onshape/std/surfaceGeometry.fs
+
+		400:18   	
+onshape/std/surfaceGeometry.fs
+
+		443:18   	
+onshape/std/surfaceGeometry.fs
+
+		493:18   	
+onshape/std/surfaceGeometry.fs
+
+		533:18   	
+onshape/std/surfaceGeometry.fs
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 54c a function or a predicate beside an imported constant, enum, type, function or predicate, and beside a name the library holds in a constant (3132)
+
+`54c-function-predicate-beside-imported.fs`
+
+Verdict (v4): A function or predicate beside an imported value, or beside a constant of the library that holds a function (a feature definition, an operation), is red "Duplicate top level symbol name 'X'" with yellow "Unused declaration: X"; beside a declared function or predicate it is an overload, silent about the name ("Unused declaration" alone when not exported). The linter reports the same twenty-two.
+
+| stage | line:col | Onshape | notice | harness 2026-12-21 |
+|---|---|---|---|---|
+| editor | 22:10 | error | Duplicate top level symbol name 'yard' | ● |
+| editor | 22:10 | warning | Unused declaration: yard | ● |
+| editor | 23:10 | error | Duplicate top level symbol name 'CapType' | ● |
+| editor | 23:10 | warning | Unused declaration: CapType | ● |
+| editor | 24:10 | error | Duplicate top level symbol name 'Box3d' | ● |
+| editor | 24:10 | warning | Unused declaration: Box3d | ● |
+| editor | 25:10 | warning | Unused declaration: skPoint | ● |
+| editor | 26:11 | error | Duplicate top level symbol name 'GeometryType' | ● |
+| editor | 26:11 | warning | Unused declaration: GeometryType | ● |
+| editor | 27:11 | error | Duplicate top level symbol name 'Matrix' | ● |
+| editor | 27:11 | warning | Unused declaration: Matrix | ● |
+| editor | 28:11 | error | Duplicate top level symbol name 'foot' | ● |
+| editor | 28:11 | warning | Unused declaration: foot | ● |
+| editor | 29:11 | error | Duplicate top level symbol name 'millimeter' | ● |
+| editor | 29:11 | warning | Unused declaration: millimeter | ● |
+| editor | 30:11 | warning | Unused declaration: tolerantEquals | ● |
+| editor | 33:10 | error | Duplicate top level symbol name 'tag' | ● |
+| editor | 33:10 | warning | Unused declaration: tag | ● |
+| editor | 34:10 | error | Duplicate top level symbol name 'opPattern' | ● |
+| editor | 34:10 | warning | Unused declaration: opPattern | ● |
+| editor | 35:10 | error | Duplicate top level symbol name 'fCuboid' | ● |
+| editor | 35:10 | warning | Unused declaration: fCuboid | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `duplicate-imported-top-level` | 22:10 | Duplicate top level symbol name 'yard' |  |
+| 2 | warning | `unused-declaration` | 22:10 | Unused declaration: yard |  |
+| 3 | error | `duplicate-imported-top-level` | 23:10 | Duplicate top level symbol name 'CapType' |  |
+| 4 | warning | `unused-declaration` | 23:10 | Unused declaration: CapType |  |
+| 5 | error | `duplicate-imported-top-level` | 24:10 | Duplicate top level symbol name 'Box3d' |  |
+| 6 | warning | `unused-declaration` | 24:10 | Unused declaration: Box3d |  |
+| 7 | warning | `unused-declaration` | 25:10 | Unused declaration: skPoint |  |
+| 8 | error | `duplicate-imported-top-level` | 26:11 | Duplicate top level symbol name 'GeometryType' |  |
+| 9 | warning | `unused-declaration` | 26:11 | Unused declaration: GeometryType |  |
+| 10 | error | `duplicate-imported-top-level` | 27:11 | Duplicate top level symbol name 'Matrix' |  |
+| 11 | warning | `unused-declaration` | 27:11 | Unused declaration: Matrix |  |
+| 12 | error | `duplicate-imported-top-level` | 28:11 | Duplicate top level symbol name 'foot' |  |
+| 13 | warning | `unused-declaration` | 28:11 | Unused declaration: foot |  |
+| 14 | error | `duplicate-imported-top-level` | 29:11 | Duplicate top level symbol name 'millimeter' |  |
+| 15 | warning | `unused-declaration` | 29:11 | Unused declaration: millimeter |  |
+| 16 | warning | `unused-declaration` | 30:11 | Unused declaration: tolerantEquals |  |
+| 17 | error | `duplicate-imported-top-level` | 33:10 | Duplicate top level symbol name 'tag' |  |
+| 18 | warning | `unused-declaration` | 33:10 | Unused declaration: tag |  |
+| 19 | error | `duplicate-imported-top-level` | 34:10 | Duplicate top level symbol name 'opPattern' |  |
+| 20 | warning | `unused-declaration` | 34:10 | Unused declaration: opPattern |  |
+| 21 | error | `duplicate-imported-top-level` | 35:10 | Duplicate top level symbol name 'fCuboid' |  |
+| 22 | warning | `unused-declaration` | 35:10 | Unused declaration: fCuboid |  |
+
+### harness run 2026-12-21 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `1243db47dc03…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Duplicate top level symbol name 'yard' 
+
+		22:10   	
+Feature Studio 1
+
+		171:14   	
+onshape/std/units.fs
+	
+	
+Unused declaration: yard
+
+		22:10   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'CapType' 
+
+		23:10   	
+Feature Studio 1
+
+		370:13   	
+onshape/std/query.fs
+	
+	
+Unused declaration: CapType
+
+		23:10   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'Box3d' 
+
+		24:10   	
+Feature Studio 1
+
+		25:13   	
+onshape/std/box.fs
+	
+	
+Unused declaration: Box3d
+
+		24:10   	
+Feature Studio 1
+	
+	
+Unused declaration: skPoint
+
+		25:10   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'GeometryType' 
+
+		26:11   	
+Feature Studio 1
+
+		342:13   	
+onshape/std/query.fs
+	
+	
+Unused declaration: GeometryType
+
+		26:11   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'Matrix' 
+
+		27:11   	
+Feature Studio 1
+
+		14:13   	
+onshape/std/matrix.fs
+	
+	
+Unused declaration: Matrix
+
+		27:11   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'foot' 
+
+		28:11   	
+Feature Studio 1
+
+		167:14   	
+onshape/std/units.fs
+	
+	
+Unused declaration: foot
+
+		28:11   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'millimeter' 
+
+		29:11   	
+Feature Studio 1
+
+		159:14   	
+onshape/std/units.fs
+	
+	
+Unused declaration: millimeter
+
+		29:11   	
+Feature Studio 1
+	
+	
+Unused declaration: tolerantEquals
+
+		30:11   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'tag' 
+
+		33:10   	
+Feature Studio 1
+
+		285:14   	
+onshape/std/tag.fs
+	
+	
+Unused declaration: tag
+
+		33:10   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'opPattern' 
+
+		34:10   	
+Feature Studio 1
+
+		1301:14   	
+onshape/std/geomOperations.fs
+	
+	
+Unused declaration: opPattern
+
+		34:10   	
+Feature Studio 1
+	
+	
+Duplicate top level symbol name 'fCuboid' 
+
+		35:10   	
+Feature Studio 1
+
+		110:14   	
+onshape/std/primitives.fs
+	
+	
+Unused declaration: fCuboid
+
+		35:10   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 54d a function beside an imported predicate, and a predicate beside an imported function (3132)
+
+`54d-function-predicate-cannot-share.fs`
+
+Verdict (v4): A function beside an imported predicate, and a predicate beside an imported function: red "Function 'X' cannot share name with any other toplevel" with yellow "Unused declaration: X"; the linter reports the same ten.
+
+| stage | line:col | Onshape | notice | harness 2026-12-21 |
+|---|---|---|---|---|
+| editor | 14:11 | error | Function 'skLineSegment' cannot share name with any other toplevel | ● |
+| editor | 14:11 | warning | Unused declaration: skLineSegment | ● |
+| editor | 15:11 | error | Function 'skSolve' cannot share name with any other toplevel | ● |
+| editor | 15:11 | warning | Unused declaration: skSolve | ● |
+| editor | 16:10 | error | Function 'canBePlane' cannot share name with any other toplevel | ● |
+| editor | 16:10 | warning | Unused declaration: canBePlane | ● |
+| editor | 17:10 | error | Function 'isLength' cannot share name with any other toplevel | ● |
+| editor | 17:10 | warning | Unused declaration: isLength | ● |
+| editor | 18:10 | error | Function 'canBeCircle' cannot share name with any other toplevel | ● |
+| editor | 18:10 | warning | Unused declaration: canBeCircle | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `duplicate-imported-top-level` | 14:11 | Function 'skLineSegment' cannot share name with any other toplevel |  |
+| 2 | warning | `unused-declaration` | 14:11 | Unused declaration: skLineSegment |  |
+| 3 | error | `duplicate-imported-top-level` | 15:11 | Function 'skSolve' cannot share name with any other toplevel |  |
+| 4 | warning | `unused-declaration` | 15:11 | Unused declaration: skSolve |  |
+| 5 | error | `duplicate-imported-top-level` | 16:10 | Function 'canBePlane' cannot share name with any other toplevel |  |
+| 6 | warning | `unused-declaration` | 16:10 | Unused declaration: canBePlane |  |
+| 7 | error | `duplicate-imported-top-level` | 17:10 | Function 'isLength' cannot share name with any other toplevel |  |
+| 8 | warning | `unused-declaration` | 17:10 | Unused declaration: isLength |  |
+| 9 | error | `duplicate-imported-top-level` | 18:10 | Function 'canBeCircle' cannot share name with any other toplevel |  |
+| 10 | warning | `unused-declaration` | 18:10 | Unused declaration: canBeCircle |  |
+
+### harness run 2026-12-21 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `ca9a2f6ea0b0…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Function 'skLineSegment' cannot share name with any other toplevel
+
+		14:11   	
+Feature Studio 1
+
+		325:17   	
+onshape/std/sketch.fs
+	
+	
+Unused declaration: skLineSegment
+
+		14:11   	
+Feature Studio 1
+	
+	
+Function 'skSolve' cannot share name with any other toplevel
+
+		15:11   	
+Feature Studio 1
+
+		274:17   	
+onshape/std/sketch.fs
+	
+	
+Unused declaration: skSolve
+
+		15:11   	
+Feature Studio 1
+	
+	
+Function 'canBePlane' cannot share name with any other toplevel
+
+		16:10   	
+Feature Studio 1
+
+		48:18   	
+onshape/std/surfaceGeometry.fs
+	
+	
+Unused declaration: canBePlane
+
+		16:10   	
+Feature Studio 1
+	
+	
+Function 'isLength' cannot share name with any other toplevel
+
+		17:10   	
+Feature Studio 1
+
+		443:18   	
+onshape/std/units.fs
+
+		66:18   	
+onshape/std/valueBounds.fs
+	
+	
+Unused declaration: isLength
+
+		17:10   	
+Feature Studio 1
+	
+	
+Function 'canBeCircle' cannot share name with any other toplevel
+
+		18:10   	
+Feature Studio 1
+
+		198:18   	
+onshape/std/curveGeometry.fs
+	
+	
+Unused declaration: canBeCircle
+
+		18:10   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 54e a feature definition named `extendSurface` under the header of today, over an import at 638 (3132)
+
+`54e-new-header-over-an-old-import.fs`
+
+Verdict (v4): Onshape is silent: the version of the import (638.0, which has no `extendSurface`) decides, not the header (3132). The linter is silent.
+
+No notices in any run (clean in Onshape).
+
+### harness run 2026-12-21 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `b6a46ea1924b…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 54f the same definition under the header of the import: the shape of the corpus studio, which is on record as silent (header 638)
+
+`54f-old-header-over-an-old-import.fs`
+
+Verdict (v4): Onshape is silent, as for the corpus studio at header 638. The linter is silent.
+
+No notices in any run (clean in Onshape).
+
+### harness run 2026-12-21 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `2bbf63da12f9…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 54g a constant of a name the import had at its version: `Plane` over `geometry.fs` at 638.0 (header 638)
+
+`54g-old-import-a-name-it-had.fs`
+
+Verdict (v4): Red "Duplicate top level symbol name 'Plane'" alone: the std had the name at 638 (surfaceGeometry.fs), and the old version shows no "Unused declaration". The linter reports the duplicate; its unused notice is an info under 1948.
+
+| stage | line:col | Onshape | notice | harness 2026-12-21 |
+|---|---|---|---|---|
+| editor | 15:7 | error | Duplicate top level symbol name 'Plane' | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `duplicate-imported-top-level` | 15:7 | Duplicate top level symbol name 'Plane' |  |
+
+### harness run 2026-12-21 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `64fb33f9bf0f…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Duplicate top level symbol name 'Plane' 
+
+		15:7   	
+Feature Studio 1
+
+		34:13   	
+onshape/std/surfaceGeometry.fs
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 54h the definition of check 54e over `geometry.fs` at 3132.0, where the library has the name (3132)
+
+`54h-feature-beside-the-librarys-today.fs`
+
+Verdict (v4): Red "Duplicate top level symbol name 'extendSurface'" at the name, over geometry.fs at 3132.0. The linter reports the same.
+
+| stage | line:col | Onshape | notice | harness 2026-12-21 |
+|---|---|---|---|---|
+| editor | 14:14 | error | Duplicate top level symbol name 'extendSurface' | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `duplicate-imported-top-level` | 14:14 | Duplicate top level symbol name 'extendSurface' |  |
+
+### harness run 2026-12-21 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `774a2d562841…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Duplicate top level symbol name 'extendSurface' 
+
+		14:14   	
+Feature Studio 1
+
+		49:14   	
+onshape/std/extend.fs
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 54i an enum beside an imported type, and what Onshape says where the name is used (header 2960)
+
+`54i-enum-beside-an-imported-type-at-use.fs`
+
+Verdict (v4): Red "Duplicate top level symbol name 'Color'" and yellow "Unused declaration: Color" on the declaration, yellow "Invalid enum access: EntityType.SURFACE" (the linter reports the same three). Onshape-only, at the uses of the colliding name: yellow "Multiple declarations for Color.", "Expected constant or enum: Color" and "Variable Color not found." on the `Color.BLUE` line, yellow "Multiple different type declarations for Color." on the cast line: not implemented.
+
+| stage | line:col | Onshape | notice | harness 2026-12-21 |
+|---|---|---|---|---|
+| editor | 21:6 | error | Duplicate top level symbol name 'Color' | ● |
+| editor | 21:6 | warning | Unused declaration: Color | ● |
+| editor | 25:13 | warning | Multiple declarations for Color. | ● |
+| editor | 25:13 | warning | Expected constant or enum: Color | ● |
+| editor | 25:13 | warning | Variable Color not found. | ● |
+| editor | 26:13 | warning | Invalid enum access: EntityType.SURFACE | ● |
+| editor | 27:25 | warning | Multiple different type declarations for Color. | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `duplicate-imported-top-level` | 21:6 | Duplicate top level symbol name 'Color' |  |
+| 2 | warning | `unused-declaration` | 21:6 | Unused declaration: Color |  |
+| 3 | warning | `unknown-enum-member` | 26:13 | Invalid enum access: EntityType.SURFACE |  |
+
+### harness run 2026-12-21 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `9bbb8d67d105…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Duplicate top level symbol name 'Color' 
+
+		21:6   	
+Feature Studio 1
+
+		132:13   	
+onshape/std/properties.fs
+	
+	
+Unused declaration: Color
+
+		21:6   	
+Feature Studio 1
+	
+	
+Multiple declarations for Color.
+
+		25:13   	
+Feature Studio 1
+	
+	
+Expected constant or enum: Color
+
+		25:13   	
+Feature Studio 1
+	
+	
+Variable Color not found.
+
+		25:13   	
+Feature Studio 1
+	
+	
+Invalid enum access: EntityType.SURFACE
+
+		26:13   	
+Feature Studio 1
+	
+	
+Multiple different type declarations for Color.
+
+		27:25   	
+Feature Studio 1
+
+		132:1   	
+onshape/std/properties.fs
+
+		21:6   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 54j a local function named like an operation of the library (`opPattern`), called in a feature (3132)
+
+`54j-local-function-named-like-an-operation.fs`
+
+Verdict (v4): Red "Duplicate top level symbol name 'opPattern'" and yellow "Unused declaration: opPattern" on the declaration, though the feature calls it (the linter reports the same two). Onshape-only: yellow "Multiple declarations for opPattern." at the call: not implemented.
+
+| stage | line:col | Onshape | notice | harness 2026-12-21 |
+|---|---|---|---|---|
+| editor | 17:10 | error | Duplicate top level symbol name 'opPattern' | ● |
+| editor | 17:10 | warning | Unused declaration: opPattern | ● |
+| editor | 32:9 | warning | Multiple declarations for opPattern. | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `duplicate-imported-top-level` | 17:10 | Duplicate top level symbol name 'opPattern' |  |
+| 2 | warning | `unused-declaration` | 17:10 | Unused declaration: opPattern |  |
+
+### harness run 2026-12-21 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `00a90996ce4a…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Duplicate top level symbol name 'opPattern' 
+
+		17:10   	
+Feature Studio 1
+
+		1301:14   	
+onshape/std/geomOperations.fs
+	
+	
+Unused declaration: opPattern
+
+		17:10   	
+Feature Studio 1
+	
+	
+Multiple declarations for opPattern.
+
+		32:9   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 54k `var` at the top level of a module: the parser's message, beside a name the import has (3132)
+
+`54k-top-level-var.fs`
+
+Verdict (v4): Red "extraneous input 'var' expecting {...}" at column 1 of each of the five lines, and nothing else: a parse error suppresses every semantic marker. Onshape's expecting set of the second and later line lacks 'import' (the parser's error recovery); the linter prints one text. The linter's five "Unused declaration" stand where Onshape shows the parse error alone.
+
+| stage | line:col | Onshape | notice | harness 2026-12-21 |
+|---|---|---|---|---|
+| editor | 17:1 | error | extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID} | ● |
+| editor | 18:1 | error | extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} | ● |
+| editor | 19:1 | error | extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} | ● |
+| editor | 20:1 | error | extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} | ● |
+| editor | 21:1 | error | extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `top-level-var` | 17 | extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID} | column not compared |
+| 2 | warning | `unused-declaration` | 17:5 | Unused declaration: millimeter … | **linter-only**: beyond Onshape static: Onshape marks the parse error alone on the line, and no semantic marker in a file that does not parse (check 54k; check 26's WHY, cases 21 and 25); the linter reports the declaration it parsed as unused |
+| 3 | error | `top-level-var` | 18 | extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} | linter wording: `extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}` … |
+| 4 | warning | `unused-declaration` | 18:5 | Unused declaration: BooleanOperationType … | **linter-only**: beyond Onshape static: Onshape marks the parse error alone on the line, and no semantic marker in a file that does not parse (check 54k; check 26's WHY, cases 21 and 25); the linter reports the declaration it parsed as unused |
+| 5 | error | `top-level-var` | 19 | extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} | linter wording: `extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}` … |
+| 6 | warning | `unused-declaration` | 19:5 | Unused declaration: Vector … | **linter-only**: beyond Onshape static: Onshape marks the parse error alone on the line, and no semantic marker in a file that does not parse (check 54k; check 26's WHY, cases 21 and 25); the linter reports the declaration it parsed as unused |
+| 7 | error | `top-level-var` | 20 | extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} | linter wording: `extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}` … |
+| 8 | warning | `unused-declaration` | 20:5 | Unused declaration: skLineSegment … | **linter-only**: beyond Onshape static: Onshape marks the parse error alone on the line, and no semantic marker in a file that does not parse (check 54k; check 26's WHY, cases 21 and 25); the linter reports the declaration it parsed as unused |
+| 9 | error | `top-level-var` | 21 | extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI} | linter wording: `extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}` … |
+| 10 | warning | `unused-declaration` | 21:5 | Unused declaration: isLength … | **linter-only**: beyond Onshape static: Onshape marks the parse error alone on the line, and no semantic marker in a file that does not parse (check 54k; check 26's WHY, cases 21 and 25); the linter reports the declaration it parsed as unused |
+
+### harness run 2026-12-21 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `6952b0febc37…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'import', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI, ID}
+
+		17:1   	
+Feature Studio 1
+	
+	
+extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}
+
+		18:1   	
+Feature Studio 1
+	
+	
+extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}
+
+		19:1   	
+Feature Studio 1
+	
+	
+extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}
+
+		20:1   	
+Feature Studio 1
+	
+	
+extraneous input 'var' expecting {<EOF>, 'annotation', 'export', 'enum', 'type', 'function', 'predicate', 'operator', 'typeconvert', 'const', TOP_SEMI}
+
+		21:1   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 54l an enum beside an imported enum: whose members are seen at a use (3132)
+
+`54l-enum-members-beside-an-imported-enum.fs`
+
+Verdict (v4): Onshape reads the import: `BodyType.SOLID` is valid, each `BodyType.LOCAL_ONLY` is red "Invalid enum access: BodyType.LOCAL_ONLY" (the linter reports the declaration pair and the two accesses). Onshape-only: red "Multiple declarations for BodyType." at every access, of either member: the use-site notice of a colliding name, not implemented.
+
+| stage | line:col | Onshape | notice | harness 2026-12-21 |
+|---|---|---|---|---|
+| editor | 18:6 | error | Duplicate top level symbol name 'BodyType' | ● |
+| editor | 18:6 | warning | Unused declaration: BodyType | ● |
+| editor | 20:24 | error | Multiple declarations for BodyType. | ● |
+| editor | 21:24 | error | Multiple declarations for BodyType. | ● |
+| editor | 21:24 | error | Invalid enum access: BodyType.LOCAL_ONLY | ● |
+| editor | 22:23 | error | Multiple declarations for BodyType. | ● |
+| editor | 22:41 | error | Multiple declarations for BodyType. | ● |
+| editor | 22:41 | error | Invalid enum access: BodyType.LOCAL_ONLY | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `duplicate-imported-top-level` | 18:6 | Duplicate top level symbol name 'BodyType' |  |
+| 2 | warning | `unused-declaration` | 18:6 | Unused declaration: BodyType |  |
+| 3 | error | `unknown-enum-member` | 21:24 | Invalid enum access: BodyType.LOCAL_ONLY |  |
+| 4 | error | `unknown-enum-member` | 22:41 | Invalid enum access: BodyType.LOCAL_ONLY |  |
+
+### harness run 2026-12-21 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `c1e556dc72e4…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Duplicate top level symbol name 'BodyType' 
+
+		18:6   	
+Feature Studio 1
+
+		265:13   	
+onshape/std/query.fs
+	
+	
+Unused declaration: BodyType
+
+		18:6   	
+Feature Studio 1
+	
+	
+Multiple declarations for BodyType.
+
+		20:24   	
+Feature Studio 1
+	
+	
+Multiple declarations for BodyType.
+
+		21:24   	
+Feature Studio 1
+	
+	
+Invalid enum access: BodyType.LOCAL_ONLY
+
+		21:24   	
+Feature Studio 1
+	
+	
+Multiple declarations for BodyType.
+
+		22:23   	
+Feature Studio 1
+	
+	
+Multiple declarations for BodyType.
+
+		22:41   	
+Feature Studio 1
+	
+	
+Invalid enum access: BodyType.LOCAL_ONLY
+
+		22:41   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## End state (v4 round)
 
 Part Studio 1: only default features (ZZ chk15 1 deleted). Feature Studio 1 holds check 15, committed. Monitor Part Studio 1 left on.

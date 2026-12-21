@@ -5,7 +5,7 @@
 // defineFeature helper without annotation called from another feature (07).
 // expect: none
 FeatureScript 3132;
-import(path : "onshape/std/geometry.fs", version : "3132.0");
+import(path : "onshape/std/common.fs", version : "3132.0");
 
 export function tag(context is Context, id is Id) returns array
 {

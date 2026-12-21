@@ -58,7 +58,34 @@ export const opRelations = defineFeature(function(context is Context, id is Id, 
             "bodies" : qCreatedBy(id + "rib", EntityType.BODY),
             "transform" : identityTransform()
         });
+        // The same through a `var` that was given the query once, and through a helper of the module.
+        fCuboid(context, id + "boss", {
+            "corner1" : vector(20, 0, 0) * millimeter,
+            "corner2" : vector(28, 8, 8) * millimeter
+        });
+        var boss = qCreatedBy(id + "boss", EntityType.BODY);
+        opDeleteBodies(context, id + "removeBoss", {
+            "entities" : boss
+        });
+        opTransform(context, id + "moveBoss", {
+            "bodies" : boss,
+            "transform" : identityTransform()
+        });
+        fCuboid(context, id + "lug", {
+            "corner1" : vector(0, 20, 0) * millimeter,
+            "corner2" : vector(8, 28, 8) * millimeter
+        });
+        removeOne(context, id + "removeLug", id + "lug");
+        opTransform(context, id + "moveLug", {
+            "bodies" : qCreatedBy(id + "lug", EntityType.BODY),
+            "transform" : identityTransform()
+        });
     });
+
+function removeOne(context is Context, id is Id, bodyId is Id)
+{
+    opDeleteBodies(context, id + "delete", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+}
 
 // Expected diagnostics (rule @ line), derived from the cited documentation:
 // expect: pattern-instance-name-count @ 26
@@ -66,3 +93,5 @@ export const opRelations = defineFeature(function(context is Context, id is Id, 
 // expect: invalid-operation-body-query @ 38
 // expect: invalid-operation-body-query @ 51
 // expect: invalid-operation-body-query @ 58
+// expect: invalid-operation-body-query @ 70
+// expect: invalid-operation-body-query @ 80

@@ -789,6 +789,59 @@ Behaviour changes on purpose; each guardian fails on the previous source
   --reexports <copy> <index> --check` is a gate step, skipped without a copy. The corpus baseline
   is `v22` / `v22map`: four `unknown-std-module` infos left the models report without a std copy.
 
+## Refactor phase 3, second round: a query carried by a `var`, and what a helper ends for its caller (2026-12-14)
+
+Behaviour changes on purpose under `invalid-operation-body-query`; each guardian that reports
+fails on the previous source (`body_lifecycle.rs`), and each of the fourteen conditions the
+guardians rest on was mutated to confirm that its case fails.
+
+* **A use that reads a `var` had nothing to check.** The query of a `var` is a `VarRef` with no
+  sites, so `opTransform(..., { "bodies" : body })` after `var body = qCreatedBy(a,
+  EntityType.BODY)` was never reported, deleted or not. The value at a use is known only for a
+  `var` written exactly once, before the use, on a path that leads to it: so that is what is read
+  (`carried_sites`). The last dominating write would not do: a loop after it may have reassigned
+  the `var`, and the use then reads another body. A `var` that a function of the body assigns to
+  is left alone by name (`poisoned_var_names`), as the other readings leave it.
+* **What a helper ends for its caller is read only where it is certain.** A summary saying "this
+  helper deletes the bodies of `bodyId`" would be wrong for a helper that returns before the
+  operation when a condition holds, or that deletes in a branch: the caller's later query would
+  then be reported and find the body. So: the operation at the helper's own top level with no
+  conditional `return` or `throw` ahead of it; or directly inside a `for`-`in` loop over the
+  parameter array, with no conditional exit anywhere (one would cut the later iterations short).
+  Through `qUnion` only, because a filter or an intersection names only some of the bodies. And
+  not for a parameter the helper assigns, an element of one it replaces, or the loop variable
+  over one it assigns to. Not read: an index loop (`bodyIds[i]`), whose reach is not known.
+* **Handed on through a helper.** A helper that only calls such a helper (`removeTwo`) ends the
+  same bodies for its own caller: the call of a summarized helper inside a function is read like
+  an operation of that function (`record_param_end`), on the same conditions.
+* **Fourteen mutations.** Each condition was removed in turn and its guardian case had to fail.
+  Three survived at first: no case assigned a parameter (parameters can be assigned: the registry
+  says so under `assign-to-constant`), the "value given after the use" case deleted after the
+  use as well, so it passed for `ended_before`'s sake, and no case assigned the loop variable
+  over a parameter array. All three cases were written before the conditions were called final.
+* **Read again after green, three findings.** The ending was not handed on through a helper (a
+  helper that only calls `removeOne` told its caller nothing); a loop variable assigned to
+  (`for (var bodyId in bodyIds) { bodyId = other; ... }`) still named the caller's elements; and
+  the same `var` as two queries of one use looked like two findings. The first two were fixed
+  with guardians. For the third a per-use dedupe was written, and its mutation survived: `lib.rs`
+  already sorts and removes identical findings. The dedupe was removed, not kept.
+* **A guardian that passed for a reason of its own.** The loop case of the `var` guardian used an
+  ID built from the loop counter (`id + ("one" ~ i)`): such an ID is outside the model (neither
+  its producers nor its ends are read), so nothing was reported before or after, and the first
+  implementation "passed" it with nothing new. A scratch run of the plain query showed it. The
+  case now uses a static ID.
+* **The corpus does not show the change.** Identical to `v22` / `v22map`. A scan of its 696 files
+  finds no function that passes a parameter's bodies to `opDeleteBodies` or as the tools of a
+  `SUBTRACTION` (the one candidate a first, cruder scan turned up, `sketchAndExtrudeCut` of
+  `sectionpart.fs`, deletes the sketch it made itself), and none of its 280 `var`-held body
+  queries names a body that stopped existing. The corpus therefore shows that nothing false is
+  reported, not that something true is.
+* **Spine Phase 4 is not a refactor.** Retiring `Callees` and `ProfileFlow::resolve` for the call
+  graph changes behaviour on valid code (a nested function's parameter named like a Standard
+  Library symbol); recorded in the plan as a behaviour change to make on purpose.
+* **Records.** `operation_relations.fs` gained the two shapes; the registry's row for the rule
+  says what is carried and what is not.
+
 ## The live session of 2026-12-13 (parser 3149)
 
 The session was held to conclude the three items the refactor left open: whether Onshape accepts

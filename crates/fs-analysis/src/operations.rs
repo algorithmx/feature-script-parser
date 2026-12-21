@@ -16,6 +16,8 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 use std::fmt;
 
 const MAX_NEAR_MISS_LEN: usize = 256;
+/// How many `var`s a use is read through.
+const MAX_CARRY_DEPTH: u32 = 8;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct OperationCoverage {
@@ -55,9 +57,22 @@ pub struct HelperSummary {
     return_id: ReturnIdEffect,
     body_query_params: Vec<usize>,
     body_query_array_params: Vec<usize>,
+    /// The parameters whose bodies the helper ends: deleted, or consumed as
+    /// tools of a boolean -- where it does that for certain. The parameter,
+    /// whether an element of the array it is, and what ends them.
+    body_end_params: Vec<(usize, bool, BodyEndCause)>,
     /// The helper performs no operation and hands its `Context` to nobody: a
     /// call of it creates nothing.
     inert: bool,
+}
+
+/// A body of a parameter that the helper ends, as read at the operation.
+struct ParamEnd {
+    param: usize,
+    element: bool,
+    cause: BodyEndCause,
+    /// The exits depending on a condition the helper had in front of it.
+    exits_before: usize,
 }
 
 /// Where a helper's `Context` and `Id` parameters are: by type constraint,
@@ -312,6 +327,13 @@ struct BodyEnd {
     order: usize,
 }
 
+/// A value given to a `var`: the query it holds, and where it was given.
+struct VarWrite {
+    node: QueryNode,
+    path: ControlPath,
+    order: usize,
+}
+
 /// A helper that could not be read in full may have created anything under
 /// the ID it was given. The prefix stands for that ID and everything under it,
 /// beside [`Self::known`]: what a summarized helper produces exactly.
@@ -339,6 +361,7 @@ enum Consumer {
         queries: Vec<SymbolicQuery>,
     },
     QueryUse {
+        span: Span,
         path: ControlPath,
         order: usize,
         queries: Vec<SymbolicQuery>,
@@ -350,7 +373,7 @@ struct Flow {
     opaque_prefixes: Vec<OpaquePrefix>,
     consumers: Vec<Consumer>,
     body_ends: HashMap<IdKey, Vec<BodyEnd>>,
-    var_writes: HashMap<VarId, Vec<QueryNode>>,
+    var_writes: HashMap<VarId, Vec<VarWrite>>,
     var_names: HashMap<VarId, String>,
     poisoned_var_names: HashSet<String>,
     coverage: OperationCoverage,
@@ -408,6 +431,14 @@ struct Collector<'g, 'm, 'a> {
     /// `qCreatedBy` of a parameter, or of an element of one: the parameter,
     /// and whether of an element.
     param_queries: Vec<(usize, bool)>,
+    param_ends: Vec<ParamEnd>,
+    /// Parameters the helper assigns to, or whose loop variable it assigns
+    /// to: what it loops over is then not what the caller passed.
+    reassigned_params: HashSet<usize>,
+    /// `return`, `throw`, `break` and `continue` that depend on a condition:
+    /// the helper may stop, or an iteration may be cut short, before an
+    /// operation that follows.
+    conditional_exits: usize,
     saw_operation: bool,
     hands_context: bool,
 }
@@ -457,6 +488,9 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
             param_names: params.iter().map(|p| p.name.name.as_str()).collect(),
             loop_elements: HashMap::new(),
             param_queries: Vec::new(),
+            param_ends: Vec::new(),
+            reassigned_params: HashSet::new(),
+            conditional_exits: 0,
             saw_operation: false,
             hands_context: false,
         }
@@ -833,15 +867,15 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                 if name == "opPattern" {
                     if let Some(entries) = definition {
                         self.flow.consumers.push(Consumer::Pattern { span: expr.span, definition: entries.to_vec() });
-                        self.push_field_queries(entries, &["entities"], path, order);
+                        self.push_field_queries(entries, &["entities"], expr.span, path, order);
                     }
                 } else if name == "opThicken" {
                     if let Some(entries) = definition {
-                        self.push_field_queries(entries, &["entities"], path, order);
+                        self.push_field_queries(entries, &["entities"], expr.span, path, order);
                     }
                 } else if name == "opCreateCompositePart" {
                     if let Some(entries) = definition {
-                        self.push_field_queries(entries, &["bodies"], path, order);
+                        self.push_field_queries(entries, &["bodies"], expr.span, path, order);
                     }
                 }
             }
@@ -886,10 +920,13 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                         if keep_tools_off {
                             if let Some(consumed_by) = operation.as_deref().and_then(consuming_operation) {
                                 self.end_bodies(tools, BodyEndCause::Consumed { operation: consumed_by }, &path, order);
+                                if let Some(expr) = field(Some(entries), "tools") {
+                                    self.record_param_ends(expr, BodyEndCause::Consumed { operation: consumed_by });
+                                }
                             }
                         }
                         if !queries.is_empty() {
-                            self.flow.consumers.push(Consumer::QueryUse { path, order, queries });
+                            self.flow.consumers.push(Consumer::QueryUse { span: expr.span, path, order, queries });
                         }
                     }
                 }
@@ -900,7 +937,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                     self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
                 }
                 if let Some(entries) = definition {
-                    self.push_field_queries(entries, &["bodies"], path, order);
+                    self.push_field_queries(entries, &["bodies"], expr.span, path, order);
                 }
             }
             Some("opDeleteBodies") => {
@@ -909,10 +946,13 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                     self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
                 }
                 if let Some(entries) = definition {
-                    self.push_field_queries(entries, &["entities"], path.clone(), order);
+                    self.push_field_queries(entries, &["entities"], expr.span, path.clone(), order);
                     // Entities other than bodies delete their owning bodies.
                     let deleted = field(Some(entries), "entities").map(|e| self.eval_query(e));
                     self.end_bodies(deleted, BodyEndCause::Deleted, &path, order);
+                    if let Some(entities) = field(Some(entries), "entities") {
+                        self.record_param_ends(entities, BodyEndCause::Deleted);
+                    }
                 }
             }
             Some("opShell") | Some("opFlipOrientation") => {
@@ -921,7 +961,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                     self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
                 }
                 if let Some(entries) = definition {
-                    self.push_field_queries(entries, &["entities"], path, order);
+                    self.push_field_queries(entries, &["entities"], expr.span, path, order);
                 }
             }
             Some("opSplitPart") => {
@@ -930,7 +970,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                     self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
                 }
                 if let Some(entries) = definition {
-                    self.push_field_queries(entries, &["targets", "tool"], path, order);
+                    self.push_field_queries(entries, &["targets", "tool"], expr.span, path, order);
                 }
             }
             Some("opBodyDraft") => {
@@ -939,7 +979,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                     self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
                 }
                 if let Some(entries) = definition {
-                    self.push_field_queries(entries, &["bodies"], path, order);
+                    self.push_field_queries(entries, &["bodies"], expr.span, path, order);
                 }
             }
             Some("opModifyCompositePart") => {
@@ -948,7 +988,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                     self.flow.record_producer(id, ProducerKind::Opaque, path.clone(), order);
                 }
                 if let Some(entries) = definition {
-                    self.push_field_queries(entries, &["composite", "toAdd", "toRemove"], path, order);
+                    self.push_field_queries(entries, &["composite", "toAdd", "toRemove"], expr.span, path, order);
                 }
             }
             Some(name) if is_non_creating_std_utility(name) => {}
@@ -1019,6 +1059,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                             if let Some(id) = self.eval_val(arg_expr).as_id().cloned() {
                                 let site = CreatedSite { id, span: arg_expr.span };
                                 self.flow.consumers.push(Consumer::QueryUse {
+                                    span: expr.span,
                                     path: path.clone(),
                                     order,
                                     queries: vec![SymbolicQuery { node: QueryNode::CreatedBy(site.clone()), sites: vec![site] }],
@@ -1031,11 +1072,42 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                             let sites = self.eval_id_array(arg_expr);
                             if !sites.is_empty() {
                                 self.flow.consumers.push(Consumer::QueryUse {
+                                    span: expr.span,
                                     path: path.clone(),
                                     order,
                                     queries: vec![SymbolicQuery { node: QueryNode::Opaque, sites }],
                                 });
                             }
+                        }
+                    }
+                    // What the helper ends of the bodies it is given ends here: for the bodies
+                    // this body made, and for a parameter of this function handed on, whose
+                    // bodies this function then ends for its own caller.
+                    for &(pidx, element, cause) in &summary.body_end_params {
+                        let Some(arg_expr) = args.get(pidx) else { continue };
+                        if element {
+                            for site in self.eval_id_array(arg_expr) {
+                                let end = BodyEnd { cause, path: path.clone(), order };
+                                self.flow.body_ends.entry(site.id).or_default().push(end);
+                            }
+                        } else if let Some(id) = self.eval_val(arg_expr).as_id().cloned() {
+                            let end = BodyEnd { cause, path: path.clone(), order };
+                            self.flow.body_ends.entry(id).or_default().push(end);
+                        }
+                        // The array handed on as it is, or with one element of this function's array.
+                        let handed_on = if !element {
+                            self.param_read(arg_expr, false)
+                        } else {
+                            match &unparen(arg_expr).kind {
+                                ExprKind::Array(items) if items.len() == 1 => items.first().and_then(|one| self.param_read(one, false)),
+                                ExprKind::Ident(name) if self.env.binding_depth(name) == Some(0) => {
+                                    self.param_index(name).map(|idx| (idx, true))
+                                }
+                                _ => None,
+                            }
+                        };
+                        if let Some(read) = handed_on {
+                            self.record_param_end(read, cause);
                         }
                     }
                 } else {
@@ -1068,38 +1140,114 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
             return;
         }
         let Some(id_expr) = args.first().copied() else { return };
+        if let Some(read) = self.param_read(id_expr, true) {
+            self.param_queries.push(read);
+        }
+    }
+
+    /// The parameter whose body `qCreatedBy(idExpr, BODY)` names: the
+    /// parameter itself, or an element of the array it is -- by its name, by
+    /// a loop variable over it, by an index into it (`indexed`), or by an
+    /// alias of its ID. `true`: an element.
+    fn param_read(&self, id_expr: &Expr, indexed: bool) -> Option<(usize, bool)> {
         match &unparen(id_expr).kind {
             ExprKind::Ident(name) => {
                 if self.env.binding_depth(name) == Some(0) {
-                    if let Some(idx) = self.param_index(name) {
-                        self.param_queries.push((idx, false));
-                    }
+                    self.param_index(name).map(|idx| (idx, false))
                 } else if let Some(&(idx, depth)) = self.loop_elements.get(name) {
                     // A loop variable over a parameter array, unless shadowed since.
-                    if self.env.binding_depth(name) == Some(depth) {
-                        self.param_queries.push((idx, true));
-                    }
+                    (self.env.binding_depth(name) == Some(depth)).then_some((idx, true))
+                } else {
+                    None
                 }
             }
             ExprKind::Index { object, .. } => {
-                if let ExprKind::Ident(array) = &unparen(object).kind {
-                    if self.env.binding_depth(array) == Some(0) {
-                        if let Some(idx) = self.param_index(array) {
-                            self.param_queries.push((idx, true));
-                        }
-                    }
+                if !indexed {
+                    return None;
                 }
+                let ExprKind::Ident(array) = &unparen(object).kind else { return None };
+                if self.env.binding_depth(array) != Some(0) {
+                    return None;
+                }
+                self.param_index(array).map(|idx| (idx, true))
             }
             _ => {
                 // An alias of the parameter's ID.
-                if let StaticVal::Id(id) = self.eval_val(id_expr) {
-                    if id.parts.is_empty() {
-                        if let Some(idx) = self.param_index(&id.root) {
-                            self.param_queries.push((idx, false));
+                match self.eval_val(id_expr) {
+                    StaticVal::Id(id) if id.parts.is_empty() => self.param_index(&id.root).map(|idx| (idx, false)),
+                    _ => None,
+                }
+            }
+        }
+    }
+
+    /// The parameters whose bodies `expr` names, which an operation of the
+    /// helper ends: `qCreatedBy` of a parameter's ID, or of an element of a
+    /// parameter array the helper loops over -- also inside a union, which
+    /// names every body its parts do. A filter or an intersection over it
+    /// would name only some, so nothing under one is read.
+    fn record_param_ends(&mut self, expr: &'a Expr, cause: BodyEndCause) {
+        let mut reads = Vec::new();
+        self.collect_ended_params(expr, 0, &mut reads);
+        for read in reads {
+            self.record_param_end(read, cause);
+        }
+    }
+
+    /// A body of a parameter that the helper ends -- with an operation of its
+    /// own, or with a call of a helper that does. Kept only where the helper
+    /// ends it for certain: at its own top level, after no exit depending on a
+    /// condition; or once for every element of the array, which an operation
+    /// of its own does only inside the loop over it (a loop may not run).
+    fn record_param_end(&mut self, read: (usize, bool), cause: BodyEndCause) {
+        let on_top = self.path.0.is_empty();
+        let in_element_loop = matches!(self.path.0.as_slice(), [ControlStep::Loop(_)]);
+        if !on_top && !in_element_loop {
+            return;
+        }
+        let (param, element) = read;
+        if in_element_loop && !element {
+            return;
+        }
+        let exits_before = self.conditional_exits;
+        self.param_ends.push(ParamEnd { param, element, cause, exits_before });
+    }
+
+    fn collect_ended_params(&self, expr: &'a Expr, depth: u32, out: &mut Vec<(usize, bool)>) {
+        if depth > MAX_CARRY_DEPTH {
+            return;
+        }
+        let Some((callee, args)) = extract_call(expr) else { return };
+        match self.std_callee_name(callee) {
+            Some("qUnion") => {
+                let depth = depth.saturating_add(1);
+                for arg in args {
+                    match &unparen(arg).kind {
+                        ExprKind::Array(items) => {
+                            for item in items {
+                                self.collect_ended_params(item, depth, out);
+                            }
                         }
+                        _ => self.collect_ended_params(arg, depth, out),
                     }
                 }
             }
+            Some("qCreatedBy") => {
+                let of_body = match args.get(1) {
+                    None => true,
+                    Some(filter) => self.eval_val(filter).is_enum("EntityType", "BODY"),
+                };
+                if !of_body {
+                    return;
+                }
+                if let Some(id_expr) = args.first() {
+                    // An index into the array: how far a loop over it reaches is not read.
+                    if let Some(read) = self.param_read(id_expr, false) {
+                        out.push(read);
+                    }
+                }
+            }
+            _ => {}
         }
     }
 
@@ -1136,7 +1284,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
         }
     }
 
-    fn push_field_queries(&mut self, entries: &[MapEntry], fields: &[&str], path: ControlPath, order: usize) {
+    fn push_field_queries(&mut self, entries: &[MapEntry], fields: &[&str], span: Span, path: ControlPath, order: usize) {
         let mut queries = Vec::new();
         for name in fields {
             if let Some(expr) = field(Some(entries), name) {
@@ -1144,7 +1292,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
             }
         }
         if !queries.is_empty() {
-            self.flow.consumers.push(Consumer::QueryUse { path, order, queries });
+            self.flow.consumers.push(Consumer::QueryUse { span, path, order, queries });
         }
     }
 }
@@ -1180,7 +1328,8 @@ impl<'a> Visitor<'a> for Collector<'_, '_, 'a> {
                 if let Some(init) = &v.init {
                     self.visit_expr(init);
                     let q = self.eval_query(init);
-                    self.flow.var_writes.entry(vid).or_default().push(q.node);
+                    let written = VarWrite { node: q.node, path: self.path.clone(), order: self.next_order() };
+                    self.flow.var_writes.entry(vid).or_default().push(written);
                     if let ExprKind::Array(items) = &unparen(init).kind {
                         let sites: Vec<CreatedSite> = items
                             .iter()
@@ -1311,6 +1460,16 @@ impl<'a> Visitor<'a> for Collector<'_, '_, 'a> {
             StmtKind::Return(Some(expr)) => {
                 self.visit_expr(expr);
                 self.returned_exprs.push(expr);
+                if !self.path.0.is_empty() {
+                    self.conditional_exits = self.conditional_exits.saturating_add(1);
+                }
+            }
+            StmtKind::Return(None) | StmtKind::Throw(_) if !self.path.0.is_empty() => {
+                self.conditional_exits = self.conditional_exits.saturating_add(1);
+                visit::walk_stmt(self, stmt);
+            }
+            StmtKind::Break | StmtKind::Continue => {
+                self.conditional_exits = self.conditional_exits.saturating_add(1);
             }
             _ => visit::walk_stmt(self, stmt),
         }
@@ -1332,10 +1491,30 @@ impl<'a> Visitor<'a> for Collector<'_, '_, 'a> {
             ExprKind::Assign { op, target, value } => {
                 self.visit_expr(target);
                 self.visit_expr(value);
+                // An element of a parameter array replaced: what a loop over it
+                // reads is then not what the caller passed.
+                if let ExprKind::Index { object, .. } = &unparen(target).kind {
+                    if let ExprKind::Ident(array) = &unparen(object).kind {
+                        if self.env.binding_depth(array) == Some(0) {
+                            if let Some(idx) = self.param_index(array) {
+                                self.reassigned_params.insert(idx);
+                            }
+                        }
+                    }
+                }
                 if let ExprKind::Ident(name) = &unparen(target).kind {
+                    if let Some(&(idx, _)) = self.loop_elements.get(name) {
+                        self.reassigned_params.insert(idx);
+                    }
+                    if self.env.binding_depth(name) == Some(0) {
+                        if let Some(idx) = self.param_index(name) {
+                            self.reassigned_params.insert(idx);
+                        }
+                    }
                     if let Some(StaticVal::Var(vid)) = self.env.get(name).cloned() {
                         let node = if *op == AssignOp::Assign { self.eval_query(value).node } else { QueryNode::Unknown };
-                        self.flow.var_writes.entry(vid).or_default().push(node);
+                        let written = VarWrite { node, path: self.path.clone(), order: self.next_order() };
+                        self.flow.var_writes.entry(vid).or_default().push(written);
                         let mut handled_list = false;
                         if *op == AssignOp::Assign {
                             if let Some((callee, args)) = extract_call(unparen(value)) {
@@ -1631,15 +1810,28 @@ fn summarize(graph: &CallGraph, callees: &HashMap<String, HelperSummary>, sig: &
         }
     }
 
+    let mut body_end_params = Vec::new();
+    for end in &collector.param_ends {
+        // Certain where nothing can stop the helper first: before the operation,
+        // for one at its top level; anywhere, for one inside a loop over the
+        // array, whose later iterations that would cut short.
+        let unconditional = if end.element { collector.conditional_exits == 0 } else { end.exits_before == 0 };
+        let kept = (end.param, end.element, end.cause);
+        if unconditional && !collector.reassigned_params.contains(&end.param) && !body_end_params.contains(&kept) {
+            body_end_params.push(kept);
+        }
+    }
+
     let plain = pure_union_id_param.is_none()
         && return_id == ReturnIdEffect::None
         && !inert
         && body_query_params.is_empty()
-        && body_query_array_params.is_empty();
+        && body_query_array_params.is_empty()
+        && body_end_params.is_empty();
     if plain {
         return None;
     }
-    Some(HelperSummary { id_param: id, pure_union_id_param, return_id, body_query_params, body_query_array_params, inert })
+    Some(HelperSummary { id_param: id, pure_union_id_param, return_id, body_query_params, body_query_array_params, body_end_params, inert })
 }
 
 /// What a helper returns about the parameters it is given. `id`: its `Id`
@@ -1801,15 +1993,15 @@ fn evaluate_flow(flow: &Flow, is_feature_root: bool, out: &mut Vec<Finding>) {
             Consumer::Pattern { span, definition } => check_pattern(*span, definition, out),
             Consumer::BooleanUnion { span, path, order, targets, tools, grouping_off, queries } => {
                 for query in queries {
-                    check_query(flow, is_feature_root, path, *order, query, out);
+                    check_query(flow, is_feature_root, path, *order, query, *span, out);
                 }
                 if *grouping_off {
                     check_boolean_union_tools(flow, *span, path, *order, targets.as_ref(), tools.as_ref(), out);
                 }
             }
-            Consumer::QueryUse { path, order, queries } => {
+            Consumer::QueryUse { span, path, order, queries } => {
                 for query in queries {
-                    check_query(flow, is_feature_root, path, *order, query, out);
+                    check_query(flow, is_feature_root, path, *order, query, *span, out);
                 }
             }
         }
@@ -1915,7 +2107,7 @@ fn resolve_creators(
             }
             let mut upper = Some(BTreeSet::new());
             for write in writes {
-                let (_, wu) = resolve_creators(write, flow, consumer_path, consumer_order, visiting);
+                let (_, wu) = resolve_creators(&write.node, flow, consumer_path, consumer_order, visiting);
                 upper = union_sets(upper, wu);
             }
             visiting.remove(vid);
@@ -2033,6 +2225,7 @@ fn check_query(
     consumer_path: &ControlPath,
     consumer_order: usize,
     query: &SymbolicQuery,
+    span: Span,
     out: &mut Vec<Finding>,
 ) {
     let mut candidates: BTreeSet<&IdKey> = BTreeSet::new();
@@ -2091,6 +2284,85 @@ fn check_query(
             }
             Some(ProducerKind::Opaque) => {}
         }
+    }
+
+    // What the use reads through a `var` that was given its value once, before.
+    let mut carried = Vec::new();
+    carried_sites(&query.node, flow, consumer_path, consumer_order, "", 0, &mut carried);
+    for (id, holder) in carried {
+        if query.sites.iter().any(|site| site.id == id) {
+            continue;
+        }
+        if covered_by_opaque_prefix(flow, &id, consumer_path, consumer_order) {
+            continue;
+        }
+        match joined_producer_kind(flow, &id) {
+            Some(ProducerKind::Union) => {
+                if (!is_feature_root && id.parts.is_empty()) || has_non_union_descendant(flow, &id) {
+                    continue;
+                }
+                out.push(Finding::new(
+                    "invalid-operation-body-query",
+                    span,
+                    format!(
+                        "`{holder}` holds the query of UNION operation {id}, which preserves the earliest tool body's identity instead of creating a body under the union ID; query a surviving tool creator"
+                    ),
+                ));
+            }
+            Some(ProducerKind::Body) => {
+                if let Some(end) = ended_before(flow, &id, consumer_path, consumer_order) {
+                    let gone = match end.cause {
+                        BodyEndCause::Deleted => "a body opDeleteBodies deleted".to_string(),
+                        BodyEndCause::Consumed { operation } => format!("a tool body the {operation} consumed"),
+                    };
+                    out.push(Finding::new(
+                        "invalid-operation-body-query",
+                        span,
+                        format!("`{holder}` holds the query of {id}, {gone} before this use, so the query is empty at regeneration"),
+                    ));
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The operations whose bodies `node` names through a `var`: each `var` on
+/// the way was given its value once, before, on a path that leads to the use,
+/// so that value is what the use reads. One given another value anywhere (a
+/// branch, a loop, a function of the body) is not read. `holder`: the name of
+/// the `var` the use reads.
+fn carried_sites(
+    node: &QueryNode,
+    flow: &Flow,
+    use_path: &ControlPath,
+    use_order: usize,
+    holder: &str,
+    depth: u32,
+    out: &mut Vec<(IdKey, String)>,
+) {
+    if depth > MAX_CARRY_DEPTH {
+        return;
+    }
+    match node {
+        QueryNode::VarRef(vid) => {
+            let Some(name) = flow.var_names.get(vid).map(String::as_str) else { return };
+            if flow.poisoned_var_names.contains(name) {
+                return;
+            }
+            let Some([only]) = flow.var_writes.get(vid).map(Vec::as_slice) else { return };
+            if only.path.is_prefix_of(use_path) && only.order < use_order {
+                carried_sites(&only.node, flow, use_path, use_order, name, depth.saturating_add(1), out);
+            }
+        }
+        QueryNode::Union(parts) => {
+            for part in parts {
+                carried_sites(part, flow, use_path, use_order, holder, depth, out);
+            }
+        }
+        QueryNode::Filter(inner) => carried_sites(inner, flow, use_path, use_order, holder, depth, out),
+        QueryNode::CreatedBy(site) => out.push((site.id.clone(), holder.to_string())),
+        QueryNode::Unknown | QueryNode::Opaque | QueryNode::Intersect(_) => {}
     }
 }
 

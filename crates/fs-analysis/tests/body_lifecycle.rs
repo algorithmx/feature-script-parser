@@ -20,8 +20,13 @@ const CUBE: &str = r#"const CUBE = { "corner1" : vector(0, 0, 0) * millimeter, "
 /// The messages of `invalid-operation-body-query` for a feature whose body is
 /// `body`, in source order.
 fn reported(body: &str) -> Vec<String> {
+    reported_with("", body)
+}
+
+/// `reported`, for a module that declares `decls` beside the feature.
+fn reported_with(decls: &str, body: &str) -> Vec<String> {
     let src = format!(
-        "{STD}{CUBE}annotation {{ \"Feature Type Name\" : \"F\" }}\nexport const f = defineFeature(function(context is Context, id is Id)\n{{\n{body}\n}});\n"
+        "{STD}{CUBE}{decls}annotation {{ \"Feature Type Name\" : \"F\" }}\nexport const f = defineFeature(function(context is Context, id is Id)\n{{\n{body}\n}});\n"
     );
     let module = fs_syntax::parse_module(&src).unwrap_or_else(|e| panic!("failed to parse:\n{src}\n{e:?}"));
     let (findings, _) = analyze_with_coverage(&module, &Options::default());
@@ -234,5 +239,348 @@ fn a_union_id_keeps_its_own_finding() {
     assert_eq!(
         found,
         ["qCreatedBy targets UNION operation id + \"u\", which preserves the earliest tool body's identity instead of creating a body under the union ID; query a surviving tool creator"]
+    );
+}
+
+/// Four cuboids, made under `id + "a"` to `id + "d"`.
+const MADE4: &str = "const a = id + \"a\";\n    fCuboid(context, a, CUBE);\n    const b = id + \"b\";\n    fCuboid(context, b, CUBE);\n    const c = id + \"c\";\n    \
+     fCuboid(context, c, CUBE);\n    const d = id + \"d\";\n    fCuboid(context, d, CUBE);\n";
+
+const MOVE: &str = "opTransform(context, id + \"mv\", { \"bodies\" : %BODY%, \"transform\" : identityTransform() });";
+
+#[test]
+fn a_query_carried_by_a_var_given_its_value_once_is_followed() {
+    // A body the feature deleted, read afterwards through a `var`.
+    let found = reported(&format!(
+        "{}    var body = qCreatedBy(a, EntityType.BODY);\n    \
+         opDeleteBodies(context, id + \"del\", {{ \"entities\" : body }});\n    {}",
+        make("a", "b"),
+        MOVE.replace("%BODY%", "body")
+    ));
+    assert_eq!(
+        found,
+        ["`body` holds the query of id + \"a\", a body opDeleteBodies deleted before this use, so the query is empty at regeneration"]
+    );
+
+    // One of a union the `var` holds, and through a second `var`.
+    let found = reported(&format!(
+        "{}    var both = qUnion([qCreatedBy(a, EntityType.BODY), qCreatedBy(b, EntityType.BODY)]);\n    \
+         var again = both;\n    \
+         opDeleteBodies(context, id + \"del\", {{ \"entities\" : qCreatedBy(a, EntityType.BODY) }});\n    {}",
+        make("a", "b"),
+        MOVE.replace("%BODY%", "again")
+    ));
+    assert_eq!(
+        found,
+        ["`both` holds the query of id + \"a\", a body opDeleteBodies deleted before this use, so the query is empty at regeneration"]
+    );
+
+    // The UNION operation's ID.
+    let found = reported(&format!(
+        "{}    \
+         opBoolean(context, id + \"u\", {{ \"targets\" : qCreatedBy(a, EntityType.BODY), \"tools\" : qCreatedBy(b, EntityType.BODY), \
+         \"operationType\" : BooleanOperationType.UNION }});\n    \
+         var merged = qCreatedBy(id + \"u\", EntityType.BODY);\n    {}",
+        make("a", "b"),
+        MOVE.replace("%BODY%", "merged")
+    ));
+    assert_eq!(
+        found,
+        ["`merged` holds the query of UNION operation id + \"u\", which preserves the earliest tool body's identity instead of creating a body under the union ID; query a surviving tool creator"]
+    );
+
+    // The same `var` as two of the queries of one use: reported once.
+    let found = reported(&format!(
+        "{}    var body = qCreatedBy(a, EntityType.BODY);\n    \
+         opDeleteBodies(context, id + \"del\", {{ \"entities\" : qCreatedBy(a, EntityType.BODY) }});\n    \
+         opModifyCompositePart(context, id + \"mod\", {{ \"composite\" : body, \"toAdd\" : body }});",
+        make("a", "b")
+    ));
+    assert_eq!(found.len(), 1, "{found:#?}");
+
+    // Inside a loop that deletes the body: read after the deletion in the same iteration.
+    let found = reported(&format!(
+        "{}    for (var i = 0; i < 2; i += 1)\n    {{\n        \
+         var body = qCreatedBy(a, EntityType.BODY);\n        \
+         opDeleteBodies(context, id + \"del\", {{ \"entities\" : body }});\n        {}\n    }}",
+        make("a", "b"),
+        MOVE.replace("%BODY%", "body")
+    ));
+    assert_eq!(
+        found,
+        ["`body` holds the query of id + \"a\", a body opDeleteBodies deleted before this use, so the query is empty at regeneration"]
+    );
+}
+
+#[test]
+fn a_var_given_another_value_is_not_followed() {
+    // Given another value after the deletion: that is what the use reads.
+    assert!(reported(&format!(
+        "{}    var body = qCreatedBy(a, EntityType.BODY);\n    \
+         opDeleteBodies(context, id + \"del\", {{ \"entities\" : qCreatedBy(a, EntityType.BODY) }});\n    \
+         body = qCreatedBy(b, EntityType.BODY);\n    {}",
+        make("a", "b"),
+        MOVE.replace("%BODY%", "body")
+    ))
+    .is_empty());
+
+    // Given its value in a branch: the use may read it, or not.
+    assert!(reported(&format!(
+        "{}    var body;\n    \
+         if (size(evaluateQuery(context, qCreatedBy(a, EntityType.BODY))) > 0)\n    {{\n        body = qCreatedBy(a, EntityType.BODY);\n    }}\n    \
+         opDeleteBodies(context, id + \"del\", {{ \"entities\" : qCreatedBy(a, EntityType.BODY) }});\n    {}",
+        make("a", "b"),
+        MOVE.replace("%BODY%", "body")
+    ))
+    .is_empty());
+
+    // Given its value only after the use.
+    assert!(reported(&format!(
+        "{}    var body;\n    \
+         opDeleteBodies(context, id + \"del\", {{ \"entities\" : qCreatedBy(a, EntityType.BODY) }});\n    {}\n    \
+         body = qCreatedBy(a, EntityType.BODY);",
+        make("a", "b"),
+        MOVE.replace("%BODY%", "body")
+    ))
+    .is_empty());
+
+    // Given its value in a loop, and read after the loop.
+    assert!(reported(&format!(
+        "{}    var body = qNothing();\n    \
+         for (var i = 0; i < 3; i += 1)\n    {{\n        body = qCreatedBy(a, EntityType.BODY);\n    }}\n    \
+         opDeleteBodies(context, id + \"del\", {{ \"entities\" : qCreatedBy(a, EntityType.BODY) }});\n    {}",
+        make("a", "b"),
+        MOVE.replace("%BODY%", "body")
+    ))
+    .is_empty());
+
+    // Given another value in a function of the feature.
+    assert!(reported(&format!(
+        "{}    var body = qCreatedBy(a, EntityType.BODY);\n    \
+         const f = function()\n    {{\n        body = qCreatedBy(b, EntityType.BODY);\n    }};\n    \
+         opDeleteBodies(context, id + \"del\", {{ \"entities\" : qCreatedBy(a, EntityType.BODY) }});\n    {}",
+        make("a", "b"),
+        MOVE.replace("%BODY%", "body")
+    ))
+    .is_empty());
+
+    // Deleted after the use.
+    assert!(reported(&format!(
+        "{}    var body = qCreatedBy(a, EntityType.BODY);\n    {}\n    \
+         opDeleteBodies(context, id + \"del\", {{ \"entities\" : qCreatedBy(a, EntityType.BODY) }});",
+        make("a", "b"),
+        MOVE.replace("%BODY%", "body")
+    ))
+    .is_empty());
+}
+
+#[test]
+fn what_a_helper_deletes_or_consumes_for_its_caller_is_carried_to_the_call() {
+    const HELPERS: &str = r#"
+function removeOne(context is Context, id is Id, bodyId is Id)
+{
+    opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+}
+function cutWith(context is Context, id is Id, targetId is Id, toolId is Id)
+{
+    opBoolean(context, id + "cut", { "targets" : qCreatedBy(targetId, EntityType.BODY), "tools" : qCreatedBy(toolId, EntityType.BODY), "operationType" : BooleanOperationType.SUBTRACTION });
+}
+function removeAll(context is Context, id is Id, bodyIds is array)
+{
+    for (var bodyId in bodyIds)
+    {
+        opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+    }
+}
+"#;
+    let found = reported_with(
+        HELPERS,
+        &format!(
+            "{MADE4}    \
+             removeOne(context, id + \"x\", a);\n    \
+             cutWith(context, id + \"y\", c, d);\n    \
+             removeAll(context, id + \"z\", [b]);\n    \
+             {}{}{}{}",
+            MOVE.replace("id + \"mv\"", "id + \"m1\"").replace("%BODY%", "qCreatedBy(a, EntityType.BODY)"),
+            MOVE.replace("id + \"mv\"", "id + \"m2\"").replace("%BODY%", "qCreatedBy(b, EntityType.BODY)"),
+            MOVE.replace("id + \"mv\"", "id + \"m3\"").replace("%BODY%", "qCreatedBy(d, EntityType.BODY)"),
+            MOVE.replace("id + \"mv\"", "id + \"m4\"").replace("%BODY%", "qCreatedBy(c, EntityType.BODY)"),
+        ),
+    );
+    assert_eq!(
+        found,
+        [
+            "qCreatedBy targets id + \"a\", a body opDeleteBodies deleted before this query, so the query is empty at regeneration",
+            "qCreatedBy targets id + \"b\", a body opDeleteBodies deleted before this query, so the query is empty at regeneration",
+            "qCreatedBy targets id + \"d\", a tool body the SUBTRACTION consumed before this query (keepTools is off), so the query is empty at regeneration; keep the tools, or query a body that survives",
+        ]
+    );
+}
+
+#[test]
+fn what_a_helper_may_delete_or_consume_is_not_carried() {
+    const HELPERS: &str = r#"
+function deleteIfBig(context is Context, id is Id, bodyId is Id)
+{
+    var box = evBoundingBox(context, { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+    if (box.maxCorner[0] > box.minCorner[0]) { return; }
+    opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+}
+function deleteAllButLast(context is Context, id is Id, bodyIds is array)
+{
+    for (var i = 0; i < size(bodyIds) - 1; i += 1)
+    {
+        opDeleteBodies(context, id + ("del" ~ i), { "entities" : qCreatedBy(bodyIds[i], EntityType.BODY) });
+    }
+}
+function deleteFaces(context is Context, id is Id, bodyId is Id)
+{
+    opDeleteBodies(context, id + "del", { "entities" : qEntityFilter(qCreatedBy(bodyId, EntityType.BODY), EntityType.FACE) });
+}
+function deleteInBranch(context is Context, id is Id, bodyId is Id)
+{
+    if (size(evaluateQuery(context, qCreatedBy(bodyId, EntityType.BODY))) > 0)
+    {
+        opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+    }
+}
+function removeUntilEmpty(context is Context, id is Id, bodyIds is array)
+{
+    for (var bodyId in bodyIds)
+    {
+        if (size(evaluateQuery(context, qCreatedBy(bodyId, EntityType.BODY))) == 0) { return; }
+        opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+    }
+}
+function removeFirstOnly(context is Context, id is Id, bodyIds is array)
+{
+    bodyIds = [bodyIds[0]];
+    for (var bodyId in bodyIds)
+    {
+        opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+    }
+}
+function replaceFirstThenRemove(context is Context, id is Id, bodyIds is array)
+{
+    bodyIds[0] = bodyIds[1];
+    for (var bodyId in bodyIds)
+    {
+        opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+    }
+}
+function removeOthers(context is Context, id is Id, bodyIds is array)
+{
+    for (var bodyId in bodyIds)
+    {
+        bodyId = id;
+        opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+    }
+}
+function removeOne(context is Context, id is Id, bodyId is Id)
+{
+    opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+}
+function removeMaybe(context is Context, id is Id, bodyId is Id)
+{
+    if (size(evaluateQuery(context, qCreatedBy(bodyId, EntityType.BODY))) > 0)
+    {
+        removeOne(context, id, bodyId);
+    }
+}
+function removeOtherInLoop(context is Context, id is Id, bodyIds is array, otherId is Id)
+{
+    for (var bodyId in bodyIds)
+    {
+        opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(otherId, EntityType.BODY) });
+    }
+}
+"#;
+    let found = reported_with(
+        HELPERS,
+        &format!(
+            "{MADE4}    \
+             deleteIfBig(context, id + \"x\", a);\n    \
+             deleteAllButLast(context, id + \"y\", [b, c]);\n    \
+             deleteFaces(context, id + \"z\", c);\n    \
+             deleteInBranch(context, id + \"w\", d);\n    \
+             removeUntilEmpty(context, id + \"v\", [a, b]);\n    \
+             removeFirstOnly(context, id + \"u\", [a, b]);\n    \
+             replaceFirstThenRemove(context, id + \"t\", [c, d]);\n    \
+             removeOthers(context, id + \"s\", [a, b]);\n    \
+             removeMaybe(context, id + \"r\", d);\n    \
+             removeOtherInLoop(context, id + \"n\", [], c);\n    \
+             {}{}{}{}",
+            MOVE.replace("id + \"mv\"", "id + \"m1\"").replace("%BODY%", "qCreatedBy(a, EntityType.BODY)"),
+            MOVE.replace("id + \"mv\"", "id + \"m2\"").replace("%BODY%", "qCreatedBy(b, EntityType.BODY)"),
+            MOVE.replace("id + \"mv\"", "id + \"m3\"").replace("%BODY%", "qCreatedBy(c, EntityType.BODY)"),
+            MOVE.replace("id + \"mv\"", "id + \"m4\"").replace("%BODY%", "qCreatedBy(d, EntityType.BODY)"),
+        ),
+    );
+    assert!(found.is_empty(), "{found:#?}");
+}
+
+#[test]
+fn what_a_helper_ends_through_another_helper_is_carried_too() {
+    const HELPERS: &str = r#"
+function removeOne(context is Context, id is Id, bodyId is Id)
+{
+    opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+}
+function removeTwo(context is Context, id is Id, first is Id, second is Id)
+{
+    removeOne(context, id + "first", first);
+    removeOne(context, id + "second", second);
+}
+function removeAll(context is Context, id is Id, bodyIds is array)
+{
+    for (var bodyId in bodyIds)
+    {
+        opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
+    }
+}
+function removeEvery(context is Context, id is Id, bodyIds is array)
+{
+    removeAll(context, id, bodyIds);
+}
+function removeEachOf(context is Context, id is Id, bodyIds is array)
+{
+    for (var bodyId in bodyIds)
+    {
+        removeOne(context, id + "one", bodyId);
+    }
+}
+function cutWith(context is Context, id is Id, targetId is Id, toolId is Id)
+{
+    opBoolean(context, id + "cut", { "targets" : qCreatedBy(targetId, EntityType.BODY), "tools" : qCreatedBy(toolId, EntityType.BODY), "operationType" : BooleanOperationType.SUBTRACTION });
+}
+function cutThenRemove(context is Context, id is Id, targetId is Id, toolId is Id)
+{
+    cutWith(context, id + "cut", targetId, toolId);
+    removeOne(context, id + "remove", targetId);
+}
+"#;
+    let found = reported_with(
+        HELPERS,
+        &format!(
+            "{MADE4}    \
+             removeTwo(context, id + \"p\", a, b);\n    \
+             removeEvery(context, id + \"q\", [c]);\n    \
+             removeEachOf(context, id + \"e\", [d]);\n    \
+             cutThenRemove(context, id + \"cut\", b, d);\n    \
+             {}{}{}{}",
+            MOVE.replace("id + \"mv\"", "id + \"m1\"").replace("%BODY%", "qCreatedBy(a, EntityType.BODY)"),
+            MOVE.replace("id + \"mv\"", "id + \"m2\"").replace("%BODY%", "qCreatedBy(b, EntityType.BODY)"),
+            MOVE.replace("id + \"mv\"", "id + \"m3\"").replace("%BODY%", "qCreatedBy(c, EntityType.BODY)"),
+            MOVE.replace("id + \"mv\"", "id + \"m4\"").replace("%BODY%", "qCreatedBy(d, EntityType.BODY)"),
+        ),
+    );
+    assert_eq!(
+        found,
+        [
+            "qCreatedBy targets id + \"a\", a body opDeleteBodies deleted before this query, so the query is empty at regeneration",
+            "qCreatedBy targets id + \"b\", a body opDeleteBodies deleted before this query, so the query is empty at regeneration",
+            "qCreatedBy targets id + \"c\", a body opDeleteBodies deleted before this query, so the query is empty at regeneration",
+            "qCreatedBy targets id + \"d\", a tool body the SUBTRACTION consumed before this query (keepTools is off), so the query is empty at regeneration; keep the tools, or query a body that survives",
+        ]
     );
 }

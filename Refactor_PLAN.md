@@ -227,8 +227,9 @@ Phase 5 (Feature, Bounds, and Std Typechecks — feature.rs, bounds.rs, eval.rs)
 ### 6. Status
 
 Recorded as each phase ends; the rounds themselves are in [CHANGELOG.md](CHANGELOG.md). Phases 1
-and 2 are committed (`76dddc7`, `a5ab4aa`, 2026-12-14), after a commit was asked for; a phase
-otherwise stays in the working tree until one is.
+and 2 are committed (`76dddc7`, `a5ab4aa`), and the first rounds of Phase 3 as five commits
+(`399cf17`, `9e7df01`, `8446b30`, `44a23fa`, `64d60f6`), all on 2026-12-14, after a commit was
+asked for; a round otherwise stays in the working tree until one is.
 
 #### Phase 1: immediate correctness (Layers 2.1, 3.1, 4.1–4.2) — complete (2026-12-13)
 
@@ -316,7 +317,12 @@ replacement cut between two anchors removes whatever lies between them (the extr
 functions, caught by the gate's test of the tool, by nothing else), so a tool's own tests run
 before the tree is called final; and a mode is what the configuration resolves, not what the test
 calls it (the index mode asked for with a std copy configured ran on the source, and every
-comparison agreed).
+comparison agreed). The second round of Phase 3 added two: a guardian that stays silent is worth
+what its mutations show (two conditions had no case until a mutation survived: a reassigned
+parameter, a value given after the use); and write a guardian's case inside the model's reach,
+not from the idiom (an ID built from a loop counter is outside the model, so a case using it
+passed with nothing new behind it). And a condition no mutation needs is removed, not kept
+(the per-use dedupe beside the one `lib.rs` already does).
 
 #### Phase 3: layers 3.2, 3.3 and 5.1, and two points of 4.3, complete (2026-12-14); the rest carried over
 
@@ -348,9 +354,47 @@ Carried over (Phase 3, not started):
   table has two numeric keys that both change.
 * Layer 5.1's Onshape probe: local `var`/`enum`/`type` against imported `const`/`enum`/`type` (the
   `GKind::Const`-only heuristic).
-* Not decided by evidence: a `var`-carried query is not followed to the bodies it names; a
-  helper's deletions and consumptions are not carried to its callers; an `INTERSECTION` keeps one
-  tool's identity and is not reported.
+* Not decided by evidence: an `INTERSECTION` keeps one tool's identity and is not reported
+  (the reasoning for a `UNION`'s later tools). Done since, in the second round below: a
+  `var`-carried query, and a helper's deletions and consumptions for its callers.
+
+#### Phase 3, second round: the body a `var` carries, and what a helper ends for its caller (2026-12-14)
+
+Layer 3.3 carried two steps further: two behaviour changes under `invalid-operation-body-query`.
+
+| Delivered |
+|---|
+| A query read through a `var` is checked at each use when the `var` was written exactly once, before the use and on a path that leads to it (`VarWrite`, `carried_sites`): the value is read through a union, a filter and other `var`s written once, and reported on the line of the use. A `var` written again anywhere, or by a function of the body, is not read. |
+| What a helper ends of the bodies it is given (`HelperSummary::body_end_params`): `qCreatedBy` of a parameter, or of an element of an array it loops over, as what `opDeleteBodies` deletes or as the tools of a consuming boolean, through `qUnion` only, ends the caller's bodies at the call (`BodyEnd`) where the helper does it for certain: at its own top level after no exit that depends on a condition, or once for every element of the array with nothing that cuts an iteration short; never for a parameter the helper assigns, or whose loop variable it assigns to. A helper that only calls such a helper hands the ending on to its own caller (`record_param_end`). |
+
+Evidence: 5 new guardians (3 that report, each red on the previous source; 2 that keep silent,
+and each of the 14 conditions they rest on was mutated to confirm its case fails); 2 fixture cases
+in `operation_relations.fs`, red on the previous source; 345 tests in debug, none ignored; the
+corpus identical to `v22` / `v22map`; the 7 recorded outputs identical; the complete gate passed
+(`runs/gate-20261214-213515`: 345 tests in debug and 345 in release, none ignored; the recorded
+Onshape checks; the four mutation suites identical; peak RSS 167,556 KiB).
+
+Carried over from this round:
+
+* A `var` given its value more than once (a union built with `append` in a loop) is not followed.
+* What a helper ends is carried for two shapes only, in the helper itself or in a helper that
+  only hands the bodies on. Not carried: an operation in a branch or a nested loop, a
+  conditional exit ahead of it, an index loop over the array, a filter or an intersection over
+  the query, the tools of an `INTERSECTION`.
+* An ID with a part built at runtime (`id + ("one" ~ i)`) is outside the model: neither a body
+  made under it nor its end is read.
+* The corpus shows that this round reports nothing false, not that it reports something true: a
+  scan of its 696 files finds no function that passes a parameter's bodies to a deletion or a
+  consuming boolean, and none of its 280 `var`-held body queries names a body that stopped
+  existing.
+* Spine Phase 4 (retiring the 2D pass's own callee tables) is not behaviour-identical, so it is
+  a behaviour change to make on purpose, with guardians. `Callees` treats a name as shadowing
+  when it is declared anywhere in the top-level body, nested functions' parameters included, or
+  is a module function or predicate (`local_overloads`, which leaves out const-held functions);
+  the call graph's units leave nested functions' parameters out and count const-held functions
+  and lambdas as named units. `ProfileFlow` has its own unit set (`top_level_bodies`) and its
+  summaries keyed by it. The two differ on valid code: a Standard Library call in a function
+  that also defines a nested function with a parameter of that name.
 
 #### Phase 4: not started
 

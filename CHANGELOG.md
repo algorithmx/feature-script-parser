@@ -5,6 +5,42 @@ The changes of each round, newest first. The rules' behaviour is documented in
 documentation and with Onshape in [docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md), and the
 memory audit in [docs/MEMORY_AUDIT.md](docs/MEMORY_AUDIT.md).
 
+## Refactor phase 3, second round: a query carried by a `var`, and what a helper ends for its caller (2026-12-14)
+
+Phase 3 of [Refactor_PLAN.md](Refactor_PLAN.md), layer 3.3 carried two steps further. No rule,
+severity or schema changed; `invalid-operation-body-query` reports two more shapes. The corpus is
+identical to the `v22` and `v22map` baselines: nothing was added and no false alarm appeared. A
+scan of its 696 files finds no function that passes a parameter's bodies to `opDeleteBodies` or as
+the tools of a `SUBTRACTION`, and none of its 280 `var`-held body queries names a body that had
+stopped existing before its use.
+
+* **A query carried by a `var` is followed, when the `var` was given its value once.** `var body =
+  qCreatedBy(a, EntityType.BODY); opDeleteBodies(..., { "entities" : body }); opTransform(..., {
+  "bodies" : body })` was clear before: a use that reads a `var` had no sites to check. A `var`
+  written exactly once, before the use and on a path that leads to it, holds there what it was
+  given, so the bodies that value names are checked at the use and reported on its line:
+  (“`body` holds the query of id + "a", a body opDeleteBodies deleted before this use, so the
+  query is empty at regeneration”). The value is read through a union, a filter and other `var`s
+  given once. A `var` given another value anywhere (a branch, a loop, a function of the body that
+  assigns to it) is not read, nor a value given after the use or in a branch that may not run.
+* **What a helper deletes or consumes of the bodies it is given ends them for its caller, where
+  the helper does it for certain, itself or through another helper.** `function cutWith(context
+  is Context, id is Id, targetId is Id, toolId is Id)` with a `SUBTRACTION` of `qCreatedBy(toolId,
+  EntityType.BODY)` at its top level consumes the caller's tool body: a later `qCreatedBy` of it
+  in the caller is a finding now, as it is after a helper with a top-level `opDeleteBodies` of
+  the parameter's bodies, after one that does it in `for (var bodyId in bodyIds)`, and after a
+  helper that only hands the bodies on to either of those (`function removeTwo(...) {
+  removeOne(..., first); removeOne(..., second); }`). Certain means: at the helper's own top
+  level after no `return` or `throw` that depends on a condition, or once for every element of
+  an array it loops over with `for`-`in` and nothing that cuts an iteration short; the query is
+  the parameter's `qCreatedBy` or a `qUnion` that has it (a filter or an intersection would name
+  only some); and the helper assigns neither the parameter, nor an element of it, nor the loop
+  variable over it. An index loop (`bodyIds[i]`), an operation in a branch, a conditional exit
+  ahead of it and a reassigned parameter leave the caller unreported.
+* **Records.** Two fixture cases in `operation_relations.fs`; the registry's row for the rule says
+  what is and is not carried. An ID with a part built at runtime (`id + ("one" ~ i)`) is outside
+  the model, as before: neither the body made under it nor its end is read.
+
 ## Refactor phase 3, first rounds: bodies that stop existing, helpers read to their end, the library's re-exports, and the station of a section table (2026-12-14)
 
 Phase 3 of [Refactor_PLAN.md](Refactor_PLAN.md): layers 3.2, 3.3 and 5.1, and two of the three

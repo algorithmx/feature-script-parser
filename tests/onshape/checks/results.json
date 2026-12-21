@@ -3,7 +3,8 @@
  "document": "fs-linter-verification",
  "methods": {
   "v4": "UTF-8 file server, line-by-line paste with Shift+Home, commit, notices panel, Part Studio insert via alt+C search, cancel/delete afterwards. Monitor Part Studio 1 was ON.",
-  "harness": "tools/onshape (2026-12-07): the Feature Studio buffer of the verification document is set to the check file's exact text (uncommitted; no document write), Onshape's compile of it is awaited from the editor's connection traffic, and the notices panel is read (severity class, message, line:column). Static notices only; feature offering, runtime notices and PROBE lines remain the v4 observations."
+  "harness": "tools/onshape (2026-12-07): the Feature Studio buffer of the verification document is set to the check file's exact text (uncommitted; no document write), Onshape's compile of it is awaited from the editor's connection traffic, and the notices panel is read (severity class, message, line:column). Static notices only; feature offering, runtime notices and PROBE lines remain the v4 observations.",
+  "runtime": "The session of 2026-12-21 (check 55): the check's bytes are committed to a scratch Feature Studio of the verification document (created from the insert-new-tab menu), a scratch Part Studio is created the same way, the studio's features are found in the Part Studio's tool search (`Search tools…`, \"Feature from current workspace\") and inserted, and the notices panel of the Part Studio is read after regeneration through the page side, as for a Feature Studio. A probe reports through `regenError` (the panel shows the first 300 characters of a message) and through the names of the bodies it made (`setProperty`). No Monitor. Both scratch tabs are then deleted by element id (`tools/onshape/studios.mjs`)."
  },
  "notes": {
   "checks_01_09": "Recovery attempted 2026-12-06 22:17 CST from transcript `sand-subagent-d4b94067-6d74-8edd-87bc-3f99a5cc40f1` (the computer-use agent that pasted checks 01–15). ReadTranscript and SearchTranscripts both returned: no session, agent, or subagent readable from this executor session has that id. No local copy of the 01–09 notices, PROBE lines, or agent commentary was found on disk. The only leftover `/tmp/computer-use/` screenshots are from the 09b–15 restart (22:11–22:12 CST, Asia/Shanghai) and show only check 15. What still survives from the earlier write-up: 01–09 were all run in that session; check 09 was expected to hit linter errors `bound-spec-shape` / `typecheck-failed`. No per-check markers, feature-offer, runtime notices, or verdicts can be recovered here. Re-run 01–09, or read that transcript from a session that is allowed to open it (the FeatureScript main chat that launched the agent).",
@@ -42624,6 +42625,264 @@
       "replies": 11,
       "requestAfterMs": 657,
       "sinceEndMs": 1764
+     }
+    }
+   ]
+  },
+  {
+   "id": "55",
+   "file": "55-pinched-profile-runtime.fs",
+   "title": "what regeneration makes of sketch profiles that touch (run time, in a scratch Part Studio)",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 116,
+     "col": 5,
+     "severity": "info",
+     "rule": "unused-variable",
+     "text": "Variable e set but not used"
+    },
+    {
+     "line": 246,
+     "col": null,
+     "severity": "warning",
+     "rule": "call-argument-type",
+     "text": "No matching function for qCreatedBy(string, EntityType (string))",
+     "linter_text": "No matching function for qCreatedBy(string, EntityType); closest overload qCreatedBy(Id, EntityType): argument 1 is `string`, expected `is Id` (documented at https://cad.onshape.com/FsDoc/library.html#qCreatedBy-Id-EntityType)"
+    }
+   ],
+   "verdict": "Run time, in a scratch Part Studio (parser 3149, 2026-12-21): every profile that touches is two regions with their exact areas, and none fails to regenerate: two triangles at one vertex, a vertex on the edge of another loop, collinear edges overlapping on part of their length, one crossed loop, tangent circles, one polyline that returns to a vertex of its own path. Extruded together they give two bodies where the regions touch at a point and one where they share an edge. The one shape that fails is a hole pinched to the boundary: a triangle inside a square touching the square's edge is two regions, and the square minus the triangle does not extrude alone (`@opExtrude: EXTRUDE_FAILED`), though the two extrude together into the whole square. `id ~ \"tilde\"` is a string: an execution error at run time, and the Part Studio's compile of the module warns at that line (listed with the chain to each inserted feature), where the Feature Studio's editor is silent and the linter warns. Statically, in the editor: the unused `e` alone.",
+   "runs": [
+    {
+     "date": "2026-12-21T02:39:55.576Z",
+     "method": "runtime",
+     "element": "Part Studio 25",
+     "feature_studio": "Feature Studio 7",
+     "features": [
+      "Pinch probe quiet 1",
+      "Pinch probe 1"
+     ],
+     "parts": [
+      "Parts (23)",
+      "K9 n=2 a=[97,3] xa:1[500] ERRx1(EXTRUDE_FAILED) b=1",
+      "K8 n=2 a=[50,5] xa:2[250,25] x1:1[250] b=3",
+      "K8 n=2 a=[50,5] xa:2[250,25] x1:1[250] b=3",
+      "K8 n=2 a=[50,5] xa:2[250,25] x1:1[250] b=3",
+      "K7 n=2 a=[78.54,78.54] xa:2[392.7,392.7] x1:1[392.7] b=3",
+      "K7 n=2 a=[78.54,78.54] xa:2[392.7,392.7] x1:1[392.7] b=3",
+      "K7 n=2 a=[78.54,78.54] xa:2[392.7,392.7] x1:1[392.7] b=3",
+      "K6 n=2 a=[100,100] xa:1[1000] x1:1[500] b=2",
+      "K6 n=2 a=[100,100] xa:1[1000] x1:1[500] b=2",
+      "K5 n=2 a=[25,25] xa:2[125,125] x1:1[125] b=3",
+      "K5 n=2 a=[25,25] xa:2[125,125] x1:1[125] b=3",
+      "K5 n=2 a=[25,25] xa:2[125,125] x1:1[125] b=3",
+      "K4 n=2 a=[100,60] xa:1[800] x1:1[500] b=2",
+      "K4 n=2 a=[100,60] xa:1[800] x1:1[500] b=2",
+      "K3 n=2 a=[72,5] xa:2[360,25] x1:1[360] b=3",
+      "K3 n=2 a=[72,5] xa:2[360,25] x1:1[360] b=3",
+      "K3 n=2 a=[72,5] xa:2[360,25] x1:1[360] b=3",
+      "K2 n=2 a=[50,50] xa:2[250,250] x1:1[250] b=3"
+     ],
+     "sha256": "0bf9abfd386c2f7e4f8a4d1c0f225b3ced80657f1ac6235b7b34e9b93c6e5e44",
+     "completion": "settled",
+     "parser_version": 3149,
+     "onshapeVersion": "1.225.1001599.13d1600058c8",
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "info",
+       "line": 116,
+       "col": 5,
+       "message": "Variable e set but not used",
+       "chain": [
+        "Feature Studio 7"
+       ]
+      },
+      {
+       "stage": "runtime",
+       "severity": "warning",
+       "line": 246,
+       "col": 55,
+       "message": "No matching function for qCreatedBy(string, EntityType (string))",
+       "chain": [
+        "Feature Studio 7 (zzRun)",
+        "Feature Studio 7 (const pinchProbeQuiet)",
+        "onshape/std/feature.fs (defineFeature)",
+        "Part Studio 25 (Pinch probe quiet 1)",
+        "Part Studio 25"
+       ]
+      },
+      {
+       "stage": "runtime",
+       "severity": "warning",
+       "line": 246,
+       "col": 55,
+       "message": "No matching function for qCreatedBy(string, EntityType (string))",
+       "chain": [
+        "Feature Studio 7 (zzRun)",
+        "Feature Studio 7 (const pinchProbe)",
+        "onshape/std/feature.fs (defineFeature)",
+        "Part Studio 25 (Pinch probe 1)",
+        "Part Studio 25"
+       ]
+      },
+      {
+       "stage": "runtime",
+       "severity": "info",
+       "line": 254,
+       "col": 9,
+       "message": "throw PINCHPROBE K9 n=2 a=[97,3 xa=1 x1=E K8 n=2 a=[50,5 xa=2 x1=1 K7 n=2 a=[78.54,78.54 xa=2 x1=1 K6 n=2 a=[100,100 xa=1 x1=1 K5 n=2 a=[25,25 xa=2 x1=1 K4 n=2 a=[100,60 xa=1 x1=1 K3 n=2 a=[72,5 xa=2 x1=1 K2 n=2 a=[50,50 xa=2 x1=1 K1 n=2 a=[50,50 xa=2 x1=1 T=ERR(Execution error)",
+       "chain": [
+        "Feature Studio 7 (zzRun)",
+        "Feature Studio 7 (const pinchProbe)",
+        "onshape/std/feature.fs (defineFeature)",
+        "Part Studio 25 (Pinch probe 1)",
+        "Part Studio 25"
+       ]
+      },
+      {
+       "stage": "runtime",
+       "severity": "info",
+       "line": 642,
+       "col": 12,
+       "message": "@opExtrude: EXTRUDE_FAILED",
+       "chain": [
+        "onshape/std/geomOperations.fs (const opExtrude)",
+        "Feature Studio 7 (zzExtrude)",
+        "Feature Studio 7 (zzCase)",
+        "Feature Studio 7 (zzRun)",
+        "Feature Studio 7 (const pinchProbeQuiet)",
+        "onshape/std/feature.fs (defineFeature)",
+        "Part Studio 25 (Pinch probe quiet 1)",
+        "Part Studio 25"
+       ]
+      },
+      {
+       "stage": "runtime",
+       "severity": "info",
+       "line": 642,
+       "col": 12,
+       "message": "@opExtrude: EXTRUDE_FAILED",
+       "chain": [
+        "onshape/std/geomOperations.fs (const opExtrude)",
+        "Feature Studio 7 (zzExtrude)",
+        "Feature Studio 7 (zzCase)",
+        "Feature Studio 7 (zzRun)",
+        "Feature Studio 7 (const pinchProbe)",
+        "onshape/std/feature.fs (defineFeature)",
+        "Part Studio 25 (Pinch probe 1)",
+        "Part Studio 25"
+       ]
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 7\n\t\n\t\nVariable e set but not used\n\n\t\t116:5   \t\n53a7320c7f1e75b3f7e6c999\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 25\n\t\n\t\nVariable e set but not used\n\n\t\t116:5   \t\nFeature Studio 7\n\t\n\t\nNo matching function for qCreatedBy(string, EntityType (string))\n\n\t\t246:55   \t\nFeature Studio 7 (zzRun)\n\n\t\t269:9   \t\nFeature Studio 7 (const pinchProbeQuiet)\n\n\t\t61:17   \t\nonshape/std/feature.fs (defineFeature)\n\n\t\t   \t\nPart Studio 25 (Pinch probe quiet 1)\n\n\t\t   \t\nPart Studio 25\n\t\n\t\nNo matching function for qCreatedBy(string, EntityType (string))\n\n\t\t246:55   \t\nFeature Studio 7 (zzRun)\n\n\t\t262:9   \t\nFeature Studio 7 (const pinchProbe)\n\n\t\t61:17   \t\nonshape/std/feature.fs (defineFeature)\n\n\t\t   \t\nPart Studio 25 (Pinch probe 1)\n\n\t\t   \t\nPart Studio 25\n\t\n\t\nthrow PINCHPROBE K9 n=2 a=[97,3 xa=1 x1=E K8 n=2 a=[50,5 xa=2 x1=1 K7 n=2 a=[78.54,78.54 xa=2 x1=1 K6 n=2 a=[100,100 xa=1 x1=1 K5 n=2 a=[25,25 xa=2 x1=1 K4 n=2 a=[100,60 xa=1 x1=1 K3 n=2 a=[72,5 xa=2 x1=1 K2 n=2 a=[50,50 xa=2 x1=1 K1 n=2 a=[50,50 xa=2 x1=1 T=ERR(Execution error)\n\n\t\t254:9   \t\nFeature Studio 7 (zzRun)\n\n\t\t262:9   \t\nFeature Studio 7 (const pinchProbe)\n\n\t\t61:17   \t\nonshape/std/feature.fs (defineFeature)\n\n\t\t   \t\nPart Studio 25 (Pinch probe 1)\n\n\t\t   \t\nPart Studio 25\n\t\n\t\n@opExtrude: EXTRUDE_FAILED\n\n\t\t642:12   \t\nonshape/std/geomOperations.fs (const opExtrude)\n\n\t\t129:5   \t\nFeature Studio 7 (zzExtrude)\n\n\t\t200:27   \t\nFeature Studio 7 (zzCase)\n\n\t\t236:23   \t\nFeature Studio 7 (zzRun)\n\n\t\t269:9   \t\nFeature Studio 7 (const pinchProbeQuiet)\n\n\t\t61:17   \t\nonshape/std/feature.fs (defineFeature)\n\n\t\t   \t\nPart Studio 25 (Pinch probe quiet 1)\n\n\t\t   \t\nPart Studio 25\n\t\n\t\n@opExtrude: EXTRUDE_FAILED\n\n\t\t642:12   \t\nonshape/std/geomOperations.fs (const opExtrude)\n\n\t\t129:5   \t\nFeature Studio 7 (zzExtrude)\n\n\t\t200:27   \t\nFeature Studio 7 (zzCase)\n\n\t\t236:23   \t\nFeature Studio 7 (zzRun)\n\n\t\t262:9   \t\nFeature Studio 7 (const pinchProbe)\n\n\t\t61:17   \t\nonshape/std/feature.fs (defineFeature)\n\n\t\t   \t\nPart Studio 25 (Pinch probe 1)\n\n\t\t   \t\nPart Studio 25\nResult: Regeneration complete\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9"
+    },
+    {
+     "date": "2026-12-21T02:38:15.329Z",
+     "method": "harness",
+     "sha256": "0bf9abfd386c2f7e4f8a4d1c0f225b3ced80657f1ac6235b7b34e9b93c6e5e44",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "info",
+       "line": 116,
+       "col": 5,
+       "message": "Variable e set but not used"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nVariable e set but not used\n\n\t\t116:5   \t\nFeature Studio 1\n  Feature Studio 7\n\t\n\t\nVariable e set but not used\n\n\t\t94:5   \t\nFeature Studio 7\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 25\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2695,
+      "endAfterMs": 1630,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         166,
+         18
+        ],
+        [
+         421,
+         265
+        ],
+        [
+         431,
+         257
+        ],
+        [
+         1178,
+         57
+        ],
+        [
+         1183,
+         12
+        ],
+        [
+         1188,
+         10476
+        ],
+        [
+         1188,
+         64
+        ],
+        [
+         1383,
+         49
+        ],
+        [
+         1618,
+         205354
+        ],
+        [
+         1629,
+         95637
+        ],
+        [
+         1629,
+         83
+        ],
+        [
+         1630,
+         18
+        ],
+        [
+         1630,
+         255
+        ]
+       ],
+       "out": [
+        [
+         6,
+         92
+        ],
+        [
+         7,
+         84
+        ],
+        [
+         961,
+         8195
+        ],
+        [
+         961,
+         2324
+        ],
+        [
+         1188,
+         82
+        ]
+       ]
+      },
+      "inFrames": 13,
+      "outFrames": 5,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 961,
+      "sinceEndMs": 1065
      }
     }
    ]

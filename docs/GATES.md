@@ -22,7 +22,7 @@ and release branches.
 | corpus tools | `python3 -m unittest discover -s tools/corpus/tests` | the corpus tools' own guardians (M06, M14) |
 | Onshape records | `python3 tools/onshape/check.py verify` | every check file has a record; its latest harness run was made from the file's present bytes (sha256), completed and round-tripped; every expectation is a recorded Onshape notice |
 | Onshape records | `python3 tools/onshape/record.py --check` | `tests/onshape/checks/RESULTS.md` is the generated form of `results.json` |
-| scratch cleanup | `node --test tools/onshape/studios.test.mjs` | cleanup preserves the permanent Feature Studio and requires the pre-creation inventory |
+| scratch cleanup | `node --test tools/onshape/studios.test.mjs` | cleanup preserves the permanent elements the document holds and requires the pre-creation inventory, deletes through the Element API alone, and reports a tab the server did not delete |
 | std history | `python3 tools/corpus/std_history.py --check-mirror` | the 200 versions in the public mirror reproduce the corresponding portion of the embedded history |
 | std re-exports | `python3 tools/extract_std_index.py --reexports "$FS_STD_DIR" crates/fs-analysis/data/std_index.json --check` | the `reexports`, `source_modules` and `callable_values` recorded in `std_index.json` are those of the Standard Library copy (skipped without one) |
 | baselines | `python3 tools/update_baselines.py --check` | `docs/BASELINES.md` is the generated form of `docs/baselines.json` |
@@ -63,6 +63,7 @@ They are never run by CI.
 |---|---|---|
 | session | `python3 tools/onshape/probe.py --markdown`, `probe.py --check` | the session is live, the account's parser is the reference version (3149 since the session of 2026-12-13; 3132 before), and the recorded probe agrees |
 | a check | `tools/onshape/check.py merge <capture.json>`, `check.py accept <check>.fs`, then `record.py --write` | one check file's Onshape notices are recorded, its `expect` list is derived from the run (`accept` refuses a linter finding that has no recorded Onshape notice until an entry with `linter_only` and its reason stands for it), and the golden test pins the linter's findings against it |
+| run time | a scratch Feature Studio with the check's bytes, a scratch Part Studio with its features inserted, then `check.py runtime <capture.json>` and `record.py --write` | a probe's report after regeneration is recorded beside the static run of the same bytes (`results.runtime_run`), and the scratch tabs are deleted by element id (`studios.mjs`, whose checks decide, not the server's status) |
 
 The rules of a live round: third-party documents are opened read-only, and the only
 writes are scratch tabs of the verification document (create, fill, commit, delete).

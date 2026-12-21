@@ -4,12 +4,12 @@ Generated from `probe.json` by `tools/onshape/probe.py --markdown`; do not edit 
 
 | fact | value |
 |---|---|
-| date | 2026-12-21T01:48:55.003Z |
+| date | 2026-12-21T02:45:24.939Z |
 | signed in as | Yunlong Lian |
 | page | fs-linter-verification | Feature Studio 1 |
 | Onshape build (`on-version`) | 1.225.1001599.13d1600058c8 |
 | Feature Studio serialization version | 1.2.26 |
-| committed source microversion | 270cf24ddab145e990a5b5c4 |
+| committed source microversion | cba4dd6c6b62c2fa490cf0b9 |
 | account FeatureScript parser | 3149 |
 | reference version | 3149 |
 | elements | Part Studio 1, Part Studio 16, Feature Studio 5, Part Studio 21, Part Studio 22, Part Studio 23, Part Studio 19, Part Studio 20, Part Studio 18, Part Studio 17, Part Studio 2, Part Studio 3, Part Studio 4, Part Studio 5, Feature Studio 2, Feature Studio 3, Part Studio 6, Part Studio 7, Part Studio 8, Part Studio 9, Part Studio 10, Feature Studio 4, Part Studio 11, Part Studio 12, Part Studio 13, Part Studio 14, Part Studio 15, Feature Studio 1, Feature Studio 6, Part Studio 24 |
@@ -131,5 +131,36 @@ Generated from `probe.json` by `tools/onshape/probe.py --markdown`; do not edit 
 * **Two limits met.** A module importing two versions of the std did not settle (the page hung; a reload restored
   the editor, and the committed source was untouched): mixed versions are not observed. Red parse errors suppress
   every semantic marker.
-* **No document write.** The committed source's microversion is `270cf24ddab145e990a5b5c4` before and after the
-  session, through the drafts of the matrix and the runs of the eleven checks.
+* **A channel to run time, without Monitor** (check 55). A scratch Feature Studio of the verification document
+  holds the probe's text (created from the insert-new-tab menu, filled, committed); a scratch Part Studio is created
+  the same way; the studio's features are offered in the Part Studio's tool search ("Feature from current
+  workspace") and inserted; the Part Studio's notices panel is read through the page side after regeneration. A
+  probe reports through `regenError` (the panel shows the first 300 characters of a message) and through the names
+  of the bodies it makes. The three run-time questions of `tests/onshape/pending/` can be taken this way.
+* **What regeneration makes of profiles that touch** (check 55): every one is two regions with their exact areas
+  and none fails to regenerate: two loops at one vertex, a vertex on the edge of another loop, collinear edges
+  overlapping on part of their length, one crossed loop (two triangles), tangent circles, one polyline that returns
+  to a vertex of its own path. Extruded together they give two bodies where the regions touch at a point and one
+  where they share an edge. The one shape that fails is a hole pinched to the boundary: a region whose inner loop
+  touches it at a point does not extrude alone (`@opExtrude: EXTRUDE_FAILED`), though it extrudes with the inner
+  region beside it.
+* **An Id joined with `~` is a string.** `qCreatedBy(id ~ "tilde", EntityType.BODY)` is an execution error at run
+  time; the Part Studio's compile of the feature's module warns "No matching function for qCreatedBy(string,
+  EntityType (string))" at that line, where the Feature Studio's editor shows nothing. The linter warns there
+  (`call-argument-type`, as it did before this session).
+* **A function cannot be named as a value.** `const ev = area ? evArea : evVolume;` is yellow "Cannot reference
+  function evArea as a variable." in the editor. The linter says nothing there: not implemented.
+* **The cleanup tool had two defects, found by its own checks.** The document has had no Assembly since before
+  2026-12-13 (30 elements at both probes), so its "complete inventory" guard, which required all three permanent
+  elements, could not pass; it now requires those the document holds. Its delete called the document API's
+  `/documents/.../e/{eid}`, which answers 404 and deletes nothing, and it took the 404 for "already gone": the check
+  after the delete found the tab still there. The Element API's delete is `/api/elements/d/{did}/w/{wid}/e/{eid}`
+  (the go client's listing); the status is no longer read as an answer.
+* **Scratch tabs, created and deleted; the document's own tabs untouched.** Checks 54a-54l were buffer runs, no
+  write. Check 55 used a scratch Feature Studio (7: created, filled and committed six times while the probe was
+  developed) and a scratch Part Studio (25: the studio's two features inserted). Both were deleted by element id at
+  the end: the document holds exactly the 30 elements it held before, and Feature Studio 1's committed source is
+  unchanged (34386 bytes). The document's microversion moved from `270cf24ddab145e990a5b5c4` to
+  `cba4dd6c6b62c2fa490cf0b9` with them.
+* **Locator clicks time out in this app** (the sign-in buttons, the insert-new-tab menu, the tool search's
+  results); a page-side `click()` works.

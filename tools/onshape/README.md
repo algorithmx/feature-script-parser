@@ -1,7 +1,8 @@
 # Onshape harness (`tools/onshape/`)
 
-Records what Onshape shows for a check file, without a document write (a static check needs none:
-the one exception, a committed tab to import, is below). This is the live half of the evidence in
+Records what Onshape shows for a check file, without a document write (a static check needs none;
+the exceptions are the scratch tabs of the verification document: one to import, and since
+2026-12-21 a scratch Part Studio to observe run time). This is the live half of the evidence in
 `tests/onshape/checks/results.json`; `cargo test` never needs it (the v6 plan D1).
 
 ## How a check runs
@@ -36,6 +37,7 @@ python3 tools/onshape/probe.py --markdown && python3 tools/onshape/probe.py --ch
 python3 tools/onshape/check.py merge runs/onshape/captures/<name>.json                 # captures -> results.json
 python3 tools/onshape/check.py propose tests/onshape/checks/<check>.fs                    # the `expect` list a run proposes, with what is Onshape-only
 python3 tools/onshape/check.py accept tests/onshape/checks/<check>.fs                     # write that list into results.json
+python3 tools/onshape/check.py runtime runs/onshape/captures/<name>.json                # a scratch Part Studio's notices after regeneration -> results.json
 python3 tools/onshape/check.py verify                                                  # files, hashes, expectations
 python3 tools/onshape/check.py show tests/onshape/checks/<check>.fs                     # Onshape beside the linter
 python3 tools/onshape/rebuild.py <check>.fs [--write]        # a check whose lines moved: its `expect` list from the latest run
@@ -63,9 +65,21 @@ python3 tools/onshape/priority.py [p4]                                          
 * There is no notices HTTP endpoint and no static check needs a studio write. A commit was
   needed once, for an imported tab (checks 46–46e): the page refuses to create an element over
   REST (404/405), so a scratch Feature Studio was created from the `#add-element-button` menu,
-  filled, committed with the toolbar's "Commit" button, and deleted from its context menu (three
-  writes of the session's budget of twenty). A commit would be needed again to observe runtime
-  behaviour (a feature inserted into Part Studio 1), which the harness does not do.
+  filled, committed with the toolbar's "Commit" button, and deleted (three writes of the
+  session's budget of twenty).
+* **Run time without Monitor** (the session of 2026-12-21, check 55): the scratch Feature
+  Studio holds the probe's text; a scratch Part Studio is created from the same menu
+  (`#create-part-studio-button`); the studio's features are offered in the Part Studio's tool
+  search (`Search tools…`, "Feature from current workspace") and inserted; the Part Studio's
+  notices panel is read through the page side after regeneration, like a Feature Studio's. A
+  probe reports through `regenError` (the panel shows the first 300 characters of a message) and
+  through the names of the bodies it makes (`setProperty`). In this app a locator click times
+  out where a page-side `click()` works (the menus, the search results, the sign-in buttons).
+* **Deleting a scratch tab** is the Element API's delete, `/api/elements/d/{did}/w/{wid}/e/{eid}`
+  (`studios.mjs`); the document API's `/documents/…/e/{eid}` answers 404 and deletes nothing.
+  What decides is the element list read after the call, not the status. The document has had no
+  Assembly since before 2026-12-13: the inventory a cleanup needs holds the permanent elements
+  the document has.
 * A third-party studio can be read without touching it: a locked page (`H.lock`: `start` refuses
   to set the buffer) shows the notices of the committed source, and `readStudio` fetches that
   source; `observeStudio` compares the two hashes (`observeBatch` for a sample).
@@ -96,9 +110,10 @@ signed-out session stops again. Captures are staging data and live under `runs/o
 | `session.json` | the verification document's ids and the account display name |
 | `page_harness.js` | page side: buffer, traffic counting, notices reader, REST with the session's cookies |
 | `driver.mjs` | session side: `studioTab`, `install`, `requireSession`, `run`, `runFile`, `batch`, `rest`, `elements`, `readStudio`, `restore`, `probe`, `observeStudio`, `observeBatch`, `versionSearch` |
+| `studios.mjs` | the scratch tabs of the verification document: `listElements`, `deleteStudio` (by element id: a Feature Studio, or a Part Studio named as one, beside the other scratch tabs), `protectedElements`; `studios.test.mjs` simulates the document |
 | `fetch_imports.mjs` | reads the element ids an import map cannot resolve (phase 4 of the v6 plan): a Feature Studio of another document, or what the id is |
 | `results.py` | the record format of `tests/onshape/checks/results.json` and its helpers |
-| `check.py` | `verify`, `merge`, `show`, `propose`, `accept` |
+| `check.py` | `verify`, `merge`, `runtime`, `show`, `propose`, `accept` |
 | `rebuild.py` | an `expect` list derived from the latest run and the linter; carries what cannot be derived (`linter_only`, `linter_text`, `onshape`) by rule and message |
 | `differential.py` | the linter against Onshape on the same text: corpus studios opened read-only (`corpus`), mutants through the buffer (`mutants`) |
 | `record.py` | `results.json` → `RESULTS.md` (`--check` fails when stale) |

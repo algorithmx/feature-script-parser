@@ -5,6 +5,113 @@ The changes of each round, newest first. The rules' behaviour is documented in
 documentation and with Onshape in [docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md), and the
 memory audit in [docs/MEMORY_AUDIT.md](docs/MEMORY_AUDIT.md).
 
+## Run time without Monitor, and what regeneration makes of profiles that touch (2026-12-21)
+
+The second half of the live session of 2026-12-21: Layer 4.3's third point of
+[Refactor_PLAN.md](Refactor_PLAN.md), decided on evidence. Check 55 is the first run-time record.
+No rule or severity changed; two registry notes gained their run-time evidence, and the harness
+gained a channel to run time.
+
+* **Run time without Monitor.** The probe's text is committed to a scratch Feature Studio of the
+  verification document, a scratch Part Studio is created from the same menu, the studio's
+  features are found in the Part Studio's tool search and inserted, and the Part Studio's notices
+  panel is read after regeneration as a Feature Studio's is. A probe reports through `regenError`
+  (the panel shows the first 300 characters of a message) and through the names of the bodies it
+  makes. Both scratch tabs are deleted by element id afterwards; the document holds exactly the
+  elements it held before, and Feature Studio 1's source is unchanged (the document's microversion
+  moved with the scratch tabs). The three run-time questions in `tests/onshape/pending/` can be
+  taken this way.
+* **Profiles that touch are two regions.** Nine sketches, each on its own plane, were counted,
+  measured and extruded. Two triangles at one vertex, a vertex of one loop on the edge of another,
+  collinear edges overlapping on part of their length, one crossed loop, tangent circles, and one
+  polyline that returns to a vertex of its own path: each is two regions with their exact areas,
+  and none fails to regenerate. Extruded together they give two bodies where the regions touch at
+  a point and one where they share an edge (as two squares beside each other do).
+* **The one shape that fails is a hole pinched to the boundary.** A triangle inside a square
+  touching the square's edge is two regions (the square minus the triangle, and the triangle);
+  the square minus the triangle does not extrude alone (`@opExtrude: EXTRUDE_FAILED`), though the
+  two extrude together into the whole square.
+* **What this decides.** `first_self_intersection` stays as it is: a collinear overlap or a vertex
+  on a non-adjacent edge is valid to regeneration, and neither is reported. A crossed loop drawn
+  as one sketch is two regions that each extrude: `sketch-polygon-self-intersection` keeps its
+  claim for what it reads, a section table of a loft, where regeneration fails (ORCA A2), and its
+  note says so. The pinched hole is a finding the linter's point tables do not model (a region
+  with an inner loop touching the outer one): carried over.
+* **An Id joined with `~` is a string.** `qCreatedBy(id ~ "x", EntityType.BODY)` is an execution
+  error at run time, and the Part Studio's compile of the feature's module warns "No matching
+  function for qCreatedBy(string, EntityType (string))" at the line, where the Feature Studio's
+  editor shows nothing. The linter's `call-argument-type` warning there was right; its row says
+  so now.
+* **Onshape-only, not implemented.** A function named as a value (`const ev = cond ? evArea :
+  evVolume;`) is yellow "Cannot reference function evArea as a variable." in the editor.
+* **The cleanup tool had two defects, found by its own checks.** The document has had no Assembly
+  since before 2026-12-13, so the guard that required all three permanent elements in the
+  inventory could not pass; it now requires those the document holds. The delete called the
+  document API's `/documents/…/e/{eid}`, which answers 404 and deletes nothing, and took the 404
+  for "already gone"; the Element API's delete is used now, and the element list read after the
+  call decides. Eight tests in `studios.test.mjs`.
+* **Records.** `55-pinched-profile-runtime.fs` (its static run and its run-time record, of the
+  same bytes); `results.runtime_run` and `check.py runtime` to record a capture of a scratch Part
+  Studio; `record.py` renders it; 90 recorded checks.
+
+## Refactor phase 3, third round: a declaration beside an import of the same name (2026-12-21)
+
+Layer 5.1's Onshape probe of [Refactor_PLAN.md](Refactor_PLAN.md), made live: twelve checks,
+54a-54l, at the account's parser 3149. `duplicate-imported-top-level` reports more and reads the
+version of the import; `unused-declaration` and `unknown-enum-member` follow it at a name that
+collides. The schema and the severities are unchanged. The corpus is identical to the `v22` and
+`v22map` baselines: no third-party studio redeclares a name its import has at the version it
+names.
+
+* **A declaration beside an import of the same name is a duplicate, whatever it is.** An enum, a
+  type, a constant or a feature definition beside an imported constant, enum, type, function or
+  predicate: red "Duplicate top level symbol name 'X'" (the fifteen cells of enum, type and
+  constant against the five kinds were each observed). The rule reported a constant beside a
+  constant alone and exempted the rest, on a note that Onshape is silent for them.
+* **A function or a predicate beside an imported value is a duplicate too.** `function tag(...)`,
+  `function opPattern(...)`, `function fCuboid(...)` beside the feature definition or the operation
+  the library holds in a constant: the same error, not an overload. The library's source tells a
+  declared function from a constant that holds one: `callable_values` in `std_index.json` (143
+  names), read with the other two keys by `extract_std_index.py --reexports` and checked by the
+  gate. A function beside an imported predicate, and a predicate beside an imported function:
+  "Function 'X' cannot share name with any other toplevel". A function beside a declared function
+  and a predicate beside declared predicates overload them and stay silent about the name; so do
+  operators.
+* **The version of the import decides, not the header.** A collision needs a library that exported
+  the name at the version each import names: `geometry.fs` at 638.0 has no `extendSurface` (first
+  exported at 1112), under the header 3132 as under 638. That is why two corpus studios at header
+  638 (`extend-surface.fs`, `measure-distance.fs`) are silent: the std's history, not an exemption.
+* **A colliding declaration is unused, and its enum has the import's members.** Onshape marks
+  "Unused declaration: X" beside each such declaration that is not exported, though it is
+  referenced; the linter did so for the constant it reported alone. A local `enum BodyType` beside
+  the std enum: `BodyType.SOLID` is valid, `BodyType.LOCAL_ONLY` "Invalid enum access".
+* **Two fixtures had drifted from their Onshape sources.** `enum_members.fs` had renamed case 33's
+  enum to `Color`, a type of `common.fs`, which makes the declaration a duplicate: the original
+  `C33Color` is back. `onshape_checks_01_09_accepted.fs` imported `geometry.fs` where its sources
+  import `common.fs`, and so put `export function tag` beside the library's `tag`: it imports
+  `common.fs` again. Three older tests that pinned the exemption (a std operation, a body producer
+  and a feature definition named like a library feature) expect the duplicate now.
+* **Not reported, Onshape-only.** At the uses of a colliding name Onshape adds "Multiple
+  declarations for X." (red beside an imported enum; yellow beside a type and at the call of a
+  local function named like an operation) and, beside a type, "Expected constant or enum: X",
+  "Variable X not found." and "Multiple different type declarations for X.". They stand in
+  `results.json` (checks 54i, 54j, 54l) for a later round. `var` at the top level: Onshape's whole
+  message is recorded (check 54k); the expecting set of the second and later such line lacks
+  `'import'`, which the linter's one text does not follow. A module importing two versions of the
+  std did not settle in the editor, so mixed versions are not observed.
+* **The session.** The account's parser is 3149 still (Onshape build `1.225.1001599`), so no
+  recorded check was re-run. The session began signed out; the owner authorized the agent in
+  writing to sign in with the password of a file of theirs, which was shown nowhere
+  (`tests/onshape/PROBE.md`). No document write: the committed source's microversion is the same
+  before and after.
+* **Verification.** Nine guardians in `duplicate_imported_top_level.rs`, each asserted equal in
+  `--std` and `--no-std`: eight report a change and fail on the previous source; the ninth, the
+  overload control, passes on both. The rule fixture lists the unused declarations beside the
+  duplicates, in both modes. 354 tests in debug and 354 in release, none ignored, with the std
+  copy; the 89 recorded Onshape checks (`check.py verify`, the golden test); the corpus identical
+  to `v22` / `v22map`; the seven recorded outputs (the five ORCA snapshots and the two delivered
+  files) byte-identical to the previous source's build.
+
 ## Refactor phase 3, second round: a query carried by a `var`, and what a helper ends for its caller (2026-12-14)
 
 Phase 3 of [Refactor_PLAN.md](Refactor_PLAN.md), layer 3.3 carried two steps further. No rule,

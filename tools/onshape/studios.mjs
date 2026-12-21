@@ -6,16 +6,18 @@
 //
 // The functions here act on an element *id*, never on what is active, and they
 // check the document's element list before and after every delete: the target
-// must be a Feature Studio, the elements that must remain must be there, and
-// afterwards the target must be gone and the others untouched. A delete that
-// cannot be checked does not happen.
+// must be a scratch tab of the type named (a Feature Studio, or a Part Studio
+// for a run-time observation), the elements that must remain must be there,
+// and afterwards the target must be gone and the others untouched. A delete
+// that cannot be checked does not happen.
 //
 // Runs only inside the ZCode `js` tool, like driver.mjs.
 //
 //   const s = await import(pathToFileURL('<repo>/tools/onshape/studios.mjs').href);
-//   const keep = await s.listElements(tab, { h }); // before creating the scratch tab
-//   // Create the scratch tab and retain its element id as eid.
-//   await s.deleteStudio(tab, eid, { h, keep });
+//   const keep = await s.listElements(tab, { h }); // before creating the scratch tabs
+//   // Create the scratch tabs and retain their element ids.
+//   await s.deleteStudio(tab, partStudioId, { h, keep, elementType: 'PARTSTUDIO', also: [featureStudioId] });
+//   await s.deleteStudio(tab, featureStudioId, { h, keep });
 import { SESSION } from './driver.mjs';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -37,44 +39,58 @@ export async function listElements(tab, { h } = {}) {
 }
 
 /**
- * Delete the Feature Studio `eid` of the verification document.
+ * Delete the scratch tab `eid` of the verification document: a Feature Studio,
+ * or a Part Studio (`elementType: 'PARTSTUDIO'`).
  *
- * Supply the inventory taken before creating the scratch tab as `keep`.
- * The target must be the only additional element and a Feature Studio.
- * After deletion the inventory must match the original IDs again.
+ * Supply the inventory taken before creating the scratch tabs as `keep`, and
+ * the ids of the scratch tabs that stay as `also`. The target must be of the
+ * type named, and the document must hold the inventory and the scratch tabs
+ * and nothing else. After deletion the inventory must match the original IDs
+ * again, the scratch tabs that stay aside.
  */
-export async function deleteStudio(tab, eid, { h, keep } = {}) {
+export async function deleteStudio(tab, eid, { h, keep, elementType = 'FEATURESTUDIO', also = [] } = {}) {
   const { verifyDid: did, verifyWid: wid } = SESSION;
   const permanent = Object.values(SESSION.elements);
   if (permanent.includes(eid)) {
     throw new Error(`refusing to delete permanent element ${eid}`);
   }
-  if (!Array.isArray(keep) || !permanent.every(id => keep.some(e => e.id === id))) {
+  if (also.includes(eid) || permanent.some((id) => also.includes(id))) {
+    throw new Error(`the other scratch tabs must be scratch tabs, and not the target: ${JSON.stringify(also)}`);
+  }
+  if (!Array.isArray(keep)) {
     throw new Error('cleanup needs the complete inventory from before scratch creation');
   }
+  const sorted = (ids) => JSON.stringify([...ids].sort());
+  const expected = [...new Set([...keep.map((e) => e.id), ...also, eid])];
   const before = await listElements(tab, { h });
+  // Every permanent element the document holds must be in the inventory (the document has had
+  // no Assembly since before 2026-12-13: an element it no longer holds cannot be protected).
+  const held = permanent.filter((id) => before.some((e) => e.id === id));
+  if (!held.every((id) => keep.some((e) => e.id === id))) {
+    throw new Error('cleanup needs the complete inventory from before scratch creation');
+  }
   const target = before.find((e) => e.id === eid);
   if (!target) {
     throw new Error(`the document does not hold ${eid}: ${JSON.stringify(before.map((e) => e.id))}`);
   }
-  if (target.elementType !== 'FEATURESTUDIO') {
-    throw new Error(`${eid} is a ${target.elementType}, not a Feature Studio: not deleted`);
+  if (target.elementType !== elementType) {
+    throw new Error(`${eid} is a ${target.elementType}, not a ${elementType}: not deleted`);
   }
   const others = before.filter((e) => e.id !== eid);
-  if (JSON.stringify(others.map((e) => e.id).sort()) !== JSON.stringify(keep.map((e) => e.id).sort())) {
+  if (sorted(others.map((e) => e.id)) !== sorted(expected.filter((id) => id !== eid))) {
     throw new Error(
       `the document holds ${JSON.stringify(before.map((e) => e.id))}, not the elements to keep ` +
-        `(${JSON.stringify(keep.map((e) => e.id))}): not deleted`
+        `with the scratch tabs ${JSON.stringify(also)} (${JSON.stringify(keep.map((e) => e.id))}): not deleted`
     );
   }
-  const r = await h.rest(tab, 'DELETE', `/api/documents/d/${did}/w/${wid}/e/${eid}`);
-  if (r.status !== 200 && r.status !== 204 && r.status !== 404) {
-    throw new Error(`the delete of ${eid} failed: ${JSON.stringify(r).slice(0, 300)}`);
-  }
-  await sleep(1200);
+  // The Element API's delete (the go client's listing: `DELETE /elements/d/{did}/w/{wid}/e/{eid}`).
+  // The document API's `/documents/.../e/{eid}` answers 404 to a DELETE and deletes nothing: found
+  // on 2026-12-21 by the check below, which is what decides, whatever the status said.
+  const r = await h.rest(tab, 'DELETE', `/api/elements/d/${did}/w/${wid}/e/${eid}`);
+  await sleep(1500);
   const after = await listElements(tab, { h });
   if (after.some((e) => e.id === eid)) {
-    throw new Error(`${eid} is still there after the delete`);
+    throw new Error(`${eid} is still there after the delete (the server answered ${r.status}: ${(r.text || '').slice(0, 200)})`);
   }
   if (JSON.stringify(after.map((e) => e.id).sort()) !== JSON.stringify(others.map((e) => e.id).sort())) {
     throw new Error(

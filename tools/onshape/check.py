@@ -11,6 +11,9 @@ usage:
                                        older harness run is of other bytes: its line numbers do not compare)
   check.py merge <capture.json>...     add harness runs from `driver.mjs` batch captures (records
                                        keyed by file name) to results.json; then `record.py --write`
+  check.py runtime <capture.json>...   add a run-time capture (a scratch Part Studio's notices after
+                                       regeneration, `results.runtime_run`) to the check it names, which
+                                       must already be recorded and of the same bytes; then `record.py --write`
   check.py show <check.fs>             Onshape's notices beside the linter's diagnostics, same text
   check.py propose <check.fs>          a proposed `expect` list (each linter warning/error with the
                                        Onshape notice of its line); review it, then edit results.json
@@ -179,6 +182,13 @@ if __name__ == '__main__':
             records.update(json.load(open(f))['records'])
         for n in R.merge_captures(data, records):
             print('merged', n)
+        R.save(data)
+        sys.exit('now run: python3 tools/onshape/record.py --write')
+    if a[0] == 'runtime':
+        for f in a[1:]:
+            rec = json.load(open(f))
+            R.merge_runtime(data, rec['file'], rec)
+            print('recorded the run-time capture of', rec['file'])
         R.save(data)
         sys.exit('now run: python3 tools/onshape/record.py --write')
     if a[0] == 'show':

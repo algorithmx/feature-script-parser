@@ -127,8 +127,39 @@ FINDINGS = """## Findings (2026-12-07)
 * **Two limits met.** A module importing two versions of the std did not settle (the page hung; a reload restored
   the editor, and the committed source was untouched): mixed versions are not observed. Red parse errors suppress
   every semantic marker.
-* **No document write.** The committed source's microversion is `270cf24ddab145e990a5b5c4` before and after the
-  session, through the drafts of the matrix and the runs of the eleven checks.
+* **A channel to run time, without Monitor** (check 55). A scratch Feature Studio of the verification document
+  holds the probe's text (created from the insert-new-tab menu, filled, committed); a scratch Part Studio is created
+  the same way; the studio's features are offered in the Part Studio's tool search ("Feature from current
+  workspace") and inserted; the Part Studio's notices panel is read through the page side after regeneration. A
+  probe reports through `regenError` (the panel shows the first 300 characters of a message) and through the names
+  of the bodies it makes. The three run-time questions of `tests/onshape/pending/` can be taken this way.
+* **What regeneration makes of profiles that touch** (check 55): every one is two regions with their exact areas
+  and none fails to regenerate: two loops at one vertex, a vertex on the edge of another loop, collinear edges
+  overlapping on part of their length, one crossed loop (two triangles), tangent circles, one polyline that returns
+  to a vertex of its own path. Extruded together they give two bodies where the regions touch at a point and one
+  where they share an edge. The one shape that fails is a hole pinched to the boundary: a region whose inner loop
+  touches it at a point does not extrude alone (`@opExtrude: EXTRUDE_FAILED`), though it extrudes with the inner
+  region beside it.
+* **An Id joined with `~` is a string.** `qCreatedBy(id ~ "tilde", EntityType.BODY)` is an execution error at run
+  time; the Part Studio's compile of the feature's module warns "No matching function for qCreatedBy(string,
+  EntityType (string))" at that line, where the Feature Studio's editor shows nothing. The linter warns there
+  (`call-argument-type`, as it did before this session).
+* **A function cannot be named as a value.** `const ev = area ? evArea : evVolume;` is yellow "Cannot reference
+  function evArea as a variable." in the editor. The linter says nothing there: not implemented.
+* **The cleanup tool had two defects, found by its own checks.** The document has had no Assembly since before
+  2026-12-13 (30 elements at both probes), so its "complete inventory" guard, which required all three permanent
+  elements, could not pass; it now requires those the document holds. Its delete called the document API's
+  `/documents/.../e/{eid}`, which answers 404 and deletes nothing, and it took the 404 for "already gone": the check
+  after the delete found the tab still there. The Element API's delete is `/api/elements/d/{did}/w/{wid}/e/{eid}`
+  (the go client's listing); the status is no longer read as an answer.
+* **Scratch tabs, created and deleted; the document's own tabs untouched.** Checks 54a-54l were buffer runs, no
+  write. Check 55 used a scratch Feature Studio (7: created, filled and committed six times while the probe was
+  developed) and a scratch Part Studio (25: the studio's two features inserted). Both were deleted by element id at
+  the end: the document holds exactly the 30 elements it held before, and Feature Studio 1's committed source is
+  unchanged (34386 bytes). The document's microversion moved from `270cf24ddab145e990a5b5c4` to
+  `cba4dd6c6b62c2fa490cf0b9` with them.
+* **Locator clicks time out in this app** (the sign-in buttons, the insert-new-tab menu, the tool search's
+  results); a page-side `click()` works.
 """
 
 

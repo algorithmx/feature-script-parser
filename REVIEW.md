@@ -842,6 +842,115 @@ guardians rest on was mutated to confirm that its case fails.
 * **Records.** `operation_relations.fs` gained the two shapes; the registry's row for the rule
   says what is carried and what is not.
 
+## Refactor phase 3, third round: a declaration beside an import of the same name (2026-12-21)
+
+Behaviour changes on purpose under `duplicate-imported-top-level`, `unused-declaration` and
+`unknown-enum-member`, each on a live observation (checks 54a-54l, parser 3149); eight of the nine
+guardians fail on the previous source (`duplicate_imported_top_level.rs`), the ninth being the
+overload control.
+
+* **The exemption rested on a version, not on a kind.** The rule exempted feature definitions and
+  enum and type declarations because two corpus studios at header 638 define `extendSurface` and
+  `measureDistance` beside the import and Onshape is silent. The silence is the std's history: the
+  names were first exported at 1112 and 1837, and the version of the import decides which names are
+  imported, whatever the file's header says (the same `extendSurface` is silent over `geometry.fs`
+  at 638.0 under the header 3132, a duplicate over 3132.0). Every kind of declaration beside every
+  kind of import was then observed together: all of it is a duplicate.
+* **The documentation index cannot tell a declared function from a constant that holds one.** The
+  std exports operations and feature definitions as constants (`export const opPattern = function
+  ...`, `defineFeature`), and the documentation lists them as functions, so a local function of
+  such a name was read as an overload. The index's arities cover function literals too, so no
+  query of it separates the two. The library's source does: `callable_values` is recorded beside
+  the re-exports (143 names), and the gate checks it against the std copy.
+* **Two defects the suite found before the first live record.** Operators were reported in the
+  std copy's own modules: the arm for an imported value preceded the one that lets operators
+  overload. A collision through a mapped tab of the document was lost: only std imports were
+  tracked, so a constant made public there collided with nothing. Every import whose exports
+  merge into the scope now records its version per name (`imports_seeing`; a tab names none, and
+  is read as today's).
+* **A member access of a colliding name.** With `enum Color` beside the std type `Color`, the
+  linter reports nothing at `Color.BLUE` and `"PURPLE" as Color`: to it `Color` is the type, and it
+  checks a member access of a type name nowhere (`Vector.X` is silent too). Onshape marks the
+  former line three times, each notice a consequence of the collision ("Multiple declarations for
+  Color.", "Expected constant or enum: Color", "Variable Color not found."). Before the round the
+  linter said "Invalid enum access: Color.BLUE" there, the right line on a wrong reading (the
+  local enum's members). Kept as it is: the use-site notices are Onshape's collision notices, not
+  an enum rule's, and their conditions (red beside an imported enum, yellow beside a type and at
+  the call of a local function named like an operation) are observed in three cells only.
+* **A text the linter does not follow.** `var` at the top level, five lines under one header:
+  Onshape's expecting set of the second and later line lacks `'import'`. The condition that drops
+  it is the parser's error recovery and is not known, so the linter keeps its one text; the check
+  records Onshape's two texts.
+* **Three check headers were wrong before their live run.** The rule's old-version behaviour was
+  already in the linter (an unused declaration is an info below 1948), and two headers counted
+  lines that the headers themselves moved. Each was caught by linting the final file before it was
+  run, and the three were run again from their final bytes; the records are of those. A check
+  header names lines by what stands on them, not by number.
+* **A limit of the method.** A module importing two versions of the std in one file did not
+  settle: the editor stopped answering, and a reload restored it with the committed source
+  untouched (the buffer runs are wrapped in `restore`). Mixed versions in one module are not
+  observed. Red parse errors suppress every semantic marker: a draft with `return` in predicates
+  was silent until the parse error went.
+* **Two fixtures had drifted from their sources.** `enum_members.fs` renamed case 33's enum to
+  `Color`, which is a type of `common.fs`: the declaration became a duplicate on Onshape's side,
+  and the fixture's original name is back. `onshape_checks_01_09_accepted.fs` imported
+  `geometry.fs` where its sources import `common.fs`, and so put `export function tag` beside the
+  library's `tag`. Three tests of the example round had pinned the exemption on those texts; they
+  expect the duplicate now.
+* **The corpus shows nothing, and that is the finding.** Identical to `v22` / `v22map`: no
+  third-party studio redeclares a name its import has at the version it names, and the two studios
+  the exemption rested on stay silent by the version rule. The change is seen in the checks, the
+  fixtures and the guardians, not in the corpus.
+* **The session.** It began signed out. The owner authorized the agent in writing to sign in with
+  the password of a file of theirs; it was typed into the sign-in form and shown nowhere, and no
+  verification code was asked for. Recorded as the one exception to the rule that a signed-out
+  session stops the work (`tools/onshape/README.md`, `docs/GATES.md`, `PROBE.md`), for that
+  session only. No document write: the committed source's microversion is the same before and
+  after.
+
+## Run time without Monitor: the session of 2026-12-21, second half (2026-12-21)
+
+No rule, severity or schema changed. Check 55 is the first run-time record, and the harness has
+a channel to run time. What was reviewed and decided:
+
+* **The method stays inside the write rule.** A feature in Part Studio 1, the route the pending
+  note describes, is a write to a permanent tab. A scratch Part Studio of the verification
+  document is a scratch tab (create, fill, commit, delete), which the rule allows; the probe's
+  text sits in a scratch Feature Studio, as the imported tab of checks 46–46e did. Nothing of the
+  document's own tabs was touched: it holds the same 30 elements afterwards, and Feature Studio
+  1's committed source is unchanged (the document's microversion moved with the scratch tabs, as
+  the harness README says it does).
+* **The report is read twice.** Through `regenError`, whose message the notices panel cuts at 300
+  characters (the probe puts its last cases first, in few words; the expander shows the stack
+  chain, not the rest), and through the names of the bodies, which carry each case whole.
+* **A probe written for one reason showed three more things.** A function named as a value
+  (`const ev = cond ? evArea : evVolume;`: yellow "Cannot reference function evArea as a
+  variable.", the linter silent); an Id joined with `~` (a string: the linter's warning was
+  right, the editor is silent, the Part Studio's compile of the module warns, and the call is an
+  execution error); and `VolumeAccuracy.LOW`, which regeneration refuses
+  (`VOLUME_ACCURACY_MUST_BE_HIGH_FOR_REGEN`), a contract of run time the linter does not know.
+* **The first probe lost its own report.** `setProperty` threw `CANNOT_RESOLVE_ENTITIES` on an
+  empty query, and with it the facts of the case, which were local to the function that threw. A
+  probe measures each step in its own `try` and returns what it measured even where the next step
+  fails; the error text is read from the map Onshape throws (`message`, `customMessage`).
+* **The cleanup refused, twice, and was right both times.** First the inventory "was not
+  complete": it lacked an Assembly the document has not had since before 2026-12-13, an
+  assumption of the tool that had gone stale untested. Then, after the guard was corrected,
+  "still there after the delete": the tool called the document API's `/documents/…/e/{eid}`,
+  which answers 404 and deletes nothing, and it had taken the 404 for "already gone". The
+  endpoint was taken from the go client's listing (`/api/elements/d/{did}/w/{wid}/e/{eid}`), the
+  element list read after the call is what decides, and the test simulates both paths.
+* **What the evidence decides for Layer 4.3.** Two loops touching at a point are two regions with
+  their exact areas, and each extrudes alone: nothing to report for a collinear overlap or a
+  vertex on a non-adjacent edge, so `first_self_intersection` keeps to strict proper crossings.
+  A crossed loop is two regions too, and each extrudes: the failure on record
+  (`LOFT_FAILED`, ORCA A2) is the loft's, which `sketch-polygon-self-intersection` reads. The one
+  shape that fails is a hole pinched to the boundary, a region whose inner loop touches the outer
+  one; the linter's point tables model no region with an inner loop, so it is carried over.
+* **A lesson for the harness.** A tool's own post-condition is worth more than the status its
+  request returns: the after-check found a delete that deleted nothing, two weeks after the tool
+  was written to replace a delete that deleted the wrong tab.
+
 ## The live session of 2026-12-13 (parser 3149)
 
 The session was held to conclude the three items the refactor left open: whether Onshape accepts

@@ -322,7 +322,16 @@ what its mutations show (two conditions had no case until a mutation survived: a
 parameter, a value given after the use); and write a guardian's case inside the model's reach,
 not from the idiom (an ID built from a loop counter is outside the model, so a case using it
 passed with nothing new behind it). And a condition no mutation needs is removed, not kept
-(the per-use dedupe beside the one `lib.rs` already does).
+(the per-use dedupe beside the one `lib.rs` already does). The third round of Phase 3 added three:
+a rule's exemption read from Onshape's silence needs the cause of the silence before it is kept
+(the two silent studios imported a library older than the names, and the whole exemption fell);
+lint a check file from its final bytes before its live run, since a header that is wrong costs a
+second session in the studio (three were); and name a line in a check header by what stands on
+it, not by number, for the header's own length moves the code. The fourth round added three: a
+tool's post-condition is worth more than the status its request returns (the cleanup's after-check
+found a delete that deleted nothing); a probe returns what it measured before it takes the next
+step (the first one lost its report in the one call that threw); and a write rule read closely
+often already permits the observation (a scratch Part Studio is a scratch tab).
 
 #### Phase 3: layers 3.2, 3.3 and 5.1, and two points of 4.3, complete (2026-12-14); the rest carried over
 
@@ -340,7 +349,7 @@ table the change moves); the ORCA snapshots and the examples byte-identical; the
 passed (`runs/gate-20261214-124839`: the 77 recorded Onshape checks, the four mutation suites
 identical, peak RSS 167,556 KiB).
 
-Carried over (Phase 3, not started):
+Carried over from these first rounds:
 
 * Spine Phases 3–5: `StaticVal` in `operations.rs` still folds on its own (ConstEval replaces
   only numbers and strings there, if at all); `geometry2d.rs` still has its own callee table
@@ -348,12 +357,12 @@ Carried over (Phase 3, not started):
   specification; `FunctionDimSummaries` is read by no other pass.
 * Layer 4.3, its third point: `first_self_intersection` tests strict proper crossings only.
   Collinear overlaps of non-adjacent edges and a vertex on a non-adjacent edge are not detected.
-  Before reporting them, decide on evidence what Onshape does with a pinched profile (two loops
-  touching at a point may be two valid regions). The station key and the unit of the station are
-  done (`station_key`, `station_units`); not done there: the key the loft helper reads, where a
-  table has two numeric keys that both change.
+  Decided on evidence in the fourth round below: two loops touching at a point are two valid
+  regions, and neither is to be reported. The station key and the unit of the station are done
+  (`station_key`, `station_units`); not done there: the key the loft helper reads, where a table
+  has two numeric keys that both change.
 * Layer 5.1's Onshape probe: local `var`/`enum`/`type` against imported `const`/`enum`/`type` (the
-  `GKind::Const`-only heuristic).
+  `GKind::Const`-only heuristic). Done in the third round below.
 * Not decided by evidence: an `INTERSECTION` keeps one tool's identity and is not reported
   (the reasoning for a `UNION`'s later tools). Done since, in the second round below: a
   `var`-carried query, and a helper's deletions and consumptions for its callers.
@@ -395,6 +404,62 @@ Carried over from this round:
   and lambdas as named units. `ProfileFlow` has its own unit set (`top_level_bodies`) and its
   summaries keyed by it. The two differ on valid code: a Standard Library call in a function
   that also defines a nested function with a parameter of that name.
+
+#### Phase 3, third round: a declaration beside an import of the same name (2026-12-21)
+
+Layer 5.1's Onshape probe, made live: three behaviour changes on purpose, under
+`duplicate-imported-top-level`, `unused-declaration` and `unknown-enum-member`.
+
+| Delivered |
+|---|
+| A top-level declaration beside a symbol the imports make visible is a duplicate whatever its kind (`ModuleModel::imported_collision`, `duplicates_import`): an enum, a type, a constant or a feature definition beside any imported symbol, a function or a predicate beside an imported value; a function beside an imported predicate and a predicate beside an imported function do not share a name. A function beside a declared function and a predicate beside declared predicates overload them, and operators overload by design. |
+| What the library declares under a name is read from its source: `callable_values` in `std_index.json` (143 names), the documented functions and predicates it exports as constants (`StdIndex::is_callable_value`). |
+| The version of each import decides whether the library exported the name (`imports_seeing`, the name history): a file over an old library has no collision with a name that library lacked, whatever its header says. |
+| A declaration that duplicates an import is unused to Onshape though referenced, and an enum's members are the import's. |
+
+Evidence: 9 guardians in `duplicate_imported_top_level.rs`, each asserted equal in `--std` and
+`--no-std` (8 report a change, each red on the previous source; the overload control passes on
+both); 12 live checks, 54a-54l (89 recorded); 354 tests in debug and 354 in release, none
+ignored; the corpus identical to `v22` / `v22map`; the 7 recorded outputs byte-identical to the
+previous source's build.
+
+Carried over from this round:
+
+* Onshape-only, not reported: at the uses of a colliding name, "Multiple declarations for X."
+  (red beside an imported enum; yellow beside a type and at the call of a local function named like
+  an operation), with "Expected constant or enum: X", "Variable X not found." and "Multiple
+  different type declarations for X." beside a type (checks 54i, 54j, 54l). A round of its own:
+  the severity depends on the kinds on both sides and on the form of the use, and three cells are
+  observed.
+* The linter checks a member access of a type name nowhere (`Vector.X`, and `Color.BLUE` with
+  `Color` the std type).
+* Mixed std versions in one module are not observed: the editor did not settle on them.
+* `top-level-var` prints one text; Onshape's expecting set of the second and later such line
+  lacks `'import'` (check 54k), a detail of the parser's error recovery.
+
+#### Phase 3, fourth round: run time without Monitor, and the pinched profile decided (2026-12-21)
+
+No rule, severity or schema changed. Layer 4.3's third question is answered by the first
+run-time record (check 55).
+
+| Delivered |
+|---|
+| A channel to run time in the harness: the probe's bytes in a scratch Feature Studio, its features inserted in a scratch Part Studio of the verification document, the notices panel read after regeneration; `results.runtime_run`, `check.py runtime`. Both scratch tabs deleted by element id (`studios.mjs`: the Element API's delete, the permanent elements the document holds, the element list after the call as the only proof). |
+| The answer: profiles that touch (a shared vertex, a vertex on another loop's edge, collinear edges overlapping, a crossed loop, tangent circles, a polyline returning to a vertex of its own) are two regions with their exact areas and none fails to regenerate; a region whose inner loop touches the outer one does not extrude alone. |
+| Recorded: an Id joined with `~` is a string (the linter's warning is right; the editor is silent, the Part Studio's compile warns, the call fails at run time). |
+
+Evidence: check 55, its static run and its run-time record of the same bytes (90 recorded
+checks); 8 tests in `studios.test.mjs`; the document back to its 30 elements.
+
+Carried over from this round:
+
+* A hole pinched to the boundary (a region whose inner loop touches its outer loop) fails to
+  extrude alone and is not reported: the linter's point tables model no region with an inner
+  loop.
+* Onshape-only, not implemented: a function named as a value ("Cannot reference function X as a
+  variable."), and the regeneration-time parameter contracts (`VolumeAccuracy` must be `HIGH`).
+* The three run-time questions of `tests/onshape/pending/` (case 12 with Monitor, the
+  regeneration halves of checks 14 and 21b): the channel exists now; the probes are not written.
 
 #### Phase 4: not started
 

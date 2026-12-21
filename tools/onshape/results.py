@@ -8,10 +8,15 @@ Layout:
 A run:  date, method ("v4": hand-written notes of the v4 round, kept verbatim in `observed`;
         "harness": tools/onshape, with the file's sha256, `completion` ("settled" and "unchanged"
         are observations; "timeout" and "error" are not), `roundtrip`, `parser_version`, the
-        notices as read and the panel's raw text),
+        notices as read and the panel's raw text;
+        "runtime": the file's bytes committed to a scratch Feature Studio of the verification
+        document and its features inserted in a scratch Part Studio (`runtime_run`), the notices
+        of that Part Studio read after regeneration: `element`, `feature_studio`, `features`,
+        `parts` (the names of the bodies, where a probe reports), `onshapeVersion`),
         header_version, feature_offered, notices.
 A notice: { "stage": "editor" | "runtime", "severity": "warning" | "error" | "info", "line",
-        "col" (null when none was recorded), "message" } — Onshape's text verbatim.
+        "col" (null when none was recorded), "message" } — Onshape's text verbatim; a notice of
+        a run-time record also carries `chain`, the locations Onshape lists for it.
 An expectation: { "line", "col" (Onshape's column where the linter's starts at the same place,
         else null), "severity", "rule", "text" (Onshape's message verbatim) } and, only where the
         linter's wording differs from Onshape's, "linter_text" (what the linter must print instead).
@@ -93,6 +98,51 @@ def harness_run(rec, parser_version=None):
         'raw': rec['raw'],
         'timing': rec['timing'],
     }
+
+
+def runtime_run(rec):
+    """A capture made on a scratch Part Studio's page after regeneration (`driver.mjs` `read()`;
+    the record carries `element`, `feature_studio`, `features`, `parts`, `sha256`) as a run of
+    results.json. The notices are those of the element the capture names: the module's own
+    compile (`stage` "editor": one location, in the Feature Studio) and the rest, read after
+    regeneration and listed with the chain of locations through the inserted feature
+    (`stage` "runtime": what the features threw and the operations reported, and among them the
+    compile's warnings for an inserted feature)."""
+    element = rec['element']
+    notices_ = []
+    for s in rec['sets']:
+        if s['element'] != element:
+            continue
+        for n in s['notices']:
+            stage = 'runtime' if len(n.get('detail') or []) > 1 else 'editor'
+            notices_.append({'stage': stage, 'severity': n['severity'], 'line': n['line'], 'col': n['col'], 'message': n['message'], 'chain': n.get('detail') or []})
+    return {
+        'date': rec['date'],
+        'method': 'runtime',
+        'element': element,
+        'feature_studio': rec.get('feature_studio'),
+        'features': rec.get('features'),
+        'parts': rec.get('parts'),
+        'sha256': rec['sha256'],
+        'completion': rec.get('completion', 'settled'),
+        'parser_version': rec.get('parser_version'),
+        'onshapeVersion': rec.get('onshapeVersion'),
+        'notices': notices_,
+        'raw': rec['raw'],
+    }
+
+
+def merge_runtime(data, name, rec):
+    """Add a run-time capture to the check `name`, whose present bytes it must carry (sha256)."""
+    c = by_file(data).get(name)
+    if c is None:
+        sys.exit('no check %s: merge a harness run of it first' % name)
+    if rec['sha256'] != sha256_file(os.path.join(CHECKS, name)):
+        sys.exit('the capture is not of the present bytes of %s' % name)
+    run = runtime_run(rec)
+    c['runs'] = [r for r in c['runs'] if not (r['method'] == 'runtime' and r['sha256'] == run['sha256'] and r['date'] == run['date'])]
+    # The harness run of the present bytes stays the latest: `verify` reads the file's hash from it.
+    c['runs'].insert(0, run)
 
 
 def new_check(name):

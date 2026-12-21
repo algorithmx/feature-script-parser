@@ -95,3 +95,14 @@ four elements). What it settled:
 So the three run-time observations stay open, and the three rules that need them
 (`missing-conditional-definition-field`, `definition-field-type`, `typecheck-failed`) keep their
 recorded gap.
+
+## The run-time channel of 2026-12-21
+
+Check 55 showed a way to run time that needs no Monitor and no write to Part Studio 1
+(`tools/onshape/README.md`, "Run time without Monitor"): the probe's bytes in a scratch Feature
+Studio of the verification document, its features inserted into a scratch Part Studio, the
+notices panel read after regeneration, the probe reporting through `regenError` and the names of
+the bodies it makes. The three observations above can be taken through it, each as its own probe
+that ends in a `regenError` carrying what was observed; the harness deletes both scratch tabs by
+element id afterwards. What stays out of reach is anything that needs the Part Studio's console
+(`print`), the Monitor pane itself, or a feature in the document's own Part Studio 1.

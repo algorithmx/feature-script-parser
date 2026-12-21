@@ -227,9 +227,10 @@ Phase 5 (Feature, Bounds, and Std Typechecks — feature.rs, bounds.rs, eval.rs)
 ### 6. Status
 
 Recorded as each phase ends; the rounds themselves are in [CHANGELOG.md](CHANGELOG.md). Phases 1
-and 2 are committed (`76dddc7`, `a5ab4aa`), and the first rounds of Phase 3 as five commits
-(`399cf17`, `9e7df01`, `8446b30`, `44a23fa`, `64d60f6`), all on 2026-12-14, after a commit was
-asked for; a round otherwise stays in the working tree until one is.
+and 2 are committed (`76dddc7`, `a5ab4aa`), the first rounds of Phase 3 as five commits
+(`399cf17`, `9e7df01`, `8446b30`, `44a23fa`, `64d60f6`), all on 2026-12-14, and its second, third
+and fourth rounds as three commits (`ad2ed6d`, `6c34c3f`, `316363a`), on 2026-12-21, each after a
+commit was asked for; a round otherwise stays in the working tree until one is.
 
 #### Phase 1: immediate correctness (Layers 2.1, 3.1, 4.1–4.2) — complete (2026-12-13)
 

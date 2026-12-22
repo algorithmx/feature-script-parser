@@ -1,5 +1,6 @@
 //! The one constant folder of the analysis (layer 1): the value of an
-//! expression built from literals, unit constants, arithmetic and constants.
+//! expression built from literals (`undefined` and a member of an enum among
+//! them), unit constants, arithmetic and constants.
 //! It evaluates nothing that can fail or loop: a call has a value only through
 //! `vector`, and a reference cycle is cut.
 //!
@@ -7,7 +8,7 @@
 //! constant reads it here instead of folding on its own.
 
 use crate::ast_util::strip_paren;
-use crate::model::{GKind, Global, ModuleModel};
+use crate::model::{GKind, Global, ModuleModel, NsKind};
 use crate::units::{canonical_unit, DimVec};
 use fs_syntax::ast::{BinaryOp, Expr, ExprKind, UnaryOp};
 
@@ -30,6 +31,14 @@ pub enum ConstValue {
     Vector(Vec<ConstValue>),
     /// An array literal: not a `Vector` until it is made one.
     Array(Vec<ConstValue>),
+    /// A member of an enum the module sees (`BooleanOperationType.UNION`): the
+    /// enum's name and the member's. Not a number: arithmetic on it has no value.
+    Enum {
+        ty: String,
+        member: String,
+    },
+    /// `undefined`.
+    Undefined,
 }
 
 /// What a name is in the scope an expression is read in.
@@ -120,8 +129,28 @@ impl<'m, 'a> ConstEval<'m, 'a> {
                 _ => None,
             },
             ExprKind::Call { callee, args } => self.vector(callee, args, scope, inner),
+            ExprKind::Member { object, name, safe: false } => self.member(object, &name.name, scope),
+            ExprKind::Undefined => Some(ConstValue::Undefined),
             _ => None,
         }
+    }
+
+    /// A member of an enum the module sees: `E.A` of the module, and the
+    /// Standard Library's, plain or through a namespace of it (`Std::E.A`).
+    /// A local of the scope hides the module's enum. An enum of another tab
+    /// of the document (`Tab::E.A`) is not read.
+    fn member(&self, object: &Expr, member: &str, scope: &dyn Fn(&str) -> LocalValue) -> Option<ConstValue> {
+        let enum_name = match &strip_paren(object).kind {
+            ExprKind::Ident(n) if scope(n.as_str()) == LocalValue::None => Some(n.as_str()),
+            ExprKind::Qualified { namespace, name }
+                if self.model.namespaces.get(&namespace.name) == Some(&NsKind::Std) && self.model.ns_has(&namespace.name, &name.name) =>
+            {
+                Some(name.name.as_str())
+            }
+            _ => None,
+        }?;
+        self.model.enum_members(enum_name).filter(|members| members.iter().any(|m| m.as_str() == member))?;
+        Some(ConstValue::Enum { ty: enum_name.to_string(), member: member.to_string() })
     }
 
     /// `vector(x, y)`, `vector(x, y, z)` or `vector(array)`: the Standard
@@ -257,7 +286,7 @@ mod tests {
     use super::*;
     use crate::model::ModuleModel;
 
-    fn value(src: &'static str, e: &str) -> Option<ConstValue> {
+    fn value(src: &str, e: &str) -> Option<ConstValue> {
         let module = fs_syntax::parse_module(src).unwrap();
         let model = ModuleModel::build(&module);
         let expr = fs_syntax::parse_expr(e).unwrap();
@@ -329,5 +358,67 @@ mod tests {
         // Where the module declares neither, they are the Standard Library's.
         assert_eq!(value("", "5 * meter").unwrap().mm(), Some(5000.0));
         assert_eq!(value("", "vector(1, 2)"), Some(ConstValue::Vector(vec![ConstValue::Number(1.0), ConstValue::Number(2.0)])));
+    }
+
+    fn en(ty: &str, member: &str) -> Option<ConstValue> {
+        Some(ConstValue::Enum { ty: ty.to_string(), member: member.to_string() })
+    }
+
+    #[test]
+    fn enum_members_are_values() {
+        let src = "FeatureScript 3132;\nimport(path : \"onshape/std/geometry.fs\", version : \"3132.0\");\nenum E { A, B }\nconst ONE = E.B;\nconst OTHER = 1;\n";
+        assert_eq!(value(src, "E.A"), en("E", "A"));
+        assert_eq!(value(src, "E.B"), en("E", "B"));
+        // A member the enum lacks, an enum the module lacks, and a name that is no enum.
+        assert_eq!(value(src, "E.C"), None);
+        assert_eq!(value(src, "F.A"), None);
+        assert_eq!(value(src, "OTHER.A"), None);
+        // A constant of the module holds the member it was given.
+        assert_eq!(value(src, "ONE"), en("E", "B"));
+        // The Standard Library's enums, plain and through a namespace of it.
+        assert_eq!(value(src, "BooleanOperationType.SUBTRACTION"), en("BooleanOperationType", "SUBTRACTION"));
+        assert_eq!(value(src, "BooleanOperationType.NOPE"), None);
+        assert_eq!(value(src, "EntityType.BODY"), en("EntityType", "BODY"));
+        let ns = "FeatureScript 3132;\nStd::import(path : \"onshape/std/geometry.fs\", version : \"3132.0\");\n";
+        let both = "FeatureScript 3132;\nimport(path : \"onshape/std/geometry.fs\", version : \"3132.0\");\nStd::import(path : \"onshape/std/geometry.fs\", version : \"3132.0\");\n";
+        assert_eq!(value(both, "Std::BooleanOperationType.SUBTRACTION"), en("BooleanOperationType", "SUBTRACTION"));
+        assert_eq!(value(both, "Std::BooleanOperationType.NOPE"), None);
+        assert_eq!(value(both, "Nope::BooleanOperationType.SUBTRACTION"), None);
+        // An enum the module's imports do not bring in is not read. `enum_members`
+        // answers for the plain scope, so a namespace of the Standard Library
+        // alone leaves the member unread (as the operation pass reads it today).
+        assert_eq!(value("FeatureScript 3132;\n", "BooleanOperationType.SUBTRACTION"), None);
+        assert_eq!(value(ns, "Std::BooleanOperationType.SUBTRACTION"), None);
+        // A local of the scope hides the module's enum.
+        let module = fs_syntax::parse_module(src).unwrap();
+        let model = ModuleModel::build(&module);
+        let expr = fs_syntax::parse_expr("E.A").unwrap();
+        let local = |n: &str| if n == "E" { LocalValue::Shadowed } else { LocalValue::None };
+        assert_eq!(ConstEval::new(&model).value_in(&expr, &local), None);
+        // `?.` is not read.
+        assert_eq!(value(src, "E?.A"), None);
+    }
+
+    #[test]
+    fn undefined_is_a_value_that_arithmetic_refuses() {
+        assert_eq!(value("", "undefined"), Some(ConstValue::Undefined));
+        assert_eq!(value("", "[undefined, 1]"), Some(ConstValue::Array(vec![ConstValue::Undefined, ConstValue::Number(1.0)])));
+        // Neither an enum member nor `undefined` is a number, a length or a point.
+        assert_eq!(en("E", "A").unwrap().mm(), None);
+        assert_eq!(ConstValue::Undefined.mm(), None);
+        let src = "FeatureScript 3132;\nimport(path : \"onshape/std/geometry.fs\", version : \"3132.0\");\nenum E { A }\n";
+        for e in [
+            "-undefined",
+            "undefined + 1",
+            "!undefined",
+            "-E.A",
+            "E.A + 1",
+            "E.A ~ \"x\"",
+            "1 * undefined",
+            "[1, 2] as Vector + E.A",
+            "E.A == E.B",
+        ] {
+            assert_eq!(value(src, e), None, "{e}");
+        }
     }
 }

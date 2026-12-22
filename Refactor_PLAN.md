@@ -229,8 +229,11 @@ Phase 5 (Feature, Bounds, and Std Typechecks — feature.rs, bounds.rs, eval.rs)
 Recorded as each phase ends; the rounds themselves are in [CHANGELOG.md](CHANGELOG.md). Phases 1
 and 2 are committed (`76dddc7`, `a5ab4aa`), the first rounds of Phase 3 as five commits
 (`399cf17`, `9e7df01`, `8446b30`, `44a23fa`, `64d60f6`), all on 2026-12-14, and its second, third
-and fourth rounds as three commits (`ad2ed6d`, `6c34c3f`, `316363a`), on 2026-12-21, each after a
-commit was asked for; a round otherwise stays in the working tree until one is.
+and fourth rounds as three commits (`ad2ed6d`, `6c34c3f`, `316363a`), on 2026-12-21; its fifth
+round as eleven commits, one per step (`f9fb6f9`, `68d116e`, `ce1b802`, `c5c6337`, `3326c67`,
+`29188d7`, `4489728`, `4e5a05d`, `8287850`, `afbd9bb`, `66cebad`), on 2026-12-22; each after a
+commit was asked for, and none pushed; a round otherwise stays in the working tree until one
+is asked for.
 
 #### Phase 1: immediate correctness (Layers 2.1, 3.1, 4.1–4.2) — complete (2026-12-13)
 
@@ -510,8 +513,10 @@ changes the least behaviour:
    check (`c6_pipe_bounds.fs`). The bounds pass validates a site at the call itself.
 4. The `FunctionDimSummaries` return is removed (decision 4).
 5. The corpus did not move (decision 5): no baseline was advanced.
-6. Commits: the owner's answer is pending. Each step's change is saved under `runs/p3/` as a
-   cumulative patch (`step-NN.patch`) and as its own (`step-NN.only.patch`), with its gate log.
+6. Commits: asked for on 2026-12-22, after the round was recorded. Each step is one commit on
+   `master` in the order above, and each passed the quick gate on its own tree as the step
+   ended (the gate logs are `runs/p3/gate-NN.log`); the patches they were split from are
+   `runs/p3/step-NN.patch`, each step's own `runs/p3/step-NN.only.patch`. Nothing is pushed.
 
 Carried over from this round:
 

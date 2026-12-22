@@ -1036,8 +1036,9 @@ the sign-in page at every look of the session.
   not see it as the library's; the one-helper rule's third copy, in `helper_summaries`), and a
   callee in parentheses in a precondition, read by the facts and by neither other pass.
 * A predicate body with `return` (above).
-* Whether to commit after each step: the owner's answer is pending. Each step's change is under
-  `runs/p3/` as a cumulative patch and as its own, with its gate log.
+* The commits were asked for after the round was recorded: each step is one commit on `master`
+  (`f9fb6f9` to `66cebad`, then this record), and nothing is pushed. The patches they were
+  split from and the gate log of each step are under `runs/p3/`.
 
 ### Verification
 

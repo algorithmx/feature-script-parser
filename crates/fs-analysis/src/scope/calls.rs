@@ -143,11 +143,12 @@ impl Resolver<'_, '_> {
         }
         // The bounds of a quantity parameter in a feature precondition are
         // analysed by the bounds pass with Onshape's messages, and a spec map
-        // is accepted there without its tag (checks 16b [D], 16c [L]): outside
-        // a precondition the untagged map fails at runtime, as before.
-        if self.pred_ctx == Some(PredCtx::FeaturePrecondition) && ns.is_none() && args.len() == 2 {
+        // is accepted there without its tag (checks 16b [D], 16c [L]; through
+        // a pipe, whose receiver is the parameter, check 56b): outside a
+        // precondition the untagged map fails at runtime, as before.
+        if self.pred_ctx == Some(PredCtx::FeaturePrecondition) && ns.is_none() && all_args.len() == 2 {
             if let Some(kind) = crate::bounds::bound_kind_for_predicate(name) {
-                if let Some(second) = args.get(1) {
+                if let Some(second) = all_args.get(1) {
                     if crate::bounds::is_spec_map(self.model, second, kind) {
                         return;
                     }

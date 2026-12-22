@@ -10,7 +10,7 @@ with the account's parser at 3149 and read the same (`PROBE.md`).
   `apply_version.sh` (stamps a `FeatureScript` version into copies for pasting) and
   `tools/` (`gen.py` regenerates the cases and the manifest from `cases_[abc].py`;
   `build_results_csv.py` builds `results.csv` from the batch notes).
-* `checks/`: one file per question about Onshape's behaviour (94 files: 70 after the
+* `checks/`: one file per question about Onshape's behaviour (95 files: 70 after the
   v6 round — 62 re-captured with their final header, then 43 `call-arity` on a std `const`
   function literal, 44 the valid lookup-table form, 45 the import of a Part Studio, and
   46–46e the import of another tab of the document, plain, namespaced and as an enum
@@ -19,9 +19,10 @@ with the account's parser at 3149 and read the same (`PROBE.md`).
   the session of 2026-12-21, a declaration beside an import of the same name: the matrix of
   declaration kinds, the version of the import, the members of such an enum, the notices at the
   uses of the name, and `var` at the top level, and check 55 of that session, the first run-time
-  record: what regeneration makes of profiles that touch; checks 56, 57, 58 and 58b of the
-  session of 2026-12-22: a pipe's bound spec, a nested function's parameters at the outer calls,
-  a predicate whose body draws, and `return` in a predicate),
+  record: what regeneration makes of profiles that touch; checks 56, 56b, 57, 58 and 58b of
+  the session of 2026-12-22: a pipe's bound spec, named and inline, then each bad form through a
+  pipe, a nested function's parameters at the outer calls, a predicate whose body draws, and
+  `return` in a predicate),
   each
   with its header (`// CHECK`, `// WHY`, the linter's state before the check, `// OBSERVE`,
   the final `// LINTER:` / `// DECISION:`), `results.json` (every run with the file's sha256

@@ -24,7 +24,7 @@
 //! | situation | message | marker |
 //! |---|---|---|
 //! | bounds argument is not a map | `Expected bounds to be a map` | the argument, or the initializer of the constant it names |
-//! | first entry is not a valid unit range | `Expected a range` | the call |
+//! | first entry is not a valid unit range | `Expected a range` | the call, or the pipe from its receiver (check 56b) |
 //! | key `"min"` / `"max"` | `min and max no longer allowed (see valueBounds.fs documentation)` | the key |
 //! | another key that is not a unit | `Only a unit or (unitless) allowed as a bounds map key` | the key |
 //! | first value is not an array | `First map entry must have a min and a max` | the value |
@@ -53,13 +53,15 @@
 //! not known to be wrong.
 //!
 //! The calls that are validated are the quantity specifications among the
-//! sites the precondition facts record ([`crate::facts_ir::PreconditionFacts`]):
-//! as Onshape 3132's analysis reads them, at the call itself -- not through a
-//! pipe, whose form waits for its Onshape check -- and not in the body of a
+//! sites the precondition facts record ([`crate::facts_ir::PreconditionFacts`]),
+//! as Onshape's analysis reads them: at the call itself or through a pipe,
+//! whose receiver is its first argument (Onshape 3149, checks 56 and 56b:
+//! `definition.p->isLength(B)` earns the notices of `isLength(definition.p, B)`,
+//! "Expected a range" where the pipe begins), and not in the body of a
 //! predicate of the module that the precondition calls.
 
 use crate::const_eval::{ConstEval, LocalValue};
-use crate::facts_ir::{PreconditionFacts, SpecKind};
+use crate::facts_ir::{Call, PreconditionFacts, SpecKind};
 use crate::model::ModuleModel;
 pub use crate::units::{unit_dim, DimVec, UNITS};
 use crate::Finding;
@@ -132,20 +134,22 @@ pub fn check(module: &Module, model: &ModuleModel, facts: &PreconditionFacts, ou
         }
         let Some(facts) = facts.of(sig) else { continue };
         for site in facts.specs() {
-            // The call as the analysis reads it: `isLength(definition.p, B)` at the
-            // call itself, so not a pipe.
-            let ExprKind::Call { callee, args } = &site.spec.kind else { continue };
+            // The call as the analysis reads it: `isLength(definition.p, B)`, or the
+            // same through a pipe, `definition.p->isLength(B)`, whose receiver is
+            // the first argument (check 56b). "Expected a range" is reported at
+            // the specification: the call, or the pipe from its receiver.
+            let Some((callee, args)) = Call::parts(site.spec) else { continue };
             let SpecKind::Quantity { predicate, bounds: Some(arg) } = site.kind else { continue };
             // A callee in parentheses is not read; nor is a specification the
-            // precondition reaches through the body of a predicate of the
-            // module, nor one of an element of an array parameter itself.
-            let (Some(_), false, None) = (site.param, site.elem && site.member.is_none(), site.through) else { continue };
-            if !matches!(callee.kind, ExprKind::Ident(_)) {
+            // precondition reaches through the body of a predicate of the module.
+            if !matches!(callee.kind, ExprKind::Ident(_)) || site.through.is_some() {
                 continue;
             }
             let Some(kind) = bound_kind_for_predicate(predicate) else { continue };
-            // Only `Q(definition.x, ...)`: the messages are prefixed with the parameter, as it is written.
-            let Some(param) = args.first().and_then(parameter_ref) else { continue };
+            // Only `Q(definition.x, ...)`, as it is written: the messages are prefixed
+            // with the parameter. The loop variable over an array parameter, a bare
+            // name, is no `definition.x`: its sites are not read.
+            let Some(param) = args.first().copied().and_then(parameter_ref) else { continue };
             let prefix = format!("{param}: ");
             match resolve(model, arg, kind, |n| model.effective_global(n).and_then(|g| g.init)) {
                 BoundsArg::Map { entries, spec_site } => {

@@ -22796,7 +22796,7 @@ Monitor
 
 `56-pipe-bound-spec.fs`
 
-Verdict (v4): DECIDES decision 3 of PHASE3_PLAN.md: Onshape analyses a pipe's bound spec as a call's (one notice per use, with the parameter's prefix). The bounds pass is to validate the pipe sites; until it does, the two pipe uses are the linter's gap on this text.
+Verdict (v4): DECIDES decision 3 of PHASE3_PLAN.md: Onshape analyses a pipe's bound spec as a call's (one notice per use, with the parameter's prefix). The bounds pass validates the pipe sites (the second half of step 7b); check 56b records each bad form through a pipe.
 
 | stage | line:col | Onshape | notice | harness 2026-12-22 |
 |---|---|---|---|---|
@@ -22810,11 +22810,98 @@ The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly thes
 | # | linter severity | rule | line:col (Onshape) | Onshape text | note |
 |---|---|---|---|---|---|
 | 1 | error | `bound-spec-shape` | 4:48 | definition.other: Only the first map entry may have a min and a max |  |
-| 2 | error | `precondition-analysis-failed` | 28:14 | Nonconforming feature function 'chk56': precondition analysis failed |  |
+| 2 | error | `bound-spec-shape` | 4:48 | definition.wall: Only the first map entry may have a min and a max |  |
+| 3 | error | `precondition-analysis-failed` | 28:14 | Nonconforming feature function 'chk56': precondition analysis failed |  |
+| 4 | error | `bound-spec-shape` | 32:69 | definition.inline: Only the first map entry may have a min and a max |  |
 
 ### harness run 2026-12-22 (parser 3149)
 
 completion `settled`, buffer round-trip exact, sha256 `fb6821154765…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+definition.wall: Only the first map entry may have a min and a max
+
+		4:48   	
+Feature Studio 1
+	
+	
+definition.other: Only the first map entry may have a min and a max
+
+		4:48   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk56': precondition analysis failed
+
+		28:14   	
+Feature Studio 1
+	
+	
+definition.inline: Only the first map entry may have a min and a max
+
+		32:69   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+### harness run 2026-12-22 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `6947c857e441…`.
 
 <details><summary>notices panel, raw text</summary>
 
@@ -23063,6 +23150,193 @@ FeatureScript notices
 Return statements are not allowed within predicates or preconditions.
 
 		20:5   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 56b each bad form of a bound spec through a pipe, and the good ones (3132)
+
+`56b-pipe-bound-spec-forms.fs`
+
+Verdict (v4): DECIDES the second half of step 7b of PHASE3_PLAN.md: through a pipe Onshape reports what it reports at a call, marker for marker, and nothing for a good spec without its tag. The bounds pass validates the pipe sites; the call check leaves a pipe's spec to it as it leaves a call's. The notice for a pipe without bounds carries the prefix of the parameter before it, as the linter's `quantity-missing-bounds` text names the parameter instead.
+
+| stage | line:col | Onshape | notice | harness 2026-12-22 |
+|---|---|---|---|---|
+| editor | 29:14 | warning | Nonconforming feature function 'chk56b': precondition analysis failed | ● |
+| editor | 32:33 | warning | definition.pA: Expected bounds to be a map | ● |
+| editor | 32:9 | warning | definition.pA: Expected a range | ● |
+| editor | 33:35 | warning | definition.pB: Only a unit or (unitless) allowed as a bounds map key | ● |
+| editor | 33:9 | warning | definition.pB: Expected a range | ● |
+| editor | 34:45 | warning | definition.pC: First map entry must have a min and a max | ● |
+| editor | 34:9 | warning | definition.pC: Expected a range | ● |
+| editor | 35:45 | warning | definition.pD: Min should not be greater than the default | ● |
+| editor | 35:9 | warning | definition.pD: Expected a range | ● |
+| editor | 36:35 | warning | definition.pE: min and max no longer allowed (see valueBounds.fs documentation) | ● |
+| editor | 36:9 | warning | definition.pE: Expected a range | ● |
+| editor | 37:9 | warning | definition.pE: Expected two arguments to function, the parameter id and the bounds | ● |
+| editor | 41:33 | warning | definition.pH: Expected bounds to be a map | ● |
+| editor | 41:9 | warning | definition.pH: Expected a range | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `precondition-analysis-failed` | 29:14 | Nonconforming feature function 'chk56b': precondition analysis failed |  |
+| 2 | error | `bound-spec-shape` | 32:9 | definition.pA: Expected a range |  |
+| 3 | error | `bound-spec-bounds-not-map` | 32:33 | definition.pA: Expected bounds to be a map |  |
+| 4 | error | `bound-spec-shape` | 33:9 | definition.pB: Expected a range |  |
+| 5 | error | `bound-spec-shape` | 33:35 | definition.pB: Only a unit or (unitless) allowed as a bounds map key |  |
+| 6 | error | `bound-spec-shape` | 34:9 | definition.pC: Expected a range |  |
+| 7 | error | `bound-spec-shape` | 34:45 | definition.pC: First map entry must have a min and a max |  |
+| 8 | error | `bound-spec-shape` | 35:9 | definition.pD: Expected a range |  |
+| 9 | error | `bound-spec-range` | 35:45 | definition.pD: Min should not be greater than the default |  |
+| 10 | error | `bound-spec-legacy-minmax` | 36:9 | definition.pE: Expected a range |  |
+| 11 | error | `bound-spec-legacy-minmax` | 36:35 | definition.pE: min and max no longer allowed (see valueBounds.fs documentation) |  |
+| 12 | error | `quantity-missing-bounds` | 37:9 | definition.pE: Expected two arguments to function, the parameter id and the bounds | linter wording: `Expected two arguments to function, the parameter id and the bounds (`isLength` parameter `pF` needs a `LengthBoundSpec`)` … |
+| 13 | error | `bound-spec-shape` | 41:9 | definition.pH: Expected a range |  |
+| 14 | error | `bound-spec-bounds-not-map` | 41:33 | definition.pH: Expected bounds to be a map |  |
+
+### harness run 2026-12-22 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `799eeebdcab0…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Nonconforming feature function 'chk56b': precondition analysis failed
+
+		29:14   	
+Feature Studio 1
+	
+	
+definition.pA: Expected bounds to be a map
+
+		32:33   	
+Feature Studio 1
+	
+	
+definition.pA: Expected a range
+
+		32:9   	
+Feature Studio 1
+	
+	
+definition.pB: Only a unit or (unitless) allowed as a bounds map key
+
+		33:35   	
+Feature Studio 1
+	
+	
+definition.pB: Expected a range
+
+		33:9   	
+Feature Studio 1
+	
+	
+definition.pC: First map entry must have a min and a max
+
+		34:45   	
+Feature Studio 1
+	
+	
+definition.pC: Expected a range
+
+		34:9   	
+Feature Studio 1
+	
+	
+definition.pD: Min should not be greater than the default
+
+		35:45   	
+Feature Studio 1
+	
+	
+definition.pD: Expected a range
+
+		35:9   	
+Feature Studio 1
+	
+	
+definition.pE: min and max no longer allowed (see valueBounds.fs documentation)
+
+		36:35   	
+Feature Studio 1
+	
+	
+definition.pE: Expected a range
+
+		36:9   	
+Feature Studio 1
+	
+	
+definition.pE: Expected two arguments to function, the parameter id and the bounds
+
+		37:9   	
+Feature Studio 1
+	
+	
+definition.pH: Expected bounds to be a map
+
+		41:33   	
+Feature Studio 1
+	
+	
+definition.pH: Expected a range
+
+		41:9   	
 Feature Studio 1
 Monitor
   Part Studio 1

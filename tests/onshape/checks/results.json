@@ -42901,14 +42901,28 @@
      "text": "definition.other: Only the first map entry may have a min and a max"
     },
     {
+     "line": 4,
+     "col": 48,
+     "severity": "error",
+     "rule": "bound-spec-shape",
+     "text": "definition.wall: Only the first map entry may have a min and a max"
+    },
+    {
      "line": 28,
      "col": 14,
      "severity": "error",
      "rule": "precondition-analysis-failed",
      "text": "Nonconforming feature function 'chk56': precondition analysis failed"
+    },
+    {
+     "line": 32,
+     "col": 69,
+     "severity": "error",
+     "rule": "bound-spec-shape",
+     "text": "definition.inline: Only the first map entry may have a min and a max"
     }
    ],
-   "verdict": "DECIDES decision 3 of PHASE3_PLAN.md: Onshape analyses a pipe's bound spec as a call's (one notice per use, with the parameter's prefix). The bounds pass is to validate the pipe sites; until it does, the two pipe uses are the linter's gap on this text.",
+   "verdict": "DECIDES decision 3 of PHASE3_PLAN.md: Onshape analyses a pipe's bound spec as a call's (one notice per use, with the parameter's prefix). The bounds pass validates the pipe sites (the second half of step 7b); check 56b records each bad form through a pipe.",
    "runs": [
     {
      "date": "2026-12-22T13:18:02.261Z",
@@ -43037,6 +43051,131 @@
       "replies": 10,
       "requestAfterMs": 505,
       "sinceEndMs": 1619
+     }
+    },
+    {
+     "date": "2026-12-22T14:03:10.131Z",
+     "method": "harness",
+     "sha256": "6947c857e441e467558ea4c5077f352acc4f5935590382689f39b7e25922468e",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 4,
+       "col": 48,
+       "message": "definition.wall: Only the first map entry may have a min and a max"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 4,
+       "col": 48,
+       "message": "definition.other: Only the first map entry may have a min and a max"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 28,
+       "col": 14,
+       "message": "Nonconforming feature function 'chk56': precondition analysis failed"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 32,
+       "col": 69,
+       "message": "definition.inline: Only the first map entry may have a min and a max"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\ndefinition.wall: Only the first map entry may have a min and a max\n\n\t\t4:48   \t\nFeature Studio 1\n\t\n\t\ndefinition.other: Only the first map entry may have a min and a max\n\n\t\t4:48   \t\nFeature Studio 1\n\t\n\t\nNonconforming feature function 'chk56': precondition analysis failed\n\n\t\t28:14   \t\nFeature Studio 1\n\t\n\t\ndefinition.inline: Only the first map entry may have a min and a max\n\n\t\t32:69   \t\nFeature Studio 1\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2558,
+      "endAfterMs": 1236,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         205,
+         19
+        ],
+        [
+         220,
+         265
+        ],
+        [
+         229,
+         257
+        ],
+        [
+         855,
+         59
+        ],
+        [
+         859,
+         2884
+        ],
+        [
+         870,
+         64
+        ],
+        [
+         871,
+         12
+        ],
+        [
+         1080,
+         255
+        ],
+        [
+         1185,
+         49
+        ],
+        [
+         1203,
+         1189
+        ],
+        [
+         1214,
+         775
+        ],
+        [
+         1236,
+         83
+        ],
+        [
+         1236,
+         19
+        ]
+       ],
+       "out": [
+        [
+         6,
+         93
+        ],
+        [
+         7,
+         85
+        ],
+        [
+         588,
+         2958
+        ],
+        [
+         859,
+         83
+        ]
+       ]
+      },
+      "inFrames": 13,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 588,
+      "sinceEndMs": 1322
      }
     }
    ]
@@ -43376,6 +43515,315 @@
       "replies": 11,
       "requestAfterMs": 514,
       "sinceEndMs": 1559
+     }
+    }
+   ]
+  },
+  {
+   "id": "56b",
+   "file": "56b-pipe-bound-spec-forms.fs",
+   "title": "each bad form of a bound spec through a pipe, and the good ones",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 29,
+     "col": 14,
+     "severity": "error",
+     "rule": "precondition-analysis-failed",
+     "text": "Nonconforming feature function 'chk56b': precondition analysis failed"
+    },
+    {
+     "line": 32,
+     "col": 9,
+     "severity": "error",
+     "rule": "bound-spec-shape",
+     "text": "definition.pA: Expected a range"
+    },
+    {
+     "line": 32,
+     "col": 33,
+     "severity": "error",
+     "rule": "bound-spec-bounds-not-map",
+     "text": "definition.pA: Expected bounds to be a map"
+    },
+    {
+     "line": 33,
+     "col": 9,
+     "severity": "error",
+     "rule": "bound-spec-shape",
+     "text": "definition.pB: Expected a range"
+    },
+    {
+     "line": 33,
+     "col": 35,
+     "severity": "error",
+     "rule": "bound-spec-shape",
+     "text": "definition.pB: Only a unit or (unitless) allowed as a bounds map key"
+    },
+    {
+     "line": 34,
+     "col": 9,
+     "severity": "error",
+     "rule": "bound-spec-shape",
+     "text": "definition.pC: Expected a range"
+    },
+    {
+     "line": 34,
+     "col": 45,
+     "severity": "error",
+     "rule": "bound-spec-shape",
+     "text": "definition.pC: First map entry must have a min and a max"
+    },
+    {
+     "line": 35,
+     "col": 9,
+     "severity": "error",
+     "rule": "bound-spec-shape",
+     "text": "definition.pD: Expected a range"
+    },
+    {
+     "line": 35,
+     "col": 45,
+     "severity": "error",
+     "rule": "bound-spec-range",
+     "text": "definition.pD: Min should not be greater than the default"
+    },
+    {
+     "line": 36,
+     "col": 9,
+     "severity": "error",
+     "rule": "bound-spec-legacy-minmax",
+     "text": "definition.pE: Expected a range"
+    },
+    {
+     "line": 36,
+     "col": 35,
+     "severity": "error",
+     "rule": "bound-spec-legacy-minmax",
+     "text": "definition.pE: min and max no longer allowed (see valueBounds.fs documentation)"
+    },
+    {
+     "line": 37,
+     "col": 9,
+     "severity": "error",
+     "rule": "quantity-missing-bounds",
+     "text": "definition.pE: Expected two arguments to function, the parameter id and the bounds",
+     "linter_text": "Expected two arguments to function, the parameter id and the bounds (`isLength` parameter `pF` needs a `LengthBoundSpec`)"
+    },
+    {
+     "line": 41,
+     "col": 9,
+     "severity": "error",
+     "rule": "bound-spec-shape",
+     "text": "definition.pH: Expected a range"
+    },
+    {
+     "line": 41,
+     "col": 33,
+     "severity": "error",
+     "rule": "bound-spec-bounds-not-map",
+     "text": "definition.pH: Expected bounds to be a map"
+    }
+   ],
+   "verdict": "DECIDES the second half of step 7b of PHASE3_PLAN.md: through a pipe Onshape reports what it reports at a call, marker for marker, and nothing for a good spec without its tag. The bounds pass validates the pipe sites; the call check leaves a pipe's spec to it as it leaves a call's. The notice for a pipe without bounds carries the prefix of the parameter before it, as the linter's `quantity-missing-bounds` text names the parameter instead.",
+   "runs": [
+    {
+     "date": "2026-12-22T14:03:13.104Z",
+     "method": "harness",
+     "sha256": "799eeebdcab09d404d4ac645e965a3ab6f3d92c82838209ec71512f24847c381",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 29,
+       "col": 14,
+       "message": "Nonconforming feature function 'chk56b': precondition analysis failed"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 32,
+       "col": 33,
+       "message": "definition.pA: Expected bounds to be a map"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 32,
+       "col": 9,
+       "message": "definition.pA: Expected a range"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 33,
+       "col": 35,
+       "message": "definition.pB: Only a unit or (unitless) allowed as a bounds map key"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 33,
+       "col": 9,
+       "message": "definition.pB: Expected a range"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 34,
+       "col": 45,
+       "message": "definition.pC: First map entry must have a min and a max"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 34,
+       "col": 9,
+       "message": "definition.pC: Expected a range"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 35,
+       "col": 45,
+       "message": "definition.pD: Min should not be greater than the default"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 35,
+       "col": 9,
+       "message": "definition.pD: Expected a range"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 36,
+       "col": 35,
+       "message": "definition.pE: min and max no longer allowed (see valueBounds.fs documentation)"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 36,
+       "col": 9,
+       "message": "definition.pE: Expected a range"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 37,
+       "col": 9,
+       "message": "definition.pE: Expected two arguments to function, the parameter id and the bounds"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 41,
+       "col": 33,
+       "message": "definition.pH: Expected bounds to be a map"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 41,
+       "col": 9,
+       "message": "definition.pH: Expected a range"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nNonconforming feature function 'chk56b': precondition analysis failed\n\n\t\t29:14   \t\nFeature Studio 1\n\t\n\t\ndefinition.pA: Expected bounds to be a map\n\n\t\t32:33   \t\nFeature Studio 1\n\t\n\t\ndefinition.pA: Expected a range\n\n\t\t32:9   \t\nFeature Studio 1\n\t\n\t\ndefinition.pB: Only a unit or (unitless) allowed as a bounds map key\n\n\t\t33:35   \t\nFeature Studio 1\n\t\n\t\ndefinition.pB: Expected a range\n\n\t\t33:9   \t\nFeature Studio 1\n\t\n\t\ndefinition.pC: First map entry must have a min and a max\n\n\t\t34:45   \t\nFeature Studio 1\n\t\n\t\ndefinition.pC: Expected a range\n\n\t\t34:9   \t\nFeature Studio 1\n\t\n\t\ndefinition.pD: Min should not be greater than the default\n\n\t\t35:45   \t\nFeature Studio 1\n\t\n\t\ndefinition.pD: Expected a range\n\n\t\t35:9   \t\nFeature Studio 1\n\t\n\t\ndefinition.pE: min and max no longer allowed (see valueBounds.fs documentation)\n\n\t\t36:35   \t\nFeature Studio 1\n\t\n\t\ndefinition.pE: Expected a range\n\n\t\t36:9   \t\nFeature Studio 1\n\t\n\t\ndefinition.pE: Expected two arguments to function, the parameter id and the bounds\n\n\t\t37:9   \t\nFeature Studio 1\n\t\n\t\ndefinition.pH: Expected bounds to be a map\n\n\t\t41:33   \t\nFeature Studio 1\n\t\n\t\ndefinition.pH: Expected a range\n\n\t\t41:9   \t\nFeature Studio 1\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2505,
+      "endAfterMs": 589,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         247,
+         263
+        ],
+        [
+         294,
+         257
+        ],
+        [
+         366,
+         60
+        ],
+        [
+         366,
+         12
+        ],
+        [
+         575,
+         3461
+        ],
+        [
+         587,
+         64
+        ],
+        [
+         587,
+         49
+        ],
+        [
+         588,
+         1495
+        ],
+        [
+         589,
+         2315
+        ],
+        [
+         589,
+         83
+        ],
+        [
+         589,
+         19
+        ],
+        [
+         782,
+         255
+        ],
+        [
+         2218,
+         19
+        ]
+       ],
+       "out": [
+        [
+         4,
+         91
+        ],
+        [
+         5,
+         85
+        ],
+        [
+         112,
+         3596
+        ],
+        [
+         575,
+         83
+        ],
+        [
+         2002,
+         28
+        ]
+       ]
+      },
+      "inFrames": 13,
+      "outFrames": 5,
+      "phase": "settled",
+      "replies": 13,
+      "requestAfterMs": 112,
+      "sinceEndMs": 1916
      }
     }
    ]

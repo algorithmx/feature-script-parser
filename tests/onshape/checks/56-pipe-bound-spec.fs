@@ -13,16 +13,16 @@ const BAD_56 = { (meter) : [0, 1, 2], (inch) : [1, 2, 3] } as LengthBoundSpec;
 //          prefix (`definition.wall` is the pipe, `definition.other` the call); at the pipe that
 //          carries its bad spec inline: a notice with the prefix `definition.inline` or nothing;
 //          "Nonconforming feature function" for the feature; nothing at the pipe with GOOD_56.
-// LINTER: `bound-spec-shape` "definition.other: Only the first map entry may have a min and a
-//         max" at the initializer of BAD_56, for the call alone; nothing at the pipe that uses
-//         BAD_56; at the inline spec of the other pipe an info, "value only: Onshape 3132 accepts
-//         a spec it does not use as bounds"; and the summary `precondition-analysis-failed` on the
-//         feature's line.
+// LINTER: the four notices of Onshape's run, at their positions: `bound-spec-shape` at the
+//         initializer of BAD_56 for `definition.wall` (the pipe) and for `definition.other` (the
+//         call), `bound-spec-shape` at the inline spec of the other pipe for `definition.inline`,
+//         and the summary `precondition-analysis-failed` on the feature's line; nothing at the
+//         pipe with GOOD_56, and no "value only" info.
 // DECISION: Onshape analyses a pipe's bound spec as it analyses a call's: at a named spec's
 //           initializer one notice per use, at an inline spec one, each with the parameter's
-//           prefix. The bounds pass is to validate the pipe sites the precondition facts record,
-//           as it validates the calls (the second half of step 7b of PHASE3_PLAN.md); until it
-//           does, the two pipe uses and the "value only" info are the linter's gap on this text.
+//           prefix. The bounds pass validates the pipe sites the precondition facts record as it
+//           validates the calls (the second half of step 7b of PHASE3_PLAN.md); check 56b records
+//           each bad form through a pipe, marker for marker.
 
 annotation { "Feature Type Name" : "ZZ chk56 pipe bounds" }
 export const chk56 = defineFeature(function(context is Context, id is Id, definition is map)

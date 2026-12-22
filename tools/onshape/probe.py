@@ -171,12 +171,16 @@ FINDINGS = """## Findings (2026-12-07)
   that session's alone, and a later signed-out session stops again.
 * **The account's parser is 3149 still** (Onshape build `1.225.1002124`): D5 did not apply and no recorded check
   was re-run. The document holds its 30 elements, and Feature Studio 1's committed source is the last session's
-  (microversion `cba4dd6c6b62c2fa490cf0b9`, 34386 bytes). Four checks were added, 56, 57, 58 and 58b, all buffer
-  runs: no write.
-* **A pipe's bound spec is analysed as a call's** (check 56): `definition.wall->isLength(BAD)` earns
+  (microversion `cba4dd6c6b62c2fa490cf0b9`, 34386 bytes). Five checks were added, 56, 56b, 57, 58 and 58b,
+  all buffer runs: no write.
+* **A pipe's bound spec is analysed as a call's** (checks 56, 56b): `definition.wall->isLength(BAD)` earns
   "definition.wall: Only the first map entry may have a min and a max" at the constant's initializer, beside the
   call's "definition.other: ...", and a bad spec written inline through a pipe earns the same at its own position.
-  The bounds pass is to validate the pipe sites the precondition facts record.
+  Each bad form through a pipe earns the message of its form at the part of the spec it names, and "Expected a
+  range" where the pipe begins, as at a call; a good spec without its tag shows nothing, as at a call. A pipe
+  without bounds earns "Expected two arguments to function, the parameter id and the bounds" with the prefix of
+  the parameter declared before it. The bounds pass validates the pipe sites the precondition facts record, and
+  the call check leaves a pipe's spec to it as it leaves a call's.
 * **A nested function's parameters do not shadow in the body that holds it** (check 57): with
   `const unused = function(skLineSegment, vector) { ... }` declared in a body, the outer body's
   `skLineSegment(...)` and `vector(...)` show nothing. The chain checks are to resolve their callees through the

@@ -6,6 +6,7 @@
 //! heuristic near-miss suggestions, and the lifecycle of a body
 //! (`invalid-operation-body-query`: a body that stopped existing is not found).
 
+use crate::const_eval::{ConstEval, ConstValue, LocalValue};
 use crate::facts_ir::CallGraph;
 use crate::model::{GKind, ModuleModel, NsKind};
 use crate::Finding;
@@ -227,20 +228,18 @@ struct CreatedSite {
     span: Span,
 }
 
+/// A value as the operation pass reads it. What the constant folder computes
+/// is [`StaticVal::Const`]; the other variants are what only this pass reads.
 #[derive(Clone, Debug)]
 enum StaticVal {
     Unknown,
     Var(VarId),
-    Str(String),
-    Bool(bool),
+    /// A literal, arithmetic or a constant the folder reads (`ConstEval`): a
+    /// number, a string, a boolean, `undefined`, an enum member.
+    Const(ConstValue),
     Context,
-    Undefined,
     /// `arr[0]` for a local array `arr`.
     ArrayFirst(String),
-    EnumMember {
-        enum_name: String,
-        member: String,
-    },
     Id(IdKey),
     Query(SymbolicQuery),
 }
@@ -253,12 +252,13 @@ impl StaticVal {
         }
     }
 
+    /// `false` or `undefined`: the field is off.
     fn is_absent_or_false(&self) -> bool {
-        matches!(self, Self::Bool(false) | Self::Undefined)
+        matches!(self, Self::Const(ConstValue::Bool(false) | ConstValue::Undefined))
     }
 
     fn is_enum(&self, expected_enum: &str, expected_member: &str) -> bool {
-        matches!(self, Self::EnumMember { enum_name, member } if enum_name == expected_enum && member == expected_member)
+        matches!(self, Self::Const(ConstValue::Enum { ty, member }) if ty == expected_enum && member == expected_member)
     }
 }
 
@@ -553,82 +553,76 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
         }
     }
 
+    /// The value of `expr` where the body stands: what the constant folder
+    /// reads (a literal, arithmetic, a constant of the module or of the body's
+    /// scope, an enum member), else what only this pass reads
+    /// ([`Self::eval_symbolic`]).
     fn eval_val(&self, expr: &Expr) -> StaticVal {
-        self.eval_val_depth(expr, &mut HashSet::new(), 0)
+        self.eval_val_at(expr, 0)
     }
 
-    fn eval_val_depth(&self, expr: &Expr, resolving_globals: &mut HashSet<String>, depth: u32) -> StaticVal {
+    fn eval_val_at(&self, expr: &Expr, depth: u32) -> StaticVal {
+        if let Some(value) = ConstEval::new(self.model).value_in(expr, &|name| self.local_value(name)) {
+            return StaticVal::Const(value);
+        }
+        self.eval_symbolic(expr, depth)
+    }
+
+    /// What a name is to the folder: a constant of the body's scope and its
+    /// value; any other binding of that scope (a variable, a parameter, an ID)
+    /// hides the constants of the module.
+    fn local_value(&self, name: &str) -> LocalValue {
+        match self.env.get(name) {
+            Some(StaticVal::Const(value)) => LocalValue::Const(value.clone()),
+            Some(_) => LocalValue::Shadowed,
+            None => LocalValue::None,
+        }
+    }
+
+    /// What only this pass reads, once the folder has no value: a binding of
+    /// the body's scope, an ID (`id + "part"`, `makeId(...)`), a query, and a
+    /// constant of the module that holds one of those. Bounded by `depth`
+    /// alone: a cycle of constants ends at the bound.
+    fn eval_symbolic(&self, expr: &Expr, depth: u32) -> StaticVal {
         if depth > 16 {
             return StaticVal::Unknown;
         }
         let e = unparen(expr);
+        let next = depth.saturating_add(1);
         match &e.kind {
-            ExprKind::Str(s) => StaticVal::Str(s.clone()),
-            ExprKind::Bool(b) => StaticVal::Bool(*b),
-            ExprKind::Undefined => StaticVal::Undefined,
             ExprKind::Ident(name) => {
                 if let Some(val) = self.env.get(name) {
                     return val.clone();
                 }
                 if name == "ANY_ID" && self.is_std_symbol("ANY_ID") {
-                    return StaticVal::Str("*".to_string());
+                    return StaticVal::Const(ConstValue::Str("*".to_string()));
                 }
-                if let Some(g) = self.model.effective_global(name) {
-                    if g.kind == GKind::Const && resolving_globals.insert(name.clone()) {
-                        let val =
-                            g.init.map_or(StaticVal::Unknown, |init| self.eval_val_depth(init, resolving_globals, depth.saturating_add(1)));
-                        resolving_globals.remove(name);
-                        return val;
-                    }
-                }
-                StaticVal::Unknown
-            }
-            ExprKind::Member { object, name, safe: false } => {
-                let enum_name = match &unparen(object).kind {
-                    ExprKind::Ident(n) if self.is_std_symbol(n) => Some(n.as_str()),
-                    ExprKind::Qualified { namespace, name: en }
-                        if self.model.namespaces.get(&namespace.name) == Some(&NsKind::Std)
-                            && self.model.ns_has(&namespace.name, &en.name) =>
-                    {
-                        Some(en.name.as_str())
-                    }
-                    _ => None,
-                };
-                if let Some(enum_name) = enum_name {
-                    if matches!(enum_name, "BooleanOperationType" | "EntityType")
-                        && self.model.enum_members(enum_name).is_some_and(|m| m.contains(&name.name))
-                    {
-                        return StaticVal::EnumMember { enum_name: enum_name.to_string(), member: name.name.clone() };
-                    }
-                }
-                StaticVal::Unknown
-            }
-            ExprKind::Binary { op: BinaryOp::Concat, lhs, rhs } => {
-                let l = self.eval_val_depth(lhs, resolving_globals, depth.saturating_add(1));
-                let r = self.eval_val_depth(rhs, resolving_globals, depth.saturating_add(1));
-                match (l, r) {
-                    (StaticVal::Str(a), StaticVal::Str(b)) => StaticVal::Str(format!("{a}{b}")),
+                // A constant of the module whose value is an ID or a query: its
+                // initializer, read again here (the folder found no literal in it).
+                match self.model.effective_global(name) {
+                    Some(g) if g.kind == GKind::Const => g.init.map_or(StaticVal::Unknown, |init| self.eval_symbolic(init, next)),
                     _ => StaticVal::Unknown,
                 }
             }
+            // Two strings of this layer (`ANY_ID` beside a constant).
+            ExprKind::Binary { op: BinaryOp::Concat, lhs, rhs } => match (self.eval_val_at(lhs, next), self.eval_val_at(rhs, next)) {
+                (StaticVal::Const(ConstValue::Str(a)), StaticVal::Const(ConstValue::Str(b))) => StaticVal::Const(ConstValue::Str(a + &b)),
+                _ => StaticVal::Unknown,
+            },
             ExprKind::Binary { op: BinaryOp::Add, lhs, rhs } => {
-                let Some(mut base) = self.eval_val_depth(lhs, resolving_globals, depth.saturating_add(1)).as_id().cloned() else {
+                let Some(mut base) = self.eval_val_at(lhs, next).as_id().cloned() else {
                     return StaticVal::Unknown;
                 };
-                if let Some(part) = self.eval_id_addend(rhs, resolving_globals, depth.saturating_add(1)) {
-                    match part {
-                        IdAddend::Component(s) if !s.starts_with('*') => {
-                            base.parts.push(s);
-                            StaticVal::Id(base)
-                        }
-                        IdAddend::SubId(sub) if sub.root.is_empty() => {
-                            base.parts.extend(sub.parts);
-                            StaticVal::Id(base)
-                        }
-                        _ => StaticVal::Unknown,
+                match self.eval_id_addend(rhs, next) {
+                    Some(IdAddend::Component(s)) if !s.starts_with('*') => {
+                        base.parts.push(s);
+                        StaticVal::Id(base)
                     }
-                } else {
-                    StaticVal::Unknown
+                    Some(IdAddend::SubId(sub)) if sub.root.is_empty() => {
+                        base.parts.extend(sub.parts);
+                        StaticVal::Id(base)
+                    }
+                    _ => StaticVal::Unknown,
                 }
             }
             ExprKind::Call { .. } | ExprKind::Pipe { .. } => {
@@ -640,7 +634,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                 match name {
                     "makeId" => {
                         let Some(arg) = args.first() else { return StaticVal::Unknown };
-                        if let StaticVal::Str(s) = self.eval_val_depth(arg, resolving_globals, depth.saturating_add(1)) {
+                        if let StaticVal::Const(ConstValue::Str(s)) = self.eval_val_at(arg, next) {
                             if !s.starts_with('*') {
                                 return StaticVal::Id(IdKey { root: String::new(), parts: vec![s] });
                             }
@@ -659,7 +653,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                     | "qOwnedByBody"
                     | "qOwnerBody"
                     | "qSubtraction"
-                    | "qIntersection" => StaticVal::Query(self.eval_query_depth(e, resolving_globals, depth.saturating_add(1))),
+                    | "qIntersection" => StaticVal::Query(self.eval_query_depth(e, next)),
                     _ => StaticVal::Unknown,
                 }
             }
@@ -667,33 +661,30 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
         }
     }
 
-    fn eval_id_addend(&self, expr: &Expr, resolving_globals: &mut HashSet<String>, depth: u32) -> Option<IdAddend> {
-        let e = unparen(expr);
-        if let ExprKind::Number(n) = &e.kind {
-            if n.is_finite() && n.fract() == 0.0 {
-                let s = if *n == 0.0 { "0".to_string() } else { format!("{n}") };
-                return Some(IdAddend::Component(s));
+    /// What `id + expr` adds to the ID: a string, a whole number (`id + 2` is
+    /// `id + "2"`), or the parts of another ID.
+    fn eval_id_addend(&self, expr: &Expr, depth: u32) -> Option<IdAddend> {
+        match self.eval_val_at(expr, depth) {
+            StaticVal::Const(ConstValue::Str(s)) => Some(IdAddend::Component(s)),
+            StaticVal::Const(ConstValue::Number(n)) if n.fract() == 0.0 => {
+                Some(IdAddend::Component(if n == 0.0 { "0".to_string() } else { format!("{n}") }))
             }
-            return None;
-        }
-        match self.eval_val_depth(e, resolving_globals, depth) {
-            StaticVal::Str(s) => Some(IdAddend::Component(s)),
             StaticVal::Id(id) => Some(IdAddend::SubId(id)),
             _ => None,
         }
     }
 
     fn eval_query(&self, expr: &Expr) -> SymbolicQuery {
-        self.eval_query_depth(expr, &mut HashSet::new(), 0)
+        self.eval_query_depth(expr, 0)
     }
 
-    fn eval_query_depth(&self, expr: &Expr, resolving_globals: &mut HashSet<String>, depth: u32) -> SymbolicQuery {
+    fn eval_query_depth(&self, expr: &Expr, depth: u32) -> SymbolicQuery {
         if depth > 16 {
             return SymbolicQuery::default();
         }
         let e = unparen(expr);
         match &e.kind {
-            ExprKind::Ident(_) => match self.eval_val_depth(e, resolving_globals, depth.saturating_add(1)) {
+            ExprKind::Ident(_) => match self.eval_val_at(e, depth.saturating_add(1)) {
                 StaticVal::Query(q) => q,
                 StaticVal::Var(vid) => SymbolicQuery { node: QueryNode::VarRef(vid), sites: Vec::new() },
                 _ => SymbolicQuery::default(),
@@ -707,12 +698,11 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                     "qCreatedBy" => {
                         let Some(id_expr) = args.first() else { return SymbolicQuery::default() };
                         let has_entity_type = args.get(1);
-                        let is_body = has_entity_type
-                            .is_some_and(|et| self.eval_val_depth(et, resolving_globals, next_depth).is_enum("EntityType", "BODY"));
+                        let is_body = has_entity_type.is_some_and(|et| self.eval_val_at(et, next_depth).is_enum("EntityType", "BODY"));
                         if !is_body {
                             return SymbolicQuery::default();
                         }
-                        let Some(id) = self.eval_val_depth(id_expr, resolving_globals, next_depth).as_id().cloned() else {
+                        let Some(id) = self.eval_val_at(id_expr, next_depth).as_id().cloned() else {
                             return SymbolicQuery::default();
                         };
                         let site = CreatedSite { id, span: e.span };
@@ -732,7 +722,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                         let mut nodes = Vec::with_capacity(parts.len());
                         let mut sites = Vec::new();
                         for part in parts {
-                            let q = self.eval_query_depth(part, resolving_globals, next_depth);
+                            let q = self.eval_query_depth(part, next_depth);
                             sites.extend(q.sites);
                             nodes.push(q.node);
                         }
@@ -742,31 +732,31 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                         let (Some(sub), Some(_)) = (args.first(), args.get(1)) else {
                             return SymbolicQuery::default();
                         };
-                        let sub_q = self.eval_query_with_body_filter(sub, resolving_globals, next_depth);
+                        let sub_q = self.eval_query_with_body_filter(sub, next_depth);
                         SymbolicQuery { node: QueryNode::Filter(Box::new(sub_q.node)), sites: sub_q.sites }
                     }
                     "qEntityFilter" => {
                         let (Some(sub), Some(et)) = (args.first(), args.get(1)) else {
                             return SymbolicQuery::default();
                         };
-                        let sub_q = if self.eval_val_depth(et, resolving_globals, next_depth).is_enum("EntityType", "BODY") {
-                            self.eval_query_with_body_filter(sub, resolving_globals, next_depth)
+                        let sub_q = if self.eval_val_at(et, next_depth).is_enum("EntityType", "BODY") {
+                            self.eval_query_with_body_filter(sub, next_depth)
                         } else {
-                            self.eval_query_depth(sub, resolving_globals, next_depth)
+                            self.eval_query_depth(sub, next_depth)
                         };
                         SymbolicQuery { node: QueryNode::Filter(Box::new(sub_q.node)), sites: sub_q.sites }
                     }
                     "qModifiableEntityFilter" | "qConstructionFilter" | "qSketchFilter" | "qNthElement" => {
                         let Some(sub) = args.first() else { return SymbolicQuery::default() };
-                        let sub_q = self.eval_query_depth(sub, resolving_globals, next_depth);
+                        let sub_q = self.eval_query_depth(sub, next_depth);
                         SymbolicQuery { node: QueryNode::Filter(Box::new(sub_q.node)), sites: sub_q.sites }
                     }
                     "qSubtraction" => {
                         let (Some(lhs), Some(rhs)) = (args.first(), args.get(1)) else {
                             return SymbolicQuery::default();
                         };
-                        let lq = self.eval_query_depth(lhs, resolving_globals, next_depth);
-                        let rq = self.eval_query_depth(rhs, resolving_globals, next_depth);
+                        let lq = self.eval_query_depth(lhs, next_depth);
+                        let rq = self.eval_query_depth(rhs, next_depth);
                         let mut sites = lq.sites;
                         sites.extend(rq.sites);
                         SymbolicQuery { node: QueryNode::Filter(Box::new(lq.node)), sites }
@@ -785,7 +775,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                         let mut sites = Vec::new();
                         let mut nodes = Vec::with_capacity(parts.len());
                         for part in parts {
-                            let q = self.eval_query_depth(part, resolving_globals, next_depth);
+                            let q = self.eval_query_depth(part, next_depth);
                             sites.extend(q.sites);
                             nodes.push(q.node);
                         }
@@ -794,7 +784,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
                     "qOwnedByBody" | "qOwnerBody" => {
                         let mut sites = Vec::new();
                         for arg in args {
-                            sites.extend(self.eval_query_depth(arg, resolving_globals, next_depth).sites);
+                            sites.extend(self.eval_query_depth(arg, next_depth).sites);
                         }
                         SymbolicQuery { node: QueryNode::Opaque, sites }
                     }
@@ -805,17 +795,17 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
         }
     }
 
-    fn eval_query_with_body_filter(&self, expr: &Expr, resolving_globals: &mut HashSet<String>, depth: u32) -> SymbolicQuery {
+    fn eval_query_with_body_filter(&self, expr: &Expr, depth: u32) -> SymbolicQuery {
         let e = unparen(expr);
         if let Some((callee, args)) = extract_call(e) {
             if self.std_callee_name(callee) == Some("qCreatedBy") && args.len() == 1 {
-                if let Some(id) = self.eval_val_depth(args.first().unwrap_or(&e), resolving_globals, depth).as_id().cloned() {
+                if let Some(id) = self.eval_val_at(args.first().unwrap_or(&e), depth).as_id().cloned() {
                     let site = CreatedSite { id, span: e.span };
                     return SymbolicQuery { node: QueryNode::CreatedBy(site.clone()), sites: vec![site] };
                 }
             }
         }
-        self.eval_query_depth(expr, resolving_globals, depth)
+        self.eval_query_depth(expr, depth)
     }
 
     /// Record what a call that takes the body's `Context` does. `false`: it
@@ -881,7 +871,7 @@ impl<'g, 'm, 'a> Collector<'g, 'm, 'a> {
             }
             Some("opBoolean") => {
                 let operation = field(definition, "operationType").and_then(|e| match self.eval_val(e) {
-                    StaticVal::EnumMember { enum_name, member } if enum_name == "BooleanOperationType" => Some(member),
+                    StaticVal::Const(ConstValue::Enum { ty, member }) if ty == "BooleanOperationType" => Some(member),
                     _ => None,
                 });
                 let is_union = operation.as_deref() == Some("UNION");

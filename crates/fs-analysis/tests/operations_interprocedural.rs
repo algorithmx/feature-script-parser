@@ -419,3 +419,70 @@ export function runOps(context is Context, id is Id)
     assert_eq!(cov.unverified_kernel_ops, 3, "expected fCuboid + opExtrude + opBoolean = 3: {cov:?}");
     assert_eq!(cov.opaque_operation_helpers, 1, "expected 1 opaqueHelper call: {cov:?}");
 }
+
+#[test]
+fn literals_through_constants_keep_their_reading() {
+    const CONSUMED: &str = "qCreatedBy targets id + \"b\", a tool body the SUBTRACTION consumed before this query (keepTools is off), so the query is empty at regeneration; keep the tools, or query a body that survives";
+    let cut = |decls: &str, operation: &str, keep: &str| {
+        format!(
+            "{STD}{decls}export function f(context is Context, id is Id)\n{{\n    \
+             const OFF = false;\n    const ON = true;\n    const UNSET = undefined;\n    \
+             const a = id + \"a\";\n    \
+             fCuboid(context, a, {{ \"corner1\" : vector(0, 0, 0) * millimeter, \"corner2\" : vector(1, 1, 1) * millimeter }});\n    \
+             const b = id + \"b\";\n    \
+             fCuboid(context, b, {{ \"corner1\" : vector(0, 0, 0) * millimeter, \"corner2\" : vector(1, 1, 1) * millimeter }});\n    \
+             opBoolean(context, id + \"cut\", {{ \"targets\" : qCreatedBy(a, EntityType.BODY), \"tools\" : qCreatedBy(b, EntityType.BODY), \"operationType\" : {operation}, \"keepTools\" : {keep} }});\n    \
+             opTransform(context, id + \"mv\", {{ \"bodies\" : qCreatedBy(b, EntityType.BODY), \"transform\" : identityTransform() }});\n}}\n"
+        )
+    };
+    let messages = |src: &str| body_rules(src).0.into_iter().map(|f| f.message).collect::<Vec<_>>();
+
+    // The operation through a constant of the module; `keepTools` off through a
+    // constant or `undefined`: the tool is consumed.
+    for (decls, operation) in [
+        ("", "BooleanOperationType.SUBTRACTION"),
+        ("const OP = BooleanOperationType.SUBTRACTION;\n", "OP"),
+        ("const OP = BooleanOperationType.SUBTRACTION;\nconst SAME = OP;\n", "SAME"),
+    ] {
+        for (keep_decls, keep) in [("", "false"), ("", "OFF"), ("", "UNSET"), ("", "undefined"), ("const KEEP = false;\n", "KEEP")] {
+            assert_eq!(messages(&cut(&format!("{decls}{keep_decls}"), operation, keep)), [CONSUMED], "{operation} with keepTools {keep}");
+        }
+    }
+    // Kept: the tools survive, and nothing is reported.
+    for keep in ["true", "ON"] {
+        assert!(messages(&cut("", "BooleanOperationType.SUBTRACTION", keep)).is_empty(), "keepTools {keep}");
+    }
+    // An enum of the module is not the operation, whatever its member is called.
+    assert!(messages(&cut("enum Kind { SUBTRACTION }\nconst OP = Kind.SUBTRACTION;\n", "OP", "false")).is_empty());
+    // A value that is not known leaves the tools' fate unknown.
+    for (decls, keep) in [("var v = false;\n", "v"), ("const ONE = 1;\n", "ONE == 1")] {
+        assert!(messages(&cut(decls, "BooleanOperationType.SUBTRACTION", keep)).is_empty(), "keepTools {keep}");
+    }
+}
+
+#[test]
+fn a_helper_may_return_an_id_built_from_a_number() {
+    const HELPERS: &str = r#"
+export function makeUnder(context is Context, id is Id) returns Id
+{
+    const N = 1;
+    fCuboid(context, id + N, CUBE);
+    return id + N;
+}
+export function f(context is Context, id is Id)
+{
+    const p = makeUnder(context, id + "x");
+    opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(p, EntityType.BODY) });
+    opTransform(context, id + "mv", { "bodies" : qCreatedBy(p, EntityType.BODY), "transform" : identityTransform() });
+}
+"#;
+    let (found, cov) = body_rules(&format!(
+        "{STD}const CUBE = {{ \"corner1\" : vector(0, 0, 0) * millimeter, \"corner2\" : vector(1, 1, 1) * millimeter }};\n{HELPERS}"
+    ));
+    assert_eq!(cov.opaque_operation_helpers, 0, "what the helper returns is read: {cov:?}");
+    let messages: Vec<String> = found.into_iter().map(|f| f.message).collect();
+    assert_eq!(
+        messages,
+        ["qCreatedBy targets id + \"x\" + \"1\", a body opDeleteBodies deleted before this query, so the query is empty at regeneration"]
+    );
+}

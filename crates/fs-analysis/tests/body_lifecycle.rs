@@ -580,7 +580,92 @@ function cutThenRemove(context is Context, id is Id, targetId is Id, toolId is I
             "qCreatedBy targets id + \"a\", a body opDeleteBodies deleted before this query, so the query is empty at regeneration",
             "qCreatedBy targets id + \"b\", a body opDeleteBodies deleted before this query, so the query is empty at regeneration",
             "qCreatedBy targets id + \"c\", a body opDeleteBodies deleted before this query, so the query is empty at regeneration",
-            "qCreatedBy targets id + \"d\", a tool body the SUBTRACTION consumed before this query (keepTools is off), so the query is empty at regeneration; keep the tools, or query a body that survives",
+            "qCreatedBy targets id + \"d\", a tool body the SUBTRACTION consumed before this query (keepTools is off), so the query is empty at regeneration; keep the tools, or query a body that survives"
         ]
     );
+}
+
+#[test]
+fn an_id_whose_number_part_is_a_constant_or_an_expression_is_read() {
+    // `id + 2` names a body the model follows. The same number through a
+    // constant, an expression or a negation names the same ID.
+    const READ: [&str; 1] =
+        ["qCreatedBy targets id + \"2\", a body opDeleteBodies deleted before this query, so the query is empty at regeneration"];
+    let body = |decls: &str, part: &str| {
+        format!(
+            "{decls}    const p = id + {part};\n    fCuboid(context, p, CUBE);\n    \
+             opDeleteBodies(context, id + \"del\", {{ \"entities\" : qCreatedBy(p, EntityType.BODY) }});\n    \
+             opTransform(context, id + \"mv\", {{ \"bodies\" : qCreatedBy(p, EntityType.BODY), \"transform\" : identityTransform() }});"
+        )
+    };
+    assert_eq!(reported(&body("", "2")), READ);
+    for (decls, part) in [
+        ("const N = 2;\n", "N"),
+        ("", "(1 + 1)"),
+        ("const HALF = 1;\n", "(HALF + HALF)"),
+        ("", "8 / 2 / 2"),
+        ("const NEG = -2;\n", "-NEG"),
+        ("const FOUR = 4;\nconst TWO = FOUR / 2;\n", "TWO"),
+    ] {
+        assert_eq!(reported(&body(decls, part)), READ, "{part}");
+    }
+    // Joined one after the other: `id + 1 + 1` is `(id + 1) + 1`, two parts.
+    assert_eq!(
+        reported(&body("", "1 + 1")),
+        ["qCreatedBy targets id + \"1\" + \"1\", a body opDeleteBodies deleted before this query, so the query is empty at regeneration"]
+    );
+    // A constant of the module, and one through another.
+    assert_eq!(reported_with("const N = 2;\n", &body("", "N")), READ);
+    assert_eq!(reported_with("const N = 2;\nconst SAME = N;\n", &body("", "SAME")), READ);
+
+    // What is not an ID part stays unread: a value with units, a number that is
+    // not whole, a `var`, and a division that has no value.
+    for (decls, part) in [
+        ("const LEN = 2 * millimeter;\n", "LEN"),
+        ("", "1.5"),
+        ("var n = 2;\n", "n"),
+        ("", "1 / 0"),
+        ("const THREE = 3;\n", "THREE - THREE + 1.5"),
+    ] {
+        assert!(reported(&body(decls, part)).is_empty(), "{part}");
+    }
+    // A number a caller gives is not known where the helper is read.
+    const BY_CALLER: &str = r#"
+export function makeUnder(context is Context, id is Id, n is number)
+{
+    const p = id + n;
+    fCuboid(context, p, CUBE);
+    opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(p, EntityType.BODY) });
+    opTransform(context, id + "mv", { "bodies" : qCreatedBy(p, EntityType.BODY), "transform" : identityTransform() });
+}
+"#;
+    assert!(reported_with(BY_CALLER, "    makeUnder(context, id + \"x\", 2);\n").is_empty());
+}
+
+#[test]
+fn a_string_id_part_keeps_being_read() {
+    const DELETED: &str = ", a body opDeleteBodies deleted before this query, so the query is empty at regeneration";
+    let body = |decls: &str, id: &str| {
+        format!(
+            "{decls}    const p = {id};\n    fCuboid(context, p, CUBE);\n    \
+             opDeleteBodies(context, id + \"del\", {{ \"entities\" : qCreatedBy(p, EntityType.BODY) }});\n    \
+             opTransform(context, id + \"mv\", {{ \"bodies\" : qCreatedBy(p, EntityType.BODY), \"transform\" : identityTransform() }});"
+        )
+    };
+    for (decls, id, target) in [
+        ("", "id + \"a\"", "id + \"a\""),
+        ("const S = \"a\";\n", "id + S", "id + \"a\""),
+        ("const S = \"a\";\nconst T = S ~ \"b\";\n", "id + T", "id + \"ab\""),
+        ("const A = \"a\";\nconst B = \"b\";\n", "id + (A ~ B ~ \"c\")", "id + \"abc\""),
+        ("const S = \"x\";\nconst NAME = \"a\";\n", "makeId(NAME ~ S)", "makeId(\"ax\")"),
+    ] {
+        assert_eq!(reported(&body(decls, id)), [format!("qCreatedBy targets {target}{DELETED}")], "{id}");
+    }
+    // A constant of the module.
+    assert_eq!(
+        reported_with("const NAME = \"a\";\n", &body("", "makeId(NAME ~ \"x\")")),
+        [format!("qCreatedBy targets makeId(\"ax\"){DELETED}")]
+    );
+    // A name that starts with `*` is not an ID.
+    assert!(reported_with("const S = \"*a\";\n", &body("", "makeId(S)")).is_empty());
 }

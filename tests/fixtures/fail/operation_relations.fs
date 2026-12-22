@@ -87,11 +87,49 @@ function removeOne(context is Context, id is Id, bodyId is Id)
     opDeleteBodies(context, id + "delete", { "entities" : qCreatedBy(bodyId, EntityType.BODY) });
 }
 
+// A number through a constant or an expression is part of the ID, as `id + 2` is.
+annotation { "Feature Type Name" : "Operation relations, a number in the ID" }
+export const opRelationsNumber = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Name" : "Flag" }
+        definition.flag is boolean;
+    }
+    {
+        const PART = 2;
+        const numbered = id + PART;
+        fCuboid(context, numbered, {
+            "corner1" : vector(0, 0, 0) * millimeter,
+            "corner2" : vector(10, 10, 2) * millimeter
+        });
+        opDeleteBodies(context, id + "removeNumbered", {
+            "entities" : qCreatedBy(numbered, EntityType.BODY)
+        });
+        opTransform(context, id + "moveNumbered", {
+            "bodies" : qCreatedBy(numbered, EntityType.BODY),
+            "transform" : identityTransform()
+        });
+        const byExpression = id + (1 + 1);
+        fCuboid(context, byExpression, {
+            "corner1" : vector(0, 0, 0) * millimeter,
+            "corner2" : vector(10, 10, 2) * millimeter
+        });
+        opDeleteBodies(context, id + "removeByExpression", {
+            "entities" : qCreatedBy(byExpression, EntityType.BODY)
+        });
+        opTransform(context, id + "moveByExpression", {
+            "bodies" : qCreatedBy(byExpression, EntityType.BODY),
+            "transform" : identityTransform()
+        });
+    });
+
 // Expected diagnostics (rule @ line), derived from the cited documentation:
-// expect: pattern-instance-name-count @ 26
 // expect: boolean-union-tools @ 32
 // expect: invalid-operation-body-query @ 38
 // expect: invalid-operation-body-query @ 51
 // expect: invalid-operation-body-query @ 58
 // expect: invalid-operation-body-query @ 70
 // expect: invalid-operation-body-query @ 80
+// expect: invalid-operation-body-query @ 109
+// expect: invalid-operation-body-query @ 121
+// expect: pattern-instance-name-count @ 26

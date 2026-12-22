@@ -21,7 +21,7 @@
 
 use crate::ast_util::strip_paren;
 use crate::const_eval::{ConstEval, ConstValue, LocalValue};
-use crate::facts_ir::Call;
+use crate::facts_ir::{Call, CallGraph};
 use crate::model::{ModuleModel, NsKind};
 use crate::operations::HelperSummary;
 use crate::scope::literal_key;
@@ -58,10 +58,17 @@ struct Section<'a> {
     _marker: std::marker::PhantomData<&'a ()>,
 }
 
-pub fn check(module: &Module, model: &ModuleModel, helpers: &HashMap<String, HelperSummary>, budget: &Budget, out: &mut Vec<Finding>) {
+pub fn check(
+    module: &Module,
+    model: &ModuleModel,
+    calls: &CallGraph,
+    helpers: &HashMap<String, HelperSummary>,
+    budget: &Budget,
+    out: &mut Vec<Finding>,
+) {
     let mut consts = ConstEval::new(model);
     // 1. Chains of literal `skLineSegment` calls, and the pairwise-loft advisory.
-    for (params, body) in top_level_bodies(module) {
+    for (params, body) in bodies_read_on_their_own(calls) {
         if budget.exhausted() {
             return;
         }
@@ -75,29 +82,25 @@ pub fn check(module: &Module, model: &ModuleModel, helpers: &HashMap<String, Hel
     flow.report(budget, out);
 }
 
-/// The bodies the chain checks read: each feature's function, and every
-/// top-level function and operator.
-fn top_level_bodies(module: &Module) -> Vec<(&[Param], &Block)> {
-    let mut bodies: Vec<(&[Param], &Block)> = Vec::new();
-    let mut seen: HashSet<(u32, u32)> = HashSet::new();
-    for (_, _, sig, _) in crate::ast_util::features(module) {
-        if seen.insert((sig.body.span.start, sig.body.span.end)) {
-            bodies.push((sig.params.as_slice(), &sig.body));
-        }
-    }
-    for item in &module.items {
-        let sig = match &item.kind {
-            ItemKind::Function(f) => Some(&f.sig),
-            ItemKind::Operator(o) => Some(&o.sig),
-            _ => None,
-        };
-        if let Some(sig) = sig {
-            if seen.insert((sig.body.span.start, sig.body.span.end)) {
-                bodies.push((sig.params.as_slice(), &sig.body));
-            }
-        }
-    }
-    bodies
+/// The bodies the chain checks read on their own: every function body with a
+/// signature in the call graph (a feature's function, a function or operator of
+/// the module, a function a constant holds) that no other unit's body holds. A
+/// function nested in one of them is read inside it, with the declarations of
+/// the body that holds it. A predicate and a lambda have no signature: they are
+/// read only inside a body that holds them, and so is a function nested in one
+/// that nothing reads.
+fn bodies_read_on_their_own<'a>(calls: &CallGraph<'_, 'a>) -> Vec<(&'a [Param], &'a Block)> {
+    let held: Vec<Span> = calls.units().iter().map(|unit| unit.body.span()).collect();
+    calls
+        .units()
+        .iter()
+        .filter_map(|unit| {
+            let sig = unit.sig?;
+            let body = sig.body.span;
+            let nested = held.iter().any(|other| *other != body && other.start <= body.start && body.end <= other.end);
+            (!nested).then_some((unit.params, &sig.body))
+        })
+        .collect()
 }
 
 /// The expressions directly inside `e`. Those of a nested function or lambda

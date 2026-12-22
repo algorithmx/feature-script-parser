@@ -264,7 +264,7 @@ pub fn analyze_with_coverage(module: &Module, opts: &Options) -> (Vec<Finding>, 
         exhausted |= budget.exhausted();
     }
     if !exhausted {
-        geometry2d::check(module, &model, &helper_summaries, &budget, &mut out);
+        geometry2d::check(module, &model, &calls, &helper_summaries, &budget, &mut out);
         exhausted |= budget.exhausted();
     }
     if !exhausted {

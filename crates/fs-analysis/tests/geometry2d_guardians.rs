@@ -570,3 +570,98 @@ export function drawn(context is Context, id is Id)
     let got = rules(&piped);
     assert_eq!(self_intersections(&piped), 1, "a piped `skLineSegment` draws a chain: {got:?}");
 }
+
+/// A bowtie drawn with literal points, as the statements of a body that holds `s`.
+const BOWTIE: &str = r#"    skLineSegment(s, "a", { "start" : vector(0, 0) * millimeter, "end" : vector(4, 4) * millimeter });
+    skLineSegment(s, "b", { "start" : vector(4, 4) * millimeter, "end" : vector(4, 0) * millimeter });
+    skLineSegment(s, "c", { "start" : vector(4, 0) * millimeter, "end" : vector(0, 4) * millimeter });
+    skLineSegment(s, "d", { "start" : vector(0, 4) * millimeter, "end" : vector(0, 0) * millimeter });
+"#;
+
+/// A function a constant holds is read like a declared one: the chains it
+/// draws and its pairwise-loft loops.
+#[test]
+fn a_function_a_constant_holds_is_read_for_drawn_chains_and_loft_loops() {
+    const LOFT: &str = "        opLoft(context, lid, { \"profileSubqueries\" : [qSketchRegion(s0, true), qSketchRegion(s1, true)], \"bodyType\" : ToolBodyType.SOLID });";
+    let chain = |hold: &str| {
+        format!(
+            "{STD}{hold}export function draw(context is Context, id is Id)\n{{\n    \
+             const s = newSketchOnPlane(context, id, {{ \"sketchPlane\" : plane(WORLD_ORIGIN, Z_DIRECTION, X_DIRECTION) }});\n    \
+             bowtie(s);\n    skSolve(s);\n}}\n"
+        )
+    };
+    let lofts = |hold: &str| {
+        format!(
+            "{STD}{SKETCH_LOOP_ONLY}const RING = [vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)];\n{hold}\
+             export function draw(context is Context, id is Id)\n{{\n    pairLoops(context, id);\n}}\n"
+        )
+    };
+    let loops = format!(
+        "    var spans = [];\n    for (var i = 0; i < 2; i += 1)\n    {{\n        \
+         const s0 = id + (\"a\" ~ i);\n        const s1 = id + (\"b\" ~ i);\n        sketchLoop(context, s0, RING);\n        \
+         sketchLoop(context, s1, RING);\n        const lid = id + (\"span\" ~ i);\n{LOFT}\n        spans = append(spans, lid);\n    }}\n    \
+         opBoolean(context, id + \"fuse\", {{ \"tools\" : spans, \"operationType\" : BooleanOperationType.UNION }});\n"
+    );
+    type Reader = fn(&str) -> String;
+    let cases: [(&str, String, String, Reader); 2] = [
+        ("a drawn chain", format!("function bowtie(s)\n{{\n{BOWTIE}}}\n"), format!("const bowtie = function(s)\n{{\n{BOWTIE}}};\n"), chain),
+        (
+            "a pairwise-loft loop",
+            format!("function pairLoops(context is Context, id is Id)\n{{\n{loops}}}\n"),
+            format!("const pairLoops = function(context is Context, id is Id)\n{{\n{loops}}};\n"),
+            lofts,
+        ),
+    ];
+    let mut unread = Vec::new();
+    for (what, declared, held, read) in cases {
+        for (written, body) in [("in a declared function", &declared), ("in a function a constant holds", &held)] {
+            if self_intersections(&read(body)) + span_unions(&read(body)) != 1 {
+                unread.push(format!("{what}, {written}"));
+            }
+        }
+    }
+    assert!(unread.is_empty(), "not read: {unread:?}");
+}
+
+/// A nested function is read inside the body that holds it: a name of that
+/// body is what it is there, not what the Standard Library calls the same.
+#[test]
+fn a_nested_function_is_read_in_the_scope_of_the_body_that_holds_it() {
+    let src = format!(
+        "{STD}export function draw(context is Context, id is Id)\n{{\n    \
+         const vector = 1;\n    const inner = function(s)\n    {{\n{BOWTIE}    }};\n    \
+         const s = newSketchOnPlane(context, id, {{ \"sketchPlane\" : plane(WORLD_ORIGIN, Z_DIRECTION, X_DIRECTION) }});\n    \
+         inner(s);\n    skSolve(s);\n}}\n"
+    );
+    assert_eq!(self_intersections(&src), 0, "`vector` is the enclosing body's number inside `inner`");
+}
+
+/// A predicate's body and a lambda a constant holds are not read on their own;
+/// a lambda inside a body that is read is read with it.
+#[test]
+fn a_predicate_and_a_lambda_a_constant_holds_are_not_read_on_their_own() {
+    let draw = |body: &str| {
+        format!(
+            "{STD}{body}export function draw(context is Context, id is Id)\n{{\n    \
+             const s = newSketchOnPlane(context, id, {{ \"sketchPlane\" : plane(WORLD_ORIGIN, Z_DIRECTION, X_DIRECTION) }});\n    \
+             bowtie(s);\n    skSolve(s);\n}}\n"
+        )
+    };
+    let predicate = draw(&format!("predicate bowtie(s)\n{{\n{BOWTIE}    return true;\n}}\n"));
+    assert_eq!(self_intersections(&predicate), 0, "a predicate's body is not read on its own");
+    let held = draw(&format!("const bowtie = (s) => {{\n{BOWTIE}}};\n"));
+    assert_eq!(self_intersections(&held), 0, "a lambda a constant holds is not read on its own");
+    let nested = format!(
+        "{STD}export function draw(context is Context, id is Id)\n{{\n    const bowtie = (s) => {{\n{BOWTIE}    }};\n    \
+         const s = newSketchOnPlane(context, id, {{ \"sketchPlane\" : plane(WORLD_ORIGIN, Z_DIRECTION, X_DIRECTION) }});\n    \
+         bowtie(s);\n    skSolve(s);\n}}\n"
+    );
+    assert_eq!(self_intersections(&nested), 1, "a lambda inside a body that is read is read with it");
+    let inner = format!("    const inner = function(t)\n    {{\n{BOWTIE}    }};\n    inner(s);\n");
+    for (holder, close, held) in
+        [("const bowtie = (s) => {\n", "};\n", "a lambda a constant holds"), ("predicate bowtie(s)\n{\n", "}\n", "a predicate")]
+    {
+        let src = draw(&format!("{holder}{inner}{close}"));
+        assert_eq!(self_intersections(&src), 0, "a function nested in {held} is not read on its own");
+    }
+}

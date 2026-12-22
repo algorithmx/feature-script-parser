@@ -29,6 +29,16 @@ pub enum Body<'a> {
     Expr(&'a Expr),
 }
 
+impl Body<'_> {
+    /// Where the body is written.
+    pub fn span(&self) -> Span {
+        match self {
+            Body::Block(block) => block.span,
+            Body::Expr(expr) => expr.span,
+        }
+    }
+}
+
 /// One function body of the module: a named function, an operator, a
 /// predicate, a function or lambda a constant holds, or a function or lambda
 /// expression (a feature's function among them).
@@ -967,6 +977,32 @@ export function user(context is Context, id is Id)
                 // Callees before callers.
                 let at = |name: &str| graph.order().iter().position(|&u| u == unit_of(graph, name)).unwrap();
                 assert!(at("c") < at("b") && at("b") < at("a") && at("a") < at("user"));
+            },
+        );
+    }
+
+    #[test]
+    fn every_function_body_is_one_unit() {
+        with_graph(
+            r#"const outer = function(a)
+{
+    const inner = function(b) { return b; };
+    return inner(a);
+};
+const list = [function(c) { return c; }];
+const feature = defineFeature(function(context is Context, id is Id)
+{
+    const local = function(d) { return d; };
+});
+export function top(e) { return e; }
+"#,
+            |graph| {
+                let mut starts: Vec<u32> = graph.units().iter().map(|unit| unit.body.span().start).collect();
+                assert_eq!(starts.len(), 6, "outer, inner, the function in the list, the feature's function, its local one, and top");
+                starts.sort_unstable();
+                let unique = starts.len();
+                starts.dedup();
+                assert_eq!(starts.len(), unique, "no body is in two units");
             },
         );
     }

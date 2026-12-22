@@ -1705,20 +1705,24 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
     let _ = check_with_coverage(&graph, &helper_summaries(&graph), out);
 }
 
-/// Summaries of the module's local helpers, by name ([`HelperSummary`]), each
-/// read once every helper it calls is ([`CallGraph::order`]: callees before
-/// callers), so that a chain of helpers is read to its end. A helper that
-/// calls itself, directly or through others, has no callee that is settled
-/// first: it has no summary, and a call of it is opaque. A pass that needs
-/// what a helper does to its IDs (the 2D pass asks which helpers are pure
-/// UNIONs) reads them here instead of guessing from names.
+/// Summaries of the module's local helpers, by name ([`HelperSummary`]): a
+/// declared function, or a function a constant holds (called by the constant's
+/// name). A predicate or a lambda has no signature and is not read. Each
+/// helper is read once every helper it calls is ([`CallGraph::order`]: callees
+/// before callers), so that a chain of helpers is read to its end. A helper
+/// that calls itself, directly or through others, has no callee that is
+/// settled first: it has no summary, and a call of it is opaque. A pass that
+/// needs what a helper does to its IDs (the 2D pass asks which helpers are
+/// pure UNIONs) reads them here instead of guessing from names.
 pub fn helper_summaries(graph: &CallGraph) -> HashMap<String, HelperSummary> {
     let mut summaries: HashMap<String, HelperSummary> = HashMap::new();
     for &at in graph.order() {
         let Some(unit) = graph.units().get(at) else { continue };
         let (Some(name), Some(sig)) = (unit.name, unit.sig) else { continue };
-        // A name with several overloads: which one a call reaches is not read here.
-        if graph.in_cycle(at) || graph.model().local_overloads(name).len() != 1 {
+        // A name that is several units (overloads): which one a call reaches is
+        // not read here. The call graph decides, as it does at the call: a
+        // function a constant holds is a helper by the constant's name.
+        if graph.in_cycle(at) || graph.units_named(name).len() != 1 {
             continue;
         }
         if let Some(summary) = summarize(graph, &summaries, sig) {

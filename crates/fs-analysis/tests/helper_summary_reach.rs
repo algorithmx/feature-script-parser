@@ -236,3 +236,119 @@ export function fuseEither(context is Context, id is Id, bodyId is Id)
     ));
     assert!(found.is_empty(), "{found:?}");
 }
+
+#[test]
+fn a_function_a_constant_holds_is_read_like_a_declared_one() {
+    // Called by the constant's name and read from its own body: a pure UNION
+    // helper, so a query of the union ID is reported, as for a declared one.
+    let union_helpers = [
+        format!("export function fuseUnder(context is Context, id is Id, bodyIds is array)\n{{\n    {UNION_OF}\n}}\n"),
+        format!("const fuseUnder = function(context is Context, id is Id, bodyIds is array)\n{{\n    {UNION_OF}\n}};\n"),
+    ];
+    for helpers in &union_helpers {
+        let caller = two_bodies_then(&format!("    fuseUnder(context, id + \"u\", [a, b]);\n{MOVE_UNION_U}"));
+        let (found, cov) = body_rules(&format!("{helpers}{caller}"));
+        assert_eq!(found, [format!("qCreatedBy targets UNION operation id + \"u\", {PRESERVES}")], "{helpers}");
+        assert_eq!(cov.opaque_operation_helpers, 0, "{helpers}: {cov:?}");
+    }
+}
+
+#[test]
+fn what_a_function_a_constant_holds_returns_is_read_at_its_call() {
+    const HELPERS: &str = r#"
+const makeUnder = function(context is Context, id is Id) returns Id
+{
+    fCuboid(context, id + "b", CUBE);
+    return id + "b";
+};
+"#;
+    let (found, cov) = body_rules(&format!(
+        "{HELPERS}{}",
+        two_bodies_then(
+            "    const p = makeUnder(context, id + \"x\");\n    \
+             opDeleteBodies(context, id + \"del\", { \"entities\" : qCreatedBy(p, EntityType.BODY) });\n    \
+             opTransform(context, id + \"mv\", { \"bodies\" : qCreatedBy(p, EntityType.BODY), \"transform\" : identityTransform() });\n",
+        )
+    ));
+    assert_eq!(cov.opaque_operation_helpers, 0, "the call is not opaque: {cov:?}");
+    assert_eq!(
+        found,
+        ["qCreatedBy targets id + \"x\" + \"b\", a body opDeleteBodies deleted before this query, so the query is empty at regeneration"]
+    );
+}
+
+#[test]
+fn a_lambda_or_a_call_cycle_a_constant_holds_stays_opaque() {
+    // A lambda has no signature to read: a call of it is opaque, as before.
+    let (found, cov) = body_rules(&format!(
+        r#"
+const makeUnder = (context is Context, id is Id) => {{ fCuboid(context, id + "l", CUBE); }};
+{}"#,
+        two_bodies_then("    const p = makeUnder(context, id + \"x\");\n    opDeleteBodies(context, id + \"del\", { \"entities\" : qCreatedBy(p, EntityType.BODY) });\n")
+    ));
+    assert_eq!(cov.opaque_operation_helpers, 1, "{cov:?}");
+    assert!(found.is_empty(), "{found:?}");
+
+    // A function that calls itself, directly or through another, has no summary: as a declared one.
+    // Every body of the module is read on its own, so the opaque calls inside the helpers count too:
+    // the caller's and `again`'s own; the caller's, `one`'s and `two`'s.
+    for (helpers, entry, opaque) in [
+        (
+            r#"
+const again = function(context is Context, id is Id)
+{
+    again(context, id + "again");
+    fCuboid(context, id + "b", CUBE);
+};
+"#,
+            "again",
+            2,
+        ),
+        (
+            r#"
+const one = function(context is Context, id is Id)
+{
+    two(context, id + "two");
+    fCuboid(context, id + "b", CUBE);
+};
+const two = function(context is Context, id is Id)
+{
+    one(context, id + "one");
+};
+"#,
+            "one",
+            3,
+        ),
+    ] {
+        let (found, cov) = body_rules(&format!(
+            "{helpers}{}",
+            two_bodies_then(&format!(
+                "    const p = {entry}(context, id + \"x\");\n    opDeleteBodies(context, id + \"del\", {{ \"entities\" : qCreatedBy(p, EntityType.BODY) }});\n"
+            ))
+        ));
+        assert_eq!(cov.opaque_operation_helpers, opaque, "{entry}: {cov:?}");
+        assert!(found.is_empty(), "{entry}: {found:?}");
+    }
+
+    // The rule matters: read, this helper would say it queries the body it is
+    // given, and a deleted body would be reported at the call. In a cycle it
+    // has no summary, so nothing is read at the call.
+    let (found, cov) = body_rules(&format!(
+        r#"
+const ping = function(context is Context, id is Id, bodyId is Id)
+{{
+    opTransform(context, id + "mv", {{ "bodies" : qCreatedBy(bodyId, EntityType.BODY), "transform" : identityTransform() }});
+    if (size(qCreatedBy(bodyId, EntityType.BODY)) > 1)
+    {{
+        ping(context, id + "again", bodyId);
+    }}
+}};
+{}"#,
+        two_bodies_then(
+            "    opDeleteBodies(context, id + \"del\", { \"entities\" : qCreatedBy(a, EntityType.BODY) });\n    \
+             ping(context, id + \"p\", a);\n",
+        )
+    ));
+    assert!(found.is_empty(), "{found:?}");
+    assert_eq!(cov.opaque_operation_helpers, 2, "the caller's call and the one inside `ping`: {cov:?}");
+}

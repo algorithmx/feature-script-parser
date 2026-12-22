@@ -1,8 +1,10 @@
 //! The one constant folder of the analysis (layer 1): the value of an
 //! expression built from literals (`undefined` and a member of an enum among
-//! them), unit constants, arithmetic and constants.
+//! them), unit constants, arithmetic, comparisons, boolean logic, a ternary
+//! over a known condition, and constants.
 //! It evaluates nothing that can fail or loop: a call has a value only through
-//! `vector`, and a reference cycle is cut.
+//! `vector`, an order of values that an overload would define has none, and a
+//! reference cycle is cut.
 //!
 //! The 2D pass reads points and stations from it; another pass that needs a
 //! constant reads it here instead of folding on its own.
@@ -99,21 +101,42 @@ impl<'m, 'a> ConstEval<'m, 'a> {
                 ConstValue::Bool(b) => Some(ConstValue::Bool(!b)),
                 _ => None,
             },
-            ExprKind::Binary { op, lhs, rhs } => {
-                let l = self.read(lhs, scope, inner)?;
-                let r = self.read(rhs, scope, inner)?;
-                match op {
-                    BinaryOp::Add => l.plus(&r),
-                    BinaryOp::Sub => l.minus(&r),
-                    BinaryOp::Mul => l.times(&r),
-                    BinaryOp::Div => l.over(&r),
-                    BinaryOp::Concat => match (l, r) {
-                        (ConstValue::Str(a), ConstValue::Str(b)) => Some(ConstValue::Str(a + &b)),
-                        _ => None,
-                    },
-                    _ => None,
+            ExprKind::Binary { op, lhs, rhs } => match op {
+                // The left side decides whether the right one is read, as it decides whether it runs.
+                BinaryOp::And | BinaryOp::Or | BinaryOp::Coalesce => self.short_circuit(*op, lhs, rhs, scope, inner),
+                BinaryOp::Eq | BinaryOp::Ne => {
+                    let same = self.read(lhs, scope, inner)?.same(&self.read(rhs, scope, inner)?);
+                    Some(ConstValue::Bool(same == (*op == BinaryOp::Eq)))
                 }
-            }
+                BinaryOp::Lt | BinaryOp::Le | BinaryOp::Gt | BinaryOp::Ge => {
+                    let l = self.read(lhs, scope, inner)?;
+                    let r = self.read(rhs, scope, inner)?;
+                    l.compared(&r, *op)
+                }
+                _ => {
+                    let l = self.read(lhs, scope, inner)?;
+                    let r = self.read(rhs, scope, inner)?;
+                    match op {
+                        BinaryOp::Add => l.plus(&r),
+                        BinaryOp::Sub => l.minus(&r),
+                        BinaryOp::Mul => l.times(&r),
+                        BinaryOp::Div => l.over(&r),
+                        BinaryOp::Mod => l.remainder(&r),
+                        BinaryOp::Pow => l.powered(&r),
+                        BinaryOp::Concat => match (l, r) {
+                            (ConstValue::Str(a), ConstValue::Str(b)) => Some(ConstValue::Str(a + &b)),
+                            _ => None,
+                        },
+                        _ => None,
+                    }
+                }
+            },
+            // The branch the condition selects is the value; the other is not read.
+            ExprKind::Ternary { cond, then, else_ } => match self.read(cond, scope, inner)? {
+                ConstValue::Bool(true) => self.read(then, scope, inner),
+                ConstValue::Bool(false) => self.read(else_, scope, inner),
+                _ => None,
+            },
             ExprKind::Ident(name) => match scope(name.as_str()) {
                 LocalValue::Shadowed => None,
                 LocalValue::Const(v) => Some(v),
@@ -132,6 +155,35 @@ impl<'m, 'a> ConstEval<'m, 'a> {
             ExprKind::Member { object, name, safe: false } => self.member(object, &name.name, scope),
             ExprKind::Undefined => Some(ConstValue::Undefined),
             _ => None,
+        }
+    }
+
+    /// `&&`, `||` and `??`: the left side is read first, and decides whether
+    /// the right one is read, as it decides whether it runs.
+    fn short_circuit(
+        &mut self,
+        op: BinaryOp,
+        lhs: &Expr,
+        rhs: &Expr,
+        scope: &dyn Fn(&str) -> LocalValue,
+        depth: u32,
+    ) -> Option<ConstValue> {
+        let l = self.read(lhs, scope, depth)?;
+        match op {
+            BinaryOp::And => match l {
+                ConstValue::Bool(false) => Some(ConstValue::Bool(false)),
+                ConstValue::Bool(true) => self.read(rhs, scope, depth)?.boolean(),
+                _ => None,
+            },
+            BinaryOp::Or => match l {
+                ConstValue::Bool(true) => Some(ConstValue::Bool(true)),
+                ConstValue::Bool(false) => self.read(rhs, scope, depth)?.boolean(),
+                _ => None,
+            },
+            _ => match l {
+                ConstValue::Undefined => self.read(rhs, scope, depth),
+                other => Some(other),
+            },
         }
     }
 
@@ -192,6 +244,12 @@ impl<'m, 'a> ConstEval<'m, 'a> {
 }
 
 impl ConstValue {
+    /// The same value where it is a boolean; the right side of `&&` or `||`
+    /// must be one.
+    fn boolean(self) -> Option<ConstValue> {
+        matches!(self, ConstValue::Bool(_)).then_some(self)
+    }
+
     /// The size in millimeters of a length, or a bare number as it is (the
     /// callers' convention: a coordinate written without a unit).
     pub fn mm(&self) -> Option<f64> {
@@ -246,6 +304,60 @@ impl ConstValue {
             }
             (ConstValue::Quantity(d, a), ConstValue::Quantity(e, b)) => d.product(*e).zip(finite(a * b)).map(|(dim, v)| sized(dim, v)),
             _ => None,
+        }
+    }
+
+    /// `operator%` of two numbers: the sign of the result is the sign of the
+    /// second operand (syntax.html, Operators). A divisor of zero gives no value.
+    fn remainder(self, other: &ConstValue) -> Option<ConstValue> {
+        match (&self, other) {
+            (ConstValue::Number(a), ConstValue::Number(b)) => finite(a - b * (a / b).floor()).map(ConstValue::Number),
+            _ => None,
+        }
+    }
+
+    /// `operator^` of two numbers. A result that is not a number (`(-4) ^ 0.5`)
+    /// is an error at run time, and no value here.
+    fn powered(self, other: &ConstValue) -> Option<ConstValue> {
+        match (&self, other) {
+            (ConstValue::Number(a), ConstValue::Number(b)) => finite(a.powf(*b)).map(ConstValue::Number),
+            _ => None,
+        }
+    }
+
+    /// `<`, `<=`, `>` and `>=`: two numbers or two strings, as the interpreter
+    /// compares them (`interp/expr.rs`). Any other pair is ordered by an
+    /// overload, which the folder does not call.
+    fn compared(&self, other: &ConstValue, op: BinaryOp) -> Option<ConstValue> {
+        let (less, equal) = match (self, other) {
+            (ConstValue::Number(a), ConstValue::Number(b)) => (a < b, a == b),
+            (ConstValue::Str(a), ConstValue::Str(b)) => (a.as_str() < b.as_str(), a == b),
+            _ => return None,
+        };
+        let holds = match op {
+            BinaryOp::Lt => less,
+            BinaryOp::Le => less || equal,
+            BinaryOp::Gt => !(less || equal),
+            _ => !less,
+        };
+        Some(ConstValue::Bool(holds))
+    }
+
+    /// Structural equality, as the interpreter's (`value.rs`): an array and a
+    /// vector of the same elements are equal (`[1, 2] == vector(1, 2)`), and so
+    /// are two values of one dimension by their size in the canonical unit.
+    fn same(&self, other: &ConstValue) -> bool {
+        match (self, other) {
+            (ConstValue::Undefined, ConstValue::Undefined) => true,
+            (ConstValue::Bool(a), ConstValue::Bool(b)) => a == b,
+            (ConstValue::Number(a), ConstValue::Number(b)) => a == b,
+            (ConstValue::Quantity(d, a), ConstValue::Quantity(e, b)) => d == e && a == b,
+            (ConstValue::Str(a), ConstValue::Str(b)) => a == b,
+            (ConstValue::Enum { ty, member }, ConstValue::Enum { ty: t, member: m }) => ty == t && member == m,
+            (ConstValue::Array(a) | ConstValue::Vector(a), ConstValue::Array(b) | ConstValue::Vector(b)) => {
+                a.len() == b.len() && a.iter().zip(b).all(|(x, y)| x.same(y))
+            }
+            _ => false,
         }
     }
 
@@ -420,5 +532,181 @@ mod tests {
         ] {
             assert_eq!(value(src, e), None, "{e}");
         }
+    }
+
+    /// The value of `e` where every name of `shadowed` is a variable of the scope.
+    fn shadowed(src: &str, e: &str, shadowed: &[&str]) -> Option<ConstValue> {
+        let module = fs_syntax::parse_module(src).unwrap();
+        let model = ModuleModel::build(&module);
+        let expr = fs_syntax::parse_expr(e).unwrap();
+        ConstEval::new(&model).value_in(&expr, &|name| if shadowed.contains(&name) { LocalValue::Shadowed } else { LocalValue::None })
+    }
+
+    /// What the interpreter makes of `e` in the module `src`: its value in the
+    /// folder's kinds (`None`: a kind the folder has no value for), or its error.
+    fn interpreted(src: &str, e: &str) -> Result<Option<ConstValue>, String> {
+        fn kind(v: &fs_interp::Value) -> Option<ConstValue> {
+            match v {
+                fs_interp::Value::Undefined => Some(ConstValue::Undefined),
+                fs_interp::Value::Bool(b) => Some(ConstValue::Bool(*b)),
+                fs_interp::Value::Number(n) => Some(ConstValue::Number(*n)),
+                fs_interp::Value::Str(s) => Some(ConstValue::Str(s.to_string())),
+                fs_interp::Value::Array(items) => items.iter().map(kind).collect::<Option<Vec<_>>>().map(ConstValue::Array),
+                _ => None,
+            }
+        }
+        let module = fs_syntax::parse_module(src).unwrap();
+        let mut evaluator = crate::eval::Evaluator::local(&module).unwrap();
+        evaluator.eval_src(e).map(|v| kind(&v))
+    }
+
+    #[test]
+    fn the_folder_and_the_interpreter_agree_on_a_table_of_expressions() {
+        let src = "FeatureScript 3132;\nconst WIDE = true;\nconst SIZE = 3;\nconst NAME = \"part\";\n";
+        let agrees = [
+            "1 < 2",
+            "2 < 1",
+            "2 <= 2",
+            "3 > 2",
+            "2 >= 3",
+            "1 == 1",
+            "1 != 1",
+            "\"a\" == \"a\"",
+            "\"a\" != \"b\"",
+            "\"a\" < \"b\"",
+            "\"b\" <= \"a\"",
+            "true == true",
+            "true != false",
+            "undefined == undefined",
+            "undefined != undefined",
+            "[1, 2] == [1, 2]",
+            "[1, 2] != [1, 3]",
+            "[1, [2, 3]] == [1, [2, 3]]",
+            "SIZE > 2",
+            "SIZE % 2",
+            "-3 % 2",
+            "3 % -2",
+            "SIZE ^ 2",
+            "2 ^ 0.5",
+            "WIDE && SIZE > 2",
+            "WIDE || SIZE > 2",
+            "!WIDE",
+            "!(SIZE > 2)",
+            "WIDE ? 1 : 2",
+            "SIZE > 2 ? SIZE + 1 : 0",
+            "false ? 1 / 0 : 7",
+            "false && 1 / 0 > 0",
+            "true || 1 / 0 > 0",
+            "undefined ?? SIZE",
+            "NAME ?? \"x\"",
+            "SIZE ?? 0",
+            "1 == 1 ? \"y\" : \"n\"",
+            "(1 < 2) == (2 < 3)",
+            "SIZE + 1 > 3 && !(NAME == \"other\")",
+            "2 <= 1 || 2 >= 2 && 3 > 2",
+        ];
+        for e in agrees {
+            let folded = value(src, e);
+            let run = interpreted(src, e);
+            let run = run.as_ref().ok().and_then(|v| v.as_ref());
+            assert!(
+                matches!((folded.as_ref(), run), (Some(v), Some(w)) if v.same(w) && w.same(v)),
+                "{e}: the folder says {folded:?}, the interpreter {run:?}"
+            );
+        }
+        // Both refuse: the left side of a boolean operation that is not a boolean, an order an overload would define, a remainder by zero, a power that is not a number.
+        for e in ["1 && true", "\"a\" || false", "true < false", "undefined < 1", "1 % 0", "(-4) ^ 0.5", "WIDE ? 1 % 0 : 2"] {
+            assert_eq!(value(src, e), None, "{e}: the folder");
+            assert!(interpreted(src, e).is_err(), "{e}: the interpreter");
+        }
+    }
+
+    #[test]
+    fn a_ternary_is_the_branch_its_condition_selects() {
+        let src = "FeatureScript 3132;\nconst WIDE = true;\nconst SIZE = 3;\n";
+        assert_eq!(number(src, "WIDE ? 4 : 0"), Some(4.0));
+        assert_eq!(number(src, "!WIDE ? 4 : 0"), Some(0.0));
+        assert_eq!(number(src, "SIZE > 2 ? SIZE + 1 : 0 * millimeter"), Some(4.0));
+        assert_eq!(value("", "true ? \"a\" ~ \"b\" : \"c\""), Some(ConstValue::Str("ab".to_string())));
+        assert_eq!(value("", "false ? 1 : 2 * millimeter").unwrap().mm(), Some(2.0));
+        // Only the branch taken is read: the other may have no value.
+        assert_eq!(number("", "true ? 1 : 1 / 0"), Some(1.0));
+        assert_eq!(number("", "false ? 1 / 0 : 2"), Some(2.0));
+        // A condition that is not a boolean, or whose value is not known, selects nothing.
+        assert_eq!(value("", "1 ? 1 : 2"), None);
+        assert_eq!(value("", "undefined ? 1 : 2"), None);
+        assert_eq!(shadowed(src, "v ? 1 : 2", &["v"]), None);
+    }
+
+    #[test]
+    fn two_values_are_compared_as_the_interpreter_compares_them() {
+        let b = |v: bool| Some(ConstValue::Bool(v));
+        let src = "FeatureScript 3132;\nenum E { A, B }\n";
+        // Numbers and strings are ordered; anything else is compared by an overload, which the folder does not call.
+        assert_eq!(value("", "1 < 2"), b(true));
+        assert_eq!(value("", "2 <= 1 || 2 >= 2 && 3 > 2"), b(true));
+        assert_eq!(value("", "\"a\" < \"b\""), b(true));
+        assert_eq!(value("", "\"b\" >= \"b\""), b(true));
+        assert_eq!(value("", "\"ab\" < \"b\""), b(true));
+        assert_eq!(value("", "true < false"), None);
+        assert_eq!(value("", "1 * meter < 2 * meter"), None);
+        assert_eq!(value("", "vector(1, 2) < vector(2, 3)"), None);
+        // Equal in structure: two values of one dimension by their size in the canonical unit, an array and a vector of the same elements, two members of one enum.
+        assert_eq!(value("", "true == true"), b(true));
+        assert_eq!(value("", "false != true"), b(true));
+        assert_eq!(value("", "1 == \"1\""), b(false));
+        assert_eq!(value("", "1 != \"1\""), b(true));
+        assert_eq!(value("", "undefined == undefined"), b(true));
+        assert_eq!(value("", "undefined != 1"), b(true));
+        assert_eq!(value("", "1 * meter == 1000 * millimeter"), b(true));
+        assert_eq!(value("", "1 * meter == 1 * second"), b(false));
+        // The same size in the canonical unit of another dimension is another value.
+        assert_eq!(value("", "1 * millimeter == 1 * second"), b(false));
+        assert_eq!(value("", "1 * millimeter != 1 * second"), b(true));
+        assert_eq!(value("", "1 == 1 * meter"), b(false));
+        assert_eq!(value("", "[1, 2] == vector(1, 2)"), b(true));
+        assert_eq!(value("", "[1, 2] != vector(1, 3)"), b(true));
+        assert_eq!(value(src, "E.A == E.A"), b(true));
+        assert_eq!(value(src, "E.A == E.B"), b(false));
+        // A side the folder cannot read leaves the comparison unread.
+        assert_eq!(value("", "1 == 1 / 0"), None);
+        assert_eq!(shadowed(src, "1 == v", &["v"]), None);
+    }
+
+    #[test]
+    fn boolean_logic_reads_the_right_side_only_where_the_left_lets_it() {
+        let b = |v: bool| Some(ConstValue::Bool(v));
+        // As at run time: the right side is not evaluated where the left decides.
+        assert_eq!(value("", "false && (1 / 0 > 0)"), b(false));
+        assert_eq!(value("", "true || (1 / 0 > 0)"), b(true));
+        assert_eq!(value("", "true && (1 / 0 > 0)"), None);
+        assert_eq!(value("", "false || (1 / 0 > 0)"), None);
+        // `!` binds tighter than `&&` (parser.rs, the precedence table).
+        assert_eq!(value("", "!true && !false"), b(false));
+        assert_eq!(value("", "!false && !false"), b(true));
+        // The left side must be a boolean.
+        assert_eq!(value("", "1 && true"), None);
+        assert_eq!(value("", "\"a\" || false"), None);
+        assert_eq!(value("", "undefined && false"), None);
+        // `??` is the left side where it is not `undefined`, and the right side otherwise.
+        assert_eq!(value("", "undefined ?? 1"), Some(ConstValue::Number(1.0)));
+        assert_eq!(value("", "2 ?? 1"), Some(ConstValue::Number(2.0)));
+        assert_eq!(value("", "undefined ?? 2 * millimeter").unwrap().mm(), Some(2.0));
+        assert_eq!(value("", "undefined ?? (1 / 0)"), None);
+        assert_eq!(value("", "1 ?? (1 / 0)"), Some(ConstValue::Number(1.0)));
+    }
+
+    #[test]
+    fn modulo_takes_the_sign_of_its_divisor_and_a_power_may_have_no_value() {
+        assert_eq!(number("", "7 % 3"), Some(1.0));
+        // Onshape 3132 evaluates `-3 % 2` to 1 (syntax.html, Operators; onshape-cases P15.07).
+        assert_eq!(number("", "-3 % 2"), Some(1.0));
+        assert_eq!(number("", "3 % -2"), Some(-1.0));
+        assert_eq!(number("", "5 % 0"), None);
+        assert_eq!(number("", "2 ^ 10"), Some(1024.0));
+        // Onshape 3132 throws "Invalid number (NaN)" for `-4 ^ 0.5` (onshape-cases P15.04).
+        assert_eq!(number("", "(-4) ^ 0.5"), None);
+        assert_eq!(number("", "2 ^ 0.5"), Some(2.0f64.sqrt()));
+        assert_eq!(value("", "3 * meter % 2"), None);
     }
 }

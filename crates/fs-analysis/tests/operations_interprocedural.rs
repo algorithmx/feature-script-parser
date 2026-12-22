@@ -420,23 +420,28 @@ export function runOps(context is Context, id is Id)
     assert_eq!(cov.opaque_operation_helpers, 1, "expected 1 opaqueHelper call: {cov:?}");
 }
 
+const CONSUMED: &str = "qCreatedBy targets id + \"b\", a tool body the SUBTRACTION consumed before this query (keepTools is off), so the query is empty at regeneration; keep the tools, or query a body that survives";
+
+/// A SUBTRACTION of one cuboid from another, with `keepTools` as given; a transform reads the tool afterwards.
+fn cut(decls: &str, operation: &str, keep: &str) -> String {
+    format!(
+        "{STD}{decls}export function f(context is Context, id is Id)\n{{\n    \
+         const OFF = false;\n    const ON = true;\n    const UNSET = undefined;\n    \
+         const a = id + \"a\";\n    \
+         fCuboid(context, a, {{ \"corner1\" : vector(0, 0, 0) * millimeter, \"corner2\" : vector(1, 1, 1) * millimeter }});\n    \
+         const b = id + \"b\";\n    \
+         fCuboid(context, b, {{ \"corner1\" : vector(0, 0, 0) * millimeter, \"corner2\" : vector(1, 1, 1) * millimeter }});\n    \
+         opBoolean(context, id + \"cut\", {{ \"targets\" : qCreatedBy(a, EntityType.BODY), \"tools\" : qCreatedBy(b, EntityType.BODY), \"operationType\" : {operation}, \"keepTools\" : {keep} }});\n    \
+         opTransform(context, id + \"mv\", {{ \"bodies\" : qCreatedBy(b, EntityType.BODY), \"transform\" : identityTransform() }});\n}}\n"
+    )
+}
+
+fn messages(src: &str) -> Vec<String> {
+    body_rules(src).0.into_iter().map(|f| f.message).collect()
+}
+
 #[test]
 fn literals_through_constants_keep_their_reading() {
-    const CONSUMED: &str = "qCreatedBy targets id + \"b\", a tool body the SUBTRACTION consumed before this query (keepTools is off), so the query is empty at regeneration; keep the tools, or query a body that survives";
-    let cut = |decls: &str, operation: &str, keep: &str| {
-        format!(
-            "{STD}{decls}export function f(context is Context, id is Id)\n{{\n    \
-             const OFF = false;\n    const ON = true;\n    const UNSET = undefined;\n    \
-             const a = id + \"a\";\n    \
-             fCuboid(context, a, {{ \"corner1\" : vector(0, 0, 0) * millimeter, \"corner2\" : vector(1, 1, 1) * millimeter }});\n    \
-             const b = id + \"b\";\n    \
-             fCuboid(context, b, {{ \"corner1\" : vector(0, 0, 0) * millimeter, \"corner2\" : vector(1, 1, 1) * millimeter }});\n    \
-             opBoolean(context, id + \"cut\", {{ \"targets\" : qCreatedBy(a, EntityType.BODY), \"tools\" : qCreatedBy(b, EntityType.BODY), \"operationType\" : {operation}, \"keepTools\" : {keep} }});\n    \
-             opTransform(context, id + \"mv\", {{ \"bodies\" : qCreatedBy(b, EntityType.BODY), \"transform\" : identityTransform() }});\n}}\n"
-        )
-    };
-    let messages = |src: &str| body_rules(src).0.into_iter().map(|f| f.message).collect::<Vec<_>>();
-
     // The operation through a constant of the module; `keepTools` off through a
     // constant or `undefined`: the tool is consumed.
     for (decls, operation) in [
@@ -455,9 +460,30 @@ fn literals_through_constants_keep_their_reading() {
     // An enum of the module is not the operation, whatever its member is called.
     assert!(messages(&cut("enum Kind { SUBTRACTION }\nconst OP = Kind.SUBTRACTION;\n", "OP", "false")).is_empty());
     // A value that is not known leaves the tools' fate unknown.
-    for (decls, keep) in [("var v = false;\n", "v"), ("const ONE = 1;\n", "ONE == 1")] {
+    for (decls, keep) in [("var v = false;\n", "v"), ("var v = 1;\nconst ONE = 1;\n", "ONE == v")] {
         assert!(messages(&cut(decls, "BooleanOperationType.SUBTRACTION", keep)).is_empty(), "keepTools {keep}");
     }
+}
+
+/// A `keepTools` and an operation type that a comparison, a boolean operation
+/// or a ternary selects are read: the tools are consumed or kept accordingly.
+#[test]
+fn a_value_a_comparison_or_a_ternary_selects_is_read() {
+    const DECLS: &str = "const ONE = 1;\nconst OFF = false;\n";
+    const SUBTRACTION: &str = "BooleanOperationType.SUBTRACTION";
+    // `keepTools` false through a comparison, boolean logic or a ternary: the tool is consumed.
+    for keep in ["ONE == 2", "!(ONE == 1)", "ONE > 1 && true", "ONE > 1 || false", "OFF ? true : false", "undefined ?? false"] {
+        assert_eq!(messages(&cut(DECLS, SUBTRACTION, keep)), [CONSUMED], "keepTools {keep}");
+    }
+    // The operation through a ternary.
+    assert_eq!(messages(&cut(DECLS, "ONE == 1 ? BooleanOperationType.SUBTRACTION : BooleanOperationType.UNION", "OFF")), [CONSUMED]);
+    // Kept: the tools survive, and nothing is reported.
+    for keep in ["ONE == 1", "ONE > 1 || true", "undefined ?? true", "true ? true : false"] {
+        assert!(messages(&cut(DECLS, SUBTRACTION, keep)).is_empty(), "keepTools {keep}");
+    }
+    // The other branch of the ternary is the operation: a union keeps its tools, so the tool is not consumed.
+    let union = messages(&cut(DECLS, "ONE == 2 ? BooleanOperationType.SUBTRACTION : BooleanOperationType.UNION", "OFF"));
+    assert!(union.iter().all(|m| m != CONSUMED), "{union:?}");
 }
 
 #[test]

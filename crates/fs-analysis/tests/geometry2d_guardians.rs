@@ -666,6 +666,20 @@ fn a_predicate_and_a_lambda_a_constant_holds_are_not_read_on_their_own() {
     }
 }
 
+/// Points of a ring written with a ternary, a comparison and boolean logic are
+/// literal points once the folder reads them.
+#[test]
+fn ring_points_a_ternary_selects_are_read() {
+    const DRAW: &str = "export function draw(context is Context, id is Id)\n{{\n    \
+         const RING = [vector(0, 0), vector(4, WIDE ? 4 : 0), vector(FLIP || NARROW ? 4 : 0, WIDE ? 0 : 4), vector(0, 4)];\n    \
+         sketchLoop(context, id, RING);\n}}\n";
+    let decls = "const FLIP = 1 < 2;\nconst NARROW = 1 > 2;\n";
+    let bowtie = format!("{STD}const WIDE = true;\n{decls}{SKETCH_LOOP_ONLY}{DRAW}");
+    assert_eq!(self_intersections(&bowtie), 1, "a bowtie whose points a ternary selects");
+    let square = format!("{STD}const WIDE = false;\n{decls}{SKETCH_LOOP_ONLY}{DRAW}");
+    assert_eq!(self_intersections(&square), 0, "a square whose points the same ternaries select");
+}
+
 /// A loop drawn from the points of a ring, as the statements of a helper that
 /// takes the sketch and the ring.
 const RING_LOOP: &str = r#"    for (var i = 0; i < 4; i += 1)

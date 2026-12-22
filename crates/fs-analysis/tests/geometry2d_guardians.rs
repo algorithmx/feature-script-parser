@@ -665,3 +665,38 @@ fn a_predicate_and_a_lambda_a_constant_holds_are_not_read_on_their_own() {
         assert_eq!(self_intersections(&src), 0, "a function nested in {held} is not read on its own");
     }
 }
+
+/// A loop drawn from the points of a ring, as the statements of a helper that
+/// takes the sketch and the ring.
+const RING_LOOP: &str = r#"    for (var i = 0; i < 4; i += 1)
+    {
+        const j = (i + 1 == 4) ? 0 : i + 1;
+        skLineSegment(s, "seg" ~ i, { "start" : pts[i] * millimeter, "end" : pts[j] * millimeter });
+    }
+"#;
+
+/// The sketch-loop flow follows a function, a function a constant holds and a
+/// lambda a constant holds; it follows neither a predicate nor a name that has
+/// two overloads.
+#[test]
+fn the_sketch_loop_flow_follows_functions_and_lambdas_but_not_predicates() {
+    let src = |helper: &str| {
+        format!(
+            "{STD}{helper}export function draw(context is Context, id is Id)\n{{\n    \
+             const RING = [vector(0, 0), vector(4, 4), vector(4, 0), vector(0, 4)];\n    \
+             const s = newSketchOnPlane(context, id, {{ \"sketchPlane\" : plane(WORLD_ORIGIN, Z_DIRECTION, X_DIRECTION) }});\n    \
+             drawLoop(s, RING);\n    skSolve(s);\n}}\n"
+        )
+    };
+    let predicate = format!("predicate drawLoop(s, pts)\n{{\n{RING_LOOP}    return true;\n}}\n");
+    assert_eq!(self_intersections(&src(&predicate)), 0, "a predicate is not followed");
+    for (helper, followed) in [
+        (format!("function drawLoop(s, pts)\n{{\n{RING_LOOP}}}\n"), "a function"),
+        (format!("const drawLoop = function(s, pts)\n{{\n{RING_LOOP}}};\n"), "a function a constant holds"),
+        (format!("const drawLoop = (s, pts) =>\n{{\n{RING_LOOP}}};\n"), "a lambda a constant holds"),
+    ] {
+        assert_eq!(self_intersections(&src(&helper)), 1, "{followed} is followed");
+    }
+    let overloads = format!("function drawLoop(s, pts)\n{{\n{RING_LOOP}}}\nfunction drawLoop(s, pts, more)\n{{\n{RING_LOOP}}}\n");
+    assert_eq!(self_intersections(&src(&overloads)), 0, "a name with two overloads is not followed");
+}

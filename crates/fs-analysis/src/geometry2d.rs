@@ -21,7 +21,7 @@
 
 use crate::ast_util::strip_paren;
 use crate::const_eval::{ConstEval, ConstValue, LocalValue};
-use crate::facts_ir::{Call, CallGraph};
+use crate::facts_ir::{Body, Call, CallGraph, Target, UnitKind};
 use crate::model::{ModuleModel, NsKind};
 use crate::operations::HelperSummary;
 use crate::scope::literal_key;
@@ -77,7 +77,7 @@ pub fn check(
         check_pairwise_loft_loop(body, &callees, helpers, out);
     }
     // 2. Literal arrays whose values reach a closed sketch loop.
-    let mut flow = ProfileFlow::new(module, model);
+    let mut flow = ProfileFlow::new(module, model, calls);
     flow.run(budget);
     flow.report(budget, out);
 }
@@ -592,25 +592,6 @@ struct Lofting<'a> {
     handles: BTreeSet<&'a str>,
 }
 
-#[derive(Clone, Copy)]
-enum Body<'a> {
-    Block(&'a Block),
-    Expr(&'a Expr),
-}
-
-/// One function body: a named function, a function or lambda expression, or a feature's function.
-struct Unit<'a> {
-    name: Option<&'a str>,
-    params: &'a [Param],
-    body: Body<'a>,
-    /// Its parameters and locals: they shadow the module's names.
-    declared: HashSet<&'a str>,
-    /// It draws with `skLineSegment` itself.
-    has_sketch: bool,
-    /// The names it calls.
-    callees: Vec<&'a str>,
-}
-
 enum Resolved<'e> {
     Std(&'e str),
     Local(usize),
@@ -654,12 +635,18 @@ impl<'a> Walk<'a> {
     }
 }
 
+/// Where the literals of a module are, and how their points reach a sketch
+/// loop. The functions are the units of the call graph, by their index there.
 struct ProfileFlow<'a, 'm> {
     module: &'a Module,
-    model: &'m ModuleModel<'a>,
+    calls: &'m CallGraph<'m, 'a>,
     consts: ConstEval<'m, 'a>,
-    units: Vec<Unit<'a>>,
-    /// The units holding a function of that name.
+    /// Per unit: it draws with `skLineSegment` itself.
+    has_sketch: Vec<bool>,
+    /// Per unit: the units it calls by a name a followed function has.
+    callees: Vec<Vec<usize>>,
+    /// The units a name calls (its overloads). A predicate has a name in the
+    /// call graph but is not followed, so it is not here.
     named: HashMap<&'a str, Vec<usize>>,
     literals: Vec<Literal<'a>>,
     by_name: HashMap<&'a str, usize>,
@@ -677,55 +664,31 @@ struct ProfileFlow<'a, 'm> {
     ground: Vec<Option<bool>>,
 }
 
-/// Collects the function bodies of a module.
+/// Collects the literal arrays a module declares at its top level, and the
+/// constants that are aliases of one.
 struct Collector<'a> {
-    units: Vec<Unit<'a>>,
-    pending: Vec<(Option<&'a str>, &'a [Param], Body<'a>)>,
     literals: Vec<Literal<'a>>,
     by_name: HashMap<&'a str, usize>,
     aliases: HashMap<&'a str, &'a str>,
 }
 
-fn lambda_body(body: &LambdaBody) -> Body<'_> {
-    match body {
-        LambdaBody::Expr(expr) => Body::Expr(expr),
-        LambdaBody::Block(block) => Body::Block(block),
-    }
-}
-
 impl<'a> Visitor<'a> for Collector<'a> {
     fn visit_item(&mut self, item: &'a Item) {
-        match &item.kind {
-            ItemKind::Function(f) => self.pending.push((Some(f.name.name.as_str()), f.sig.params.as_slice(), Body::Block(&f.sig.body))),
-            ItemKind::Operator(o) => self.pending.push((None, o.sig.params.as_slice(), Body::Block(&o.sig.body))),
-            ItemKind::Predicate(p) => self.pending.push((None, p.params.as_slice(), Body::Block(&p.body))),
-            ItemKind::Const(d) | ItemKind::Var(d) => {
-                let Some(init) = &d.init else { return };
-                let name = matches!(&item.kind, ItemKind::Const(_)).then_some(d.name.name.as_str());
-                match &strip_paren(init).kind {
-                    // A function a constant holds is called by the constant's name.
-                    ExprKind::Function(sig) => self.pending.push((name, sig.params.as_slice(), Body::Block(&sig.body))),
-                    ExprKind::Lambda { params, body, .. } => self.pending.push((name, params.as_slice(), lambda_body(body))),
-                    ExprKind::Array(_) => {
-                        // The first declaration of a name is the one a reader meets.
-                        if let Some(name) = name.filter(|name| !self.by_name.contains_key(name)) {
-                            let idx = self.literals.len();
-                            self.by_name.insert(name, idx);
-                            self.literals.push(Literal { name, init, unit: None });
-                        }
-                    }
-                    ExprKind::Ident(target) => {
-                        if let Some(name) = name {
-                            self.aliases.entry(name).or_insert(target.as_str());
-                        }
-                    }
-                    _ => {}
+        let (ItemKind::Const(d) | ItemKind::Var(d)) = &item.kind else { return };
+        let Some(init) = &d.init else { return };
+        let name = matches!(&item.kind, ItemKind::Const(_)).then_some(d.name.name.as_str());
+        match &strip_paren(init).kind {
+            ExprKind::Array(_) => {
+                // The first declaration of a name is the one a reader meets.
+                if let Some(name) = name.filter(|name| !self.by_name.contains_key(name)) {
+                    let idx = self.literals.len();
+                    self.by_name.insert(name, idx);
+                    self.literals.push(Literal { name, init, unit: None });
                 }
-                // A feature's function, or any other function in the constant's value.
-                if !matches!(&strip_paren(init).kind, ExprKind::Function(_) | ExprKind::Lambda { .. }) {
-                    let mut scan = UnitScan::default();
-                    scan.visit_expr(init);
-                    self.pending.extend(scan.pending);
+            }
+            ExprKind::Ident(target) => {
+                if let Some(name) = name {
+                    self.aliases.entry(name).or_insert(target.as_str());
                 }
             }
             _ => {}
@@ -733,73 +696,12 @@ impl<'a> Visitor<'a> for Collector<'a> {
     }
 }
 
-/// Reads one function body as the module sees it: what it declares, what it
-/// draws with, whom it calls, and the functions nested in it.
-#[derive(Default)]
-struct UnitScan<'a> {
-    declared: HashSet<&'a str>,
-    has_sketch: bool,
-    callees: Vec<&'a str>,
-    pending: Vec<(Option<&'a str>, &'a [Param], Body<'a>)>,
-}
-
-impl<'a> UnitScan<'a> {
-    fn callee(&mut self, callee: &'a Expr) {
-        let name = match &strip_paren(callee).kind {
-            ExprKind::Ident(name) => name.as_str(),
-            ExprKind::Qualified { name, .. } => name.name.as_str(),
-            _ => return,
-        };
-        self.callees.push(name);
-        if name == "skLineSegment" {
-            self.has_sketch = true;
-        }
-    }
-}
-
-impl<'a> Visitor<'a> for UnitScan<'a> {
-    fn visit_var_decl(&mut self, d: &'a VarDecl) {
-        self.declared.insert(d.name.name.as_str());
-        visit::walk_var_decl(self, d);
-    }
-
-    fn visit_stmt(&mut self, stmt: &'a Stmt) {
-        match &stmt.kind {
-            StmtKind::ForIn { declared: true, key, value, .. } => {
-                if let Some(k) = key {
-                    self.declared.insert(k.name.as_str());
-                }
-                self.declared.insert(value.name.as_str());
-            }
-            StmtKind::Try { catch: Some(c), .. } => {
-                if let Some(p) = &c.param {
-                    self.declared.insert(p.name.as_str());
-                }
-            }
-            _ => {}
-        }
-        visit::walk_stmt(self, stmt);
-    }
-
-    fn visit_expr(&mut self, expr: &'a Expr) {
-        match &expr.kind {
-            ExprKind::Function(sig) => {
-                self.pending.push((None, sig.params.as_slice(), Body::Block(&sig.body)));
-                return;
-            }
-            ExprKind::Lambda { params, body, .. } => {
-                self.pending.push((None, params.as_slice(), lambda_body(body)));
-                return;
-            }
-            ExprKind::Call { callee, .. } => self.callee(callee),
-            ExprKind::Pipe { call, .. } => {
-                if let ExprKind::Call { callee, .. } = &call.kind {
-                    self.callee(callee);
-                }
-            }
-            _ => {}
-        }
-        visit::walk_expr(self, expr);
+/// The name a call calls, however it is written: `f(...)` or `Std::f(...)`.
+fn callee_name(callee: &Expr) -> Option<&str> {
+    match &strip_paren(callee).kind {
+        ExprKind::Ident(name) => Some(name.as_str()),
+        ExprKind::Qualified { name, .. } => Some(name.name.as_str()),
+        _ => None,
     }
 }
 
@@ -867,7 +769,7 @@ impl<'a> Visitor<'a> for LoftScan<'_, 'a, '_> {
 
 impl<'a> LoftScan<'_, 'a, '_> {
     fn declared(&self, name: &str) -> bool {
-        self.ctx.units.get(self.unit).is_some_and(|unit| unit.declared.contains(name))
+        self.ctx.calls.units().get(self.unit).is_some_and(|unit| unit.declared.contains(name))
     }
 
     /// The IDs of the sketches a caller of this function lofts, passed as its arguments.
@@ -915,33 +817,42 @@ impl<'a> LoftScan<'_, 'a, '_> {
 }
 
 impl<'a, 'm> ProfileFlow<'a, 'm> {
-    fn new(module: &'a Module, model: &'m ModuleModel<'a>) -> Self {
-        let mut collector =
-            Collector { units: Vec::new(), pending: Vec::new(), literals: Vec::new(), by_name: HashMap::new(), aliases: HashMap::new() };
+    fn new(module: &'a Module, model: &'m ModuleModel<'a>, calls: &'m CallGraph<'m, 'a>) -> Self {
+        let mut collector = Collector { literals: Vec::new(), by_name: HashMap::new(), aliases: HashMap::new() };
         collector.visit_module(module);
-        while let Some((name, params, body)) = collector.pending.pop() {
-            let mut scan = UnitScan { declared: params.iter().map(|p| p.name.name.as_str()).collect(), ..UnitScan::default() };
-            match &body {
-                Body::Block(block) => scan.visit_block(block),
-                Body::Expr(expr) => scan.visit_expr(expr),
-            }
-            collector.pending.extend(scan.pending);
-            let UnitScan { declared, has_sketch, callees, .. } = scan;
-            collector.units.push(Unit { name, params, body, declared, has_sketch, callees });
-        }
+        let units = calls.units();
         let mut named: HashMap<&str, Vec<usize>> = HashMap::new();
-        for (idx, unit) in collector.units.iter().enumerate() {
-            if let Some(name) = unit.name {
+        for (idx, unit) in units.iter().enumerate() {
+            if let Some(name) = unit.name.filter(|_| unit.kind != UnitKind::Predicate) {
                 named.entry(name).or_default().push(idx);
             }
         }
-        let units = collector.units.len();
+        // What a unit draws with and whom it calls are read from its calls. The
+        // name decides whether it draws: a shadowed `skLineSegment` makes the
+        // unit one a loop can be reached through, as a resolved call would not.
+        let mut has_sketch = Vec::with_capacity(units.len());
+        let mut callees: Vec<Vec<usize>> = vec![Vec::new(); units.len()];
+        for unit in 0..units.len() {
+            let names: Vec<&str> = calls.calls_of(unit).iter().filter_map(|call| callee_name(call.callee)).collect();
+            has_sketch.push(names.contains(&"skLineSegment"));
+            if let Some(called) = callees.get_mut(unit) {
+                for name in names {
+                    for &callee in named.get(name).into_iter().flatten() {
+                        if !called.contains(&callee) {
+                            called.push(callee);
+                        }
+                    }
+                }
+            }
+        }
+        let units = units.len();
         let literals = collector.literals.len();
         Self {
             module,
-            model,
+            calls,
             consts: ConstEval::new(model),
-            units: collector.units,
+            has_sketch,
+            callees,
             named,
             literals: collector.literals,
             by_name: collector.by_name,
@@ -957,14 +868,12 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
 
     fn run(&mut self, budget: &Budget) {
         // A unit reaches a sketch loop when it draws one, or calls (by name) a unit that does.
-        self.relevant = self.units.iter().map(|unit| unit.has_sketch).collect();
+        self.relevant = self.has_sketch.clone();
         loop {
             let mut next = self.relevant.clone();
             let mut changed = false;
-            for (idx, unit) in self.units.iter().enumerate() {
-                let reaches = unit.callees.iter().any(|callee| {
-                    self.named.get(callee).is_some_and(|callees| callees.iter().any(|callee| self.relevant.get(*callee) == Some(&true)))
-                });
+            for (idx, callees) in self.callees.iter().enumerate() {
+                let reaches = callees.iter().any(|callee| self.relevant.get(*callee) == Some(&true));
                 if reaches {
                     if let Some(slot) = next.get_mut(idx) {
                         changed |= !*slot;
@@ -979,8 +888,8 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
         }
         // Callees first, so that a function is read once its helpers are known.
         let mut order = Vec::new();
-        let mut seen = vec![false; self.units.len()];
-        for root in 0..self.units.len() {
+        let mut seen = vec![false; self.callees.len()];
+        for root in 0..self.callees.len() {
             self.post_order(root, &mut seen, &mut order);
         }
         for _ in 0..MAX_ROUNDS {
@@ -1018,17 +927,9 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
         let mut stack = vec![Frame { unit: root, next: 0 }];
         while let Some(frame) = stack.last_mut() {
             let callees: Vec<usize> = self
-                .units
+                .callees
                 .get(frame.unit)
-                .map(|unit| {
-                    unit.callees
-                        .iter()
-                        .filter_map(|callee| self.named.get(*callee))
-                        .flatten()
-                        .copied()
-                        .filter(|callee| self.relevant.get(*callee) == Some(&true))
-                        .collect()
-                })
+                .map(|callees| callees.iter().copied().filter(|callee| self.relevant.get(*callee) == Some(&true)).collect())
                 .unwrap_or_default();
             let child = loop {
                 match callees.get(frame.next).copied() {
@@ -1069,38 +970,18 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
         }
     }
 
-    fn resolve<'e>(&self, unit: usize, callee: &'e Expr) -> Resolved<'e> {
-        match &strip_paren(callee).kind {
-            ExprKind::Ident(name) => {
-                if self.units.get(unit).is_some_and(|unit| unit.declared.contains(name.as_str())) {
-                    return Resolved::Unknown;
-                }
-                match self.named.get(name.as_str()) {
-                    Some(callees) => match callees.as_slice() {
-                        [callee] => Resolved::Local(*callee),
-                        _ => Resolved::Unknown,
-                    },
-                    None => match self.std_name(name) {
-                        Some(name) => Resolved::Std(name),
-                        None => Resolved::Unknown,
-                    },
-                }
-            }
-            ExprKind::Qualified { namespace, name } => match self.std_qualified(namespace, name) {
-                Some(name) => Resolved::Std(name),
-                None => Resolved::Unknown,
+    /// What a call calls, as the flow reads it: a Standard Library function by
+    /// its name, or the one function of the module a name calls. A name that
+    /// has several functions, and a predicate, are not followed.
+    fn resolve(&self, unit: usize, callee: &'a Expr) -> Resolved<'a> {
+        match self.calls.resolve(Some(unit), callee) {
+            Target::Std(name) => Resolved::Std(name),
+            Target::Local(name) => match self.named.get(name).map_or(&[][..], Vec::as_slice) {
+                [callee] => Resolved::Local(*callee),
+                _ => Resolved::Unknown,
             },
-            _ => Resolved::Unknown,
+            Target::Unknown => Resolved::Unknown,
         }
-    }
-
-    fn std_name<'e>(&self, name: &'e str) -> Option<&'e str> {
-        (self.model.std_has(name) && self.model.is_std_symbol(name)).then_some(name)
-    }
-
-    fn std_qualified<'e>(&self, namespace: &'e Ident, name: &'e Ident) -> Option<&'e str> {
-        (self.model.namespaces.get(&namespace.name) == Some(&NsKind::Std) && self.model.ns_has(&namespace.name, &name.name))
-            .then_some(name.name.as_str())
     }
 
     /// What the top-level constant `name` holds.
@@ -1122,7 +1003,7 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
         let kind = self
             .literals
             .get(literal)
-            .and_then(|literal| literal_kind(&mut self.consts, literal.init, declared_of(&self.units, literal.unit)));
+            .and_then(|literal| literal_kind(&mut self.consts, literal.init, declared_of(self.calls.units(), literal.unit)));
         if let Some(slot) = self.kinds.get_mut(literal) {
             *slot = kind;
         }
@@ -1149,13 +1030,13 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
     }
 
     fn param_index(&self, unit: usize, name: &str) -> Option<usize> {
-        self.units.get(unit)?.params.iter().position(|param| param.name.name == name)
+        self.calls.units().get(unit)?.params.iter().position(|param| param.name.name == name)
     }
 
     /// The parameter the ID of the sketch is passed as: the sketch a caller
     /// makes, and this function draws in or lofts.
     fn sketch_id_param(&self, unit: usize) -> Option<usize> {
-        let params = self.units.get(unit)?.params;
+        let params = self.calls.units().get(unit)?.params;
         params
             .iter()
             .position(|param| param.ty.as_ref().is_some_and(|t| t.name == "Id"))
@@ -1164,7 +1045,7 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
 
     /// Read a function: what it lofts, then what its parameters carry and what it returns.
     fn analyze(&mut self, unit: usize) -> Summary {
-        let Some(params) = self.units.get(unit).map(|unit| unit.params) else { return Summary::default() };
+        let Some(params) = self.calls.units().get(unit).map(|unit| unit.params) else { return Summary::default() };
         let mut lofted_ids = BTreeSet::new();
         let lofting = self.lofting(unit, &mut lofted_ids);
         let mut walk = Walk {
@@ -1184,7 +1065,7 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
                 frame.insert(param.name.name.as_str(), Binding { flows: BTreeSet::from([(Origin::Param(idx), Shape::Same)]), init: None });
             }
         }
-        let body: Option<Body<'a>> = self.units.get(unit).map(|unit| unit.body);
+        let body: Option<Body<'a>> = self.calls.units().get(unit).map(|unit| unit.body);
         match body {
             Some(Body::Block(block)) => read_block(self, &mut walk, block),
             Some(Body::Expr(expr)) => {
@@ -1198,7 +1079,7 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
     /// Which sketches of a function are lofted: those whose regions an
     /// `opLoft` of its body takes, and those a helper lofts for it.
     fn lofting(&mut self, unit: usize, lofted_ids: &mut BTreeSet<usize>) -> Lofting<'a> {
-        let body: Option<Body<'a>> = self.units.get(unit).map(|unit| unit.body);
+        let body: Option<Body<'a>> = self.calls.units().get(unit).map(|unit| unit.body);
         let mut scan = LoftScan { ctx: self, unit, sketch_ids: HashMap::new(), region_queries: HashMap::new(), ids: BTreeSet::new() };
         match body {
             Some(Body::Block(block)) => scan.visit_block(block),
@@ -1222,7 +1103,7 @@ impl<'a, 'm> ProfileFlow<'a, 'm> {
                 return;
             }
             if let Some(Some(lofted)) = self.ground.get(idx) {
-                let declared = declared_of(&self.units, literal.unit);
+                let declared = declared_of(self.calls.units(), literal.unit);
                 check_literal_table_or_ring(&mut self.consts, literal.init, literal.name, declared, *lofted, &stations, out);
             }
         }
@@ -1338,7 +1219,7 @@ fn read_stmt<'a, 'm>(ctx: &mut ProfileFlow<'a, 'm>, walk: &mut Walk<'a>, stmt: &
 /// sections is a literal of its own; any other array is read from its elements.
 fn declaration_flows<'a, 'm>(ctx: &mut ProfileFlow<'a, 'm>, walk: &mut Walk<'a>, decl: &'a VarDecl, init: &'a Expr) -> Flows {
     let ExprKind::Array(items) = &strip_paren(init).kind else { return flows_of(ctx, walk, init) };
-    if let Some(kind) = literal_kind(&mut ctx.consts, init, declared_of(&ctx.units, Some(walk.unit))) {
+    if let Some(kind) = literal_kind(&mut ctx.consts, init, declared_of(ctx.calls.units(), Some(walk.unit))) {
         let idx = match ctx.local_literals.get(&decl.span.start) {
             Some(&idx) => idx,
             None => {
@@ -1968,7 +1849,7 @@ fn extract_sk_line_segment(expr: &Expr, callees: &Callees, consts: &mut ConstEva
 
 /// The names the function a literal is declared in declares: a constant of
 /// the module is read through them.
-fn declared_of<'u, 'a>(units: &'u [Unit<'a>], unit: Option<usize>) -> Option<&'u HashSet<&'a str>> {
+fn declared_of<'u, 'a>(units: &'u [crate::facts_ir::Unit<'a>], unit: Option<usize>) -> Option<&'u HashSet<&'a str>> {
     unit.and_then(|unit| units.get(unit)).map(|unit| &unit.declared)
 }
 

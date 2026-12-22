@@ -39,6 +39,18 @@ impl Body<'_> {
     }
 }
 
+/// What a unit is declared as.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UnitKind {
+    /// A function: declared as one, an operator's, held by a constant, nested
+    /// in another body, or a feature's function.
+    Function,
+    /// A predicate, declared as one.
+    Predicate,
+    /// A lambda.
+    Lambda,
+}
+
 /// One function body of the module: a named function, an operator, a
 /// predicate, a function or lambda a constant holds, or a function or lambda
 /// expression (a feature's function among them).
@@ -50,6 +62,8 @@ pub struct Unit<'a> {
     pub body: Body<'a>,
     /// Its signature (none for a lambda or a predicate).
     pub sig: Option<&'a FunctionSig>,
+    /// What it is declared as.
+    pub kind: UnitKind,
     /// Its parameters and locals. In the body they shadow the module's names.
     pub declared: HashSet<&'a str>,
 }
@@ -97,7 +111,7 @@ impl Call<'_> {
 
 /// A function body waiting to be read: its name, its parameters, its declared
 /// return type, its signature, and its body.
-type Pending<'a> = (Option<&'a str>, &'a [Param], Option<&'a TypeRef>, Option<&'a FunctionSig>, Body<'a>);
+type Pending<'a> = (Option<&'a str>, &'a [Param], Option<&'a TypeRef>, Option<&'a FunctionSig>, Body<'a>, UnitKind);
 
 fn lambda_body(body: &LambdaBody) -> Body<'_> {
     match body {
@@ -107,7 +121,7 @@ fn lambda_body(body: &LambdaBody) -> Body<'_> {
 }
 
 fn function<'a>(name: Option<&'a str>, sig: &'a FunctionSig) -> Pending<'a> {
-    (name, sig.params.as_slice(), sig.returns.as_ref(), Some(sig), Body::Block(&sig.body))
+    (name, sig.params.as_slice(), sig.returns.as_ref(), Some(sig), Body::Block(&sig.body), UnitKind::Function)
 }
 
 /// Collects the function bodies the module declares at its top level.
@@ -121,7 +135,7 @@ impl<'a> Visitor<'a> for Collector<'a> {
             ItemKind::Function(f) => self.pending.push(function(Some(f.name.name.as_str()), &f.sig)),
             ItemKind::Operator(o) => self.pending.push(function(None, &o.sig)),
             ItemKind::Predicate(p) => {
-                self.pending.push((Some(p.name.name.as_str()), p.params.as_slice(), None, None, Body::Block(&p.body)))
+                self.pending.push((Some(p.name.name.as_str()), p.params.as_slice(), None, None, Body::Block(&p.body), UnitKind::Predicate))
             }
             ItemKind::Const(d) | ItemKind::Var(d) => {
                 let Some(init) = &d.init else { return };
@@ -130,7 +144,7 @@ impl<'a> Visitor<'a> for Collector<'a> {
                     // A function a constant holds is called by the constant's name.
                     ExprKind::Function(sig) => self.pending.push(function(name, sig)),
                     ExprKind::Lambda { params, returns, body, .. } => {
-                        self.pending.push((name, params.as_slice(), returns.as_ref(), None, lambda_body(body)));
+                        self.pending.push((name, params.as_slice(), returns.as_ref(), None, lambda_body(body), UnitKind::Lambda));
                     }
                     // Any other initializer may hold a function too: a feature's does.
                     _ => {
@@ -186,7 +200,7 @@ impl<'a> Visitor<'a> for Scan<'a> {
                 return;
             }
             ExprKind::Lambda { params, returns, body, .. } => {
-                self.pending.push((None, params.as_slice(), returns.as_ref(), None, lambda_body(body)));
+                self.pending.push((None, params.as_slice(), returns.as_ref(), None, lambda_body(body), UnitKind::Lambda));
                 return;
             }
             ExprKind::Call { callee, args } => {
@@ -338,7 +352,7 @@ impl<'m, 'a> CallGraph<'m, 'a> {
         let mut named: HashMap<&'a str, Vec<usize>> = HashMap::new();
         let mut found: Vec<(&'a Expr, Vec<&'a Expr>)> = Vec::new();
         let mut per_unit: Vec<(usize, usize)> = Vec::new();
-        while let Some((name, params, returns, sig, body)) = collector.pending.pop() {
+        while let Some((name, params, returns, sig, body, kind)) = collector.pending.pop() {
             let mut scan = Scan { declared: params.iter().map(|p| p.name.name.as_str()).collect(), ..Scan::default() };
             match &body {
                 Body::Block(block) => scan.visit_block(block),
@@ -352,7 +366,7 @@ impl<'m, 'a> CallGraph<'m, 'a> {
             }
             per_unit.push((found.len(), found.len().saturating_add(calls.len())));
             found.extend(calls);
-            units.push(Unit { name, params, returns, body, sig, declared });
+            units.push(Unit { name, params, returns, body, sig, kind, declared });
         }
         let mut calls_of: Vec<usize> = per_unit.iter().map(|(_, end)| *end).collect();
         calls_of.insert(0, 0);
@@ -1003,6 +1017,34 @@ export function top(e) { return e; }
                 let unique = starts.len();
                 starts.dedup();
                 assert_eq!(starts.len(), unique, "no body is in two units");
+            },
+        );
+    }
+
+    #[test]
+    fn every_unit_says_what_it_is_declared_as() {
+        with_graph(
+            r#"function named(p)
+{
+    const inner = function(q) { return q; };
+    return inner(p);
+}
+predicate pred(p) { return true; }
+const held = function(p) { return p; };
+const lambda = (p) => p;
+const feature = defineFeature(function(context is Context, id is Id)
+{
+    return context;
+});
+"#,
+            |graph| {
+                let kind = |name: &str| graph.units()[unit_of(graph, name)].kind;
+                assert_eq!(kind("named"), UnitKind::Function);
+                assert_eq!(kind("pred"), UnitKind::Predicate);
+                assert_eq!(kind("held"), UnitKind::Function);
+                assert_eq!(kind("lambda"), UnitKind::Lambda);
+                let unnamed: Vec<UnitKind> = graph.units().iter().filter(|unit| unit.name.is_none()).map(|unit| unit.kind).collect();
+                assert_eq!(unnamed, vec![UnitKind::Function, UnitKind::Function], "the nested function and the feature's function");
             },
         );
     }

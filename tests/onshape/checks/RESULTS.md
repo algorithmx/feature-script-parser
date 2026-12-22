@@ -22988,7 +22988,7 @@ Monitor
 
 `57-nested-parameters-at-the-outer-calls.fs`
 
-Verdict (v4): DECIDES step 4a of PHASE3_PLAN.md: Onshape is silent, so the calls of the outer body are the Standard Library's; a nested function's parameters are in scope in that function alone. Until the chain checks resolve through the call graph, the rings of [A] and [B] are the linter's gap on this text.
+Verdict (v4): DECIDES step 4a of PHASE3_PLAN.md: Onshape is silent, so the calls of the outer body are the Standard Library's; a nested function's parameters are in scope in that function alone. The chain checks resolve their callees through the call graph: the rings of [A] and [B] are read and their crossings reported, as the control's.
 
 No notices in any run (clean in Onshape).
 
@@ -22996,11 +22996,73 @@ The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly thes
 
 | # | linter severity | rule | line:col (Onshape) | Onshape text | note |
 |---|---|---|---|---|---|
-| 1 | warning | `sketch-polygon-self-intersection` | 49:5 | closed skLineSegment polygon is self-intersecting (edges 0 and 2 cross) … | **linter-only**: beyond Onshape static: the editor shows nothing for a crossed sketch loop (a regeneration fails or not on other grounds), and the linter reads the point ring of the chain it follows; Onshape shows no marker there |
+| 1 | warning | `sketch-polygon-self-intersection` | 26:5 | closed skLineSegment polygon is self-intersecting (edges 0 and 2 cross) … | **linter-only**: beyond Onshape static: the editor shows nothing for a crossed sketch loop (a regeneration fails or not on other grounds), and the linter reads the point ring of the chain it follows; Onshape shows no marker there |
+| 2 | warning | `sketch-polygon-self-intersection` | 38:5 | closed skLineSegment polygon is self-intersecting (edges 0 and 2 cross) … | **linter-only**: beyond Onshape static: the editor shows nothing for a crossed sketch loop (a regeneration fails or not on other grounds), and the linter reads the point ring of the chain it follows; Onshape shows no marker there |
+| 3 | warning | `sketch-polygon-self-intersection` | 49:5 | closed skLineSegment polygon is self-intersecting (edges 0 and 2 cross) … | **linter-only**: beyond Onshape static: the editor shows nothing for a crossed sketch loop (a regeneration fails or not on other grounds), and the linter reads the point ring of the chain it follows; Onshape shows no marker there |
 
 ### harness run 2026-12-22 (parser 3149)
 
 completion `settled`, buffer round-trip exact, sha256 `83493974b242…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+### harness run 2026-12-22 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `72b07b88de06…`.
 
 <details><summary>notices panel, raw text</summary>
 

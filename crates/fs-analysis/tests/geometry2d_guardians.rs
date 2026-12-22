@@ -747,3 +747,71 @@ fn the_sketch_loop_flow_follows_functions_and_lambdas_but_not_predicates() {
     let overloads = format!("function drawLoop(s, pts)\n{{\n{RING_LOOP}}}\nfunction drawLoop(s, pts, more)\n{{\n{RING_LOOP}}}\n");
     assert_eq!(self_intersections(&src(&overloads)), 0, "a name with two overloads is not followed");
 }
+
+/// A nested function's parameters and locals are in scope in that function
+/// alone (Onshape 3149, check 57: with `function(skLineSegment, vector)`
+/// declared in a body, the calls of that body show nothing): in the body that
+/// holds it, a name is what the module makes it. Inside the function, its
+/// parameter is what it names.
+#[test]
+fn a_nested_function_s_parameters_are_in_scope_in_that_function_alone() {
+    let draw = |decls: &str| {
+        format!(
+            "{STD}export function draw(context is Context, id is Id)\n{{\n{decls}    \
+             const s = newSketchOnPlane(context, id, {{ \"sketchPlane\" : plane(WORLD_ORIGIN, Z_DIRECTION, X_DIRECTION) }});\n{BOWTIE}    skSolve(s);\n}}\n"
+        )
+    };
+    for (decls, what) in [
+        ("    const unused = function(skLineSegment, vector) { return skLineSegment; };\n", "a function a constant holds"),
+        ("    var unused = function(skLineSegment, vector) { return skLineSegment; };\n", "a function a variable holds"),
+        ("    const unused = (skLineSegment, vector) => skLineSegment;\n", "a lambda a constant holds"),
+        (
+            "    const unused = function(vector) { const skLineSegment = 1; return skLineSegment; };\n",
+            "the locals of a function the body holds",
+        ),
+        (
+            "    const unused = function(t) { const inner = function(skLineSegment, vector) { return skLineSegment; }; return inner; };\n",
+            "a function nested two deep",
+        ),
+    ] {
+        assert_eq!(self_intersections(&draw(decls)), 1, "the declarations of {what} do not shadow in the body that holds it");
+    }
+    // Control: a local of the body read itself shadows, as before.
+    assert_eq!(self_intersections(&draw("    const skLineSegment = 1;\n")), 0, "a local of the body read shadows");
+    // Inside its own function the parameter is what it names: the chain written there is no chain.
+    let shadowing = format!("    const inner = function(skLineSegment, s)\n    {{\n{BOWTIE}    }};\n    inner(s);\n");
+    assert_eq!(self_intersections(&draw(&shadowing)), 1, "the chain of the holder alone");
+    let plain = format!("    const inner = function(t, s)\n    {{\n{BOWTIE}    }};\n    inner(0, s);\n");
+    assert_eq!(self_intersections(&draw(&plain)), 2, "control: the chain of the holder and the chain of the function it holds");
+}
+
+/// A function of the module that carries a Standard Library function's name is
+/// what a body calls: it draws nothing the chain checks read.
+#[test]
+fn a_function_of_the_module_with_a_library_name_is_what_the_body_calls() {
+    let src = format!(
+        "{STD}function skLineSegment(s, id, def)\n{{\n}}\nexport function draw(context is Context, id is Id)\n{{\n    \
+         const s = newSketchOnPlane(context, id, {{ \"sketchPlane\" : plane(WORLD_ORIGIN, Z_DIRECTION, X_DIRECTION) }});\n{BOWTIE}    skSolve(s);\n}}\n"
+    );
+    assert_eq!(self_intersections(&src), 0, "`skLineSegment` is the module's function");
+}
+
+/// An enum's name, like a function's, is shadowed by a declaration of a
+/// function nested in the body inside that function alone: the UNION the body
+/// writes is read, and the pairwise lofts it fuses are reported.
+#[test]
+fn an_enum_s_name_is_shadowed_by_a_nested_declaration_inside_that_function_alone() {
+    const LOFT: &str = "        opLoft(context, lid, { \"profileSubqueries\" : [qSketchRegion(s0, true), qSketchRegion(s1, true)], \"bodyType\" : ToolBodyType.SOLID });";
+    const UNION: &str = "opBoolean(context, id + \"fuse\", { \"tools\" : qCreatedBy(spans[0], EntityType.BODY), \"operationType\" : BooleanOperationType.UNION });";
+    let nested = pairwise_lofts(
+        &format!("        const unused = function(BooleanOperationType) {{ return BooleanOperationType; }};\n{LOFT}"),
+        UNION,
+    );
+    assert_eq!(span_unions(&nested), 1, "the enum is the library's in the body that holds the function");
+    let own = pairwise_lofts(&format!("        const BooleanOperationType = 1;\n{LOFT}"), UNION);
+    assert_eq!(span_unions(&own), 0, "control: a local of the body itself shadows the enum");
+    // A function of the module that carries the enum's name hides it too.
+    let body = &pairwise_lofts(LOFT, UNION)[STD.len()..];
+    let function = format!("{STD}function BooleanOperationType()\n{{\n}}\n{body}");
+    assert_eq!(span_unions(&function), 0, "a function of the module named as the enum");
+}

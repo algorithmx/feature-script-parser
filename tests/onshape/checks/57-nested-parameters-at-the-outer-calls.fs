@@ -10,14 +10,14 @@ import(path : "onshape/std/common.fs", version : "3132.0");
 //      calls as the Standard Library's.
 // OBSERVE: the notices at the lines that draw each ring and at each `vector(...)`: silence where
 //          the call is the Standard Library's, an error where the parameter is taken for the callee.
-// LINTER: clean: the nested function's parameters hide the Standard Library's names from the
-//         chain checks, so no ring is read in [A] or [B]; in the control [C] the same ring is read
-//         and its crossing is reported.
+// LINTER: three `sketch-polygon-self-intersection` warnings, one at each ring: [A], [B] and the
+//         control [C] alike, now that the chain checks resolve their callees through the call
+//         graph. Onshape shows nothing for any of the three.
 // DECISION: Onshape is silent: the calls of the outer body are the Standard Library's, a nested
-//           function's parameters being in scope in that function alone. The chain checks are to
-//           resolve their callees through the call graph, which will read the rings of [A] and
-//           [B] (step 4a of PHASE3_PLAN.md); until then their crossings are the linter's gap on
-//           this text.
+//           function's parameters being in scope in that function alone. The chain checks resolve
+//           their callees through the call graph (step 4a of PHASE3_PLAN.md): the rings of [A] and
+//           [B] are read and their crossings reported, as the control's. What Onshape makes of a
+//           crossed ring at regeneration stays for a run-time check.
 
 export function withNestedFunction(context is Context, id is Id)
 {

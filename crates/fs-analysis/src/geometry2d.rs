@@ -21,7 +21,7 @@
 
 use crate::ast_util::strip_paren;
 use crate::const_eval::{ConstEval, ConstValue, LocalValue};
-use crate::facts_ir::{Body, Call, CallGraph, Target, UnitKind};
+use crate::facts_ir::{Body, Call, CallGraph, Target, Unit, UnitKind};
 use crate::model::{ModuleModel, NsKind};
 use crate::operations::HelperSummary;
 use crate::scope::literal_key;
@@ -68,11 +68,11 @@ pub fn check(
 ) {
     let mut consts = ConstEval::new(model);
     // 1. Chains of literal `skLineSegment` calls, and the pairwise-loft advisory.
-    for (params, body) in bodies_read_on_their_own(calls) {
+    for body in bodies_read_on_their_own(calls) {
         if budget.exhausted() {
             return;
         }
-        let callees = Callees::new(model, declared_names(params, body));
+        let callees = Callees::new(model, calls, body.span);
         check_inline_sk_line_segments(body, &callees, &mut consts, out);
         check_pairwise_loft_loop(body, &callees, helpers, out);
     }
@@ -89,7 +89,7 @@ pub fn check(
 /// the body that holds it. A predicate and a lambda have no signature: they are
 /// read only inside a body that holds them, and so is a function nested in one
 /// that nothing reads.
-fn bodies_read_on_their_own<'a>(calls: &CallGraph<'_, 'a>) -> Vec<(&'a [Param], &'a Block)> {
+fn bodies_read_on_their_own<'a>(calls: &CallGraph<'_, 'a>) -> Vec<&'a Block> {
     let held: Vec<Span> = calls.units().iter().map(|unit| unit.body.span()).collect();
     calls
         .units()
@@ -98,7 +98,7 @@ fn bodies_read_on_their_own<'a>(calls: &CallGraph<'_, 'a>) -> Vec<(&'a [Param], 
             let sig = unit.sig?;
             let body = sig.body.span;
             let nested = held.iter().any(|other| *other != body && other.start <= body.start && body.end <= other.end);
-            (!nested).then_some((unit.params, &sig.body))
+            (!nested).then_some(&sig.body)
         })
         .collect()
 }
@@ -156,47 +156,6 @@ fn ident_names(e: &Expr) -> Vec<&str> {
     v.0
 }
 
-/// The names a body declares (parameters, locals, loop and catch variables).
-fn declared_names<'a>(params: &'a [Param], block: &'a Block) -> HashSet<&'a str> {
-    struct V<'a>(HashSet<&'a str>);
-    impl<'a> Visitor<'a> for V<'a> {
-        fn visit_var_decl(&mut self, d: &'a VarDecl) {
-            self.0.insert(d.name.name.as_str());
-            visit::walk_var_decl(self, d);
-        }
-        fn visit_function_sig(&mut self, sig: &'a FunctionSig) {
-            self.0.extend(sig.params.iter().map(|p| p.name.name.as_str()));
-            visit::walk_function_sig(self, sig);
-        }
-        fn visit_expr(&mut self, e: &'a Expr) {
-            if let ExprKind::Lambda { params, .. } = &e.kind {
-                self.0.extend(params.iter().map(|p| p.name.name.as_str()));
-            }
-            visit::walk_expr(self, e);
-        }
-        fn visit_stmt(&mut self, s: &'a Stmt) {
-            match &s.kind {
-                StmtKind::ForIn { declared: true, key, value, .. } => {
-                    if let Some(k) = key {
-                        self.0.insert(k.name.as_str());
-                    }
-                    self.0.insert(value.name.as_str());
-                }
-                StmtKind::Try { catch: Some(c), .. } => {
-                    if let Some(p) = &c.param {
-                        self.0.insert(p.name.as_str());
-                    }
-                }
-                _ => {}
-            }
-            visit::walk_stmt(self, s);
-        }
-    }
-    let mut v = V(params.iter().map(|p| p.name.name.as_str()).collect());
-    v.visit_block(block);
-    v.0
-}
-
 /// The value of a field of a map literal.
 fn field<'a>(entries: &'a [MapEntry], name: &str) -> Option<&'a Expr> {
     entries.iter().find(|entry| literal_key(&entry.key).as_deref() == Some(name)).map(|entry| &entry.value)
@@ -206,41 +165,63 @@ fn field<'a>(entries: &'a [MapEntry], name: &str) -> Option<&'a Expr> {
 // Drawn chains: literal `skLineSegment` calls
 // ---------------------------------------------------------------------------
 
-/// Reads a callee the way the module resolves it: a parameter or local of the
-/// body read shadows the module's functions and the Standard Library.
+/// Reads a callee the way the module resolves it where it stands: a parameter
+/// or local of the body read, or of a function written in a body that holds
+/// the callee, shadows the module's functions and the Standard Library. The
+/// declarations are the call graph's, one set per body ([`Unit::declared`]),
+/// in scope in that body and in every function it holds, and in those alone
+/// (check 57). What is not shadowed is what the call graph resolves it to.
 struct Callees<'m, 'a> {
     model: &'m ModuleModel<'a>,
-    shadowed: HashSet<&'a str>,
+    calls: &'m CallGraph<'m, 'a>,
+    /// The units whose body lies in the body read: it, and every function or
+    /// lambda written in it.
+    within: Vec<&'m Unit<'a>>,
 }
 
 impl<'m, 'a> Callees<'m, 'a> {
-    fn new(model: &'m ModuleModel<'a>, shadowed: HashSet<&'a str>) -> Self {
-        Self { model, shadowed }
+    fn new(model: &'m ModuleModel<'a>, calls: &'m CallGraph<'m, 'a>, body: Span) -> Self {
+        let within = calls.units().iter().filter(|unit| holds(body, unit.body.span())).collect();
+        Self { model, calls, within }
     }
 
-    fn shadows(&self, name: &str) -> bool {
-        self.shadowed.contains(name) || !self.model.local_overloads(name).is_empty()
+    /// Is `name` declared at `span`: by the body that holds the position, or
+    /// by one that holds that body?
+    fn shadows(&self, name: &str, span: Span) -> bool {
+        self.within.iter().any(|unit| holds(unit.body.span(), span) && unit.declared.contains(name))
+    }
+
+    /// How a name at `span` resolves before the module's constants: shadowed
+    /// where a body declares it, as `scope_of` reads a unit's declarations.
+    fn scope_at(&self, span: Span) -> impl Fn(&str) -> LocalValue + '_ {
+        move |name| if self.shadows(name, span) { LocalValue::Shadowed } else { LocalValue::None }
+    }
+
+    /// What the callee calls where it stands.
+    fn target(&self, callee: &'a Expr) -> Target<'a> {
+        match &strip_paren(callee).kind {
+            ExprKind::Ident(name) if self.shadows(name.as_str(), callee.span) => Target::Unknown,
+            _ => self.calls.resolve(None, callee),
+        }
     }
 
     /// The Standard Library function called, when the callee is one (`f`, `Std::f`).
-    fn std_name<'e>(&self, callee: &'e Expr) -> Option<&'e str> {
-        match &strip_paren(callee).kind {
-            ExprKind::Ident(name) if !self.shadows(name) && self.model.std_has(name) && self.model.is_std_symbol(name) => {
-                Some(name.as_str())
-            }
-            ExprKind::Qualified { namespace, name }
-                if self.model.namespaces.get(&namespace.name) == Some(&NsKind::Std) && self.model.ns_has(&namespace.name, &name.name) =>
-            {
-                Some(name.name.as_str())
-            }
+    fn std_name(&self, callee: &'a Expr) -> Option<&'a str> {
+        match self.target(callee) {
+            Target::Std(name) => Some(name),
             _ => None,
         }
     }
 
     /// The Standard Library enum an expression names (`BooleanOperationType`).
-    fn std_enum<'e>(&self, expr: &'e Expr) -> Option<&'e str> {
+    fn std_enum(&self, expr: &'a Expr) -> Option<&'a str> {
         match &strip_paren(expr).kind {
-            ExprKind::Ident(name) if !self.shadows(name) && self.model.is_enum(name) && self.model.is_std_symbol(name) => {
+            // A name the module declares a function of is no enum to the model either.
+            ExprKind::Ident(name)
+                if !self.shadows(name.as_str(), expr.span)
+                    && self.model.is_enum(name.as_str())
+                    && self.model.is_std_symbol(name.as_str()) =>
+            {
                 Some(name.as_str())
             }
             ExprKind::Qualified { namespace, name }
@@ -252,27 +233,35 @@ impl<'m, 'a> Callees<'m, 'a> {
         }
     }
 
-    /// The name of the module's function called, when the callee is an
-    /// unshadowed name that is exactly one function of the module.
-    fn local_function<'e>(&self, callee: &'e Expr) -> Option<&'e str> {
-        match &strip_paren(callee).kind {
-            ExprKind::Ident(name) if !self.shadowed.contains(name.as_str()) && self.model.local_overloads(name).len() == 1 => {
-                Some(name.as_str())
-            }
+    /// The name of the module's function called, when the callee is the one
+    /// function a name calls: what the helper summaries are read by.
+    fn local_function(&self, callee: &'a Expr) -> Option<&'a str> {
+        match self.target(callee) {
+            Target::Local(name) if self.calls.units_named(name).len() == 1 => Some(name),
             _ => None,
         }
     }
 }
 
-fn check_inline_sk_line_segments<'m, 'a>(block: &Block, callees: &Callees<'m, 'a>, consts: &mut ConstEval<'m, 'a>, out: &mut Vec<Finding>) {
-    struct InlineScan<'v, 'c, 'm, 'a, 'o> {
+/// Does the span `outer` hold the span `inner`?
+fn holds(outer: Span, inner: Span) -> bool {
+    outer.start <= inner.start && inner.end <= outer.end
+}
+
+fn check_inline_sk_line_segments<'m, 'a>(
+    block: &'a Block,
+    callees: &Callees<'m, 'a>,
+    consts: &mut ConstEval<'m, 'a>,
+    out: &mut Vec<Finding>,
+) {
+    struct InlineScan<'c, 'm, 'a, 'o> {
         callees: &'c Callees<'m, 'a>,
         consts: &'c mut ConstEval<'m, 'a>,
         out: &'o mut Vec<Finding>,
-        _marker: std::marker::PhantomData<&'v ()>,
+        _marker: std::marker::PhantomData<&'a ()>,
     }
-    impl<'v> Visitor<'v> for InlineScan<'v, '_, '_, '_, '_> {
-        fn visit_block(&mut self, block: &'v Block) {
+    impl<'a> Visitor<'a> for InlineScan<'_, '_, 'a, '_> {
+        fn visit_block(&mut self, block: &'a Block) {
             let mut segs: Vec<(Point2, Point2, Span)> = Vec::new();
             for stmt in &block.stmts {
                 if let StmtKind::Expr(expr) = &stmt.kind {
@@ -305,7 +294,12 @@ fn union_operation(definition: &Expr, callees: &Callees) -> bool {
     name.name == "UNION" && callees.std_enum(object) == Some("BooleanOperationType")
 }
 
-fn check_pairwise_loft_loop(block: &Block, callees: &Callees, helpers: &HashMap<String, HelperSummary>, out: &mut Vec<Finding>) {
+fn check_pairwise_loft_loop<'a>(
+    block: &'a Block,
+    callees: &Callees<'_, 'a>,
+    helpers: &HashMap<String, HelperSummary>,
+    out: &mut Vec<Finding>,
+) {
     struct LoopFinder<'c, 'm, 'a, 'h> {
         callees: &'c Callees<'m, 'a>,
         helpers: &'h HashMap<String, HelperSummary>,
@@ -1834,7 +1828,7 @@ fn flush_inline_chain(segs: &mut Vec<(Point2, Point2, Span)>, out: &mut Vec<Find
     segs.clear();
 }
 
-fn extract_sk_line_segment(expr: &Expr, callees: &Callees, consts: &mut ConstEval) -> Option<(Point2, Point2)> {
+fn extract_sk_line_segment<'a>(expr: &'a Expr, callees: &Callees<'_, 'a>, consts: &mut ConstEval) -> Option<(Point2, Point2)> {
     let (callee, args) = Call::parts(expr)?;
     if callees.std_name(callee) != Some("skLineSegment") {
         return None;
@@ -1843,8 +1837,8 @@ fn extract_sk_line_segment(expr: &Expr, callees: &Callees, consts: &mut ConstEva
     let ExprKind::Map(entries) = &strip_paren(def).kind else { return None };
     let start_e = entries.iter().find(|en| literal_key(&en.key).as_deref() == Some("start"))?;
     let end_e = entries.iter().find(|en| literal_key(&en.key).as_deref() == Some("end"))?;
-    let declared = &callees.shadowed;
-    Some((point2(consts, &start_e.value, Some(declared))?, point2(consts, &end_e.value, Some(declared))?))
+    let (start_scope, end_scope) = (callees.scope_at(start_e.value.span), callees.scope_at(end_e.value.span));
+    Some((point2_in(consts, &start_e.value, &start_scope)?, point2_in(consts, &end_e.value, &end_scope)?))
 }
 
 /// The names the function a literal is declared in declares: a constant of
@@ -1975,7 +1969,12 @@ fn station_units(module: &Module, consts: &mut ConstEval) -> HashMap<String, Opt
 /// The coordinates of a 2D point, in millimeters: a vector of two lengths
 /// (`vector(x, y)`, `[x, y] as Vector`, `v * millimeter`, a sum of those), or of two bare numbers.
 fn point2(consts: &mut ConstEval, e: &Expr, declared: Option<&HashSet<&str>>) -> Option<Point2> {
-    match consts.value_in(e, &scope_of(declared))? {
+    point2_in(consts, e, &scope_of(declared))
+}
+
+/// A literal 2D point, its names read through `scope`.
+fn point2_in(consts: &mut ConstEval, e: &Expr, scope: &dyn Fn(&str) -> LocalValue) -> Option<Point2> {
+    match consts.value_in(e, scope)? {
         ConstValue::Vector(items) if items.len() == 2 => Some(Point2 { x: items.first()?.mm()?, y: items.get(1)?.mm()? }),
         _ => None,
     }

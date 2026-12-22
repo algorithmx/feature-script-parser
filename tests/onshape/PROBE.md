@@ -187,8 +187,9 @@ Generated from `probe.json` by `tools/onshape/probe.py --markdown`; do not edit 
   the call check leaves a pipe's spec to it as it leaves a call's.
 * **A nested function's parameters do not shadow in the body that holds it** (check 57): with
   `const unused = function(skLineSegment, vector) { ... }` declared in a body, the outer body's
-  `skLineSegment(...)` and `vector(...)` show nothing. The chain checks are to resolve their callees through the
-  call graph.
+  `skLineSegment(...)` and `vector(...)` show nothing. The chain checks resolve their callees through the call
+  graph: the rings of [A] and [B] are read and their crossings reported, as the control's. Run again from its
+  final header after the change, silent again.
 * **A predicate whose body draws is accepted by the editor** (check 58): four `skLineSegment` statements and
   `true;` show nothing. Whether regeneration draws is not observed: that needs a feature inserted in a Part Studio.
 * **`return` in a predicate is a parse error** (check 58b): red "Return statements are not allowed within predicates

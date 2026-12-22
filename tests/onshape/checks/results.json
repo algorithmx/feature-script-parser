@@ -43187,6 +43187,22 @@
    "header_version": 3132,
    "expect": [
     {
+     "line": 26,
+     "rule": "sketch-polygon-self-intersection",
+     "linter_only": "beyond Onshape static: the editor shows nothing for a crossed sketch loop (a regeneration fails or not on other grounds), and the linter reads the point ring of the chain it follows; Onshape shows no marker there",
+     "severity": "warning",
+     "text": "closed skLineSegment polygon is self-intersecting (edges 0 and 2 cross)",
+     "col": 5
+    },
+    {
+     "line": 38,
+     "rule": "sketch-polygon-self-intersection",
+     "linter_only": "beyond Onshape static: the editor shows nothing for a crossed sketch loop (a regeneration fails or not on other grounds), and the linter reads the point ring of the chain it follows; Onshape shows no marker there",
+     "severity": "warning",
+     "text": "closed skLineSegment polygon is self-intersecting (edges 0 and 2 cross)",
+     "col": 5
+    },
+    {
      "line": 49,
      "rule": "sketch-polygon-self-intersection",
      "linter_only": "beyond Onshape static: the editor shows nothing for a crossed sketch loop (a regeneration fails or not on other grounds), and the linter reads the point ring of the chain it follows; Onshape shows no marker there",
@@ -43195,7 +43211,7 @@
      "col": 5
     }
    ],
-   "verdict": "DECIDES step 4a of PHASE3_PLAN.md: Onshape is silent, so the calls of the outer body are the Standard Library's; a nested function's parameters are in scope in that function alone. Until the chain checks resolve through the call graph, the rings of [A] and [B] are the linter's gap on this text.",
+   "verdict": "DECIDES step 4a of PHASE3_PLAN.md: Onshape is silent, so the calls of the outer body are the Standard Library's; a nested function's parameters are in scope in that function alone. The chain checks resolve their callees through the call graph: the rings of [A] and [B] are read and their crossings reported, as the control's.",
    "runs": [
     {
      "date": "2026-12-22T13:18:05.308Z",
@@ -43295,6 +43311,98 @@
       "replies": 11,
       "requestAfterMs": 517,
       "sinceEndMs": 1889
+     }
+    },
+    {
+     "date": "2026-12-22T14:30:31.824Z",
+     "method": "harness",
+     "sha256": "72b07b88de06e687cea3168c4ba1cdb93a7850c7967af164f11383b5b7d0381e",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [],
+     "raw": "FeatureScript notices\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2564,
+      "endAfterMs": 1135,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         212,
+         265
+        ],
+        [
+         219,
+         257
+        ],
+        [
+         961,
+         62
+        ],
+        [
+         964,
+         12
+        ],
+        [
+         970,
+         3850
+        ],
+        [
+         981,
+         64
+        ],
+        [
+         1128,
+         3042
+        ],
+        [
+         1133,
+         49
+        ],
+        [
+         1134,
+         73
+        ],
+        [
+         1134,
+         83
+        ],
+        [
+         1135,
+         19
+        ],
+        [
+         1180,
+         255
+        ]
+       ],
+       "out": [
+        [
+         4,
+         93
+        ],
+        [
+         5,
+         85
+        ],
+        [
+         576,
+         3916
+        ],
+        [
+         970,
+         83
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 576,
+      "sinceEndMs": 1430
      }
     }
    ]

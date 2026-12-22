@@ -3,6 +3,12 @@
 //! called by name is read once the way its callers see it, before the module
 //! is walked, and each call is checked against the summaries of its overloads.
 //!
+//! Only the scope pass reads them. No other pass has a rule that needs what a
+//! function requires of a parameter's dimension: the 2D pass reads literal
+//! points and stations from `ConstEval`, the operation pass reads IDs and
+//! queries, `bounds.rs` the units of a spec map, `feature.rs` parameter kinds.
+//! So they are not exported, and `scope::check` does not return them.
+//!
 //! A requirement is recorded only from code that surely runs when the function
 //! is called: what a branch, a loop body or a `try` computes may never execute,
 //! and the linter reports a failure only when nothing can prevent it.
@@ -44,7 +50,8 @@ pub(super) struct SummaryCx {
 /// finds feeds its callers', which feed it back.
 const MAX_ROUNDS: usize = 6;
 
-/// The dimension summaries of a module's functions, by call-graph unit.
+/// The dimension summaries of a module's functions, by call-graph unit. Read
+/// by the scope pass alone.
 #[derive(Debug, Default)]
 pub struct FunctionDimSummaries {
     per_unit: Vec<Option<DimSummary>>,
@@ -96,10 +103,6 @@ impl FunctionDimSummaries {
     /// or it depends on a call cycle that did not settle).
     pub fn of(&self, unit: usize) -> Option<&DimSummary> {
         self.per_unit.get(unit).and_then(Option::as_ref)
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.per_unit.iter().all(Option::is_none)
     }
 }
 

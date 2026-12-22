@@ -27,8 +27,8 @@ pub use calls::base;
 pub(crate) use calls::declared;
 pub use calls::StaticType;
 use calls::{decl_ty_dim, Rel};
+use dims::FunctionDimSummaries;
 use dims::SummaryCx;
-pub use dims::{DimSummary, FunctionDimSummaries};
 use flow::{assigned_names, block_terminates, has_effect, is_terminator, may_exit, returns_value};
 
 #[derive(Debug, Clone)]
@@ -209,15 +209,9 @@ impl PredCtx {
 }
 
 /// Walk the module. What its functions require of their arguments is read
-/// before the walk, since a call is checked against it, and returned for the
-/// passes that need it ([`FunctionDimSummaries`]).
-pub fn check(
-    module: &Module,
-    model: &ModuleModel,
-    facts: &PreconditionFacts,
-    graph: &CallGraph,
-    out: &mut Vec<Finding>,
-) -> FunctionDimSummaries {
+/// before the walk, since a call is checked against it; only this pass reads
+/// it (`dims::FunctionDimSummaries`).
+pub fn check(module: &Module, model: &ModuleModel, facts: &PreconditionFacts, graph: &CallGraph, out: &mut Vec<Finding>) {
     let assigned = assigned_names(module);
     let dims = FunctionDimSummaries::build(graph, facts, &assigned);
     let mut r = Resolver::new(model, facts, graph, &dims, &assigned, &crate::ast_util::feature_sig_spans(module), out);
@@ -278,7 +272,6 @@ pub fn check(
         // red parse errors, which suppress every semantic marker.
         r.out.push(Finding::new("unused-declaration", span, format!("Unused declaration: {name}")));
     }
-    dims
 }
 
 fn literal_kind(e: &Expr) -> Option<&'static str> {

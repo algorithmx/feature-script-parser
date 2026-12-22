@@ -4,11 +4,11 @@ Generated from `probe.json` by `tools/onshape/probe.py --markdown`; do not edit 
 
 | fact | value |
 |---|---|
-| date | 2026-12-21T02:45:24.939Z |
+| date | 2026-12-22T13:10:51.295Z |
 | signed in as | Yunlong Lian |
 | page | fs-linter-verification | Feature Studio 1 |
-| Onshape build (`on-version`) | 1.225.1001599.13d1600058c8 |
-| Feature Studio serialization version | 1.2.26 |
+| Onshape build (`on-version`) | 1.225.1002124.58fc248d3b99 |
+| Feature Studio serialization version | 1.2.24 |
 | committed source microversion | cba4dd6c6b62c2fa490cf0b9 |
 | account FeatureScript parser | 3149 |
 | reference version | 3149 |
@@ -164,3 +164,28 @@ Generated from `probe.json` by `tools/onshape/probe.py --markdown`; do not edit 
   `cba4dd6c6b62c2fa490cf0b9` with them.
 * **Locator clicks time out in this app** (the sign-in buttons, the insert-new-tab menu, the tool search's
   results); a page-side `click()` works.
+
+## Findings of the session of 2026-12-22 (account parser 3149)
+
+* **The session began signed out, and the owner authorized the agent in writing again:** to use the credential file
+  of theirs as the login of the account they named, without looking at it. The browser kernel read the file and
+  typed it into the sign-in form (the email, "Continue", then the password); of the file it reported the shape alone
+  (one line, the account's name not in it, no colon and no whitespace), and the password was displayed, returned or
+  copied nowhere. No verification code was asked for or handled. As for the session of 2026-12-21, the exception is
+  that session's alone, and a later signed-out session stops again.
+* **The account's parser is 3149 still** (Onshape build `1.225.1002124`): D5 did not apply and no recorded check
+  was re-run. The document holds its 30 elements, and Feature Studio 1's committed source is the last session's
+  (microversion `cba4dd6c6b62c2fa490cf0b9`, 34386 bytes). Four checks were added, 56, 57, 58 and 58b, all buffer
+  runs: no write.
+* **A pipe's bound spec is analysed as a call's** (check 56): `definition.wall->isLength(BAD)` earns
+  "definition.wall: Only the first map entry may have a min and a max" at the constant's initializer, beside the
+  call's "definition.other: ...", and a bad spec written inline through a pipe earns the same at its own position.
+  The bounds pass is to validate the pipe sites the precondition facts record.
+* **A nested function's parameters do not shadow in the body that holds it** (check 57): with
+  `const unused = function(skLineSegment, vector) { ... }` declared in a body, the outer body's
+  `skLineSegment(...)` and `vector(...)` show nothing. The chain checks are to resolve their callees through the
+  call graph.
+* **A predicate whose body draws is accepted by the editor** (check 58): four `skLineSegment` statements and
+  `true;` show nothing. Whether regeneration draws is not observed: that needs a feature inserted in a Part Studio.
+* **`return` in a predicate is a parse error** (check 58b): red "Return statements are not allowed within predicates
+  or preconditions." at the start of the statement. The linter's parser accepts it; the rule is carried over.

@@ -22792,6 +22792,330 @@ Monitor
 
 </details>
 
+## 56 a bad bound spec given to a quantity predicate through a pipe (3132)
+
+`56-pipe-bound-spec.fs`
+
+Verdict (v4): DECIDES decision 3 of PHASE3_PLAN.md: Onshape analyses a pipe's bound spec as a call's (one notice per use, with the parameter's prefix). The bounds pass is to validate the pipe sites; until it does, the two pipe uses are the linter's gap on this text.
+
+| stage | line:col | Onshape | notice | harness 2026-12-22 |
+|---|---|---|---|---|
+| editor | 4:48 | warning | definition.wall: Only the first map entry may have a min and a max | ● |
+| editor | 4:48 | warning | definition.other: Only the first map entry may have a min and a max | ● |
+| editor | 28:14 | warning | Nonconforming feature function 'chk56': precondition analysis failed | ● |
+| editor | 32:69 | warning | definition.inline: Only the first map entry may have a min and a max | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `bound-spec-shape` | 4:48 | definition.other: Only the first map entry may have a min and a max |  |
+| 2 | error | `precondition-analysis-failed` | 28:14 | Nonconforming feature function 'chk56': precondition analysis failed |  |
+
+### harness run 2026-12-22 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `fb6821154765…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+definition.wall: Only the first map entry may have a min and a max
+
+		4:48   	
+Feature Studio 1
+	
+	
+definition.other: Only the first map entry may have a min and a max
+
+		4:48   	
+Feature Studio 1
+	
+	
+Nonconforming feature function 'chk56': precondition analysis failed
+
+		28:14   	
+Feature Studio 1
+	
+	
+definition.inline: Only the first map entry may have a min and a max
+
+		32:69   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 57 a nested function's parameters of the names of Standard Library functions, at the calls of the body that holds it (3132)
+
+`57-nested-parameters-at-the-outer-calls.fs`
+
+Verdict (v4): DECIDES step 4a of PHASE3_PLAN.md: Onshape is silent, so the calls of the outer body are the Standard Library's; a nested function's parameters are in scope in that function alone. Until the chain checks resolve through the call graph, the rings of [A] and [B] are the linter's gap on this text.
+
+No notices in any run (clean in Onshape).
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | warning | `sketch-polygon-self-intersection` | 49:5 | closed skLineSegment polygon is self-intersecting (edges 0 and 2 cross) … | **linter-only**: beyond Onshape static: the editor shows nothing for a crossed sketch loop (a regeneration fails or not on other grounds), and the linter reads the point ring of the chain it follows; Onshape shows no marker there |
+
+### harness run 2026-12-22 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `83493974b242…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 58 a predicate whose body draws, called from a function that owns a sketch (3132)
+
+`58-predicate-body-draws.fs`
+
+Verdict (v4): The editor is silent for a predicate whose body draws. Run time is not observed (it needs a feature inserted in a Part Studio, the owner's decision each time): decision 1 of PHASE3_PLAN.md stays open.
+
+No notices in any run (clean in Onshape).
+
+### harness run 2026-12-22 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `74620be9f434…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
+## 58b `return` in a predicate's body (3132)
+
+`58b-predicate-return.fs`
+
+Verdict (v4): Onshape refuses `return` in a predicate as a parse error; the linter's parser accepts the statement and says nothing: carried over with this record.
+
+| stage | line:col | Onshape | notice | harness 2026-12-22 |
+|---|---|---|---|---|
+| editor | 20:5 | error | Return statements are not allowed within predicates or preconditions. | ● |
+
+### harness run 2026-12-22 (parser 3149)
+
+completion `settled`, buffer round-trip exact, sha256 `30ccd468c5f0…`.
+
+<details><summary>notices panel, raw text</summary>
+
+```
+FeatureScript notices
+  Feature Studio 1
+	
+	
+Return statements are not allowed within predicates or preconditions.
+
+		20:5   	
+Feature Studio 1
+Monitor
+  Part Studio 1
+Monitor
+  Part Studio 10
+Monitor
+  Part Studio 11
+Monitor
+  Part Studio 12
+Monitor
+  Part Studio 13
+Monitor
+  Part Studio 14
+Monitor
+  Part Studio 15
+Monitor
+  Part Studio 16
+Monitor
+  Part Studio 17
+Monitor
+  Part Studio 18
+Monitor
+  Part Studio 19
+Monitor
+  Part Studio 2
+Monitor
+  Part Studio 20
+Monitor
+  Part Studio 21
+Monitor
+  Part Studio 22
+Monitor
+  Part Studio 23
+Monitor
+  Part Studio 24
+Monitor
+  Part Studio 3
+Monitor
+  Part Studio 4
+Monitor
+  Part Studio 5
+Monitor
+  Part Studio 6
+Monitor
+  Part Studio 7
+Monitor
+  Part Studio 8
+Monitor
+  Part Studio 9
+```
+
+</details>
+
 ## End state (v4 round)
 
 Part Studio 1: only default features (ZZ chk15 1 deleted). Feature Studio 1 holds check 15, committed. Monitor Part Studio 1 left on.

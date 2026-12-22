@@ -68,10 +68,11 @@ They are never run by CI.
 The rules of a live round: third-party documents are opened read-only, and the only
 writes are scratch tabs of the verification document (create, fill, commit, delete).
 Before a delete, the harness checks that the tab it deletes is the one it created. A
-signed-out session stops the work: nobody handles a password or a verification code. The one
-exception was the session of 2026-12-21, when the owner authorized the agent in writing to sign
-in with a password the owner keeps in a file (`tests/onshape/PROBE.md`, the findings of that
-session); it was shown nowhere, and it does not stand for a later session.
+signed-out session stops the work: nobody handles a password or a verification code. The two
+exceptions were the sessions of 2026-12-21 and 2026-12-22, when the owner authorized the agent in
+writing, each time for that session, to sign in with a password the owner keeps in a file
+(`tests/onshape/PROBE.md`, the findings of those sessions); it was shown nowhere, and neither
+authorization stands for a later session.
 
 ## What a change has to keep
 

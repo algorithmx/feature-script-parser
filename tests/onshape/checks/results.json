@@ -42886,6 +42886,499 @@
      }
     }
    ]
+  },
+  {
+   "id": "56",
+   "file": "56-pipe-bound-spec.fs",
+   "title": "a bad bound spec given to a quantity predicate through a pipe",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 4,
+     "col": 48,
+     "severity": "error",
+     "rule": "bound-spec-shape",
+     "text": "definition.other: Only the first map entry may have a min and a max"
+    },
+    {
+     "line": 28,
+     "col": 14,
+     "severity": "error",
+     "rule": "precondition-analysis-failed",
+     "text": "Nonconforming feature function 'chk56': precondition analysis failed"
+    }
+   ],
+   "verdict": "DECIDES decision 3 of PHASE3_PLAN.md: Onshape analyses a pipe's bound spec as a call's (one notice per use, with the parameter's prefix). The bounds pass is to validate the pipe sites; until it does, the two pipe uses are the linter's gap on this text.",
+   "runs": [
+    {
+     "date": "2026-12-22T13:18:02.261Z",
+     "method": "harness",
+     "sha256": "fb68211547650d25fabc11be28b5eaf505b536d0f0d5a8a18d10b5f28fcd00c8",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 4,
+       "col": 48,
+       "message": "definition.wall: Only the first map entry may have a min and a max"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 4,
+       "col": 48,
+       "message": "definition.other: Only the first map entry may have a min and a max"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 28,
+       "col": 14,
+       "message": "Nonconforming feature function 'chk56': precondition analysis failed"
+      },
+      {
+       "stage": "editor",
+       "severity": "warning",
+       "line": 32,
+       "col": 69,
+       "message": "definition.inline: Only the first map entry may have a min and a max"
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\ndefinition.wall: Only the first map entry may have a min and a max\n\n\t\t4:48   \t\nFeature Studio 1\n\t\n\t\ndefinition.other: Only the first map entry may have a min and a max\n\n\t\t4:48   \t\nFeature Studio 1\n\t\n\t\nNonconforming feature function 'chk56': precondition analysis failed\n\n\t\t28:14   \t\nFeature Studio 1\n\t\n\t\ndefinition.inline: Only the first map entry may have a min and a max\n\n\t\t32:69   \t\nFeature Studio 1\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2635,
+      "endAfterMs": 1016,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         211,
+         265
+        ],
+        [
+         223,
+         257
+        ],
+        [
+         361,
+         19
+        ],
+        [
+         718,
+         64
+        ],
+        [
+         718,
+         12
+        ],
+        [
+         725,
+         2893
+        ],
+        [
+         962,
+         64
+        ],
+        [
+         962,
+         49
+        ],
+        [
+         973,
+         1189
+        ],
+        [
+         978,
+         775
+        ],
+        [
+         1013,
+         83
+        ],
+        [
+         1016,
+         19
+        ],
+        [
+         1143,
+         255
+        ]
+       ],
+       "out": [
+        [
+         4,
+         92
+        ],
+        [
+         4,
+         85
+        ],
+        [
+         144,
+         28
+        ],
+        [
+         505,
+         2967
+        ],
+        [
+         725,
+         83
+        ]
+       ]
+      },
+      "inFrames": 13,
+      "outFrames": 5,
+      "phase": "settled",
+      "replies": 10,
+      "requestAfterMs": 505,
+      "sinceEndMs": 1619
+     }
+    }
+   ]
+  },
+  {
+   "id": "57",
+   "file": "57-nested-parameters-at-the-outer-calls.fs",
+   "title": "a nested function's parameters of the names of Standard Library functions, at the calls of the body that holds it",
+   "header_version": 3132,
+   "expect": [
+    {
+     "line": 49,
+     "rule": "sketch-polygon-self-intersection",
+     "linter_only": "beyond Onshape static: the editor shows nothing for a crossed sketch loop (a regeneration fails or not on other grounds), and the linter reads the point ring of the chain it follows; Onshape shows no marker there",
+     "severity": "warning",
+     "text": "closed skLineSegment polygon is self-intersecting (edges 0 and 2 cross)",
+     "col": 5
+    }
+   ],
+   "verdict": "DECIDES step 4a of PHASE3_PLAN.md: Onshape is silent, so the calls of the outer body are the Standard Library's; a nested function's parameters are in scope in that function alone. Until the chain checks resolve through the call graph, the rings of [A] and [B] are the linter's gap on this text.",
+   "runs": [
+    {
+     "date": "2026-12-22T13:18:05.308Z",
+     "method": "harness",
+     "sha256": "83493974b242c2a5057b5970796307442312fa0e164cc97d8ea2eccb81490f9c",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [],
+     "raw": "FeatureScript notices\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2696,
+      "endAfterMs": 807,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         217,
+         257
+        ],
+        [
+         222,
+         263
+        ],
+        [
+         729,
+         65
+        ],
+        [
+         729,
+         12
+        ],
+        [
+         734,
+         3780
+        ],
+        [
+         742,
+         64
+        ],
+        [
+         798,
+         49
+        ],
+        [
+         799,
+         3042
+        ],
+        [
+         799,
+         73
+        ],
+        [
+         807,
+         83
+        ],
+        [
+         807,
+         19
+        ],
+        [
+         928,
+         255
+        ],
+        [
+         2210,
+         19
+        ]
+       ],
+       "out": [
+        [
+         4,
+         91
+        ],
+        [
+         4,
+         85
+        ],
+        [
+         517,
+         3844
+        ],
+        [
+         734,
+         83
+        ],
+        [
+         2004,
+         28
+        ]
+       ]
+      },
+      "inFrames": 13,
+      "outFrames": 5,
+      "phase": "settled",
+      "replies": 11,
+      "requestAfterMs": 517,
+      "sinceEndMs": 1889
+     }
+    }
+   ]
+  },
+  {
+   "id": "58",
+   "file": "58-predicate-body-draws.fs",
+   "title": "a predicate whose body draws, called from a function that owns a sketch",
+   "header_version": 3132,
+   "expect": [],
+   "verdict": "The editor is silent for a predicate whose body draws. Run time is not observed (it needs a feature inserted in a Part Studio, the owner's decision each time): decision 1 of PHASE3_PLAN.md stays open.",
+   "runs": [
+    {
+     "date": "2026-12-22T13:18:08.415Z",
+     "method": "harness",
+     "sha256": "74620be9f4344e73f660b0ca975e2deb79c4c626f54ef031eb1a590bd1c479ea",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [],
+     "raw": "FeatureScript notices\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2690,
+      "endAfterMs": 785,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         296,
+         263
+        ],
+        [
+         525,
+         257
+        ],
+        [
+         725,
+         66
+        ],
+        [
+         725,
+         12
+        ],
+        [
+         731,
+         2219
+        ],
+        [
+         731,
+         64
+        ],
+        [
+         782,
+         48
+        ],
+        [
+         784,
+         1401
+        ],
+        [
+         784,
+         73
+        ],
+        [
+         784,
+         83
+        ],
+        [
+         785,
+         19
+        ],
+        [
+         938,
+         255
+        ]
+       ],
+       "out": [
+        [
+         2,
+         91
+        ],
+        [
+         2,
+         85
+        ],
+        [
+         515,
+         2314
+        ],
+        [
+         731,
+         83
+        ]
+       ]
+      },
+      "inFrames": 12,
+      "outFrames": 4,
+      "phase": "settled",
+      "replies": 11,
+      "requestAfterMs": 515,
+      "sinceEndMs": 1905
+     }
+    }
+   ]
+  },
+  {
+   "id": "58b",
+   "file": "58b-predicate-return.fs",
+   "title": "`return` in a predicate's body",
+   "header_version": 3132,
+   "expect": [],
+   "verdict": "Onshape refuses `return` in a predicate as a parse error; the linter's parser accepts the statement and says nothing: carried over with this record.",
+   "runs": [
+    {
+     "date": "2026-12-22T13:18:11.518Z",
+     "method": "harness",
+     "sha256": "30ccd468c5f0cb957d6986f63f5f6b1d666c8f4110b37aa3fda5ab1e9b8e2811",
+     "header_version": 3132,
+     "completion": "settled",
+     "roundtrip": true,
+     "parser_version": 3149,
+     "notices": [
+      {
+       "stage": "editor",
+       "severity": "error",
+       "line": 20,
+       "col": 5,
+       "message": "Return statements are not allowed within predicates or preconditions."
+      }
+     ],
+     "raw": "FeatureScript notices\n  Feature Studio 1\n\t\n\t\nReturn statements are not allowed within predicates or preconditions.\n\n\t\t20:5   \t\nFeature Studio 1\nMonitor\n  Part Studio 1\nMonitor\n  Part Studio 10\nMonitor\n  Part Studio 11\nMonitor\n  Part Studio 12\nMonitor\n  Part Studio 13\nMonitor\n  Part Studio 14\nMonitor\n  Part Studio 15\nMonitor\n  Part Studio 16\nMonitor\n  Part Studio 17\nMonitor\n  Part Studio 18\nMonitor\n  Part Studio 19\nMonitor\n  Part Studio 2\nMonitor\n  Part Studio 20\nMonitor\n  Part Studio 21\nMonitor\n  Part Studio 22\nMonitor\n  Part Studio 23\nMonitor\n  Part Studio 24\nMonitor\n  Part Studio 3\nMonitor\n  Part Studio 4\nMonitor\n  Part Studio 5\nMonitor\n  Part Studio 6\nMonitor\n  Part Studio 7\nMonitor\n  Part Studio 8\nMonitor\n  Part Studio 9",
+     "timing": {
+      "elapsed": 2699,
+      "endAfterMs": 1140,
+      "errorBubble": null,
+      "frames": {
+       "in": [
+        [
+         211,
+         263
+        ],
+        [
+         217,
+         257
+        ],
+        [
+         725,
+         67
+        ],
+        [
+         725,
+         12
+        ],
+        [
+         729,
+         1340
+        ],
+        [
+         736,
+         64
+        ],
+        [
+         770,
+         49
+        ],
+        [
+         771,
+         591
+        ],
+        [
+         1121,
+         256
+        ],
+        [
+         1140,
+         83
+        ],
+        [
+         1140,
+         19
+        ],
+        [
+         1141,
+         255
+        ],
+        [
+         1141,
+         19
+        ]
+       ],
+       "out": [
+        [
+         2,
+         91
+        ],
+        [
+         2,
+         85
+        ],
+        [
+         514,
+         1420
+        ],
+        [
+         729,
+         83
+        ],
+        [
+         790,
+         28
+        ]
+       ]
+      },
+      "inFrames": 13,
+      "outFrames": 5,
+      "phase": "settled",
+      "replies": 11,
+      "requestAfterMs": 514,
+      "sinceEndMs": 1559
+     }
+    }
+   ]
   }
  ]
 }

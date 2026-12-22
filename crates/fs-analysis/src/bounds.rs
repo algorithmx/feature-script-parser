@@ -68,6 +68,7 @@ use fs_syntax::Severity::Info;
 use fs_syntax::Span;
 use std::collections::HashSet;
 
+#[derive(Debug, PartialEq)]
 pub struct BoundKind {
     pub ty: &'static str,
     pub predicate: &'static str,

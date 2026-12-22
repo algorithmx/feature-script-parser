@@ -7,6 +7,7 @@
 //! annotation keys each kind documents, and the extra constraints are
 //! tables below so new kinds are one row each.
 
+use crate::facts_ir::{self, Applied, SpecKind};
 use crate::model::{GKind, ModuleModel, TypeStatus};
 use crate::scope::literal_key;
 use crate::stdlib::is_standard_type;
@@ -102,8 +103,6 @@ impl PKind {
         }
     }
 }
-
-const QUANTITY_PREDICATES: &[&str] = &["isLength", "isAngle", "isInteger", "isReal"];
 
 /// `is T` parameters Onshape 3132 accepts that are not enums: `FeatureList`
 /// and `PartStudioData` (check 23), and the special hidden-parameter types the
@@ -294,6 +293,33 @@ pub fn summarize_precondition_failures(module: &Module, out: &mut Vec<Finding>) 
         }
     }
     out.extend(extra);
+}
+
+/// The kind of the dialog parameter a specification declares, from the kind
+/// the precondition facts give it (`facts_ir::SpecKind`). `None` for the call
+/// of a factored predicate, which declares no parameter of its own.
+fn parameter_kind(spec: &SpecKind, model: &ModuleModel) -> Option<PKind> {
+    Some(match *spec {
+        SpecKind::Type { ty, span } => type_kind(ty, span, model),
+        SpecKind::Quantity { predicate, .. } => PKind::Quantity(predicate.to_string()),
+        SpecKind::Anything => PKind::Anything,
+        SpecKind::Other(f) => PKind::Other(f.to_string()),
+        SpecKind::Factored(_) => return None,
+    })
+}
+
+/// The kind of the dialog parameter a type specification declares (uispec.html,
+/// the parameter types), and where the type is written.
+fn type_kind(ty: &str, span: Span, model: &ModuleModel) -> PKind {
+    match ty {
+        "boolean" => PKind::Boolean,
+        "string" => PKind::Str,
+        "Query" => PKind::Query,
+        "LookupTablePath" => PKind::LookupTable,
+        "array" => PKind::Array,
+        t if model.is_enum(t) => PKind::Enum(t.to_string(), span),
+        t => PKind::Other(t.to_string()),
+    }
 }
 
 pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
@@ -1448,15 +1474,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                             _ => Some(("parameter-unrecognized-type", "Unrecognized type".to_string(), ty.span)),
                         },
                     };
-                    let kind = match ty.name.as_str() {
-                        "boolean" => PKind::Boolean,
-                        "string" => PKind::Str,
-                        "Query" => PKind::Query,
-                        "LookupTablePath" => PKind::LookupTable,
-                        "array" => PKind::Array,
-                        t if self.model.is_enum(t) => PKind::Enum(t.to_string(), ty.span),
-                        t => PKind::Other(t.to_string()),
-                    };
+                    let kind = type_kind(ty.name.as_str(), ty.span, self.model);
                     self.add_param(name, span, kind, ann, top);
                     return;
                 }
@@ -1487,30 +1505,39 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                         return;
                     }
                     if let Some((_, name, span)) = args.first().and_then(|a| param_ref(a, roots)) {
-                        if QUANTITY_PREDICATES.contains(&f.as_str()) {
-                            // The bounds pass analyses the bounds with Onshape's
-                            // messages; an argument that is not a spec map fails
-                            // that analysis (checks 16b, 02c [C5]).
-                            let kind = crate::bounds::bound_kind_for_predicate(f);
-                            self.bounds_bad =
-                                kind.is_some_and(|k| args.get(1).is_some_and(|b| !crate::bounds::is_spec_map(self.model, b, k)));
-                            if args.len() < 2 {
-                                // Onshape 3132 wording (onshape-cases 37 [C]).
-                                self.out.push(Finding::new("quantity-missing-bounds", e.span, format!("Expected two arguments to function, the parameter id and the bounds (`{f}` parameter `{name}` needs a `{}`)", crate::bounds::bound_kind_for_predicate(f).map_or("bound spec", |k| k.ty))));
+                        // What the predicate declares is read once, for the
+                        // precondition facts and here (`facts_ir::applied`).
+                        let all: Vec<&Expr> = args.iter().collect();
+                        match facts_ir::applied(self.model, f.as_str(), &all) {
+                            Some(Applied::Quantity { kind, .. }) => {
+                                // The bounds pass analyses the bounds with Onshape's
+                                // messages; an argument that is not a spec map fails
+                                // that analysis (checks 16b, 02c [C5]).
+                                self.bounds_bad = args.get(1).is_some_and(|b| !crate::bounds::is_spec_map(self.model, b, kind));
+                                if args.len() < 2 {
+                                    // Onshape 3132 wording (onshape-cases 37 [C]).
+                                    self.out.push(Finding::new(
+                                        "quantity-missing-bounds",
+                                        e.span,
+                                        format!(
+                                            "Expected two arguments to function, the parameter id and the bounds (`{}` parameter `{name}` needs a `{}`)",
+                                            kind.predicate, kind.ty
+                                        ),
+                                    ));
+                                }
+                                self.add_param(name, span, PKind::Quantity(kind.predicate.to_string()), ann, top);
+                                return;
                             }
-                            self.add_param(name, span, PKind::Quantity(f.clone()), ann, top);
-                            return;
-                        }
-                        if f == "isAnything" {
-                            self.add_param(name, span, PKind::Anything, ann, top);
-                            return;
-                        }
-                        // Any other predicate applied to a parameter (e.g. std's
-                        // `is3dLengthVector(definition.corner)`): a validity check that
-                        // declares the parameter without a documented UI kind.
-                        if self.is_predicate(f) {
-                            self.add_param(name, span, PKind::Other(f.clone()), ann, top);
-                            return;
+                            // `isAnything`, and any other predicate applied to a
+                            // parameter (e.g. std's `is3dLengthVector(definition.corner)`):
+                            // a validity check that declares the parameter.
+                            Some(applied) => {
+                                if let Some(kind) = parameter_kind(&applied.spec(), self.model) {
+                                    self.add_param(name, span, kind, ann, top);
+                                    return;
+                                }
+                            }
+                            None => {}
                         }
                     }
                     if args.first().is_some_and(|a| dynamic_param(a, roots)) {
@@ -1519,9 +1546,8 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
                     }
                     // Factored-out predicate taking `definition`.
                     if let Some(pos) = args.iter().position(|a| matches!(&a.kind, ExprKind::Ident(n) if roots.contains(n))) {
-                        let local = self.model.globals.get(f).and_then(|g| g.iter().find(|g| g.kind == GKind::Predicate)).map(|g| g.item);
-                        match local {
-                            Some(Item { kind: ItemKind::Predicate(p), .. }) if self.visiting.insert(f.clone()) => {
+                        match facts_ir::module_predicate(self.model, f) {
+                            Some(p) if self.visiting.insert(f.clone()) => {
                                 if let Some(param) = p.params.get(pos) {
                                     let inner_roots = vec![param.name.name.clone()];
                                     // Specs inside the predicate apply to this feature's definition.
@@ -1571,7 +1597,7 @@ impl<'m, 'a> FeatureCx<'m, 'a> {
     }
 
     fn is_predicate(&self, f: &str) -> bool {
-        self.model.local_overloads(f).iter().any(|g| g.kind == GKind::Predicate) || self.model.std_kinds(f).iter().any(|k| k == "predicate")
+        facts_ir::is_predicate(self.model, f)
     }
 
     /// `f` is known (local or std) and has no predicate overload.
@@ -1622,4 +1648,183 @@ fn collect_def_refs_block(b: &Block, def: &str, assigned: &mut HashSet<String>, 
     }
     let mut v = V { def, assigned, reads };
     fs_syntax::visit::Visitor::visit_block(&mut v, b);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A dialog feature whose precondition states every form a parameter
+    /// specification takes, each under an annotation with an undocumented key.
+    const KINDS: &str = r#"FeatureScript 3132;
+import(path : "onshape/std/common.fs", version : "3132.0");
+const B = { (meter) : [0, 1, 10] };
+export enum Wave { SMALL, BIG }
+predicate depthOf(definition is map)
+{
+    annotation { "Bogus" : 1 }
+    isLength(definition.depth, B);
+}
+annotation { "Feature Type Name" : "F" }
+export const f = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        annotation { "Bogus" : 1 }
+        definition.a is boolean;
+        depthOf(definition);
+        annotation { "Bogus" : 1 }
+        definition.b is string;
+        annotation { "Bogus" : 1, "Name" : "C", "Filter" : EntityType.FACE }
+        definition.c is Query;
+        annotation { "Bogus" : 1, "Name" : "D", "Item name" : "D" }
+        definition.d is array;
+        for (var di in definition.d) { }
+        annotation { "Bogus" : 1 }
+        definition.h is Wave;
+        annotation { "Bogus" : 1 }
+        isLength(definition.l, B);
+        annotation { "Bogus" : 1 }
+        isAngle(definition.n, { (degree) : [0, 1, 360] });
+        annotation { "Bogus" : 1 }
+        isInteger(definition.i, { (unitless) : [0, 1, 10] });
+        annotation { "Bogus" : 1 }
+        isReal(definition.r, { (unitless) : [0, 1, 10] });
+        annotation { "Bogus" : 1 }
+        isAnything(definition.any);
+        annotation { "Bogus" : 1 }
+        is3dLengthVector(definition.origin);
+        annotation { "Bogus" : 1, "Name" : "P", "Item name" : "Profile" }
+        definition.profiles is array;
+        for (var profile in definition.profiles)
+        {
+            annotation { "Bogus" : 1 }
+            isLength(profile.width, B);
+            annotation { "Bogus" : 1 }
+            profile.isSquare is boolean;
+        }
+    }
+    { });
+"#;
+
+    /// The kind the pass gives each parameter: its label, as the pass names it
+    /// for an undocumented annotation key, and the parameter's name.
+    fn labels(src: &str) -> Vec<(String, String)> {
+        let module = fs_syntax::parse_module(src).unwrap();
+        let model = ModuleModel::build(&module);
+        let mut out = Vec::new();
+        check(&module, &model, &mut out);
+        out.iter()
+            .filter(|f| f.rule == "unknown-parameter-annotation-key")
+            .map(|f| {
+                let rest = f.message.strip_prefix(r#""Bogus" is not documented for "#).unwrap();
+                let (kind, rest) = rest.split_once(" parameter `").unwrap();
+                (kind.to_string(), rest.split('`').next().unwrap().to_string())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn every_form_of_parameter_specification_keeps_its_kind() {
+        assert_eq!(
+            labels(KINDS),
+            [
+                ("boolean", "a"),
+                // Specified in the body of the predicate the precondition calls.
+                ("isLength quantity", "depth"),
+                ("string", "b"),
+                ("Query", "c"),
+                ("array", "d"),
+                ("enum Wave", "h"),
+                ("isLength quantity", "l"),
+                ("isAngle quantity", "n"),
+                ("isInteger quantity", "i"),
+                ("isReal quantity", "r"),
+                ("isAnything", "any"),
+                // Over the loop of an array parameter.
+                ("array", "profiles"),
+                ("isLength quantity", "width"),
+                ("boolean", "isSquare"),
+            ]
+            .map(|(k, n)| (k.to_string(), n.to_string()))
+        );
+    }
+
+    #[test]
+    fn a_bounds_argument_that_is_no_specification_fails_its_parameter() {
+        // Onshape 3132 (checks 02c [C5], 16b): the parameter's analysis fails, and the messages
+        // of what follows it in the precondition are prefixed by the parameter. Nothing follows
+        // a specification that holds prefixed.
+        const SRC: &str = r#"FeatureScript 3132;
+import(path : "onshape/std/common.fs", version : "3132.0");
+const B = { (meter) : [0, 1, 10] };
+annotation { "Feature Type Name" : "F" }
+export const f = defineFeature(function(context is Context, id is Id, definition is map)
+    precondition
+    {
+        isLength(definition.a, B);
+        println("after a specification that holds");
+        isLength(definition.b, 5);
+        println("after one that fails");
+    }
+    { });
+"#;
+        let module = fs_syntax::parse_module(SRC).unwrap();
+        let model = ModuleModel::build(&module);
+        let mut out = Vec::new();
+        check(&module, &model, &mut out);
+        let said: Vec<String> = out.iter().filter(|f| f.rule == "precondition-no-matching-predicate").map(|f| f.message.clone()).collect();
+        assert_eq!(said, ["No matching predicate declaration for println", "definition.b: No matching predicate declaration for println"]);
+    }
+
+    #[test]
+    fn the_pass_and_the_facts_give_one_specification_one_kind() {
+        let module = fs_syntax::parse_module(KINDS).unwrap();
+        let model = ModuleModel::build(&module);
+        let facts = crate::facts_ir::PreconditionFacts::build(&module, &model);
+        let (_, _, sig, _) = crate::ast_util::features(&module).next().unwrap();
+        // Every site of a parameter has a kind, those read through a predicate the precondition calls included; where the kind has documented keys, it is the kind the pass gives that parameter.
+        let mut from_facts = Vec::new();
+        let mut factored = 0;
+        for site in facts.of(sig).unwrap().specs() {
+            let Some(kind) = parameter_kind(&site.kind, &model) else {
+                // The call of a factored predicate names no parameter.
+                assert!(matches!(site.kind, SpecKind::Factored(_)) && site.param.is_none() && site.through.is_none(), "{site:?}");
+                factored += 1;
+                continue;
+            };
+            let Some(param) = site.param else { panic!("a site of no parameter has a kind: {site:?}") };
+            if kind.keys().is_some() {
+                from_facts.push((kind.label(), site.member.unwrap_or(param).to_string()));
+            }
+        }
+        assert_eq!(factored, 1, "the call of the factored predicate");
+        assert_eq!(from_facts, labels(KINDS));
+    }
+
+    #[test]
+    fn every_kind_of_site_maps_to_the_parameter_kind_it_declares() {
+        let module = fs_syntax::parse_module(KINDS).unwrap();
+        let model = ModuleModel::build(&module);
+        let span = Span { start: 0, end: 0 };
+        let at = Span { start: 3, end: 7 };
+        let table = [
+            (SpecKind::Type { ty: "boolean", span }, PKind::Boolean),
+            (SpecKind::Type { ty: "string", span }, PKind::Str),
+            (SpecKind::Type { ty: "Query", span }, PKind::Query),
+            (SpecKind::Type { ty: "LookupTablePath", span }, PKind::LookupTable),
+            (SpecKind::Type { ty: "array", span }, PKind::Array),
+            // An enum of the module keeps the span of its use as the type.
+            (SpecKind::Type { ty: "Wave", span: at }, PKind::Enum("Wave".into(), at)),
+            // Any other type: a reference parameter, whose keys are not checked.
+            (SpecKind::Type { ty: "Vector", span }, PKind::Other("Vector".into())),
+            (SpecKind::Quantity { predicate: "isReal", bounds: None }, PKind::Quantity("isReal".into())),
+            (SpecKind::Anything, PKind::Anything),
+            (SpecKind::Other("is3dLengthVector"), PKind::Other("is3dLengthVector".into())),
+        ];
+        for (spec, want) in table {
+            assert_eq!(parameter_kind(&spec, &model), Some(want), "{spec:?}");
+        }
+        // The call of a factored predicate declares no parameter of its own.
+        assert_eq!(parameter_kind(&SpecKind::Factored("depthOf"), &model), None);
+    }
 }

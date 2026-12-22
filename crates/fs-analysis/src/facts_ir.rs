@@ -586,6 +586,62 @@ pub enum SpecKind<'a> {
     Factored(&'a str),
 }
 
+/// What a predicate applied to a parameter specifies.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Applied<'a> {
+    /// `isLength(definition.p, B)`: the kind of bound spec, and the bounds as
+    /// its second argument, where it has one.
+    Quantity { kind: &'static crate::bounds::BoundKind, bounds: Option<&'a Expr> },
+    /// `isAnything(definition.p)`.
+    Anything,
+    /// Another predicate, a validity check that declares the parameter: one of
+    /// the Standard Library (`is3dLengthVector(definition.origin)`) or one of
+    /// the module (`wallOk(definition.wall, B)`).
+    Other(&'a str),
+}
+
+impl<'a> Applied<'a> {
+    /// The specification as the kind of its site.
+    pub fn spec(self) -> SpecKind<'a> {
+        match self {
+            Applied::Quantity { kind, bounds } => SpecKind::Quantity { predicate: kind.predicate, bounds },
+            Applied::Anything => SpecKind::Anything,
+            Applied::Other(f) => SpecKind::Other(f),
+        }
+    }
+}
+
+/// What the predicate `f` specifies when it is applied to a parameter, with
+/// `all` the arguments of the call (the receiver of a pipe first). One reading
+/// for the precondition facts and for the feature pass. `None`: `f` is no
+/// predicate that declares a parameter.
+pub fn applied<'a>(model: &ModuleModel<'_>, f: &'a str, all: &[&'a Expr]) -> Option<Applied<'a>> {
+    if let Some(kind) = crate::bounds::bound_kind_for_predicate(f) {
+        Some(Applied::Quantity { kind, bounds: all.get(1).copied() })
+    } else if f == "isAnything" {
+        Some(Applied::Anything)
+    } else if predicate_fact(f).is_some() || is_predicate(model, f) {
+        Some(Applied::Other(f))
+    } else {
+        None
+    }
+}
+
+/// Is `f` a predicate: one declared by the module, or one of the Standard
+/// Library?
+pub fn is_predicate(model: &ModuleModel<'_>, f: &str) -> bool {
+    model.local_overloads(f).iter().any(|g| g.kind == GKind::Predicate) || model.std_kinds(f).iter().any(|k| k == "predicate")
+}
+
+/// The predicate the module declares under the name `f`.
+pub fn module_predicate<'a>(model: &ModuleModel<'a>, f: &str) -> Option<&'a PredicateDecl> {
+    let item = model.globals.get(f).and_then(|g| g.iter().find(|g| g.kind == GKind::Predicate)).map(|g| g.item)?;
+    match &item.kind {
+        ItemKind::Predicate(p) => Some(p),
+        _ => None,
+    }
+}
+
 /// One specification of a parameter, where the precondition states it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SpecSite<'a> {
@@ -891,21 +947,20 @@ impl<'m, 'a> Reader<'m, 'a> {
             return false;
         }
         let Some(about) = parameter else { return false };
-        let quantity = crate::bounds::bound_kind_for_predicate(f.as_str());
-        let (kind, fact) = if quantity.is_some() {
-            let bounds = all.get(1).copied();
-            // A quantity predicate whose bounds argument is no specification fails (check 16b [A]):
-            // the parameter is not established.
-            let is_spec = all.len() == 2 && bounds.is_some_and(|b| quantity.is_some_and(|k| crate::bounds::is_spec_map(self.model, b, k)));
-            (SpecKind::Quantity { predicate: f.as_str(), bounds }, is_spec.then(|| predicate_fact(f.as_str())).flatten())
-        } else if f == "isAnything" {
-            (SpecKind::Anything, None)
-        } else if predicate_fact(f.as_str()).is_some() || self.model.std_kinds(f.as_str()).iter().any(|k| k == "predicate") {
-            (SpecKind::Other(f.as_str()), predicate_fact(f.as_str()))
-        } else {
-            return false;
+        let Some(applied) = applied(self.model, f.as_str(), all.as_slice()) else { return false };
+        let kind = applied.spec();
+        // What the specification establishes. A quantity predicate whose bounds
+        // argument is no specification fails (check 16b [A]): the parameter is
+        // not established. What a member of an element is says nothing about
+        // the parameter.
+        let fact = match applied {
+            Applied::Quantity { kind, bounds } => (all.len() == 2
+                && bounds.is_some_and(|b| crate::bounds::is_spec_map(self.model, b, kind)))
+            .then(|| predicate_fact(kind.predicate))
+            .flatten(),
+            Applied::Other(f) => predicate_fact(f),
+            Applied::Anything => None,
         };
-        // What a member of an element is says nothing about the parameter.
         let fact = fact.filter(|_| about.member().is_none());
         self.push(spec, Some(about), kind, stand, fact);
         true
@@ -926,13 +981,11 @@ impl<'m, 'a> Reader<'m, 'a> {
     ) -> bool {
         let takes_root = |a: &Expr| matches!(&a.kind, ExprKind::Ident(n) if n.as_str() == root);
         let Some(pos) = all.iter().position(|a| takes_root(a)) else {
-            let is_predicate = self.model.local_overloads(f).iter().any(|g| g.kind == GKind::Predicate);
-            let Some(about) = parameter.filter(|_| is_predicate) else { return false };
+            let Some(about) = parameter.filter(|_| is_predicate(self.model, f)) else { return false };
             self.push(spec, Some(about), SpecKind::Other(f), stand, None);
             return true;
         };
-        let predicate = self.model.globals.get(f).and_then(|g| g.iter().find(|g| g.kind == GKind::Predicate)).map(|g| g.item);
-        let Some(Item { kind: ItemKind::Predicate(p), .. }) = predicate else { return false };
+        let Some(p) = module_predicate(self.model, f) else { return false };
         self.push(spec, None, SpecKind::Factored(f), stand, None);
         if self.visiting.contains(&f) {
             return true;
@@ -1341,6 +1394,27 @@ export const feat = defineFeature(function(context is Context, id is Id, definit
     }
 
     #[test]
+    fn a_predicate_applied_to_a_parameter_declares_it() {
+        // One of the module, one of the Standard Library that no table knows (`isTableValue`, `table.fs`), a quantity predicate, and `isAnything`.
+        let src = "FeatureScript 3132;\nimport(path : \"onshape/std/common.fs\", version : \"3132.0\");\nconst B = { \"minValue\" : 0 * millimeter, \"maxValue\" : 1 * meter };\n\
+                   predicate okVal(v) { return true; }\n\
+                   annotation { \"Feature Type Name\" : \"F\" }\n\
+                   export const feat = defineFeature(function(context is Context, id is Id, definition is map)\n    precondition\n    {\n\
+                   \n        okVal(definition.v);\n        isTableValue(definition.t);\n        isLength(definition.l, B);\n        isAnything(definition.any);\n\
+                   \n    }\n    { });\n";
+        assert_eq!(
+            lines(src),
+            [
+                // A validity check declares the parameter and establishes nothing.
+                "v other okVal sure",
+                "t other isTableValue sure",
+                "l isLength bounds sure fact",
+                "any isAnything sure",
+            ]
+        );
+    }
+
+    #[test]
     fn a_specification_that_may_not_run_is_a_site_and_establishes_nothing() {
         let src = with_precondition(
             "        if (true) { isLength(definition.wall, B); }\n    \
@@ -1414,9 +1488,11 @@ export const feat = defineFeature(function(context is Context, id is Id, definit
             assert_eq!(facts.param("axis"), None);
             assert!(facts.param("wall").is_some());
         });
-        // Bounds that are no specification: a site without a fact.
+        // Bounds that are no specification, and a call that takes a third
+        // argument: a site without a fact.
         for (call, expected) in [
             ("isLength(definition.wall, 5);", "wall isLength bounds sure"),
+            ("isLength(definition.wall, B, 1);", "wall isLength bounds sure"),
             ("isReal(definition.wall);", "wall isReal sure"),
             ("definition.wall is FeatureList;", "wall is FeatureList sure"),
         ] {

@@ -954,19 +954,20 @@ a channel to run time. What was reviewed and decided:
 ## Refactor phase 3, fifth round: the fact spine (2026-12-22)
 
 Layer 1, spine Phases 3–5, as the steps of `PHASE3_PLAN.md` in the order its review gives: 1, 2,
-3, 6, 9, then 4b, 5, 7a, 7b and 8. No rule, severity or message changed. Four probe cases moved,
-each as the plan predicted, and one fixture gained a feature. Step 4a, the validation of a bad
-bound spec written as a pipe and the live session of three checks wait: the in-app browser was on
-the sign-in page at every look of the session.
+3, 6, 9, then 4b, 5, 7a, 7b and 8; then, in the live session of 2026-12-22 (the owner's
+written authorization for that session alone), the second half of 7b and 4a. No rule, severity
+or message changed. Seven probe cases moved, each as the plan predicted, and one fixture gained
+a feature.
 
 * **The plan's predictions, against the measurement.** Section 5 of the plan predicted the moves
   of step 2 (an ID built from a constant number) and of step 4 (`g1`, `g1c`, `g15`, `g14`).
   Measured against the head commit's build: `a1d_const_number_delete` and
   `a1e_binop_number_delete` report an `invalid-operation-body-query` (step 2), and
   `g14_inline_in_const_fn` and `g14b_const_fn_draw` a `sketch-polygon-self-intersection` (step
-  4b), where none was reported before. `g1`, `g1c` and `g15` belong to step 4a, which waits. The
-  other 75 probe cases, the corpus, the four mutation suites and the seven recorded outputs are
-  identical to the head commit's build.
+  4b), where none was reported before, and `g1_nested_param`, `g1c_nested_param_vector_only` and
+  `g15_lambda_param` after step 4a, which the live session decided (check 57). The other 72
+  probe cases, the corpus, the four mutation suites and the seven recorded outputs are identical
+  to the head commit's build.
 * **A control that passes on the old code is a parity control, and its mutations are its
   proof.** The bounds pass on the shared sites (step 7b) was to change nothing, so its four
   controls in `bounds_facts.rs` pass before and after; each condition of the new pass was then
@@ -1003,8 +1004,10 @@ the sign-in page at every look of the session.
   `return true;`, which Onshape refuses at parse (the third round's review). A predicate may
   hold neither a variable declaration nor an assignment, so it can draw only in straight
   statements: whether Onshape regenerates a sketch drawn there is a run-time question, and
-  making the linter read it needs the pass to follow that form in a helper first. Decision 1
-  stays open; the case is to be rewritten before any live run, and linted from its final bytes.
+  making the linter read it needs the pass to follow that form in a helper first. The live
+  session of 2026-12-22 ran another case (check 58: a predicate whose body is four
+  `skLineSegment` statements): the editor is silent; run time was not observed, and needs a
+  feature inserted in a Part Studio. Decision 1 stays the review's until then.
 * **The review's `&facts` for `feature::check` was not followed.** The pass and the facts share
   the classifier (`facts_ir::applied`, `module_predicate`, `is_predicate`), and the pass keeps its
   own statement walk, which its text- and annotation-specific diagnostics need. The agreement
@@ -1027,9 +1030,9 @@ the sign-in page at every look of the session.
 
 ### What is still open, and why
 
-* Step 4a (the inline chain checks resolve callees through `CallGraph`), the validation of a
-  pipe's bound spec, and the live session of three checks: all three need the signed-in Onshape
-  session, and the session was signed out throughout.
+* Whether a predicate's body draws at regeneration: the editor is silent (check 58); the
+  run-time probe needs a feature inserted in a Part Studio, which is the owner's decision each
+  time. Decision 1 stays the review's until then.
 * Two conditions of step 5 that no test tells from their opposite: `has_sketch` by a unit's name
   against what it resolves to, and a callee named through a namespace.
 * Two conditions of the operation pass that no finding rests on (`ANY_ID` where the module does
@@ -1037,8 +1040,9 @@ the sign-in page at every look of the session.
   callee in parentheses in a precondition, read by the facts and by neither other pass.
 * A predicate body with `return` (above).
 * The commits were asked for after the round was recorded: each step is one commit on `master`
-  (`f9fb6f9` to `66cebad`, then this record), and nothing is pushed. The patches they were
-  split from and the gate log of each step are under `runs/p3/`.
+  (`f9fb6f9` to `66cebad`, then that record), the evidence of the live session
+  (`77a418a`), and the two steps it decided (`3a430a3`, `8d0f21f`, then this record); nothing
+  is pushed. The patches they were split from and the gate log of each step are under `runs/p3/`.
 
 ### Verification
 
@@ -1047,11 +1051,10 @@ Run directory `runs/p3/`. After each step: the quick gate green, the corpus iden
 to the head commit's build (`compare7.sh`); from step 4b on, the probe cases, and from step 5 on
 the fixtures, the check and case files and the examples, linted in both std modes with no
 difference from one step to the next (`sweep.py`, `sweep-diff.py`). The last corpus measurement
-and the last sweeps are step 8's: after them the tree changed in tests and documents only, and
-the release binary is the same bytes. Final tree: `cargo fmt
---check`, clippy with `-D warnings` and the documentation build with `-D warnings` clean; **396
-tests in debug and 396 in release, none ignored** (354 at `44964d0`), the fuzz gate passes; the
-90 recorded checks verify; `RESULTS.md`, `docs/BASELINES.md` and the name history are current.
+and the last sweeps are step 4a's. Final tree: `cargo fmt
+--check`, clippy with `-D warnings` and the documentation build with `-D warnings` clean; **402
+tests in debug and 404 in release, none ignored** (354 at `44964d0`), the fuzz gate passes; the
+95 recorded checks verify; `RESULTS.md`, `docs/BASELINES.md` and the name history are current.
 
 ## The live session of 2026-12-13 (parser 3149)
 

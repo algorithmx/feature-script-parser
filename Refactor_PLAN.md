@@ -230,10 +230,11 @@ Recorded as each phase ends; the rounds themselves are in [CHANGELOG.md](CHANGEL
 and 2 are committed (`76dddc7`, `a5ab4aa`), the first rounds of Phase 3 as five commits
 (`399cf17`, `9e7df01`, `8446b30`, `44a23fa`, `64d60f6`), all on 2026-12-14, and its second, third
 and fourth rounds as three commits (`ad2ed6d`, `6c34c3f`, `316363a`), on 2026-12-21; its fifth
-round as eleven commits, one per step (`f9fb6f9`, `68d116e`, `ce1b802`, `c5c6337`, `3326c67`,
-`29188d7`, `4489728`, `4e5a05d`, `8287850`, `afbd9bb`, `66cebad`), on 2026-12-22; each after a
-commit was asked for, and none pushed; a round otherwise stays in the working tree until one
-is asked for.
+round as eleven step commits (`f9fb6f9`, `68d116e`, `ce1b802`, `c5c6337`, `3326c67`,
+`29188d7`, `4489728`, `4e5a05d`, `8287850`, `afbd9bb`, `66cebad`), its record (`bb43ebf`), the
+evidence of its live session (`77a418a`) and the two steps that session decided (`3a430a3`,
+`8d0f21f`), on 2026-12-22; each after a commit was asked for, and none pushed; a round
+otherwise stays in the working tree until one is asked for.
 
 #### Phase 1: immediate correctness (Layers 2.1, 3.1, 4.1–4.2) — complete (2026-12-13)
 
@@ -468,29 +469,31 @@ Carried over from this round:
 #### Phase 3, fifth round: the fact spine (2026-12-22)
 
 Layer 1, spine Phases 3–5, as the steps of `PHASE3_PLAN.md` in the order its review gives:
-1, 2, 3, 6, 9, then 4b, 5, 7a, 7b and 8. No rule, severity or message changed, and no baseline
-moved. Step 4a, the validation of a bad bound spec written as a pipe, and the live session of
-three checks wait: the in-app browser was on the sign-in page at every look.
+1, 2, 3, 6, 9, then 4b, 5, 7a, 7b and 8; then, in the live session of 2026-12-22, the second
+half of 7b (a pipe's bound spec) and 4a, each after the check that decided it. No rule,
+severity or message changed, and no baseline moved.
 
 | Delivered |
 |---|
 | `ConstEval` is the one constant folder. It folds enum members and `undefined` (step 1); a ternary, the six comparisons, `&&`, `||`, `??`, `%`, `^` and the element of a known array (step 7a); the operation pass folds its literals through it and `StaticVal` keeps the IDs, the queries and the flow state (step 2); the bounds pass reads the numbers of a range through it, and the interpreter clone it kept for that is gone (step 7b). A table of 43 expressions is read alike by the folder and by the interpreter, and both refuse the same 10. |
-| `CallGraph` is the one resolution of a callee. The 2D pass's `ProfileFlow` runs on its units: named functions, functions a constant holds and lambdas; a predicate is not a unit it follows (step 5, behaviour identical). The inline chain checks read a body wherever it is declared, nested or held by a constant (step 4b). A helper summary is read once per body by the call graph's test of uniqueness, and a function a constant holds is a helper (step 3). |
-| `PreconditionFacts` is the one discovery of a feature's parameter specifications. Every site is recorded with its kind, the parameter, an element of it or a member of one, whether it surely runs, is negated, or stands in a predicate the precondition calls (step 6). `bounds.rs` validates the quantity sites from it, once per call and where Onshape's analysis reads them (step 7b). `feature.rs` takes each parameter's kind from the shared classifier, `facts_ir::applied` with `module_predicate` and `is_predicate` (step 8): its quantity-predicate list and its own copies of those conditions are gone, and a control holds the two readings to one kind per specification. |
+| `CallGraph` is the one resolution of a callee. The 2D pass's `ProfileFlow` runs on its units: named functions, functions a constant holds and lambdas; a predicate is not a unit it follows (step 5, behaviour identical). The inline chain checks read a body wherever it is declared, nested or held by a constant (step 4b), and resolve each callee where it stands through the call graph: shadowed by the declarations of a unit whose body holds the position, and of that unit's holders, so a nested function's parameters are in scope in that function alone (step 4a, check 57); the pass's own collector of a body's declarations is gone. A helper summary is read once per body by the call graph's test of uniqueness, and a function a constant holds is a helper (step 3). |
+| `PreconditionFacts` is the one discovery of a feature's parameter specifications. Every site is recorded with its kind, the parameter, an element of it or a member of one, whether it surely runs, is negated, or stands in a predicate the precondition calls (step 6). `bounds.rs` validates the quantity sites from it, once per specification and where Onshape's analysis reads them: at a call and through a pipe, whose receiver is the parameter (step 7b; checks 56 and 56b), and the call check leaves a pipe's spec to it as it leaves a call's. `feature.rs` takes each parameter's kind from the shared classifier, `facts_ir::applied` with `module_predicate` and `is_predicate` (step 8): its quantity-predicate list and its own copies of those conditions are gone, and a control holds the two readings to one kind per specification. |
 | `FunctionDimSummaries` has no reader outside the scope pass; `scope::check` returns nothing (step 9). |
 
-Evidence: 42 tests added (396 in debug and 396 in release, none ignored; 354 at `44964d0`);
+Evidence: 48 tests added (402 in debug and 404 in release, none ignored; 354 at `44964d0`);
 each step's conditions mutated one at a time against them (9 in 4b, 9 in 5, 29 in 1, 2, 3 and 6,
-13 in 7a, 14 in 7b, 27 in 8: four survivors kept on purpose, below, one condition that rested on
-nothing removed, every other mutant caught); after each step the corpus
+13 in 7a, 14 in 7b and 16 in its second half, 27 in 8, 9 in 4a: five survivors kept on
+purpose, below, four conditions that rested on nothing removed, every other mutant caught);
+after each step the corpus
 identical to `v22` / `v22map` and the four mutation suites identical to theirs; the 7 recorded
-outputs byte-identical to the head commit's build; of the 79 probe cases 75 lint as at the head
-commit and 4 moved as the plan predicted (`a1d_const_number_delete`, `a1e_binop_number_delete`:
+outputs byte-identical to the head commit's build; of the 79 probe cases 72 lint as at the head
+commit and 7 moved as the plan predicted (`a1d_const_number_delete`, `a1e_binop_number_delete`:
 `invalid-operation-body-query`, step 2; `g14_inline_in_const_fn`, `g14b_const_fn_draw`:
-`sketch-polygon-self-intersection`, step 4b), one fixture gained a feature for the first of
-those readings, and the fixtures, the 182 check and case files and the 233 examples are pinned by
+`sketch-polygon-self-intersection`, step 4b; `g1_nested_param`, `g1c_nested_param_vector_only`
+and `g15_lambda_param`: the same, step 4a), one fixture gained a feature for the first of
+those readings, and the fixtures, the 187 check and case files and the 233 examples are pinned by
 the gate's tests and, from step 5 on, were linted in both std modes after each step with no
-difference from one step to the next.
+difference from one step to the next; the 95 recorded checks verify.
 
 Recorded choices. No answer had come when a step depended on one, so each took the option that
 changes the least behaviour:
@@ -503,39 +506,47 @@ changes the least behaviour:
    (`pts[0]` … `pts[3]`), which the pass follows only through a loop over the ring, so the same
    body written as a function is 0 too. That case cannot tell a predicate from a function for
    this pass, and its body ends in `return true;`, which Onshape refuses at parse. The live
-   check stays open and needs another case: a predicate's body may hold neither a variable
-   declaration nor an assignment (checks 04, 04b), so it can draw only in straight statements,
-   a form the pass reads in no helper.
+   session of 2026-12-22 ran another case, a predicate whose body is four `skLineSegment`
+   statements and `true;` (check 58): the editor accepts it in silence. Whether regeneration
+   draws what it wrote is not observed; that needs a feature inserted in a Part Studio, which
+   is the owner's decision each time. Decision 1 stays the review's until then.
 2. `ConstEval` learned ternaries, comparisons and boolean logic (decision 2): both authors
    recommended it. Beyond the plan's list it learned `%`, `^`, `??` and indexing (the numbers of
    a range may be written with any of them: `10 % 6`, `2 ^ 3`, `LIMITS[0]`).
-3. A bad bound spec written as a pipe is not validated (decision 3): it waits for its live
-   check (`c6_pipe_bounds.fs`). The bounds pass validates a site at the call itself.
+3. A bad bound spec written as a pipe is validated (decision 3), as both authors
+   recommended, after its live check: 56 and then 56b, in the session of 2026-12-22, found
+   Onshape analysing a pipe's spec as a call's, marker for marker, and silent for a good spec
+   without its tag. The bounds pass validates the pipe sites the facts record, and the call
+   check leaves a pipe's spec to it as it leaves a call's. Until the session the pass took the
+   option that changed the least.
 4. The `FunctionDimSummaries` return is removed (decision 4).
 5. The corpus did not move (decision 5): no baseline was advanced.
 6. Commits: asked for on 2026-12-22, after the round was recorded. Each step is one commit on
    `master` in the order above, and each passed the quick gate on its own tree as the step
    ended (the gate logs are `runs/p3/gate-NN.log`); the patches they were split from are
-   `runs/p3/step-NN.patch`, each step's own `runs/p3/step-NN.only.patch`. Nothing is pushed.
+   `runs/p3/step-NN.patch`, each step's own `runs/p3/step-NN.only.patch`. After the live
+   session's evidence (`77a418a`) came the second half of 7b (`3a430a3`) and 4a (`8d0f21f`), each
+   gated on its own tree as it was committed. Nothing is pushed.
 
 Carried over from this round:
 
-* Step 4a: the inline chain checks resolve their callees through `CallGraph`; `Callees` and
-  `ProfileFlow::resolve` stay until its live check (`g1_nested_param.fs`: a nested function's
-  parameter of a standard name stops shadowing in the outer body).
-* The validation of a pipe's bound spec, after its live check.
-* The live session: three checks (`g1_nested_param.fs`, `g10b_predicate_helper.fs`,
-  `c6_pipe_bounds.fs`), the next free numbers from 56.
+* The live session of 2026-12-22 (on the owner's written authorization for that session
+  alone; parser 3149, build `1.225.1002124`; buffer runs only, the document's 30 elements
+  intact) added checks 56, 56b, 57, 58 and 58b and decided decision 3 and step 4a. Open from
+  it: whether a predicate's body draws at regeneration (decision 1, above), and `return` in a
+  predicate (below).
 * Two conditions of step 5 that no test tells from their opposite, kept as they were: a unit
   draws (`has_sketch`) by the name it declares, where reading it by what the name resolves to
-  changes no test (step 4a touches this); and a callee named through a namespace is followed,
+  changes no test (step 4a left it as it was: it touched the chain checks alone); and a
+  callee named through a namespace is followed,
   where leaving it unread changes no test (it needs a case).
 * Two conditions of the operation pass that no finding rests on, kept as they are: `ANY_ID` is
   the wildcard only where the module sees it as the Standard Library's (a module that cannot
   see the name cannot see the operations either, in the pass's reading); and
   `helper_summaries` gives a name of several functions no summary, which each of its two readers
-  (`local_helper`, the 2D pass's `local_function`) refuses by itself. The one-helper rule is
-  stated three times; one of the three could go.
+  (`local_helper`, the 2D pass's `local_function`) refuses by itself (step 4a's mutation run
+  found the 2D copy's refusal alone invisible, as it was before the round). The one-helper
+  rule is stated three times; one of the three could go.
 * A callee in parentheses in a precondition: the facts record a site, the feature pass declares
   no parameter for it and the bounds pass validates nothing there. Not observed in Onshape
   (`02c` has no such case); when it is, one reading is chosen and the other follows. The facts'

@@ -272,7 +272,7 @@ pub fn analyze_with_coverage(module: &Module, opts: &Options) -> (Vec<Finding>, 
         exhausted |= budget.exhausted();
     }
     if !exhausted {
-        bounds::check(module, &model, &mut out);
+        bounds::check(module, &model, &facts, &mut out);
         exhausted |= budget.exhausted();
     }
     if !exhausted {

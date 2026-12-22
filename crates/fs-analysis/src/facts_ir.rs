@@ -537,6 +537,37 @@ fn predicate_fact(name: &str) -> Option<ParamFact> {
     Some(ParamFact::scalar(tag, dim))
 }
 
+/// The parameter an expression of a precondition stands for.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum StandsFor<'a> {
+    /// `definition.p`.
+    Param(&'a str),
+    /// The loop variable over `definition.ps`: an element of `ps`.
+    Element(&'a str),
+    /// `q.m`, `q` the loop variable over `definition.ps`: the member `m` of an
+    /// element.
+    Member { param: &'a str, member: &'a str },
+}
+
+impl<'a> StandsFor<'a> {
+    fn param(self) -> &'a str {
+        match self {
+            StandsFor::Param(param) | StandsFor::Element(param) | StandsFor::Member { param, .. } => param,
+        }
+    }
+
+    fn elem(self) -> bool {
+        !matches!(self, StandsFor::Param(_))
+    }
+
+    fn member(self) -> Option<&'a str> {
+        match self {
+            StandsFor::Member { member, .. } => Some(member),
+            _ => None,
+        }
+    }
+}
+
 /// How a precondition specifies a parameter.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum SpecKind<'a> {
@@ -565,6 +596,11 @@ pub struct SpecSite<'a> {
     /// It specifies an element of the parameter: the loop variable over an
     /// array parameter stands for one.
     pub elem: bool,
+    /// A member of an element: `isLength(profile.width, B)` over
+    /// `definition.profiles`, `profile` the loop variable, specifies the member
+    /// `width` of every element. Such a site establishes nothing about the
+    /// parameter.
+    pub member: Option<&'a str>,
     pub kind: SpecKind<'a>,
     /// It surely runs: at the top level of the precondition, under no condition
     /// and not negated. Only what a sure site establishes is a fact.
@@ -686,8 +722,8 @@ impl<'a> Visitor<'a> for Sites<'_, '_, 'a> {
             // `for (var q in definition.queries) { q is Query; }`: the loop
             // variable stands for an element of the parameter.
             StmtKind::ForIn { declared: true, value, iter, body, .. } => {
-                if let Some((param, _)) = self.reader.param_of(iter, self.root, &self.aliases) {
-                    self.aliases.push((value.name.as_str(), param));
+                if let Some(about) = self.reader.stands_for(iter, self.root, &self.aliases) {
+                    self.aliases.push((value.name.as_str(), about.param()));
                     self.visit_stmt(body);
                     self.aliases.pop();
                 } else {
@@ -795,13 +831,15 @@ impl<'m, 'a> Reader<'m, 'a> {
     fn spec(&mut self, e: &'a Expr, root: &'a str, aliases: &[(&'a str, &'a str)], stand: Stand<'a>) -> bool {
         match &e.kind {
             ExprKind::Is { expr, ty } => {
-                let Some((param, elem)) = self.param_of(expr, root, aliases) else { return false };
+                let Some(about) = self.stands_for(expr, root, aliases) else { return false };
                 // The parameter types a feature dialog has (uispec.html);
                 // any other type is refused there.
                 let name = ty.name.as_str();
-                let fact = (matches!(name, "boolean" | "string" | "array" | "Query" | "LookupTablePath") || self.model.is_enum(name))
-                    .then(|| ParamFact { tag: Some(declared(name)), dim: None, elem: None });
-                self.push(e, Some(param), elem, SpecKind::Type { ty: name, span: ty.span }, stand, fact);
+                // The type of a member of an element says nothing about the parameter.
+                let fact = (about.member().is_none()
+                    && (matches!(name, "boolean" | "string" | "array" | "Query" | "LookupTablePath") || self.model.is_enum(name)))
+                .then(|| ParamFact { tag: Some(declared(name)), dim: None, elem: None });
+                self.push(e, Some(about), SpecKind::Type { ty: name, span: ty.span }, stand, fact);
                 true
             }
             // `a->f(b)` is `f(a, b)`: the receiver of a pipe is the first argument.
@@ -817,8 +855,19 @@ impl<'m, 'a> Reader<'m, 'a> {
         }
     }
 
-    fn push(&mut self, spec: &'a Expr, param: Option<&'a str>, elem: bool, kind: SpecKind<'a>, stand: Stand<'a>, fact: Option<ParamFact>) {
-        self.sites.push(SpecSite { spec, param, elem, kind, sure: stand.sure, negated: stand.negated, through: stand.through, fact });
+    fn push(&mut self, spec: &'a Expr, about: Option<StandsFor<'a>>, kind: SpecKind<'a>, stand: Stand<'a>, fact: Option<ParamFact>) {
+        let member = about.and_then(StandsFor::member);
+        self.sites.push(SpecSite {
+            spec,
+            param: about.map(StandsFor::param),
+            elem: about.is_some_and(StandsFor::elem),
+            member,
+            kind,
+            sure: stand.sure,
+            negated: stand.negated,
+            through: stand.through,
+            fact,
+        });
     }
 
     /// A predicate applied to a parameter (`isLength(definition.p, bounds)`)
@@ -833,7 +882,7 @@ impl<'m, 'a> Reader<'m, 'a> {
         stand: Stand<'a>,
     ) -> bool {
         let ExprKind::Ident(f) = &strip_paren(callee).kind else { return false };
-        let parameter = all.first().and_then(|a| self.param_of(a, root, aliases));
+        let parameter = all.first().and_then(|a| self.stands_for(a, root, aliases));
         if !self.model.local_overloads(f.as_str()).is_empty() {
             return self.predicate_of_module(spec, f.as_str(), &all, parameter, root, stand);
         }
@@ -841,7 +890,7 @@ impl<'m, 'a> Reader<'m, 'a> {
         if self.model.globals.contains_key(f.as_str()) {
             return false;
         }
-        let Some((param, elem)) = parameter else { return false };
+        let Some(about) = parameter else { return false };
         let quantity = crate::bounds::bound_kind_for_predicate(f.as_str());
         let (kind, fact) = if quantity.is_some() {
             let bounds = all.get(1).copied();
@@ -856,7 +905,9 @@ impl<'m, 'a> Reader<'m, 'a> {
         } else {
             return false;
         };
-        self.push(spec, Some(param), elem, kind, stand, fact);
+        // What a member of an element is says nothing about the parameter.
+        let fact = fact.filter(|_| about.member().is_none());
+        self.push(spec, Some(about), kind, stand, fact);
         true
     }
 
@@ -869,20 +920,20 @@ impl<'m, 'a> Reader<'m, 'a> {
         spec: &'a Expr,
         f: &'a str,
         all: &[&'a Expr],
-        parameter: Option<(&'a str, bool)>,
+        parameter: Option<StandsFor<'a>>,
         root: &'a str,
         stand: Stand<'a>,
     ) -> bool {
         let takes_root = |a: &Expr| matches!(&a.kind, ExprKind::Ident(n) if n.as_str() == root);
         let Some(pos) = all.iter().position(|a| takes_root(a)) else {
             let is_predicate = self.model.local_overloads(f).iter().any(|g| g.kind == GKind::Predicate);
-            let Some((param, elem)) = parameter.filter(|_| is_predicate) else { return false };
-            self.push(spec, Some(param), elem, SpecKind::Other(f), stand, None);
+            let Some(about) = parameter.filter(|_| is_predicate) else { return false };
+            self.push(spec, Some(about), SpecKind::Other(f), stand, None);
             return true;
         };
         let predicate = self.model.globals.get(f).and_then(|g| g.iter().find(|g| g.kind == GKind::Predicate)).map(|g| g.item);
         let Some(Item { kind: ItemKind::Predicate(p), .. }) = predicate else { return false };
-        self.push(spec, None, false, SpecKind::Factored(f), stand, None);
+        self.push(spec, None, SpecKind::Factored(f), stand, None);
         if self.visiting.contains(&f) {
             return true;
         }
@@ -894,18 +945,23 @@ impl<'m, 'a> Reader<'m, 'a> {
         true
     }
 
-    /// The parameter an expression stands for, and whether it stands for one
-    /// of its elements.
-    fn param_of(&self, e: &'a Expr, root: &'a str, aliases: &[(&'a str, &'a str)]) -> Option<(&'a str, bool)> {
+    /// The parameter an expression stands for: itself (`definition.p`), an
+    /// element of it (the loop variable over `definition.ps`), or a member of
+    /// an element (`profile.width`, `profile` the loop variable over
+    /// `definition.profiles`).
+    fn stands_for(&self, e: &'a Expr, root: &'a str, aliases: &[(&'a str, &'a str)]) -> Option<StandsFor<'a>> {
         if let ExprKind::Member { object, name, safe: false } = &strip_paren(e).kind {
             if let ExprKind::Ident(r) = &object.kind {
                 if r == root {
-                    return Some((name.name.as_str(), false));
+                    return Some(StandsFor::Param(name.name.as_str()));
+                }
+                if let Some((_, param)) = aliases.iter().find(|(var, _)| *var == r.as_str()) {
+                    return Some(StandsFor::Member { param, member: name.name.as_str() });
                 }
             }
         }
         if let ExprKind::Ident(v) = &e.kind {
-            return aliases.iter().find(|(var, _)| *var == v.as_str()).map(|(_, param)| (*param, true));
+            return aliases.iter().find(|(var, _)| *var == v.as_str()).map(|(_, param)| StandsFor::Element(param));
         }
         None
     }
@@ -1199,7 +1255,8 @@ export const feat = defineFeature(function(context is Context, id is Id, definit
         );
     }
 
-    /// A site in a line: the parameter (`[]`: an element of it) or `-` for a
+    /// A site in a line: the parameter (`[]`: an element of it, `[].m`: the
+    /// member `m` of an element) or `-` for a
     /// factored call, its kind, whether it has bounds, whether it surely runs
     /// (`sure`) or not (`unsure`), whether it is negated, the predicate of the
     /// module it was reached through, and whether it establishes a fact.
@@ -1212,7 +1269,7 @@ export const feat = defineFeature(function(context is Context, id is Id, definit
             SpecKind::Factored(f) => (format!("factored {f}"), ""),
         };
         let param = match s.param {
-            Some(p) if s.elem => format!("{p}[]"),
+            Some(p) if s.elem => s.member.map_or_else(|| format!("{p}[]"), |m| format!("{p}[].{m}")),
             Some(p) => p.to_string(),
             None => "-".to_string(),
         };
@@ -1261,6 +1318,26 @@ export const feat = defineFeature(function(context is Context, id is Id, definit
                 "extra isReal unsure",
             ]
         );
+    }
+
+    #[test]
+    fn a_member_of_an_element_is_a_site_that_establishes_nothing() {
+        let src = with_precondition(
+            "        definition.profiles is array;\n        for (var profile in definition.profiles)\n        {\n            isLength(profile.width, B);\n            profile.isSquare is boolean;\n        }\n    ",
+        );
+        assert_eq!(
+            lines(&src),
+            [
+                "profiles is array sure fact",
+                // Over the loop variable: a site for a member of every element, and no fact about the parameter.
+                "profiles[].width isLength bounds sure",
+                "profiles[].isSquare is boolean sure",
+            ]
+        );
+        facts(&src, |facts, _| {
+            assert_eq!(facts.param("profiles").map(|f| f.tag.as_deref()), Some(Some("~array")));
+            assert_eq!(facts.param("profiles").and_then(|f| f.elem.as_ref()), None);
+        });
     }
 
     #[test]

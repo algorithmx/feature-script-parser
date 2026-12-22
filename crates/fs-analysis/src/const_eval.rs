@@ -1,7 +1,7 @@
 //! The one constant folder of the analysis (layer 1): the value of an
 //! expression built from literals (`undefined` and a member of an enum among
 //! them), unit constants, arithmetic, comparisons, boolean logic, a ternary
-//! over a known condition, and constants.
+//! over a known condition, the element of a known array, and constants.
 //! It evaluates nothing that can fail or loop: a call has a value only through
 //! `vector`, an order of values that an overload would define has none, and a
 //! reference cycle is cut.
@@ -131,6 +131,17 @@ impl<'m, 'a> ConstEval<'m, 'a> {
                     }
                 }
             },
+            // `a[i]`: the element at a whole index within an array the folder knows, as the interpreter reads one (`whole_index`).
+            ExprKind::Index { object, index, .. } => {
+                let items = match self.read(object, scope, inner)? {
+                    ConstValue::Array(items) | ConstValue::Vector(items) => items,
+                    _ => return None,
+                };
+                match self.read(index, scope, inner)? {
+                    ConstValue::Number(i) => fs_interp::value::whole_index(i).and_then(|i| items.get(i).cloned()),
+                    _ => None,
+                }
+            }
             // The branch the condition selects is the value; the other is not read.
             ExprKind::Ternary { cond, then, else_ } => match self.read(cond, scope, inner)? {
                 ConstValue::Bool(true) => self.read(then, scope, inner),
@@ -562,7 +573,7 @@ mod tests {
 
     #[test]
     fn the_folder_and_the_interpreter_agree_on_a_table_of_expressions() {
-        let src = "FeatureScript 3132;\nconst WIDE = true;\nconst SIZE = 3;\nconst NAME = \"part\";\n";
+        let src = "FeatureScript 3132;\nconst WIDE = true;\nconst SIZE = 3;\nconst NAME = \"part\";\nconst LIMITS = [0, 10];\n";
         let agrees = [
             "1 < 2",
             "2 < 1",
@@ -604,6 +615,9 @@ mod tests {
             "(1 < 2) == (2 < 3)",
             "SIZE + 1 > 3 && !(NAME == \"other\")",
             "2 <= 1 || 2 >= 2 && 3 > 2",
+            "[10, 20][1]",
+            "LIMITS[1] - LIMITS[0]",
+            "SIZE > 2 ? LIMITS[1] : LIMITS[0]",
         ];
         for e in agrees {
             let folded = value(src, e);
@@ -615,7 +629,18 @@ mod tests {
             );
         }
         // Both refuse: the left side of a boolean operation that is not a boolean, an order an overload would define, a remainder by zero, a power that is not a number.
-        for e in ["1 && true", "\"a\" || false", "true < false", "undefined < 1", "1 % 0", "(-4) ^ 0.5", "WIDE ? 1 % 0 : 2"] {
+        for e in [
+            "1 && true",
+            "\"a\" || false",
+            "true < false",
+            "undefined < 1",
+            "1 % 0",
+            "(-4) ^ 0.5",
+            "WIDE ? 1 % 0 : 2",
+            "[1, 2][2]",
+            "[1, 2][0.5]",
+            "[1, 2][\"0\"]",
+        ] {
             assert_eq!(value(src, e), None, "{e}: the folder");
             assert!(interpreted(src, e).is_err(), "{e}: the interpreter");
         }
@@ -636,6 +661,22 @@ mod tests {
         assert_eq!(value("", "1 ? 1 : 2"), None);
         assert_eq!(value("", "undefined ? 1 : 2"), None);
         assert_eq!(shadowed(src, "v ? 1 : 2", &["v"]), None);
+    }
+
+    #[test]
+    fn an_element_of_a_known_array_is_read_at_a_whole_index_within_it() {
+        let src = "FeatureScript 3132;\nconst LIMITS = [0, 10];\nconst FIRST = LIMITS[0];\nconst HALF = 2;\n";
+        assert_eq!(number(src, "LIMITS[1] - LIMITS[0]"), Some(10.0));
+        assert_eq!(number(src, "FIRST"), Some(0.0));
+        assert_eq!(number(src, "[10, 20][HALF / 2]"), Some(20.0));
+        assert_eq!(value("", "vector(1, 2)[0]"), Some(ConstValue::Number(1.0)));
+        // Out of bounds, negative, not whole, not a number, or an array the folder does not know.
+        assert_eq!(value("", "[1, 2][2]"), None);
+        assert_eq!(value("", "[1, 2][-1]"), None);
+        assert_eq!(value("", "[1, 2][1.5]"), None);
+        assert_eq!(value("", "[1, 2][\"0\"]"), None);
+        assert_eq!(value("", "[1, 2][1 / 0]"), None);
+        assert_eq!(shadowed(src, "LIMITS[0]", &["LIMITS"]), None);
     }
 
     #[test]

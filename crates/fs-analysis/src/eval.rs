@@ -2,8 +2,9 @@
 //!
 //! * [`Evaluator::local`] loads the linted module with its imports removed,
 //!   so closed constant expressions (literals, arithmetic, references to the
-//!   module's own constants) can be evaluated without the std library. Used
-//!   by the bound-spec checks for the numbers in a spec.
+//!   module's own constants) can be evaluated without the std library. No
+//!   rule uses it: the numbers of a spec are read by the constant folder
+//!   (`const_eval.rs`), whose tests compare it with this evaluation.
 //! * [`Evaluator::with_std`] loads the module on top of a std-library
 //!   directory (the library is not bundled: pass `--std <dir>`), and
 //!   [`check_typechecks`] runs, for every `expr as T` where `T` is a
@@ -55,7 +56,8 @@ impl Drop for Evaluator {
 }
 
 impl Evaluator {
-    /// The module with every import removed.
+    /// The module with every import removed. Only the constant folder's tests
+    /// use it (`const_eval.rs`): no rule evaluates through it.
     pub fn local(module: &Module) -> Option<Evaluator> {
         let mut m = module.clone();
         m.items.retain(|i| !matches!(i.kind, ItemKind::Import(_)));

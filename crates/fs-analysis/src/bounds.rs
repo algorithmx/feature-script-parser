@@ -46,11 +46,20 @@
 //! accepted silently (check 16 \[D], cases 36 \[B] \[D]): reported as info.
 //!
 //! Every spec kind is one row of [`BOUND_KINDS`]; every unit is one row of
-//! [`UNITS`]. Numbers inside a spec are evaluated with `fs-interp`
-//! ([`crate::eval::Evaluator::local`]), so `-1e5`, `2 * 3` or a reference to
-//! another constant of the module are handled.
+//! [`UNITS`]. The numbers inside a spec are read with the constant folder
+//! ([`crate::const_eval::ConstEval`]): `-1e5`, `2 * 3`, a reference to another
+//! constant of the module, arithmetic, a ternary over a known condition, the
+//! element of a known array. A number expression the folder cannot read is
+//! not known to be wrong.
+//!
+//! The calls that are validated are the quantity specifications among the
+//! sites the precondition facts record ([`crate::facts_ir::PreconditionFacts`]):
+//! as Onshape 3132's analysis reads them, at the call itself -- not through a
+//! pipe, whose form waits for its Onshape check -- and not in the body of a
+//! predicate of the module that the precondition calls.
 
-use crate::eval::Evaluator;
+use crate::const_eval::{ConstEval, LocalValue};
+use crate::facts_ir::{PreconditionFacts, SpecKind};
 use crate::model::ModuleModel;
 pub use crate::units::{unit_dim, DimVec, UNITS};
 use crate::Finding;
@@ -108,15 +117,11 @@ pub fn bound_kind_for_predicate(p: &str) -> Option<&'static BoundKind> {
 }
 
 use crate::ast_util::{as_sites, strip_paren, AsScope};
-pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
+pub fn check(module: &Module, model: &ModuleModel, facts: &PreconditionFacts, out: &mut Vec<Finding>) {
     let mut reported: HashSet<(u32, u32)> = HashSet::new();
     // Direct arguments retain the original whole-site value-only suppression.
     let mut value_only_reported: HashSet<(u32, u32)> = HashSet::new();
-    // Lazy: `Evaluator::local` deep-clones the module AST (to strip its
-    // imports) before loading it, so it is built only when a number in a
-    // spec actually has to be evaluated — files without one never pay for
-    // the clone (M11).
-    let mut ev: Option<Evaluator> = None;
+    let mut consts = ConstEval::new(model);
     // 1. Bounds uses: Onshape's precondition analysis, once per call.
     for (item, _, sig, _) in crate::ast_util::features(module) {
         // Only a dialog feature's precondition is analysed by Onshape 3132, also
@@ -124,20 +129,27 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
         if !crate::ast_util::has_feature_type_name(item.annotation.as_ref()) {
             continue;
         }
-        let Some(pre) = &sig.precondition else { continue };
-        for call in QuantityCalls::find(pre) {
-            let (Some(pred), Some(arg)) = (call.args.first(), call.args.get(1)) else { continue };
-            // Only `Q(definition.x, ...)`: the messages are prefixed with the parameter.
-            let Some(param) = parameter_ref(pred) else { continue };
-            let Some(kind) = bound_kind_for_predicate(&call.name) else { continue };
+        let Some(facts) = facts.of(sig) else { continue };
+        for site in facts.specs() {
+            // The call as the analysis reads it: `isLength(definition.p, B)` at the
+            // call itself, so not a pipe.
+            let ExprKind::Call { callee, args } = &site.spec.kind else { continue };
+            let SpecKind::Quantity { predicate, bounds: Some(arg) } = site.kind else { continue };
+            // A callee in parentheses is not read; nor is a specification the
+            // precondition reaches through the body of a predicate of the
+            // module, nor one of an element of an array parameter itself.
+            let (Some(_), false, None) = (site.param, site.elem && site.member.is_none(), site.through) else { continue };
+            if !matches!(callee.kind, ExprKind::Ident(_)) {
+                continue;
+            }
+            let Some(kind) = bound_kind_for_predicate(predicate) else { continue };
+            // Only `Q(definition.x, ...)`: the messages are prefixed with the parameter, as it is written.
+            let Some(param) = args.first().and_then(parameter_ref) else { continue };
             let prefix = format!("{param}: ");
             match resolve(model, arg, kind, |n| model.effective_global(n).and_then(|g| g.init)) {
                 BoundsArg::Map { entries, spec_site } => {
-                    if ev.is_none() {
-                        ev = Evaluator::local(module);
-                    }
                     let mut sink = Sink { out, prefix, value_only: false, used_as_bounds: false };
-                    analyze(kind, entries, Some(call.span), ev.as_mut(), &mut sink);
+                    analyze(kind, entries, Some(site.spec.span), &mut consts, &mut sink);
                     // Reported here, at the resolved spec: not again as a value below.
                     reported.insert((spec_site.start, spec_site.end));
                     value_only_reported.insert((arg.span.start, arg.span.end));
@@ -147,7 +159,7 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
                 // Onshape 3132 (checks 16b [A], 16e, 24b [C]).
                 BoundsArg::NotMap(at) => {
                     out.push(Finding::new("bound-spec-bounds-not-map", at, format!("{prefix}Expected bounds to be a map")));
-                    out.push(Finding::new("bound-spec-shape", call.span, format!("{prefix}Expected a range")));
+                    out.push(Finding::new("bound-spec-shape", site.spec.span, format!("{prefix}Expected a range")));
                 }
             }
         }
@@ -166,11 +178,8 @@ pub fn check(module: &Module, model: &ModuleModel, out: &mut Vec<Finding>) {
             continue;
         }
         let used_as_bounds = reported.contains(&key);
-        if ev.is_none() {
-            ev = Evaluator::local(module);
-        }
         let mut sink = Sink { out, prefix: String::new(), value_only: true, used_as_bounds };
-        analyze(kind, entries, None, ev.as_mut(), &mut sink);
+        analyze(kind, entries, None, &mut consts, &mut sink);
     }
 }
 
@@ -240,38 +249,6 @@ fn resolve<'e>(model: &ModuleModel<'e>, arg: &'e Expr, kind: &BoundKind, init: i
     BoundsArg::NotMap(at)
 }
 
-/// The quantity-predicate calls of a block: `isLength(x, bounds)` and the pipe form `x->isLength(bounds)`.
-struct QuantityCalls {
-    found: Vec<Call>,
-}
-
-struct Call {
-    name: String,
-    span: Span,
-    args: Vec<Expr>,
-}
-
-impl QuantityCalls {
-    fn find(b: &Block) -> Vec<Call> {
-        let mut v = QuantityCalls { found: Vec::new() };
-        fs_syntax::visit::Visitor::visit_block(&mut v, b);
-        v.found
-    }
-}
-
-impl fs_syntax::visit::Visitor<'_> for QuantityCalls {
-    fn visit_expr(&mut self, e: &Expr) {
-        if let ExprKind::Call { callee, args } = &e.kind {
-            if let ExprKind::Ident(f) = &callee.kind {
-                if bound_kind_for_predicate(f).is_some() {
-                    self.found.push(Call { name: f.clone(), span: e.span, args: args.clone() });
-                }
-            }
-        }
-        fs_syntax::visit::walk_expr(self, e)
-    }
-}
-
 /// `root.name` of a parameter reference, as Onshape prefixes messages with it.
 fn parameter_ref(e: &Expr) -> Option<String> {
     match &strip_paren(e).kind {
@@ -317,8 +294,8 @@ impl Sink<'_> {
 /// Onshape 3132's analysis of one spec map (the table in the module doc).
 /// `call` is the quantity-predicate call for a bounds use: `Expected a range`
 /// stands there.
-fn analyze(kind: &BoundKind, entries: &[MapEntry], call: Option<Span>, mut ev: Option<&mut Evaluator>, out: &mut Sink) {
-    let range = |x: &Expr, ev: &mut Option<&mut Evaluator>| -> Result<[f64; 3], RangeShape> {
+fn analyze(kind: &BoundKind, entries: &[MapEntry], call: Option<Span>, mut consts: &mut ConstEval, out: &mut Sink) {
+    let range = |x: &Expr, consts: &mut &mut ConstEval| -> Result<[f64; 3], RangeShape> {
         // Only a literal of another type is certainly not a range: a computed
         // value (a constant, a call) is not known to be wrong.
         let certainly_not = |e: &Expr| {
@@ -335,7 +312,7 @@ fn analyze(kind: &BoundKind, entries: &[MapEntry], call: Option<Span>, mut ev: O
         }
         let mut vals = [0.0; 3];
         for (i, it) in items.iter().enumerate() {
-            match ev.as_deref_mut().and_then(|ev| ev.number(it)) {
+            match consts.number_in(it, &|_| LocalValue::None) {
                 Some(v) => {
                     if let Some(slot) = vals.get_mut(i) {
                         *slot = v;
@@ -346,8 +323,8 @@ fn analyze(kind: &BoundKind, entries: &[MapEntry], call: Option<Span>, mut ev: O
                         ExprKind::Str(_) | ExprKind::Bool(_) | ExprKind::Array(_) | ExprKind::Map(_) | ExprKind::Undefined => {
                             RangeShape::NotNumber
                         }
-                        // A number expression the interpreter cannot evaluate (a constant of
-                        // another module: `MAX_DEGREE` in editCurve.fs): not known to be wrong.
+                        // A number expression the folder cannot read (a constant of another
+                        // module: `MAX_DEGREE` in editCurve.fs): not known to be wrong.
                         _ => RangeShape::Unknown,
                     });
                 }
@@ -355,7 +332,7 @@ fn analyze(kind: &BoundKind, entries: &[MapEntry], call: Option<Span>, mut ev: O
         }
         Ok(vals)
     };
-    let number = |x: &Expr, ev: &mut Option<&mut Evaluator>| ev.as_deref_mut().and_then(|ev| ev.number(x));
+    let number = |x: &Expr, consts: &mut &mut ConstEval| consts.number_in(x, &|_| LocalValue::None);
 
     let mut seen_range = false;
     let mut stopped_at_legacy = false;
@@ -399,7 +376,7 @@ fn analyze(kind: &BoundKind, entries: &[MapEntry], call: Option<Span>, mut ev: O
             break;
         }
         if i == 0 {
-            match range(&en.value, &mut ev) {
+            match range(&en.value, &mut consts) {
                 Ok([lo, def, hi]) => {
                     // Onshape 3132 judges the min side first and marks one
                     // message per range, with "Expected a range" at the call:
@@ -473,7 +450,7 @@ fn analyze(kind: &BoundKind, entries: &[MapEntry], call: Option<Span>, mut ev: O
                 }
                 _ => {
                     if kind.integer {
-                        if let Some(v) = number(&en.value, &mut ev) {
+                        if let Some(v) = number(&en.value, &mut consts) {
                             if v.fract() != 0.0 {
                                 out.push(
                                     "bound-spec-integer",
@@ -564,6 +541,6 @@ enum RangeShape {
     NotArray,
     Count(usize),
     NotNumber,
-    /// A number expression the interpreter cannot evaluate here.
+    /// A number expression the folder cannot read here.
     Unknown,
 }

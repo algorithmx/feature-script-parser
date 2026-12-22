@@ -5,6 +5,55 @@ The changes of each round, newest first. The rules' behaviour is documented in
 documentation and with Onshape in [docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md), and the
 memory audit in [docs/MEMORY_AUDIT.md](docs/MEMORY_AUDIT.md).
 
+## The fact spine: one folder, one resolution, one discovery of a feature's parameter specifications (2026-12-22)
+
+Phase 3's fifth round: the four fact-spine items of
+[Refactor_PLAN.md](Refactor_PLAN.md) section 6 (Layer 1, spine Phases 3–5), executed as the steps
+of `PHASE3_PLAN.md` in the order its review gives: 1, 2, 3, 6, 9, then 4b, 5, 7a, 7b and 8. No
+rule, severity or message changed, and no baseline moved. Three parts of the plan wait for an
+Onshape session that was signed out throughout: step 4a, the validation of a bad bound spec
+written as a pipe, and the three checks themselves.
+
+* **One constant folder (`ConstEval`).** It folds enum members and `undefined`, a ternary, the six
+  comparisons, `&&`, `||` and `??`, `%` and `^`, and the element of a known array at a whole
+  index. The operation pass folds its literals through it (`StaticVal` keeps the IDs, the queries
+  and the flow state only), the bounds pass reads the numbers of a range through it, and the 2D
+  pass folds more of what a loop draws. An ID built from a constant (`const n = id + PART`) is
+  read as the ID it is, so a body query through it is followed (`operation_relations.fs`: two
+  `invalid-operation-body-query`). The folder and the interpreter read a table of 43 expressions
+  alike and refuse the same 10 (`Evaluator::local`, kept for that test alone).
+* **One resolution of a callee (`CallGraph`).** The 2D pass's profile flow runs on the call
+  graph's units: named functions, functions a constant holds and lambdas, never a predicate (the
+  review's recommendation; no live check says a predicate draws). The inline chain checks read a
+  body wherever it is declared, nested or held by a constant. A helper summary is read once per
+  body, by the call graph's own test of uniqueness, and a function a constant holds is a helper.
+* **One discovery of a feature's parameter specifications (`PreconditionFacts`).** Every
+  specification site is recorded with what it establishes: its kind, the parameter, an element of
+  the parameter or a member of one, whether it surely runs, is negated, or stands in a predicate
+  the precondition calls. The bounds pass validates the quantity sites from that record, once per
+  call and where Onshape's analysis reads them (at the call itself, not as a pipe, not through a
+  predicate the precondition calls, not on the loop variable over an array parameter). The
+  feature pass takes each parameter's kind from the shared classifier (`facts_ir::applied`,
+  `module_predicate`, `is_predicate`): its own list of quantity predicates and its own copies of
+  the `isAnything` and predicate conditions are gone, and a control holds the two readings to one
+  kind per specification.
+* **`FunctionDimSummaries`** is the scope pass's own: `scope::check` returns nothing.
+* **What moved, and what did not.** Four probe cases report a finding they did not report at the
+  head commit `44964d0`, each as the plan predicted: `a1d_const_number_delete` and
+  `a1e_binop_number_delete` an `invalid-operation-body-query` (step 2), `g14_inline_in_const_fn`
+  and `g14b_const_fn_draw` a `sketch-polygon-self-intersection` (step 4b). One fixture gained a
+  feature for the step 2 reading. The other 75 probe cases, the corpus reports (`v22` /
+  `v22map`), the four mutation suites and the seven recorded outputs are identical to the head
+  commit's build. The fixtures, the 182 check and case files and the 233 examples are pinned by
+  the gate's tests, and from step 5 on were also linted in `--std` and in `--no-std` after each
+  step, with no difference from one step to the next.
+* **Guardians.** 42 tests were added (396 in debug and 396 in release, 354 at `44964d0`; none
+  ignored). Each step's conditions were mutated one at a time against them: 9 in step 4b, 9 in
+  step 5, 29 in steps 1, 2, 3 and 6 together, 13 in 7a, 14 in 7b and 27 in 8. Four survivors are
+  kept on purpose and are listed in `Refactor_PLAN.md` section 6, one condition that rested on
+  nothing was removed (step 4b), and every other mutant is caught, several after a control had
+  been corrected or widened.
+
 ## Run time without Monitor, and what regeneration makes of profiles that touch (2026-12-21)
 
 The second half of the live session of 2026-12-21: Layer 4.3's third point of

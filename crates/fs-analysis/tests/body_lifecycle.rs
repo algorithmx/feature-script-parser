@@ -643,6 +643,53 @@ export function makeUnder(context is Context, id is Id, n is number)
 }
 
 #[test]
+fn a_constant_of_the_module_that_holds_an_id_is_read() {
+    // A constant whose value is an ID, not a literal: the folder has no value for it, and the
+    // pass reads the initializer itself.
+    const DELETED: &str = ", a body opDeleteBodies deleted before this query, so the query is empty at regeneration";
+    let body = "    fCuboid(context, PART, CUBE);\n    \
+             opDeleteBodies(context, id + \"del\", { \"entities\" : qCreatedBy(PART, EntityType.BODY) });\n    \
+             opTransform(context, id + \"mv\", { \"bodies\" : qCreatedBy(PART, EntityType.BODY), \"transform\" : identityTransform() });";
+    assert_eq!(reported_with("const PART = makeId(\"part\");\n", body), [format!("qCreatedBy targets makeId(\"part\"){DELETED}")]);
+    assert_eq!(
+        reported_with("const PART = makeId(\"part\");\nconst SAME = PART;\n", body),
+        [format!("qCreatedBy targets makeId(\"part\"){DELETED}")]
+    );
+}
+
+#[test]
+fn a_wildcard_is_not_an_id_part() {
+    // `ANY_ID` is `*`: an ID with it for a part covers IDs the pass cannot name, so `id + ANY_ID` is no ID here.
+    let body = "    const p = id + ANY_ID;\n    \
+             fCuboid(context, p, CUBE);\n    \
+             opDeleteBodies(context, id + \"del\", { \"entities\" : qCreatedBy(p, EntityType.BODY) });\n    \
+             opTransform(context, id + \"mv\", { \"bodies\" : qCreatedBy(p, EntityType.BODY), \"transform\" : identityTransform() });";
+    assert!(reported(body).is_empty());
+}
+
+#[test]
+fn a_binding_of_the_body_hides_the_constants_of_the_module() {
+    // A binding of the body under the name of a constant of the module: the constant of the
+    // module is not read in that body.
+    const DELETED: &str = ", a body opDeleteBodies deleted before this query, so the query is empty at regeneration";
+    let body = |shadow: &str| {
+        format!(
+            "{shadow}    const p = id + S;\n    fCuboid(context, p, CUBE);\n    \
+             opDeleteBodies(context, id + \"del\", {{ \"entities\" : qCreatedBy(p, EntityType.BODY) }});\n    \
+             opTransform(context, id + \"mv\", {{ \"bodies\" : qCreatedBy(p, EntityType.BODY), \"transform\" : identityTransform() }});"
+        )
+    };
+    const DECLS: &str = "const S = \"a\";\n";
+    assert_eq!(reported_with(DECLS, &body("")), [format!("qCreatedBy targets id + \"a\"{DELETED}")], "the control");
+    // A constant of the body under that name is read with its own value.
+    assert_eq!(reported_with(DECLS, &body("    const S = \"b\";\n")), [format!("qCreatedBy targets id + \"b\"{DELETED}")]);
+    // A variable of the body under that name hides the constant, and has no value the pass reads.
+    for shadow in ["    var S = \"b\";\n", "    var S;\n"] {
+        assert!(reported_with(DECLS, &body(shadow)).is_empty(), "{shadow}");
+    }
+}
+
+#[test]
 fn a_string_id_part_keeps_being_read() {
     const DELETED: &str = ", a body opDeleteBodies deleted before this query, so the query is empty at regeneration";
     let body = |decls: &str, id: &str| {

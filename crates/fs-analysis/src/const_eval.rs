@@ -523,6 +523,31 @@ mod tests {
     }
 
     #[test]
+    fn an_enum_of_another_tab_is_not_read_as_the_module_s() {
+        // A tab of the document exports an `E`, and the module declares an `E` of its own with
+        // the same member: `Tab::E.A` names the tab's member, which is not the module's.
+        let dir = std::env::temp_dir().join(format!("fs-const-eval-tab-{}", line!()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let tab = dir.join("tab.fs");
+        std::fs::write(&tab, "FeatureScript 3132;\nexport enum E { A }\n").unwrap();
+        let entries = std::collections::HashMap::from([("1234567890abcdef12345678".to_string(), tab.clone())]);
+        let map = crate::imports::ImportMap::from_entries(entries);
+        let cache = std::cell::RefCell::new(std::collections::HashMap::new());
+        let resolver = crate::imports::Resolver { map: Some(&map), dir: Some(&dir), graph: None, cache: &cache };
+        let module = fs_syntax::parse_module(
+            "FeatureScript 3132;\nTab::import(path : \"1234567890abcdef12345678\", version : \"abc123\");\nenum E { A, B }\n",
+        )
+        .unwrap();
+        let model = ModuleModel::build_full(&module, None, Some(resolver));
+        let expr = fs_syntax::parse_expr("Tab::E.A").unwrap();
+        assert_eq!(ConstEval::new(&model).value_in(&expr, &|_| LocalValue::None), None);
+        // The module's own `E` is still read.
+        let expr = fs_syntax::parse_expr("E.A").unwrap();
+        assert_eq!(ConstEval::new(&model).value_in(&expr, &|_| LocalValue::None), en("E", "A"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn undefined_is_a_value_that_arithmetic_refuses() {
         assert_eq!(value("", "undefined"), Some(ConstValue::Undefined));
         assert_eq!(value("", "[undefined, 1]"), Some(ConstValue::Array(vec![ConstValue::Undefined, ConstValue::Number(1.0)])));

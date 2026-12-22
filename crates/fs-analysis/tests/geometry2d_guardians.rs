@@ -511,6 +511,39 @@ fn union_helpers_are_recognized_by_what_they_do_not_by_name() {
 
     let cut = pairwise_lofts(LOFT, "trimAnd_unionBodies(context, id + \"cut\", spans[0], [spans[1]]);");
     assert_eq!(span_unions(&cut), 0, "a SUBTRACTION is not a union, whatever its helper is named");
+
+    // A name that is two functions has no summary, whichever of the two a call reaches: the
+    // union overload's call is not read as a union here. Both orders of declaration.
+    const NOT_A_UNION: &str = "function fuseSpans(context is Context, id is Id) { }\n";
+    for helpers in [format!("{UNION_HELPERS}{NOT_A_UNION}"), format!("{NOT_A_UNION}{UNION_HELPERS}")] {
+        for (closing, said) in [
+            ("fuseSpans(context, id + \"fuse\", spans);", "the union overload"),
+            ("fuseSpans(context, id + \"none\");", "the other overload"),
+        ] {
+            let src = format!(
+                r#"{STD}{SKETCH_AND_LOFT_HELPERS}{helpers}
+const RING = [vector(0, 0), vector(4, 0), vector(4, 4), vector(0, 4)];
+
+export function pairwise(context is Context, id is Id)
+{{
+    var spans = [];
+    for (var i = 0; i < 2; i += 1)
+    {{
+        const s0 = id + ("a" ~ i);
+        const s1 = id + ("b" ~ i);
+        sketchLoop(context, s0, RING);
+        sketchLoop(context, s1, RING);
+        const lid = id + ("span" ~ i);
+        {LOFT}
+        spans = append(spans, lid);
+    }}
+    {closing}
+}}
+"#
+            );
+            assert_eq!(span_unions(&src), 0, "{said}");
+        }
+    }
 }
 
 /// The Standard Library is met the way the module names it: through the

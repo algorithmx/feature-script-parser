@@ -418,7 +418,8 @@ impl<'m, 'a> CallGraph<'m, 'a> {
         &self.units
     }
 
-    /// The units a name calls (its overloads), in source order.
+    /// The units a name calls (its overloads): the last declared first, as
+    /// the graph collects the module.
     pub fn units_named(&self, name: &str) -> &[usize] {
         self.named.get(name).map_or(&[], Vec::as_slice)
     }
@@ -1422,7 +1423,8 @@ export const feat = defineFeature(function(context is Context, id is Id, definit
              (definition.flag is boolean);\n    \
              isLength(definition.other, B) && definition.count > 1;\n    \
              println(isReal(definition.count, B));\n    \
-             c > 1 ? isInteger(definition.n, B) : isLength(definition.m, B);",
+             c > 1 ? isInteger(definition.n, B) : isLength(definition.m, B);\n    \
+             (isLength)(definition.paren, B);",
         );
         assert_eq!(
             lines(&src),
@@ -1434,9 +1436,14 @@ export const feat = defineFeature(function(context is Context, id is Id, definit
                 "count isReal bounds unsure fact",
                 "n isInteger bounds unsure fact",
                 "m isLength bounds unsure fact",
+                // The facts read a callee through the parentheses; the feature pass declares no
+                // parameter for it and the bounds pass validates nothing there (not observed in
+                // Onshape): this line is the facts' reading as it is.
+                "paren isLength bounds sure fact",
             ]
         );
         facts(&src, |facts, _| {
+            assert!(facts.param("paren").is_some());
             for name in ["wall", "tilt", "flag", "other", "count", "n", "m"] {
                 assert_eq!(facts.param(name), None, "{name}");
             }
@@ -1476,6 +1483,21 @@ export const feat = defineFeature(function(context is Context, id is Id, definit
         );
         assert_eq!(lines(&not_predicates), ["any isAnything sure"]);
         facts(&not_predicates, |facts, _| assert_eq!(facts.param("any"), None));
+
+        // A value of the module under the name of a Standard Library predicate: the call is the module's own.
+        let own_value = format!(
+            "{PRELUDE}const isLength = function(v, b) {{ return true; }};\n{FEATURE_HEAD}        isLength(definition.wall, B);\n    }}\n    {{ }});\n"
+        );
+        assert!(lines(&own_value).is_empty(), "a value under a predicate's name specifies nothing");
+        facts(&own_value, |facts, _| assert_eq!(facts.param("wall"), None));
+
+        // The body's specification behind a `return`, a statement Onshape refuses in a
+        // precondition: a site that establishes nothing.
+        let returned = format!(
+            "{PRELUDE}predicate depthOf(d is map) {{ return isLength(d.depth, B); }}\n{FEATURE_HEAD}        depthOf(definition);\n    }}\n    {{ }});\n"
+        );
+        assert_eq!(lines(&returned), ["- factored depthOf sure", "depth isLength bounds unsure through depthOf fact"]);
+        facts(&returned, |facts, _| assert_eq!(facts.param("depth"), None));
     }
 
     #[test]

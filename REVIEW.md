@@ -951,6 +951,107 @@ a channel to run time. What was reviewed and decided:
   request returns: the after-check found a delete that deleted nothing, two weeks after the tool
   was written to replace a delete that deleted the wrong tab.
 
+## Refactor phase 3, fifth round: the fact spine (2026-12-22)
+
+Layer 1, spine Phases 3–5, as the steps of `PHASE3_PLAN.md` in the order its review gives: 1, 2,
+3, 6, 9, then 4b, 5, 7a, 7b and 8. No rule, severity or message changed. Four probe cases moved,
+each as the plan predicted, and one fixture gained a feature. Step 4a, the validation of a bad
+bound spec written as a pipe and the live session of three checks wait: the in-app browser was on
+the sign-in page at every look of the session.
+
+* **The plan's predictions, against the measurement.** Section 5 of the plan predicted the moves
+  of step 2 (an ID built from a constant number) and of step 4 (`g1`, `g1c`, `g15`, `g14`).
+  Measured against the head commit's build: `a1d_const_number_delete` and
+  `a1e_binop_number_delete` report an `invalid-operation-body-query` (step 2), and
+  `g14_inline_in_const_fn` and `g14b_const_fn_draw` a `sketch-polygon-self-intersection` (step
+  4b), where none was reported before. `g1`, `g1c` and `g15` belong to step 4a, which waits. The
+  other 75 probe cases, the corpus, the four mutation suites and the seven recorded outputs are
+  identical to the head commit's build.
+* **A control that passes on the old code is a parity control, and its mutations are its
+  proof.** The bounds pass on the shared sites (step 7b) was to change nothing, so its four
+  controls in `bounds_facts.rs` pass before and after; each condition of the new pass was then
+  mutated against them. Every survivor of the round named one of three things. A control that
+  could not see its case: the 7b control's factored predicate named its parameter differently
+  from the name its body used, so no site existed; the 7a equality case compared one meter with
+  one second, which differ in canonical size before they differ in dimension. A check the new
+  code duplicated from its source: the bounds pass's own plain-name test, which hid a mutation
+  of the reader, was removed, and the mutation moved to the reader. A condition with no test at
+  all: the span dedupe of step 4b rested on nothing and was removed; in step 8 the walk of a
+  factored predicate, the failure prefix after a bounds argument that is no specification, and
+  the reader's two-argument condition each gained a control. Two conditions of step 5 stay
+  unguarded on purpose (below).
+* **A control can hide what it was written to show.** The step 8 agreement test skipped every
+  site read through a factored predicate, and the control's factored predicate ended in
+  `return isLength(...)`, which the feature pass refuses as a statement of a precondition: no
+  parameter was declared, no label rested on the walk, and the mutation that stops the walk
+  survived. The predicate is now written as the Standard Library writes it, bare specification
+  statements with the annotation inside its body (`extrudeBoundParametersPredicate`), and the
+  agreement covers those sites.
+* **A predicate whose body holds `return`.** Onshape refuses it as a parse error (the third
+  round's review saw a draft with it silent until the error went). The linter's parser accepts
+  the declaration without a word, and a precondition that calls the predicate reports
+  `Unexpected statement type (return)` in the predicate's body. Not changed: it is a rule of its
+  own and needs its recorded check.
+* **`g10b_predicate_helper.fs` cannot decide decision 1.** It was to be the live check's case
+  (a predicate's body as a unit of the 2D pass). Measured on the final tree: with the kind
+  filter removed from the pass, `g10_predicate_helper` and `s5_predicate_loop` gain the
+  crossing beside the `predicate-declaration` they already have (their bodies declare
+  variables, which Onshape refuses in a predicate: checks 04, 04b), and `g10b_predicate_helper`
+  and `s5_predicate_explicit` stay at 0. Those two draw through explicit indices, which the pass
+  follows only through a loop over the ring: the same body written as a function is 0 too. So
+  the case cannot tell a predicate from a function for this pass, and its body ends in
+  `return true;`, which Onshape refuses at parse (the third round's review). A predicate may
+  hold neither a variable declaration nor an assignment, so it can draw only in straight
+  statements: whether Onshape regenerates a sketch drawn there is a run-time question, and
+  making the linter read it needs the pass to follow that form in a helper first. Decision 1
+  stays open; the case is to be rewritten before any live run, and linted from its final bytes.
+* **The review's `&facts` for `feature::check` was not followed.** The pass and the facts share
+  the classifier (`facts_ir::applied`, `module_predicate`, `is_predicate`), and the pass keeps its
+  own statement walk, which its text- and annotation-specific diagnostics need. The agreement
+  control holds the two readings to one kind per specification.
+* **Four steps had no suite when they were done.** The mutation half of the method ran for
+  steps 4b, 5, 7a, 7b and 8 as each ended, and for none of steps 1, 2, 3 and 6. One suite of 29
+  mutants was run on the final tree (`mut-0136.log`): 17 caught and 12 survived at first. Ten
+  named a control that was missing and have one: an enum of another tab of the document is not
+  read as the module's enum of the same name; a constant of the module that holds an ID is read;
+  a wildcard is no ID part; a binding of the body hides the module's constant; a call that no
+  one helper answers is read by convention, and a function of the body under a function of the
+  module's name too; a value of the module under a predicate's name specifies nothing; a
+  specification behind `return` establishes nothing; a callee in parentheses is a site in the
+  facts. Two are kept, with their reasons in `Refactor_PLAN.md` section 6. The suite also found
+  a wrong doc comment: a name's units are the last declared first, not in source order.
+* **`runs/mutation-p2b/results.json` is not the recorded baseline.** A fresh relint of that suite
+  differed from it by six mutants older than this round (found in step 7b, when one more
+  difference came and went: an element-member site). Fresh runs are compared with fresh runs:
+  7a, 7b and 08 are identical.
+
+### What is still open, and why
+
+* Step 4a (the inline chain checks resolve callees through `CallGraph`), the validation of a
+  pipe's bound spec, and the live session of three checks: all three need the signed-in Onshape
+  session, and the session was signed out throughout.
+* Two conditions of step 5 that no test tells from their opposite: `has_sketch` by a unit's name
+  against what it resolves to, and a callee named through a namespace.
+* Two conditions of the operation pass that no finding rests on (`ANY_ID` where the module does
+  not see it as the library's; the one-helper rule's third copy, in `helper_summaries`), and a
+  callee in parentheses in a precondition, read by the facts and by neither other pass.
+* A predicate body with `return` (above).
+* Whether to commit after each step: the owner's answer is pending. Each step's change is under
+  `runs/p3/` as a cumulative patch and as its own, with its gate log.
+
+### Verification
+
+Run directory `runs/p3/`. After each step: the quick gate green, the corpus identical to `v22` /
+`v22map`, the four mutation suites identical to theirs, the seven recorded outputs byte-identical
+to the head commit's build (`compare7.sh`); from step 4b on, the probe cases, and from step 5 on
+the fixtures, the check and case files and the examples, linted in both std modes with no
+difference from one step to the next (`sweep.py`, `sweep-diff.py`). The last corpus measurement
+and the last sweeps are step 8's: after them the tree changed in tests and documents only, and
+the release binary is the same bytes. Final tree: `cargo fmt
+--check`, clippy with `-D warnings` and the documentation build with `-D warnings` clean; **396
+tests in debug and 396 in release, none ignored** (354 at `44964d0`), the fuzz gate passes; the
+90 recorded checks verify; `RESULTS.md`, `docs/BASELINES.md` and the name history are current.
+
 ## The live session of 2026-12-13 (parser 3149)
 
 The session was held to conclude the three items the refactor left open: whether Onshape accepts

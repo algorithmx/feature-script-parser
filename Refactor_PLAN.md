@@ -462,6 +462,95 @@ Carried over from this round:
 * The three run-time questions of `tests/onshape/pending/` (case 12 with Monitor, the
   regeneration halves of checks 14 and 21b): the channel exists now; the probes are not written.
 
+#### Phase 3, fifth round: the fact spine (2026-12-22)
+
+Layer 1, spine Phases 3–5, as the steps of `PHASE3_PLAN.md` in the order its review gives:
+1, 2, 3, 6, 9, then 4b, 5, 7a, 7b and 8. No rule, severity or message changed, and no baseline
+moved. Step 4a, the validation of a bad bound spec written as a pipe, and the live session of
+three checks wait: the in-app browser was on the sign-in page at every look.
+
+| Delivered |
+|---|
+| `ConstEval` is the one constant folder. It folds enum members and `undefined` (step 1); a ternary, the six comparisons, `&&`, `||`, `??`, `%`, `^` and the element of a known array (step 7a); the operation pass folds its literals through it and `StaticVal` keeps the IDs, the queries and the flow state (step 2); the bounds pass reads the numbers of a range through it, and the interpreter clone it kept for that is gone (step 7b). A table of 43 expressions is read alike by the folder and by the interpreter, and both refuse the same 10. |
+| `CallGraph` is the one resolution of a callee. The 2D pass's `ProfileFlow` runs on its units: named functions, functions a constant holds and lambdas; a predicate is not a unit it follows (step 5, behaviour identical). The inline chain checks read a body wherever it is declared, nested or held by a constant (step 4b). A helper summary is read once per body by the call graph's test of uniqueness, and a function a constant holds is a helper (step 3). |
+| `PreconditionFacts` is the one discovery of a feature's parameter specifications. Every site is recorded with its kind, the parameter, an element of it or a member of one, whether it surely runs, is negated, or stands in a predicate the precondition calls (step 6). `bounds.rs` validates the quantity sites from it, once per call and where Onshape's analysis reads them (step 7b). `feature.rs` takes each parameter's kind from the shared classifier, `facts_ir::applied` with `module_predicate` and `is_predicate` (step 8): its quantity-predicate list and its own copies of those conditions are gone, and a control holds the two readings to one kind per specification. |
+| `FunctionDimSummaries` has no reader outside the scope pass; `scope::check` returns nothing (step 9). |
+
+Evidence: 42 tests added (396 in debug and 396 in release, none ignored; 354 at `44964d0`);
+each step's conditions mutated one at a time against them (9 in 4b, 9 in 5, 29 in 1, 2, 3 and 6,
+13 in 7a, 14 in 7b, 27 in 8: four survivors kept on purpose, below, one condition that rested on
+nothing removed, every other mutant caught); after each step the corpus
+identical to `v22` / `v22map` and the four mutation suites identical to theirs; the 7 recorded
+outputs byte-identical to the head commit's build; of the 79 probe cases 75 lint as at the head
+commit and 4 moved as the plan predicted (`a1d_const_number_delete`, `a1e_binop_number_delete`:
+`invalid-operation-body-query`, step 2; `g14_inline_in_const_fn`, `g14b_const_fn_draw`:
+`sketch-polygon-self-intersection`, step 4b), one fixture gained a feature for the first of
+those readings, and the fixtures, the 182 check and case files and the 233 examples are pinned by
+the gate's tests and, from step 5 on, were linted in both std modes after each step with no
+difference from one step to the next.
+
+Recorded choices. No answer had come when a step depended on one, so each took the option that
+changes the least behaviour:
+
+1. A predicate's body is not a unit of the 2D pass (decision 1): the review's recommendation,
+   and no live check says a predicate draws. Measured on the final tree, with the kind filter
+   removed from the pass, two probe cases move: `g10_predicate_helper` and `s5_predicate_loop`,
+   each gaining the crossing beside its `predicate-declaration`. `g10b_predicate_helper.fs`, the
+   case the live check was to run on, does not move: it draws through explicit indices
+   (`pts[0]` … `pts[3]`), which the pass follows only through a loop over the ring, so the same
+   body written as a function is 0 too. That case cannot tell a predicate from a function for
+   this pass, and its body ends in `return true;`, which Onshape refuses at parse. The live
+   check stays open and needs another case: a predicate's body may hold neither a variable
+   declaration nor an assignment (checks 04, 04b), so it can draw only in straight statements,
+   a form the pass reads in no helper.
+2. `ConstEval` learned ternaries, comparisons and boolean logic (decision 2): both authors
+   recommended it. Beyond the plan's list it learned `%`, `^`, `??` and indexing (the numbers of
+   a range may be written with any of them: `10 % 6`, `2 ^ 3`, `LIMITS[0]`).
+3. A bad bound spec written as a pipe is not validated (decision 3): it waits for its live
+   check (`c6_pipe_bounds.fs`). The bounds pass validates a site at the call itself.
+4. The `FunctionDimSummaries` return is removed (decision 4).
+5. The corpus did not move (decision 5): no baseline was advanced.
+6. Commits: the owner's answer is pending. Each step's change is saved under `runs/p3/` as a
+   cumulative patch (`step-NN.patch`) and as its own (`step-NN.only.patch`), with its gate log.
+
+Carried over from this round:
+
+* Step 4a: the inline chain checks resolve their callees through `CallGraph`; `Callees` and
+  `ProfileFlow::resolve` stay until its live check (`g1_nested_param.fs`: a nested function's
+  parameter of a standard name stops shadowing in the outer body).
+* The validation of a pipe's bound spec, after its live check.
+* The live session: three checks (`g1_nested_param.fs`, `g10b_predicate_helper.fs`,
+  `c6_pipe_bounds.fs`), the next free numbers from 56.
+* Two conditions of step 5 that no test tells from their opposite, kept as they were: a unit
+  draws (`has_sketch`) by the name it declares, where reading it by what the name resolves to
+  changes no test (step 4a touches this); and a callee named through a namespace is followed,
+  where leaving it unread changes no test (it needs a case).
+* Two conditions of the operation pass that no finding rests on, kept as they are: `ANY_ID` is
+  the wildcard only where the module sees it as the Standard Library's (a module that cannot
+  see the name cannot see the operations either, in the pass's reading); and
+  `helper_summaries` gives a name of several functions no summary, which each of its two readers
+  (`local_helper`, the 2D pass's `local_function`) refuses by itself. The one-helper rule is
+  stated three times; one of the three could go.
+* A callee in parentheses in a precondition: the facts record a site, the feature pass declares
+  no parameter for it and the bounds pass validates nothing there. Not observed in Onshape
+  (`02c` has no such case); when it is, one reading is chosen and the other follows. The facts'
+  line is pinned as it is.
+* A predicate whose body holds `return`: Onshape refuses it as a parse error (the third round's
+  review saw the draft silent until the error went), the linter's parser accepts the declaration
+  without a word, and a precondition that calls it reports `Unexpected statement type (return)`
+  in the predicate's body. A rule of its own, with its recorded check. The tests of the fact
+  spine write such predicates as the Standard Library does, as bare specification statements.
+* The bounds pass no longer reads a quantity call inside a lambda of a precondition (the facts
+  reader treats a lambda's body as another unit), nor one on `other.a` where `other` is neither
+  the definition nor an alias of an element: no measured set holds either.
+* The review asked `feature::check` to take the facts. It takes none: the pass and the facts
+  share the classifier (`applied`), and the pass keeps its own statement walk, which its
+  text- and annotation-specific diagnostics need. The agreement control is what holds the two
+  readings together.
+* `Evaluator::local` stays for the folder's differential test, its only reader.
+* `runs/mutation-p2b/results.json` is not the recorded baseline (six differences older than
+  this round): compare a fresh run against a fresh run.
+
 #### Phase 4: not started
 
 ---------------

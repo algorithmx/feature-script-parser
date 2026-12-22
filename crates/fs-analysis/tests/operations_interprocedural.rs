@@ -381,6 +381,40 @@ export function caller(context is Context, id is Id, flag is boolean)
     assert!(cov.opaque_operation_helpers >= 2, "expected overloaded calls to count as opaque: {cov:?}");
 }
 
+/// A call that no one helper of the module answers is read as a callee the
+/// module does not declare: its `Context` and `Id` are the first two
+/// arguments, and it is opaque. Two functions under one name, with the
+/// `Context` first in one of them and second in the other, in both orders of
+/// declaration; and a function of the body under a function of the module's
+/// name, the `Context` second in the module's.
+#[test]
+fn a_call_no_one_helper_answers_is_read_by_convention() {
+    const CUBE: &str = "const CUBE = { \"corner1\" : vector(0, 0, 0) * millimeter, \"corner2\" : vector(1, 1, 1) * millimeter };\n";
+    const CONTEXT_FIRST: &str = "function twice(context is Context, id is Id) { fCuboid(context, id + \"x\", CUBE); }\n";
+    const CONTEXT_SECOND: &str = "function twice(id is Id, context is Context) { fCuboid(context, id + \"y\", CUBE); }\n";
+    for decls in [format!("{CONTEXT_FIRST}{CONTEXT_SECOND}"), format!("{CONTEXT_SECOND}{CONTEXT_FIRST}")] {
+        for (call, said) in
+            [("twice(context, id + \"a\");", "the `Context` first"), ("twice(id + \"a\", context);", "the `Context` second")]
+        {
+            let src = format!("{STD}{CUBE}{decls}export function caller(context is Context, id is Id)\n{{\n    {call}\n}}\n");
+            let (found, cov) = run(&src);
+            assert!(found.is_empty(), "{said}: {found:?}");
+            // Only the call whose `Context` is the first argument is read.
+            let expected = usize::from(said.ends_with("first"));
+            assert_eq!(cov.opaque_operation_helpers, expected, "{said}: {cov:?}");
+        }
+    }
+
+    let local = format!(
+        "{STD}{CUBE}{CONTEXT_SECOND}export function caller(context is Context, id is Id)\n{{\n    \
+         const twice = function(context is Context, id is Id) {{ fCuboid(context, id + \"z\", CUBE); }};\n    twice(context, id + \"a\");\n}}\n"
+    );
+    let (found, cov) = run(&local);
+    // The module's `twice` is unused here, and nothing else is said.
+    assert!(found.iter().all(|r| r == "unused-declaration"), "{found:?}");
+    assert_eq!(cov.opaque_operation_helpers, 1, "the call of the body's own function under a helper's name: {cov:?}");
+}
+
 #[test]
 fn operation_coverage_distinguishes_non_creating_utilities_from_kernel_ops() {
     let utilities_only = format!(

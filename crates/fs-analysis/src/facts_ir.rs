@@ -6,7 +6,8 @@
 //!   each callee resolved the way the module sees it (a local that shadows a
 //!   function, a name the Standard Library is imported under, a pipe).
 //! * [`PreconditionFacts`]: what a feature's precondition establishes about
-//!   its `definition.<p>` parameters.
+//!   its `definition.<p>` parameters, and every specification it states
+//!   ([`SpecSite`]), wherever it stands.
 
 use crate::ast_util::strip_paren;
 use crate::model::{GKind, ModuleModel, NsKind};
@@ -14,6 +15,7 @@ use crate::scope::declared;
 use crate::units::{DimVec, ExprDim, ScalarDim, VectorDim};
 use fs_syntax::ast::*;
 use fs_syntax::visit::{self, Visitor};
+use fs_syntax::Span;
 use std::collections::{HashMap, HashSet};
 
 // ---------------------------------------------------------------------------
@@ -511,13 +513,59 @@ fn predicate_fact(name: &str) -> Option<ParamFact> {
     Some(ParamFact::scalar(tag, dim))
 }
 
-/// What the precondition of one feature establishes.
+/// How a precondition specifies a parameter.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum SpecKind<'a> {
+    /// `definition.p is T`: the type, and where it is written.
+    Type { ty: &'a str, span: Span },
+    /// A quantity predicate and its bounds: `isLength(definition.p, B)`.
+    Quantity { predicate: &'a str, bounds: Option<&'a Expr> },
+    /// `isAnything(definition.p)`.
+    Anything,
+    /// Another predicate applied to the parameter: a validity check of the
+    /// Standard Library (`is3dLengthVector(definition.origin)`), or a predicate
+    /// of the module (`wallOk(definition.wall, B)`).
+    Other(&'a str),
+    /// A predicate of the module that takes the definition (`wallOf(definition)`):
+    /// its body specifies the parameters; the sites it holds follow this one.
+    Factored(&'a str),
+}
+
+/// One specification of a parameter, where the precondition states it.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SpecSite<'a> {
+    /// The specification expression: the `is` test, the call or the pipe.
+    pub spec: &'a Expr,
+    /// The parameter it specifies. A factored predicate names none.
+    pub param: Option<&'a str>,
+    /// It specifies an element of the parameter: the loop variable over an
+    /// array parameter stands for one.
+    pub elem: bool,
+    pub kind: SpecKind<'a>,
+    /// It surely runs: at the top level of the precondition, under no condition
+    /// and not negated. Only what a sure site establishes is a fact.
+    pub sure: bool,
+    /// It stands under a negation (`!isLength(definition.p, B)`).
+    pub negated: bool,
+    /// The predicate of the module through whose body it was reached.
+    pub through: Option<&'a str>,
+    /// What it establishes when it surely runs. `None`: a validity check, a
+    /// type that is no parameter kind, or bounds that are no specification.
+    pub fact: Option<ParamFact>,
+}
+
+/// What the precondition of one feature establishes, and every specification
+/// it states.
 #[derive(Debug, Default)]
 pub struct FeatureFacts<'a> {
     /// The name of the parameter the precondition specifies the parameters of
     /// (`definition`).
     root: &'a str,
     params: HashMap<&'a str, ParamFact>,
+    /// Every specification the precondition states, in the order it is read:
+    /// statement by statement; those of a factored predicate after the call
+    /// that reaches them.
+    sites: Vec<SpecSite<'a>>,
 }
 
 /// Which parameters of a feature its body assigns (`definition.axis =
@@ -562,6 +610,11 @@ impl<'a> FeatureFacts<'a> {
     pub fn param(&self, name: &str) -> Option<&ParamFact> {
         self.params.get(name)
     }
+
+    /// Every specification the precondition states, in the order it is read.
+    pub fn specs(&self) -> &[SpecSite<'a>] {
+        &self.sites
+    }
 }
 
 /// What the preconditions of a module's features establish, by the span of the
@@ -570,108 +623,256 @@ pub struct PreconditionFacts<'a> {
     features: HashMap<(u32, u32), FeatureFacts<'a>>,
 }
 
-struct Reader<'m, 'a, 'p> {
+struct Reader<'m, 'a> {
     model: &'m ModuleModel<'a>,
-    params: &'p mut HashMap<&'a str, ParamFact>,
-    /// The predicates of the module being read (a cycle gives no fact).
+    /// The specifications read, in order.
+    sites: Vec<SpecSite<'a>>,
+    /// The predicates of the module being read (a cycle is not read again).
     visiting: Vec<&'a str>,
 }
 
-impl<'m, 'a, 'p> Reader<'m, 'a, 'p> {
-    fn block(&mut self, b: &'a Block, root: &str, aliases: &[(&'a str, &'a str)]) {
-        for s in &b.stmts {
-            self.stmt(s, root, aliases);
-        }
-    }
+/// Where a specification stands.
+#[derive(Clone, Copy)]
+struct Stand<'a> {
+    sure: bool,
+    negated: bool,
+    through: Option<&'a str>,
+}
 
-    fn stmt(&mut self, s: &'a Stmt, root: &str, aliases: &[(&'a str, &'a str)]) {
+/// The top level of a precondition.
+const TOP: Stand<'static> = Stand { sure: true, negated: false, through: None };
+
+/// Reads a precondition for the specifications it states.
+struct Sites<'r, 'm, 'a> {
+    reader: &'r mut Reader<'m, 'a>,
+    root: &'a str,
+    /// The loop variables that stand for an element of a parameter.
+    aliases: Vec<(&'a str, &'a str)>,
+    /// Where what is being read stands; the last is current.
+    stands: Vec<Stand<'a>>,
+}
+
+impl<'a> Visitor<'a> for Sites<'_, '_, 'a> {
+    fn visit_stmt(&mut self, s: &'a Stmt) {
+        let stand = self.stands.last().copied().unwrap_or(TOP);
         match &s.kind {
-            StmtKind::Block(b) => self.block(b, root, aliases),
-            StmtKind::Expr(e) => self.spec(e, root, aliases),
-            // A specification under a condition holds only when the condition does:
-            // the body may run when it does not, so it establishes nothing.
-            StmtKind::If { .. } => {}
+            // A specification under a condition holds only when the condition
+            // does: the body may run when it does not, so it establishes nothing.
+            StmtKind::If { .. } => self.within_stmt(s, Stand { sure: false, ..stand }),
             // `for (var q in definition.queries) { q is Query; }`: the loop
             // variable stands for an element of the parameter.
             StmtKind::ForIn { declared: true, value, iter, body, .. } => {
-                if let Some((param, _)) = self.param_of(iter, root, aliases) {
-                    let mut inner = aliases.to_vec();
-                    inner.push((value.name.as_str(), param));
-                    self.stmt(body, root, &inner);
+                if let Some((param, _)) = self.reader.param_of(iter, self.root, &self.aliases) {
+                    self.aliases.push((value.name.as_str(), param));
+                    self.visit_stmt(body);
+                    self.aliases.pop();
+                } else {
+                    self.within_stmt(s, Stand { sure: false, ..stand });
                 }
             }
+            // A statement Onshape refuses in a precondition: what it holds does
+            // not surely run.
+            StmtKind::Var(_)
+            | StmtKind::Const(_)
+            | StmtKind::For { .. }
+            | StmtKind::While { .. }
+            | StmtKind::Break
+            | StmtKind::Continue
+            | StmtKind::Return(_)
+            | StmtKind::Throw(_)
+            | StmtKind::Try { .. } => self.within_stmt(s, Stand { sure: false, ..stand }),
+            _ => visit::walk_stmt(self, s),
+        }
+    }
+
+    fn visit_expr(&mut self, e: &'a Expr) {
+        let stand = self.stands.last().copied().unwrap_or(TOP);
+        match &e.kind {
+            ExprKind::Is { .. } | ExprKind::Call { .. } | ExprKind::Pipe { .. } => {
+                if self.reader.spec(e, self.root, &self.aliases, stand) {
+                    return;
+                }
+                // A call that specifies nothing: its arguments may hold specifications.
+                self.within_expr(e, Stand { sure: false, ..stand });
+            }
+            // A specification in parentheses establishes nothing, as the facts never read it.
+            ExprKind::Paren(_) => self.within_expr(e, Stand { sure: false, ..stand }),
+            // `!isLength(definition.p, B)`: the specification is negated.
+            ExprKind::Unary { op: UnaryOp::Not, .. } => self.within_expr(e, Stand { sure: false, negated: !stand.negated, ..stand }),
+            // Inside any other compound expression a specification does not surely run.
+            ExprKind::Unary { .. }
+            | ExprKind::Binary { .. }
+            | ExprKind::Ternary { .. }
+            | ExprKind::Try { .. }
+            | ExprKind::Array(_)
+            | ExprKind::Map(_)
+            | ExprKind::Index { .. }
+            | ExprKind::Assign { .. }
+            | ExprKind::Switch { .. }
+            | ExprKind::Member { .. }
+            | ExprKind::As { .. }
+            | ExprKind::New(_)
+            | ExprKind::Deref(_)
+            | ExprKind::SafeDeref(_) => self.within_expr(e, Stand { sure: false, ..stand }),
+            // A function's body is another unit, not a statement of this precondition.
+            ExprKind::Lambda { .. } | ExprKind::Function(_) => {}
             _ => {}
         }
+    }
+}
+
+impl<'r, 'm, 'a> Sites<'r, 'm, 'a> {
+    /// Read `s` as standing under `stand`.
+    fn within_stmt(&mut self, s: &'a Stmt, stand: Stand<'a>) {
+        self.stands.push(stand);
+        visit::walk_stmt(self, s);
+        self.stands.pop();
+    }
+
+    /// Read what `e` holds as standing under `stand`.
+    fn within_expr(&mut self, e: &'a Expr, stand: Stand<'a>) {
+        self.stands.push(stand);
+        visit::walk_expr(self, e);
+        self.stands.pop();
+    }
+}
+
+/// Folds what a specification establishes into the facts: two specifications
+/// of one parameter establish what both do.
+fn establish<'a>(params: &mut HashMap<&'a str, ParamFact>, name: &'a str, elem: bool, fact: ParamFact) {
+    let slot = match params.entry(name) {
+        std::collections::hash_map::Entry::Vacant(entry) => {
+            entry.insert(fact);
+            return;
+        }
+        std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
+    };
+    if elem {
+        let both = match slot.elem.take() {
+            None => fact,
+            Some(prev) => prev.both(&fact),
+        };
+        *slot = ParamFact { elem: Some(Box::new(both)), ..slot.clone() };
+    } else {
+        *slot = slot.both(&fact);
+    }
+}
+
+impl<'m, 'a> Reader<'m, 'a> {
+    /// The specifications a precondition block states.
+    fn read(&mut self, block: &'a Block, root: &'a str, aliases: &[(&'a str, &'a str)], stand: Stand<'a>) {
+        let mut sites = Sites { reader: self, root, aliases: aliases.to_vec(), stands: vec![stand] };
+        sites.visit_block(block);
     }
 
     /// A parameter specification: `definition.p is T`, or a predicate applied
     /// to `definition.p` (`isLength(definition.p, bounds)`, `definition.p->isLength(bounds)`).
-    fn spec(&mut self, e: &'a Expr, root: &str, aliases: &[(&'a str, &'a str)]) {
+    /// Records a site; `false` when the expression specifies no parameter.
+    fn spec(&mut self, e: &'a Expr, root: &'a str, aliases: &[(&'a str, &'a str)], stand: Stand<'a>) -> bool {
         match &e.kind {
             ExprKind::Is { expr, ty } => {
-                if let Some((param, elem)) = self.param_of(expr, root, aliases) {
-                    // The parameter types a feature dialog has (uispec.html);
-                    // any other type is refused there.
-                    let ty = ty.name.as_str();
-                    if matches!(ty, "boolean" | "string" | "array" | "Query" | "LookupTablePath") || self.model.is_enum(ty) {
-                        self.record(param, elem, ParamFact { tag: Some(declared(ty)), dim: None, elem: None });
-                    }
-                }
+                let Some((param, elem)) = self.param_of(expr, root, aliases) else { return false };
+                // The parameter types a feature dialog has (uispec.html);
+                // any other type is refused there.
+                let name = ty.name.as_str();
+                let fact = (matches!(name, "boolean" | "string" | "array" | "Query" | "LookupTablePath") || self.model.is_enum(name))
+                    .then(|| ParamFact { tag: Some(declared(name)), dim: None, elem: None });
+                self.push(e, Some(param), elem, SpecKind::Type { ty: name, span: ty.span }, stand, fact);
+                true
             }
-            ExprKind::Call { callee, args } => self.apply(callee.as_ref(), None, args, root, aliases),
-            // `definition.p->isLength(b)` is `isLength(definition.p, b)`.
-            ExprKind::Pipe { receiver, call } => {
-                if let ExprKind::Call { callee, args } = &call.kind {
-                    // `definition.p->isLength(b)` names the parameter first.
-                    self.apply(callee.as_ref(), Some(receiver.as_ref()), args, root, aliases);
+            // `a->f(b)` is `f(a, b)`: the receiver of a pipe is the first argument.
+            ExprKind::Call { callee, args } => self.apply(e, callee.as_ref(), args.iter().collect(), root, aliases, stand),
+            ExprKind::Pipe { receiver, call } => match &call.kind {
+                ExprKind::Call { callee, args } => {
+                    let all: Vec<&'a Expr> = std::iter::once(receiver.as_ref()).chain(args.iter()).collect();
+                    self.apply(e, callee.as_ref(), all, root, aliases, stand)
                 }
-            }
-            _ => {}
+                _ => false,
+            },
+            _ => false,
         }
     }
 
-    /// A predicate applied to a parameter: `isLength(definition.p, bounds)`,
-    /// with the arguments `args`, or the arguments of the call a pipe makes
-    /// (`definition.p->isLength(b)`), whose receiver is `first`.
-    fn apply(&mut self, callee: &'a Expr, first: Option<&'a Expr>, rest: &'a [Expr], root: &str, aliases: &[(&'a str, &'a str)]) {
-        let ExprKind::Ident(f) = &strip_paren(callee).kind else { return };
-        let mut all: Vec<&'a Expr> = first.into_iter().collect();
-        all.extend(rest.iter());
+    fn push(&mut self, spec: &'a Expr, param: Option<&'a str>, elem: bool, kind: SpecKind<'a>, stand: Stand<'a>, fact: Option<ParamFact>) {
+        self.sites.push(SpecSite { spec, param, elem, kind, sure: stand.sure, negated: stand.negated, through: stand.through, fact });
+    }
+
+    /// A predicate applied to a parameter (`isLength(definition.p, bounds)`)
+    /// with the arguments `all`, the receiver of a pipe first.
+    fn apply(
+        &mut self,
+        spec: &'a Expr,
+        callee: &'a Expr,
+        all: Vec<&'a Expr>,
+        root: &'a str,
+        aliases: &[(&'a str, &'a str)],
+        stand: Stand<'a>,
+    ) -> bool {
+        let ExprKind::Ident(f) = &strip_paren(callee).kind else { return false };
+        let parameter = all.first().and_then(|a| self.param_of(a, root, aliases));
         if !self.model.local_overloads(f.as_str()).is_empty() {
-            // A predicate of the module that takes the definition (factored out): its body specifies this feature's parameters.
-            let takes_root = |a: &Expr| matches!(&a.kind, ExprKind::Ident(n) if n.as_str() == root);
-            let Some(pos) = all.iter().position(|a| takes_root(a)) else { return };
-            let predicate = self.model.globals.get(f.as_str()).and_then(|g| g.iter().find(|g| g.kind == GKind::Predicate)).map(|g| g.item);
-            let Some(Item { kind: ItemKind::Predicate(p), .. }) = predicate else { return };
-            if self.visiting.contains(&f.as_str()) {
-                return;
-            }
-            self.visiting.push(f.as_str());
-            if let Some(param) = p.params.get(pos) {
-                self.block(&p.body, param.name.name.as_str(), &[]);
-            }
-            self.visiting.pop();
-            return;
+            return self.predicate_of_module(spec, f.as_str(), &all, parameter, root, stand);
         }
         // A function of the module that is no predicate does not specify a parameter.
         if self.model.globals.contains_key(f.as_str()) {
-            return;
+            return false;
         }
-        let Some((param, elem)) = all.first().and_then(|a| self.param_of(a, root, aliases)) else { return };
-        let Some(fact) = predicate_fact(f.as_str()) else { return };
-        // A quantity predicate whose bounds argument is no specification fails (check 16b [A]):
-        // the parameter is not established.
-        if let Some(kind) = crate::bounds::bound_kind_for_predicate(f.as_str()) {
-            if all.len() != 2 || !all.get(1).is_some_and(|bounds| crate::bounds::is_spec_map(self.model, bounds, kind)) {
-                return;
-            }
+        let Some((param, elem)) = parameter else { return false };
+        let quantity = crate::bounds::bound_kind_for_predicate(f.as_str());
+        let (kind, fact) = if quantity.is_some() {
+            let bounds = all.get(1).copied();
+            // A quantity predicate whose bounds argument is no specification fails (check 16b [A]):
+            // the parameter is not established.
+            let is_spec = all.len() == 2 && bounds.is_some_and(|b| quantity.is_some_and(|k| crate::bounds::is_spec_map(self.model, b, k)));
+            (SpecKind::Quantity { predicate: f.as_str(), bounds }, is_spec.then(|| predicate_fact(f.as_str())).flatten())
+        } else if f == "isAnything" {
+            (SpecKind::Anything, None)
+        } else if predicate_fact(f.as_str()).is_some() || self.model.std_kinds(f.as_str()).iter().any(|k| k == "predicate") {
+            (SpecKind::Other(f.as_str()), predicate_fact(f.as_str()))
+        } else {
+            return false;
+        };
+        self.push(spec, Some(param), elem, kind, stand, fact);
+        true
+    }
+
+    /// A predicate of the module. One that takes the definition (factored out)
+    /// has a body that specifies this feature's parameters: it is read here, as
+    /// the call stands. One applied to a parameter is a validity check: it
+    /// declares the parameter and establishes nothing.
+    fn predicate_of_module(
+        &mut self,
+        spec: &'a Expr,
+        f: &'a str,
+        all: &[&'a Expr],
+        parameter: Option<(&'a str, bool)>,
+        root: &'a str,
+        stand: Stand<'a>,
+    ) -> bool {
+        let takes_root = |a: &Expr| matches!(&a.kind, ExprKind::Ident(n) if n.as_str() == root);
+        let Some(pos) = all.iter().position(|a| takes_root(a)) else {
+            let is_predicate = self.model.local_overloads(f).iter().any(|g| g.kind == GKind::Predicate);
+            let Some((param, elem)) = parameter.filter(|_| is_predicate) else { return false };
+            self.push(spec, Some(param), elem, SpecKind::Other(f), stand, None);
+            return true;
+        };
+        let predicate = self.model.globals.get(f).and_then(|g| g.iter().find(|g| g.kind == GKind::Predicate)).map(|g| g.item);
+        let Some(Item { kind: ItemKind::Predicate(p), .. }) = predicate else { return false };
+        self.push(spec, None, false, SpecKind::Factored(f), stand, None);
+        if self.visiting.contains(&f) {
+            return true;
         }
-        self.record(param, elem, fact);
+        self.visiting.push(f);
+        if let Some(param) = p.params.get(pos) {
+            self.read(&p.body, param.name.name.as_str(), &[], Stand { through: Some(f), ..stand });
+        }
+        self.visiting.pop();
+        true
     }
 
     /// The parameter an expression stands for, and whether it stands for one
     /// of its elements.
-    fn param_of(&self, e: &'a Expr, root: &str, aliases: &[(&'a str, &'a str)]) -> Option<(&'a str, bool)> {
+    fn param_of(&self, e: &'a Expr, root: &'a str, aliases: &[(&'a str, &'a str)]) -> Option<(&'a str, bool)> {
         if let ExprKind::Member { object, name, safe: false } = &strip_paren(e).kind {
             if let ExprKind::Ident(r) = &object.kind {
                 if r == root {
@@ -684,25 +885,6 @@ impl<'m, 'a, 'p> Reader<'m, 'a, 'p> {
         }
         None
     }
-
-    fn record(&mut self, name: &'a str, elem: bool, fact: ParamFact) {
-        let slot = match self.params.entry(name) {
-            std::collections::hash_map::Entry::Vacant(entry) => {
-                entry.insert(fact);
-                return;
-            }
-            std::collections::hash_map::Entry::Occupied(entry) => entry.into_mut(),
-        };
-        if elem {
-            let both = match slot.elem.take() {
-                None => fact,
-                Some(prev) => prev.both(&fact),
-            };
-            *slot = ParamFact { elem: Some(Box::new(both)), ..slot.clone() };
-        } else {
-            *slot = slot.both(&fact);
-        }
-    }
 }
 
 impl<'a> PreconditionFacts<'a> {
@@ -712,15 +894,22 @@ impl<'a> PreconditionFacts<'a> {
             let Some(pre) = &sig.precondition else { continue };
             // The third parameter is the definition map, whatever it is called.
             let root = sig.params.get(2).map_or("definition", |p| p.name.name.as_str());
-            let mut params = HashMap::new();
-            Reader { model, params: &mut params, visiting: Vec::new() }.block(pre, root, &[]);
+            let mut reader = Reader { model, sites: Vec::new(), visiting: Vec::new() };
+            reader.read(pre, root, &[], TOP);
+            // What the sites that surely run establish.
+            let mut params: HashMap<&'a str, ParamFact> = HashMap::new();
+            for site in reader.sites.iter().filter(|site| site.sure) {
+                if let (Some(param), Some(fact)) = (site.param, &site.fact) {
+                    establish(&mut params, param, site.elem, fact.clone());
+                }
+            }
             // A parameter the body assigns is not what the precondition established from the assignment on: nothing is said of it.
             if let Some(assigned) = reassigned(&sig.body, root) {
                 params.retain(|name, _| !assigned.contains(name));
             } else {
                 params.clear();
             }
-            features.insert((sig.span.start, sig.span.end), FeatureFacts { root, params });
+            features.insert((sig.span.start, sig.span.end), FeatureFacts { root, params, sites: reader.sites });
         }
         Self { features }
     }
@@ -930,5 +1119,155 @@ export const feat = defineFeature(function(context is Context, id is Id, definit
                 assert_eq!(facts.param("count"), Some(&ParamFact::default()));
             },
         );
+    }
+
+    /// A site in a line: the parameter (`[]`: an element of it) or `-` for a
+    /// factored call, its kind, whether it has bounds, whether it surely runs
+    /// (`sure`) or not (`unsure`), whether it is negated, the predicate of the
+    /// module it was reached through, and whether it establishes a fact.
+    fn line(s: &SpecSite) -> String {
+        let (kind, bounds) = match s.kind {
+            SpecKind::Type { ty, .. } => (format!("is {ty}"), ""),
+            SpecKind::Quantity { predicate, bounds } => (predicate.to_string(), if bounds.is_some() { " bounds" } else { "" }),
+            SpecKind::Anything => ("isAnything".to_string(), ""),
+            SpecKind::Other(f) => (format!("other {f}"), ""),
+            SpecKind::Factored(f) => (format!("factored {f}"), ""),
+        };
+        let param = match s.param {
+            Some(p) if s.elem => format!("{p}[]"),
+            Some(p) => p.to_string(),
+            None => "-".to_string(),
+        };
+        let sure = if s.sure { " sure" } else { " unsure" };
+        let negated = if s.negated { " negated" } else { "" };
+        let through = s.through.map(|t| format!(" through {t}")).unwrap_or_default();
+        let fact = if s.fact.is_some() { " fact" } else { "" };
+        format!("{param} {kind}{bounds}{sure}{negated}{through}{fact}")
+    }
+
+    fn lines(src: &str) -> Vec<String> {
+        facts(src, |facts, _| facts.specs().iter().map(line).collect())
+    }
+
+    /// A feature whose precondition is `pre`.
+    fn with_precondition(pre: &str) -> String {
+        format!(
+            "FeatureScript 3132;\nimport(path : \"onshape/std/common.fs\", version : \"3132.0\");\n\
+             const B = {{ \"minValue\" : 0 * millimeter, \"maxValue\" : 1 * meter }};\n\
+             annotation {{ \"Feature Type Name\" : \"F\" }}\n\
+             export const feat = defineFeature(function(context is Context, id is Id, definition is map)\n    precondition\n    {{\n{pre}\n    }}\n    {{ }});\n"
+        )
+    }
+
+    #[test]
+    fn every_specification_is_a_site_where_it_stands() {
+        assert_eq!(
+            lines(FEATURE),
+            [
+                "wall isLength bounds sure fact",
+                "tilt isAngle bounds sure fact",
+                "count isInteger bounds sure fact",
+                // A pipe names the parameter first.
+                "width isLength bounds sure fact",
+                "flag is boolean sure fact",
+                "name is string sure fact",
+                "mode is Mode sure fact",
+                "origin other is3dLengthVector sure fact",
+                "points is array sure fact",
+                // The loop variable stands for an element of the array parameter.
+                "points[] other is2dPoint sure fact",
+                // A factored predicate: its call, then the sites of its body, through it.
+                "- factored depthOf sure",
+                "depth isLength bounds sure through depthOf fact",
+                // Under a condition: a site that surely does not run.
+                "extra isReal unsure",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_specification_that_may_not_run_is_a_site_and_establishes_nothing() {
+        let src = with_precondition(
+            "        if (true) { isLength(definition.wall, B); }\n    \
+             !isAngle(definition.tilt, B);\n    \
+             (definition.flag is boolean);\n    \
+             isLength(definition.other, B) && definition.count > 1;\n    \
+             println(isReal(definition.count, B));\n    \
+             c > 1 ? isInteger(definition.n, B) : isLength(definition.m, B);",
+        );
+        assert_eq!(
+            lines(&src),
+            [
+                "wall isLength bounds unsure fact",
+                "tilt isAngle bounds unsure negated fact",
+                "flag is boolean unsure fact",
+                "other isLength bounds unsure fact",
+                "count isReal bounds unsure fact",
+                "n isInteger bounds unsure fact",
+                "m isLength bounds unsure fact",
+            ]
+        );
+        facts(&src, |facts, _| {
+            for name in ["wall", "tilt", "flag", "other", "count", "n", "m"] {
+                assert_eq!(facts.param(name), None, "{name}");
+            }
+        });
+    }
+
+    #[test]
+    fn a_predicate_of_the_module_is_read_as_it_stands() {
+        const PRELUDE: &str = "FeatureScript 3132;\nimport(path : \"onshape/std/common.fs\", version : \"3132.0\");\nconst B = { \"minValue\" : 0 * millimeter, \"maxValue\" : 1 * meter };\n";
+        const FEATURE_HEAD: &str = "annotation { \"Feature Type Name\" : \"F\" }\nexport const feat = defineFeature(function(context is Context, id is Id, definition is map)\n    precondition\n    {\n";
+        // Applied to a parameter: a validity check, which declares the parameter and establishes nothing.
+        let on_param = format!("{PRELUDE}predicate wallOk(x, b) {{ return isLength(x, b); }}\n{FEATURE_HEAD}        wallOk(definition.wall, B);\n    }}\n    {{ }});\n");
+        assert_eq!(lines(&on_param), ["wall other wallOk sure"]);
+        facts(&on_param, |facts, _| assert_eq!(facts.param("wall"), None));
+
+        // Taking the definition: its body's sites follow its call, through it, and are facts.
+        let of_root = format!("{PRELUDE}predicate wallOf(d is map) {{ isLength(d.wall, B); }}\n{FEATURE_HEAD}        !wallOf(definition);\n    }}\n    {{ }});\n");
+        assert_eq!(lines(&of_root), ["- factored wallOf unsure negated", "wall isLength bounds unsure negated through wallOf fact"]);
+        facts(&of_root, |facts, _| assert_eq!(facts.param("wall"), None));
+        let of_root = format!("{PRELUDE}predicate wallOf(d is map) {{ isLength(d.wall, B); }}\n{FEATURE_HEAD}        wallOf(definition);\n    }}\n    {{ }});\n");
+        assert_eq!(lines(&of_root), ["- factored wallOf sure", "wall isLength bounds sure through wallOf fact"]);
+        facts(&of_root, |facts, _| assert!(facts.param("wall").is_some()));
+
+        // A predicate that calls itself is read once.
+        let cyclic = format!(
+            "{PRELUDE}predicate again(d is map) {{ isLength(d.wall, B); again(d); }}\n{FEATURE_HEAD}        again(definition);\n    }}\n    {{ }});\n"
+        );
+        assert_eq!(
+            lines(&cyclic),
+            ["- factored again sure", "wall isLength bounds sure through again fact", "- factored again sure through again"]
+        );
+
+        // A function of the module that is no predicate, applied to the definition or to a
+        // parameter, and a function of the Standard Library that is none either, specify nothing.
+        let not_predicates = format!(
+            "{PRELUDE}function wallOf(d) {{ return d.wall; }}\n{FEATURE_HEAD}        wallOf(definition);\n        wallOf(definition.any);\n        isUndefined(definition.maybe);\n        isAnything(definition.any);\n    }}\n    {{ }});\n"
+        );
+        assert_eq!(lines(&not_predicates), ["any isAnything sure"]);
+        facts(&not_predicates, |facts, _| assert_eq!(facts.param("any"), None));
+    }
+
+    #[test]
+    fn a_site_stays_though_nothing_is_established() {
+        // A parameter the body assigns keeps its site and loses its fact.
+        let src = with_precondition("        definition.axis is Query;\n        isLength(definition.wall, B);")
+            .replace("    { });", "    {\n        definition.axis = try(evAxis(context, definition));\n    });");
+        assert_eq!(lines(&src), ["axis is Query sure fact", "wall isLength bounds sure fact"]);
+        facts(&src, |facts, _| {
+            assert_eq!(facts.param("axis"), None);
+            assert!(facts.param("wall").is_some());
+        });
+        // Bounds that are no specification: a site without a fact.
+        for (call, expected) in [
+            ("isLength(definition.wall, 5);", "wall isLength bounds sure"),
+            ("isReal(definition.wall);", "wall isReal sure"),
+            ("definition.wall is FeatureList;", "wall is FeatureList sure"),
+        ] {
+            let src = with_precondition(&format!("        {call}"));
+            assert_eq!(lines(&src), [expected], "{call}");
+            facts(&src, |facts, _| assert_eq!(facts.param("wall"), None, "{call}"));
+        }
     }
 }

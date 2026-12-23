@@ -8,6 +8,8 @@ check; a file without a record would fail `check.py verify`).
 |---|---|
 | [14b-skconstraint-runtime.fs](14b-skconstraint-runtime.fs) | Corrected sketch setup for the runtime half of check 14. |
 | [21c-skpoint-runtime.fs](21c-skpoint-runtime.fs) | Runs the four three-argument calls from 21b independently, with a valid control. |
+| [59-predicate-return-forms.fs](59-predicate-return-forms.fs) | The forms of a `return` the rule `predicate-return` reads from check 58b's wording: bare, under an `if`, a function's precondition, inside lambdas, outside every function, in a feature precondition. Buffer runs. |
+| [60-predicate-draws-runtime.fs](60-predicate-draws-runtime.fs) | Whether regeneration executes the drawing statements of a predicate's body (decision 1 of `PHASE3_PLAN.md`): three sketches, a predicate, a function and a function calling the predicate. The scratch-tab route of check 55. |
 
 ## The grammar questions of 2026-12-08
 
@@ -106,3 +108,24 @@ the bodies it makes. The three observations above can be taken through it, each 
 that ends in a `regenError` carrying what was observed; the harness deletes both scratch tabs by
 element id afterwards. What stays out of reach is anything that needs the Part Studio's console
 (`print`), the Monitor pane itself, or a feature in the document's own Part Studio 1.
+
+## The two questions of 2026-12-23
+
+Written after the fifth round of Phase 3, on the owner's direction to settle its open decisions by
+experiment. The browser was signed out when they were to run, and a signed-out session stops the
+live work, so both wait for a signed-in session.
+
+* **`return` in a predicate (59).** Check 58b recorded one form, refused red at parse. The rule
+  `predicate-return` reads its other cases from that wording and from the checks of its two
+  siblings (04, 04b); 59 is each of those cases beside a control. It runs as buffer runs in
+  Feature Studio 1. If the editor reports the first red error alone, the cases are split into one
+  file each and numbered from 59a.
+* **A predicate's body at regeneration (60).** The editor accepts a predicate whose body is four
+  `skLineSegment` statements and `true;` in silence (check 58). Whether a feature that calls it
+  gets the lines is a run-time question: the probe is run as check 55 was (the text committed to a
+  scratch Feature Studio, its feature inserted into a scratch Part Studio, the report read from
+  the notices panel, both tabs deleted by element id and the element list read afterwards). Its
+  report is `PRED v=... e=... r=... | FN ... | VIA ...`: `v` is what the call returned, `e` the
+  edges the sketch made, `r` its regions (two for the crossed ring), `E(...)` a step that threw.
+  `e=4 r=2` at `PRED` means the 2D pass is to follow predicates; `e=0 r=0` or an error means it is
+  not.

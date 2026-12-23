@@ -23192,11 +23192,17 @@ Monitor
 
 `58b-predicate-return.fs`
 
-Verdict (v4): Onshape refuses `return` in a predicate as a parse error; the linter's parser accepts the statement and says nothing: carried over with this record.
+Verdict (v4): Onshape refuses `return` in a predicate as a parse error. The linter reports it since the rule `predicate-return` (2026-12-23), the third of its family; the file's LINTER and DECISION lines were written before the rule and are rewritten at the check's next live run. The other forms of the statement are pending (tests/onshape/pending/59-predicate-return-forms.fs).
 
 | stage | line:col | Onshape | notice | harness 2026-12-22 |
 |---|---|---|---|---|
 | editor | 20:5 | error | Return statements are not allowed within predicates or preconditions. | ● |
+
+The golden test (`crates/fs-lint/tests/onshape_golden.rs`) requires exactly these warnings and errors from the linter:
+
+| # | linter severity | rule | line:col (Onshape) | Onshape text | note |
+|---|---|---|---|---|---|
+| 1 | error | `predicate-return` | 20:5 | Return statements are not allowed within predicates or preconditions. |  |
 
 ### harness run 2026-12-22 (parser 3149)
 

@@ -185,10 +185,11 @@ impl<'m, 'a> Resolver<'m, 'a> {
 /// Where predicate semantics apply, and which restrictions Onshape 3132 enforces there.
 #[derive(Clone, Copy, PartialEq)]
 enum PredCtx {
-    /// A `predicate` body: `var`/`const` and assignments are red errors (onshape-cases 04 \[A] \[B]).
+    /// A `predicate` body: `var`/`const` and assignments are red errors (onshape-cases 04 \[A] \[B]), and so is `return` (check 58b).
     Predicate,
     /// A function precondition: `const` is accepted and works (check 03 \[A]);
-    /// `var` and assignments are reported as in predicates [unverified].
+    /// `var` and assignments are reported as in predicates [unverified], and
+    /// `return` as in a predicate.
     FunctionPrecondition,
     /// A `defineFeature` precondition: declarations and assignments are reported
     /// by the feature pass with Onshape's wording (check 02), not here.
@@ -204,6 +205,9 @@ impl PredCtx {
         }
     }
     fn forbids_assignment(self) -> bool {
+        self != PredCtx::FeaturePrecondition
+    }
+    fn forbids_return(self) -> bool {
         self != PredCtx::FeaturePrecondition
     }
 }
@@ -1126,6 +1130,13 @@ impl Resolver<'_, '_> {
                 self.loop_depth = self.loop_depth.saturating_sub(1);
             }
             StmtKind::Return(e) => {
+                if self.pred_ctx.is_some_and(PredCtx::forbids_return) {
+                    // Onshape 3149: red, wording quoted, at the start of the
+                    // statement (check 58b). A lambda or a function expression
+                    // inside takes `return` as any function does: it is
+                    // another body, read with no predicate context.
+                    self.report("predicate-return", s.span, "Return statements are not allowed within predicates or preconditions.".into());
+                }
                 if let Some(e) = e {
                     self.expr(e, false);
                 }

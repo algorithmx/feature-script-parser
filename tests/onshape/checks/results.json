@@ -43514,8 +43514,16 @@
    "file": "58b-predicate-return.fs",
    "title": "`return` in a predicate's body",
    "header_version": 3132,
-   "expect": [],
-   "verdict": "Onshape refuses `return` in a predicate as a parse error; the linter's parser accepts the statement and says nothing: carried over with this record.",
+   "expect": [
+    {
+     "line": 20,
+     "col": 5,
+     "severity": "error",
+     "rule": "predicate-return",
+     "text": "Return statements are not allowed within predicates or preconditions."
+    }
+   ],
+   "verdict": "Onshape refuses `return` in a predicate as a parse error. The linter reports it since the rule `predicate-return` (2026-12-23), the third of its family; the file's LINTER and DECISION lines were written before the rule and are rewritten at the check's next live run. The other forms of the statement are pending (tests/onshape/pending/59-predicate-return-forms.fs).",
    "runs": [
     {
      "date": "2026-12-22T13:18:11.518Z",

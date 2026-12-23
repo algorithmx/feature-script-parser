@@ -1056,6 +1056,30 @@ and the last sweeps are step 4a's. Final tree: `cargo fmt
 tests in debug and 404 in release, none ignored** (354 at `44964d0`), the fuzz gate passes; the
 95 recorded checks verify; `RESULTS.md`, `docs/BASELINES.md` and the name history are current.
 
+## The follow-up of 2026-12-23: `return` in a predicate
+
+The owner directed that the round's open decisions be settled by experiment on Onshape. The
+browser was signed out; a sign-in is each session's own to authorize, the request for this one
+went unanswered, and the live work stopped there. Two probes are written and parked
+(`tests/onshape/pending/59-`, `60-`), each linted from its bytes, its header stating what the
+linter says today.
+
+* **A decision can rest on evidence already recorded.** Check 58b had Onshape's refusal of
+  `return` in a predicate, red at the statement's start with its wording; the rule needed no
+  second observation for that form. Its other forms (bare, under an `if`, a function's
+  precondition) are read from the wording "or preconditions" and from the checks of the two
+  sibling rules (04, 04b); the registry says so, and pending check 59 holds each case. The
+  forms the rule leaves alone are likewise stated as unobserved.
+* **The rule settles decision 1's probe cases by itself.** The two probe cases that following a
+  predicate would move (`g10_predicate_helper`, `s5_predicate_loop`) hold `return true;` in the
+  predicate, which Onshape refuses at parse. Only a predicate ending in a bare `true;` can reach
+  regeneration (check 58), and no probe case has that form: what is left of decision 1 is exactly
+  the run-time question of pending check 60.
+* **A record can outlive its header.** Check 58b's expectation now holds the linter's finding
+  against Onshape's recorded notice, with the file's bytes untouched; its LINTER and DECISION
+  lines still describe the linter before the rule and are rewritten at the check's next live run.
+  A header is rewritten only together with a run of the file's final bytes.
+
 ## The live session of 2026-12-13 (parser 3149)
 
 The session was held to conclude the three items the refactor left open: whether Onshape accepts

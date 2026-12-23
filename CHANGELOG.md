@@ -5,6 +5,30 @@ The changes of each round, newest first. The rules' behaviour is documented in
 documentation and with Onshape in [docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md), and the
 memory audit in [docs/MEMORY_AUDIT.md](docs/MEMORY_AUDIT.md).
 
+## `return` in a predicate, and the two decisions left to Onshape (2026-12-23)
+
+The follow-up of Phase 3's fifth round, on the owner's direction to settle its open decisions by
+experiment. The browser was signed out, so the two live probes wait as pending checks (below);
+the decision that recorded evidence settles is taken.
+
+* **`return` in a predicate is refused, as Onshape refuses it.** New rule `predicate-return`
+  (Error): a `return` in a predicate's body, or in the precondition of a function, red at the start
+  of the statement with Onshape's wording, "Return statements are not allowed within predicates or
+  preconditions." (check 58b). It is the third of the family of `predicate-declaration` and
+  `predicate-side-effect`. A lambda or a function expression written inside a predicate keeps
+  `return`; a feature precondition keeps the feature pass's `Unexpected statement type (return)`.
+  The rule's other forms are read from 58b's wording and from the checks of its siblings: pending
+  check 59 is each of them.
+* **What moved, and what did not.** Eight probe cases gain the error, each a predicate holding
+  `return`; so does check 58b. The corpus (`v22` / `v22map`) and the four mutation suites are
+  identical to the baselines, the other 186 check and case files, the other 71 fixtures and the
+  233 examples to the previous build.
+* **Pending, for a signed-in session.** Check 59 (`tests/onshape/pending/59-predicate-return-forms.fs`):
+  the forms of the statement. Check 60 (`60-predicate-draws-runtime.fs`): whether regeneration
+  executes a predicate's drawing statements, which decides whether the 2D pass follows predicates
+  (decision 1); it needs the scratch-tab route of check 55. Until then a predicate's body is not a
+  unit the pass follows.
+
 ## The fact spine: one folder, one resolution, one discovery of a feature's parameter specifications (2026-12-22)
 
 Phase 3's fifth round: the four fact-spine items of

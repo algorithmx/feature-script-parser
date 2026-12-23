@@ -232,8 +232,8 @@ and 2 are committed (`76dddc7`, `a5ab4aa`), the first rounds of Phase 3 as five 
 and fourth rounds as three commits (`ad2ed6d`, `6c34c3f`, `316363a`), on 2026-12-21; its fifth
 round as eleven step commits (`f9fb6f9`, `68d116e`, `ce1b802`, `c5c6337`, `3326c67`,
 `29188d7`, `4489728`, `4e5a05d`, `8287850`, `afbd9bb`, `66cebad`), its record (`bb43ebf`), the
-evidence of its live session (`77a418a`) and the two steps that session decided (`3a430a3`,
-`8d0f21f`), on 2026-12-22; each after a commit was asked for, and none pushed; a round
+evidence of its live session (`77a418a`), the two steps that session decided (`3a430a3`,
+`8d0f21f`) and its follow-up of 2026-12-23 (`-`); each after a commit was asked for, and none pushed; a round
 otherwise stays in the working tree until one is asked for.
 
 #### Phase 1: immediate correctness (Layers 2.1, 3.1, 4.1–4.2) — complete (2026-12-13)
@@ -551,11 +551,8 @@ Carried over from this round:
   no parameter for it and the bounds pass validates nothing there. Not observed in Onshape
   (`02c` has no such case); when it is, one reading is chosen and the other follows. The facts'
   line is pinned as it is.
-* A predicate whose body holds `return`: Onshape refuses it as a parse error (the third round's
-  review saw the draft silent until the error went), the linter's parser accepts the declaration
-  without a word, and a precondition that calls it reports `Unexpected statement type (return)`
-  in the predicate's body. A rule of its own, with its recorded check. The tests of the fact
-  spine write such predicates as the Standard Library does, as bare specification statements.
+* A predicate whose body holds `return`: decided the next day on the evidence of check 58b
+  (below, "The fifth round's two open decisions").
 * The bounds pass no longer reads a quantity call inside a lambda of a precondition (the facts
   reader treats a lambda's body as another unit), nor one on `other.a` where `other` is neither
   the definition nor an alias of an element: no measured set holds either.
@@ -566,6 +563,42 @@ Carried over from this round:
 * `Evaluator::local` stays for the folder's differential test, its only reader.
 * `runs/mutation-p2b/results.json` is not the recorded baseline (six differences older than
   this round): compare a fresh run against a fresh run.
+
+#### The fifth round's two open decisions (2026-12-23)
+
+The owner directed that the decisions the round left open be settled by experiment on Onshape,
+following the recommendations. The browser was signed out when the work began. A sign-in is each
+session's own to authorize, and no answer came to the request for this one, so the live part
+waits; what the evidence already recorded settles is done.
+
+| Delivered |
+|---|
+| `predicate-return` (Error): a `return` in a predicate's body, or in the precondition of a function, red at the start of the statement in Onshape's wording, "Return statements are not allowed within predicates or preconditions." (check 58b). The third of its family, after `predicate-declaration` and `predicate-side-effect`. A lambda or a function expression written inside a predicate keeps `return`, as any function's body; a feature precondition keeps the feature pass's notice. |
+
+Evidence: one fixture, `tests/fixtures/fail/predicate_return.fs`, red before the rule and green
+after; 5 mutations of the rule's conditions, all caught (the fixture and the recorded checks); of
+the 79 probe cases 8 moved, each a `return` in a predicate, which Onshape refuses as it refuses
+58b; check 58b's expectation now holds its notice; the corpus (`v22` / `v22map`) and the four
+mutation suites identical; the other 186 check and case files, the other 71 fixtures and the 233
+examples identical; 402 tests in debug and 404 in release, none ignored; 95 recorded checks
+verify.
+
+Carried over:
+
+* Pending check 59 (`tests/onshape/pending/59-predicate-return-forms.fs`): the forms the rule
+  reads from 58b's wording (bare, under an `if`, the precondition of an ordinary function) and the
+  forms it leaves alone (inside a lambda written in a predicate, outside every function, a feature
+  precondition, a precondition that calls a predicate holding `return`). Its record may narrow
+  the rule. It holds one question of its own: the linter warns a spec map without its tag inside
+  a predicate a precondition calls, where it accepts one in the precondition itself.
+* Pending check 60 (`60-predicate-draws-runtime.fs`): whether regeneration executes the drawing
+  statements of a predicate's body (decision 1). It is written as check 55 was and needs the
+  scratch-tab route. Until it runs, decision 1 stays the review's. The two probe cases that
+  following a predicate would move (`g10_predicate_helper`, `s5_predicate_loop`) hold `return
+  true;` and are refused by Onshape at parse, as this rule now says: only a predicate that ends
+  in a bare `true;` can draw (check 58), and no probe case holds that form.
+* Check 58b's header predates the rule: its LINTER and DECISION lines are rewritten at its next
+  live run.
 
 #### Phase 4: not started
 

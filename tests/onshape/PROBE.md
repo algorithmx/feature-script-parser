@@ -193,4 +193,12 @@ Generated from `probe.json` by `tools/onshape/probe.py --markdown`; do not edit 
 * **A predicate whose body draws is accepted by the editor** (check 58): four `skLineSegment` statements and
   `true;` show nothing. Whether regeneration draws is not observed: that needs a feature inserted in a Part Studio.
 * **`return` in a predicate is a parse error** (check 58b): red "Return statements are not allowed within predicates
-  or preconditions." at the start of the statement. The linter's parser accepts it; the rule is carried over.
+  or preconditions." at the start of the statement. The linter reports it since the next day (`predicate-return`).
+
+## Findings of the session of 2026-12-23 (account parser 3149 at the last probe)
+
+* **Signed out; no sign-in.** The studio tab was on the sign-in page and a REST read answered "Unauthenticated
+  API request". A sign-in is each session's own to authorize: the request for one went unanswered, the
+  credential file was not read, and the live work stopped there. Two probes are written and parked in
+  `tests/onshape/pending/` (59, the forms of `return`; 60, a predicate that draws, at run time), each linted
+  from its bytes. The documents hold their 30 elements; nothing was written.

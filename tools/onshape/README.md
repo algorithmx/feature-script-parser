@@ -100,7 +100,8 @@ writes whose URL is not the verification document (`session.json`). A signed-out
 work: `probe.py` fails, and nobody handles a password or a verification code. The two exceptions
 were the sessions of 2026-12-21 and 2026-12-22, each on the owner's written authorization for that
 session (the agent signed in with the password of a file of the owner's, which it did not display
-or copy: `PROBE.md`); a later signed-out session stops again. Captures are staging data and live under `runs/onshape/`
+or copy: `PROBE.md`); a later signed-out session stops again, as the session of 2026-12-23 did.
+Captures are staging data and live under `runs/onshape/`
 (git-ignored); what they prove goes into `results.json`.
 
 ## Files

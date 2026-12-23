@@ -233,9 +233,12 @@ and fourth rounds as three commits (`ad2ed6d`, `6c34c3f`, `316363a`), on 2026-12
 round as eleven step commits (`f9fb6f9`, `68d116e`, `ce1b802`, `c5c6337`, `3326c67`,
 `29188d7`, `4489728`, `4e5a05d`, `8287850`, `afbd9bb`, `66cebad`), its record (`bb43ebf`), the
 evidence of its live session (`77a418a`), the two steps that session decided (`3a430a3`,
-`8d0f21f`) and the follow-up of 2026-12-23 (`e105b6d`), on 2026-12-22 and 2026-12-23; each
-after a commit was asked for, and none pushed; a round otherwise stays in the working tree
-until one is asked for.
+`8d0f21f`) and the follow-up of 2026-12-23 (`e105b6d`), on 2026-12-22 and 2026-12-23; then
+the gate made watchable (`16eb947`), on the owner's direction of 2026-12-23, and this
+close-out; each after a commit was asked for. All of it was pushed at the close-out of
+2026-12-23, on the owner's request: `master` to `origin/master`, 45 commits past
+`origin/main`, which was left where it was. A round otherwise stays in the working tree until a
+commit is asked for.
 
 #### Phase 1: immediate correctness (Layers 2.1, 3.1, 4.1–4.2) — complete (2026-12-13)
 
@@ -481,7 +484,7 @@ severity or message changed, and no baseline moved.
 | `PreconditionFacts` is the one discovery of a feature's parameter specifications. Every site is recorded with its kind, the parameter, an element of it or a member of one, whether it surely runs, is negated, or stands in a predicate the precondition calls (step 6). `bounds.rs` validates the quantity sites from it, once per specification and where Onshape's analysis reads them: at a call and through a pipe, whose receiver is the parameter (step 7b; checks 56 and 56b), and the call check leaves a pipe's spec to it as it leaves a call's. `feature.rs` takes each parameter's kind from the shared classifier, `facts_ir::applied` with `module_predicate` and `is_predicate` (step 8): its quantity-predicate list and its own copies of those conditions are gone, and a control holds the two readings to one kind per specification. |
 | `FunctionDimSummaries` has no reader outside the scope pass; `scope::check` returns nothing (step 9). |
 
-Evidence: 48 tests added (402 in debug and 404 in release, none ignored; 354 at `44964d0`);
+Evidence: 48 tests added (402 in debug and 402 in release, none ignored; 354 at `44964d0`);
 each step's conditions mutated one at a time against them (9 in 4b, 9 in 5, 29 in 1, 2, 3 and 6,
 13 in 7a, 14 in 7b and 16 in its second half, 27 in 8, 9 in 4a: five survivors kept on
 purpose, below, four conditions that rested on nothing removed, every other mutant caught);
@@ -527,7 +530,8 @@ changes the least behaviour:
    ended (the gate logs are `runs/p3/gate-NN.log`); the patches they were split from are
    `runs/p3/step-NN.patch`, each step's own `runs/p3/step-NN.only.patch`. After the live
    session's evidence (`77a418a`) came the second half of 7b (`3a430a3`) and 4a (`8d0f21f`), each
-   gated on its own tree as it was committed. Nothing is pushed.
+   gated on its own tree as it was committed. Pushed at the close-out of 2026-12-23, on
+   the owner's request.
 
 Carried over from this round:
 
@@ -581,7 +585,7 @@ after; 5 mutations of the rule's conditions, all caught (the fixture and the rec
 the 79 probe cases 8 moved, each a `return` in a predicate, which Onshape refuses as it refuses
 58b; check 58b's expectation now holds its notice; the corpus (`v22` / `v22map`) and the four
 mutation suites identical; the other 186 check and case files, the other 71 fixtures and the 233
-examples identical; 402 tests in debug and 404 in release, none ignored; 95 recorded checks
+examples identical; 402 tests in debug and 402 in release, none ignored; 95 recorded checks
 verify.
 
 Carried over:

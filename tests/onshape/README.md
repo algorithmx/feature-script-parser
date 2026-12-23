@@ -34,10 +34,12 @@ with the account's parser at 3149 and read the same (`PROBE.md`).
   line numbers. A file named `<element id>.fs` is not a check but the text of an imported
   tab (`496837450ae53b0b1f5abc67.fs`: the scratch tab of checks 46–46e, deleted after
   them), which resolves their imports offline; `check.py` and the golden test skip it.
-* `pending/`: no file. What is left of the v6 plan is run-time observation (case 12 with
-  Monitor on, the regeneration halves of checks 14 and 21b); since the session of 2026-12-21
-  the harness has a channel to run time (check 55: a scratch Part Studio, no Monitor), and the
-  three can be taken through it (`pending/README.md`).
+* `pending/`: four checks written and not yet recorded: 14b and 21c, and, of 2026-12-23, 59
+  (the forms of `return` a predicate refuses) and 60 (a predicate that draws, at run time). What
+  is left of the v6 plan is run-time observation (case 12 with Monitor on, the regeneration
+  halves of checks 14 and 21b); since the session of 2026-12-21 the harness has a channel to run
+  time (check 55: a scratch Part Studio, no Monitor), and the three can be taken through it
+  (`pending/README.md`).
 * `differential/`: the scorecard against Onshape on the same text — corpus studios opened
   read-only (2a) and mutants through the uncommitted buffer (2b) — with its raw numbers.
 

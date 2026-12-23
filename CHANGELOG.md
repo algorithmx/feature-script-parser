@@ -33,6 +33,13 @@ they run, and a step has an end.
   measurement script (`runs/p3/measure.sh`, not tracked) writes its last line,
   `measure <step>: done in N s`, to its log and to its output alike, and names the steps that
   failed.
+* **Close-out (2026-12-23).** On the owner's request the whole of `master`, 45 commits past
+  `origin/main`, was pushed to `origin/master`; `main` was left where it was. The quick gate
+  passed on the watched gate's tree (`16eb947`) in 3 min 50 s: 402 tests in debug and 402 in
+  release, none ignored; the fuzz gate; the corpus tools' 9 tests and the runner's 7; 95
+  recorded checks verify. A figure is corrected: the fifth round's record said 404 tests in
+  release; every gate log under `runs/p3/` holds 402 in both profiles (354 at `44964d0` and 48
+  added).
 
 The follow-up of Phase 3's fifth round, on the owner's direction to settle its open decisions by
 experiment. The browser was signed out, so the two live probes wait as pending checks (below);
@@ -104,7 +111,7 @@ then, after the live session of 2026-12-22, the second half of 7b (a pipe's boun
   commit's build. The fixtures, the 187 check and case files and the 233 examples are pinned by
   the gate's tests, and from step 5 on were also linted in `--std` and in `--no-std` after each
   step, with no difference from one step to the next.
-* **Guardians.** 48 tests were added (402 in debug and 404 in release, 354 at `44964d0`; none
+* **Guardians.** 48 tests were added (402 in debug and 402 in release, 354 at `44964d0`; none
   ignored). Each step's conditions were mutated one at a time against them: 9 in step 4b, 9 in
   step 5, 29 in steps 1, 2, 3 and 6 together, 13 in 7a, 14 in 7b and 16 in its second half, 27
   in 8 and 9 in 4a. Five survivors are kept on purpose and are listed in `Refactor_PLAN.md`

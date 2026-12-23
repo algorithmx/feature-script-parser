@@ -1041,8 +1041,9 @@ a feature.
 * A predicate body with `return` (above).
 * The commits were asked for after the round was recorded: each step is one commit on `master`
   (`f9fb6f9` to `66cebad`, then that record), the evidence of the live session
-  (`77a418a`), and the two steps it decided (`3a430a3`, `8d0f21f`, then this record); nothing
-  is pushed. The patches they were split from and the gate log of each step are under `runs/p3/`.
+  (`77a418a`), and the two steps it decided (`3a430a3`, `8d0f21f`, then this record). All of
+  it was pushed at the close-out of 2026-12-23, on the owner's request. The patches they were
+  split from and the gate log of each step are under `runs/p3/`.
 
 ### Verification
 
@@ -1053,7 +1054,7 @@ the fixtures, the check and case files and the examples, linted in both std mode
 difference from one step to the next (`sweep.py`, `sweep-diff.py`). The last corpus measurement
 and the last sweeps are step 4a's. Final tree: `cargo fmt
 --check`, clippy with `-D warnings` and the documentation build with `-D warnings` clean; **402
-tests in debug and 404 in release, none ignored** (354 at `44964d0`), the fuzz gate passes; the
+tests in debug and 402 in release, none ignored** (354 at `44964d0`), the fuzz gate passes; the
 95 recorded checks verify; `RESULTS.md`, `docs/BASELINES.md` and the name history are current.
 
 ## The follow-up of 2026-12-23: `return` in a predicate
@@ -1107,7 +1108,14 @@ wrong, and both are mended.
   exit code is the command's own, a missing command is 127, the log holds what was printed, a
   killed runner's command is gone. No report, digest or exit code of a passing gate changed. The
   step measurement of the release binary as it stands, run watched, took 431 s: the corpus is
-  identical to `v22` / `v22map`, the four mutation suites to theirs.
+  identical to `v22` / `v22map`, the four mutation suites to theirs. The commit is `16eb947`.
+* **The close-out.** On the owner's request, the quick gate passed on the watched gate's tree
+  (`16eb947`) in 3 min 50 s: 402 tests in debug and 402 in release, none ignored; the fuzz gate;
+  the corpus tools' 9 tests and the runner's 7; 95 recorded checks verify. Then `master` was
+  pushed to `origin/master`, 45 commits past `origin/main`, which was left where it was.
+* **A figure corrected.** The fifth round's record (above, the changelog and the plan) said 404
+  tests in release. Every gate log under `runs/p3/` holds the same count in both profiles: 402
+  at the end of the round, 354 at `44964d0` and 48 added.
 
 ## The live session of 2026-12-13 (parser 3149)
 

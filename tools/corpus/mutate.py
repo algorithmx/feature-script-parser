@@ -16,7 +16,7 @@ expected severity of a rule is its default in the linter's registry (`fscript ru
 recalibrated severity cannot silently turn real hits into a "0%" headline. Nothing here uses any
 repository as a grammar reference.
 """
-import argparse, collections, json, os, random, re, subprocess, sys, shutil, threading
+import argparse, collections, json, os, random, re, subprocess, sys, shutil, threading, time
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import paths
@@ -55,6 +55,22 @@ RANK = {'info': 0, 'warning': 1, 'error': 2}
 
 def sh(args):
     return subprocess.run(args, capture_output=True)
+
+def progress(text):
+    """A line on what the run is doing, written at once (stderr: the reports go to stdout)."""
+    print('[%s] %s' % (time.strftime('%H:%M:%S'), text), file=sys.stderr, flush=True)
+
+class Tally:
+    """Counts the work a pool has done and says so every `every` seconds, and at the last one."""
+    def __init__(self, what, total, every=5):
+        self.what, self.total, self.every, self.n, self.shown = what, total, every, 0, time.monotonic()
+        self.lock = threading.Lock()
+    def step(self, note=''):
+        with self.lock:
+            self.n += 1
+            if self.n == self.total or time.monotonic() - self.shown >= self.every:
+                self.shown = time.monotonic()
+                progress('%s: %d of %d%s' % (self.what, self.n, self.total, ' (' + note + ')' if note else ''))
 
 def lint(path):
     r = sh(LINT_ARGS + [path])
@@ -767,18 +783,23 @@ def relint():
         recorded = json.load(fh)
     default_sev, _ = registry()
     bases, lock = {}, threading.Lock()
+    nbases = len({r['file'] for r in recorded})
+    progress('relint: %d recorded mutants of %s, on %d base files' % (len(recorded), A.relint, nbases))
+    copied, linted = Tally('relint: base copies linted', nbases, every=0), Tally('relint: mutants linted', len(recorded))
 
     def base_of(r):
         bp = os.path.join(A.relint, 'work-base', r['file'].replace('/', '__'))   # the base copy the run linted
         with lock:
             if bp not in bases:
                 bases[bp] = lint(bp)[0]
+                copied.step(r['file'])
         return bases[bp]
 
     def run(r):
         diags, rc = lint(os.path.join(A.relint, r['mutant']))
         res = dict(r, rc=rc)
         res.update(classify(diags, base_of(r), r['line'], r['cls'], default_sev))
+        linted.step(r['cls'])
         return res
     with ThreadPoolExecutor(A.jobs) as ex: results = list(ex.map(run, recorded))
     os.makedirs(A.out, exist_ok=True)
@@ -852,10 +873,12 @@ def main(argv=None):
                    and not (skip_sub and skip_sub in os.path.relpath(os.path.join(dp, f), A.base)))
     print('base files:', len(files), file=sys.stderr)
     os.makedirs(os.path.join(A.out, 'work-base'), exist_ok=True)
+    base_tally = Tally('base files linted', len(files))
     def base_info(p):
         cp = os.path.join(A.out, 'work-base', os.path.relpath(p, A.base).replace('/', '__'))   # lint an unmodified COPY outside the std dir so std-only exemptions do not apply
         shutil.copyfile(p, cp)
         d, rc = lint(cp)
+        base_tally.step()
         return p, d
     with ThreadPoolExecutor(A.jobs) as ex: infos = list(ex.map(base_info, files))
     clean = [(p, d) for p, d in infos if d is not None and not any(x['severity'] == 'error' for x in d)]
@@ -879,6 +902,7 @@ def main(argv=None):
             sys.exit('%s: every expected rule is allow-by-default, so the linter never reports it: enable it or drop the class' % cls)
     jobs = plan_mutations(ctxs, want, rnd)
     slim_contexts(ctxs)
+    mutant_tally = Tally('mutants linted', len(jobs))
     def run(j):
         gen, rules, tol, prov = CLASSES[j['cls']]
         d = os.path.join(A.out, 'mutants', j['cls'].replace('\\', ''))
@@ -889,6 +913,7 @@ def main(argv=None):
         with open(mp, 'wb') as fh:
             fh.write(j['site']['new'])
         diags, rc = lint(mp)
+        mutant_tally.step(j['cls'])
         res = dict(cls=j['cls'], file=os.path.relpath(j['path'], A.base), mutant=os.path.relpath(mp, A.out), line=j['site']['line'], note=j['site']['note'], rc=rc)
         res.update(classify(diags, ctxs[j['path']]['base'], j['site']['line'], j['cls'], default_sev))
         return res

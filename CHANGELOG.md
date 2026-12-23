@@ -5,7 +5,34 @@ The changes of each round, newest first. The rules' behaviour is documented in
 documentation and with Onshape in [docs/GRAMMAR_AUDIT.md](docs/GRAMMAR_AUDIT.md), and the
 memory audit in [docs/MEMORY_AUDIT.md](docs/MEMORY_AUDIT.md).
 
-## `return` in a predicate, and the two decisions left to Onshape (2026-12-23)
+## A gate that can be watched (2026-12-23)
+
+The owner stopped, by hand, a wait of nine hours on a corpus measurement. Two background loops of
+the session waited for a line the measurement script never wrote where they looked, and the gate
+they waited on printed nothing between its headings. The measurement itself had finished in
+440 seconds. The gate, the measurement and the mutation tool now say what they are doing while
+they run, and a step has an end.
+
+* **`tools/step.py` runs a command where it can be watched.** The command's output is written as
+  it comes; every 20 seconds a line says how long the step has run, the CPU time of its processes
+  and its last line, and a step with neither output nor CPU since the previous line says so. At a
+  time limit (`FS_STEP_TIMEOUT`, two hours; `0` is none) the command's whole process group is
+  stopped, its last lines are repeated, and the exit code is 124. The command runs in a session
+  of its own and ends when the runner ends, however the runner ends. Seven tests under
+  `tools/tests/`: among them that the output arrives during the run, and that a killed runner
+  leaves no command behind.
+* **Every command of `tools/gate.sh` goes through it**, and each heading carries its time. The
+  step "the tools' own tests" runs the runner's tests beside the corpus tools'. The corpus
+  measurement (`tools/corpus/measure.py`) names each of its six sets before it lints it and gives
+  its duration after; the mutation tool (`tools/corpus/mutate.py`) counts the base copies and the
+  mutants it has linted, at most one line in five seconds. No report, digest or exit code of a
+  passing gate changed. The step measurement of the release binary as it stands, run watched,
+  took 431 s: the corpus is identical to `v22` / `v22map`, the four mutation suites to theirs.
+* **A wait is bounded.** A loop that waits on a long run carries a time limit and reads the run's
+  output while it waits; the condition is checked once by hand before the loop runs. The step
+  measurement script (`runs/p3/measure.sh`, not tracked) writes its last line,
+  `measure <step>: done in N s`, to its log and to its output alike, and names the steps that
+  failed.
 
 The follow-up of Phase 3's fifth round, on the owner's direction to settle its open decisions by
 experiment. The browser was signed out, so the two live probes wait as pending checks (below);

@@ -316,6 +316,10 @@ tools/gate.sh --quick            # format, clippy, build, tests, records, baseli
 tools/gate.sh                    # the full gate, including the local corpus half
 ```
 
+Both gates say what they are doing while they run: a step's output as it comes, a line every 20
+seconds for a step still running, and a time limit of two hours on a step (`tools/step.py`,
+[docs/GATES.md](docs/GATES.md)).
+
 The fixture harness requires every `tests/fixtures/pass/` file to lint clean and every
 `fail/` file to produce exactly its `// expect:` set; fixtures carry their provenance and
 run both with and without a std copy. `crates/fs-lint/tests/std_library.rs` pins the
@@ -338,6 +342,8 @@ tests/
   support/      shared std-copy lookup and limit-test shapes
 tools/
   gate.sh       every gate, quick and full
+  step.py       runs one command watched: output as it comes, a heartbeat, a time limit
+  tests/        the step runner's tests
   corpus/       pull, measure, triage, mutate and compare the corpus
   onshape/      live harness and its offline verification half
 docs/           architecture, rules, grammar audit, JSON schema, memory audit, gates, baselines

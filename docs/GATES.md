@@ -6,6 +6,28 @@ in order; `--quick` runs the half that needs no third-party corpus.
     tools/gate.sh            every gate, including the corpus half (local only)
     tools/gate.sh --quick    the gates that run anywhere, CI included
 
+## What a run prints
+
+Every command of the gate runs through `tools/step.py`, so that a run can be followed while it
+is far from over:
+
+    === tests (debug) === [14:02:58]
+    [14:03:01] start tests (debug) (pid 4121): cargo test --workspace --locked
+    ... the tests' own output, written as it comes ...
+    [14:03:21] ... tests (debug): 20 s elapsed, cpu 39.5 s in 14 processes, 118 lines, last: "..."
+    [14:09:40] end tests (debug): exit 0 after 399 s, cpu 1301.2 s, 9412 lines
+
+A step still running reports itself every 20 seconds: how long it has run, the CPU time of its
+processes, and its last line. A step with neither output nor CPU since the previous line says so.
+A step is stopped at `FS_STEP_TIMEOUT` seconds (two hours unless set; `0` is no limit): its whole
+process group ends, its last lines are repeated, and the gate exits 124. A command's exit code is
+the gate's own for that step, as before.
+
+The corpus measurement (`tools/corpus/measure.py`) names each of its six sets before it lints the
+set and its duration after. The mutation tool (`tools/corpus/mutate.py`) counts the base copies
+and the mutants it has linted, at most one line in five seconds. `tools/step.py` runs any command
+this way (`--name`, `--timeout`, `--heartbeat`, `--log FILE`); its tests are under `tools/tests/`.
+
 ## The quick half
 
 The quick gates use Rust, Python 3, Node.js 22.7+ and the pinned Standard Library
@@ -20,6 +42,7 @@ and release branches.
 | tests | `cargo test --workspace --locked` | the unit and integration tests, in a debug build |
 | tests (release) | `cargo test --workspace --release --locked` | the same in a release build: the limits' stack figures differ between the two |
 | corpus tools | `python3 -m unittest discover -s tools/corpus/tests` | the corpus tools' own guardians (M06, M14) |
+| step runner | `python3 -m unittest discover -s tools/tests` | `tools/step.py` writes a command's output as it comes, reports a running step, stops a step at its time limit together with all it started, and ends its command when the runner itself is killed |
 | Onshape records | `python3 tools/onshape/check.py verify` | every check file has a record; its latest harness run was made from the file's present bytes (sha256), completed and round-tripped; every expectation is a recorded Onshape notice |
 | Onshape records | `python3 tools/onshape/record.py --check` | `tests/onshape/checks/RESULTS.md` is the generated form of `results.json` |
 | scratch cleanup | `node --test tools/onshape/studios.test.mjs` | cleanup preserves the permanent elements the document holds and requires the pre-creation inventory, deletes through the Element API alone, and reports a tab the server did not delete |

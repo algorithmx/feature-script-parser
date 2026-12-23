@@ -9,6 +9,11 @@
 # checks. The full half needs the pulled corpus (third-party, never committed) and the
 # recorded runs; it is local-only by design.
 #
+# Every command runs through tools/step.py, where it can be watched: a step's output is
+# written as it comes; while a step runs, a line every 20 seconds says how long it has run,
+# its CPU time and its last line; a step is stopped at FS_STEP_TIMEOUT seconds (two hours).
+# A gate that hangs is seen while it hangs, and it ends.
+#
 # Every gate is recorded: the run directory of the full half holds the reports, and
 # docs/BASELINES.md holds the digests the reports are compared against.
 set -euo pipefail
@@ -20,7 +25,7 @@ QUICK=0
 for arg in "$@"; do
   case "$arg" in
     --quick) QUICK=1 ;;
-    -h|--help) sed -n '2,12p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) echo "gate.sh: unknown option $arg" >&2; exit 2 ;;
   esac
 done
@@ -40,59 +45,64 @@ if [ -z "${FS_STD_DIR:-}" ]; then
   done
 fi
 
-step() { printf '\n=== %s ===\n' "$1"; }
+step() { printf '\n=== %s === [%s]\n' "$1" "$(date +%H:%M:%S)"; }
+run() {  # run <name> <command...>: through tools/step.py, watched
+  local name="$1"; shift
+  python3 tools/step.py --name "$name" -- "$@"
+}
 
 step "format"
-cargo fmt --check
+run "format" cargo fmt --check
 
 step "lint (the workspace's own deny list)"
-cargo clippy --workspace --all-targets --locked -- -D warnings
+run "clippy" cargo clippy --workspace --all-targets --locked -- -D warnings
 
 step "build"
-cargo build --release --locked
+run "build" cargo build --release --locked
 
 step "the documentation"
-RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+run "rustdoc" env RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 
 step "tests (debug)"
-cargo test --workspace --locked
+run "tests (debug)" cargo test --workspace --locked
 
 step "tests (release)"
-cargo test --workspace --release --locked
+run "tests (release)" cargo test --workspace --release --locked
 
 step "the fuzz gate"
 # Hostile input: the parser and the linter must survive it. The inputs are
 # generated from a seed, so a failure is reproducible.
 export FS_FUZZ_INPUTS="${FS_FUZZ_INPUTS:-2000}"
-cargo test -p fs-syntax --test fuzz --locked
-cargo test -p fs-lint --test fuzz --locked
+run "fuzz (fs-syntax)" cargo test -p fs-syntax --test fuzz --locked
+run "fuzz (fs-lint)" cargo test -p fs-lint --test fuzz --locked
 
-step "the corpus tools' own tests"
-python3 -m unittest discover -s tools/corpus/tests
+step "the tools' own tests"
+run "the corpus tools' tests" python3 -m unittest discover -s tools/corpus/tests
+run "the step runner's tests" python3 -m unittest discover -s tools/tests
 
 step "scratch tab cleanup (simulated document)"
-node --test tools/onshape/studios.test.mjs
+run "scratch tab cleanup" node --test tools/onshape/studios.test.mjs
 
 step "the recorded Onshape checks"
-python3 tools/onshape/check.py verify
-python3 tools/onshape/record.py --check
+run "the recorded checks" python3 tools/onshape/check.py verify
+run "the records" python3 tools/onshape/record.py --check
 
 step "the Standard Library name history"
 if [ "$QUICK" = "1" ]; then
-  python3 tools/corpus/std_history.py --check-mirror
+  run "the name history (the mirror)" python3 tools/corpus/std_history.py --check-mirror
 else
-  python3 tools/corpus/std_history.py --check
+  run "the name history" python3 tools/corpus/std_history.py --check
 fi
 
 step "the Standard Library re-exports on record"
 if [ -n "${FS_STD_DIR:-}" ]; then
-  python3 tools/extract_std_index.py --reexports "$FS_STD_DIR" crates/fs-analysis/data/std_index.json --check
+  run "the re-exports on record" python3 tools/extract_std_index.py --reexports "$FS_STD_DIR" crates/fs-analysis/data/std_index.json --check
 else
   echo "skipped: no Standard Library copy (set FS_STD_DIR)"
 fi
 
 step "the baseline document"
-python3 tools/update_baselines.py --check
+run "the baseline document" python3 tools/update_baselines.py --check
 
 if [ "$QUICK" = "1" ]; then
   printf '\nquick gates done (the corpus, mutation and RSS gates were skipped)\n'
@@ -112,12 +122,12 @@ export FS_RUNS_DIR="$RUN_DIR"
 echo "run directory: $RUN_DIR"
 
 step "the corpus (both map modes)"
-python3 tools/corpus/measure.py candidate "$FSCRIPT_BIN"
-python3 tools/corpus/measure.py candidate-map "$FSCRIPT_BIN" --import-map "$FS_CORPUS_DIR/import-map.json"
+run "measure candidate" python3 tools/corpus/measure.py candidate "$FSCRIPT_BIN"
+run "measure candidate-map" python3 tools/corpus/measure.py candidate-map "$FSCRIPT_BIN" --import-map "$FS_CORPUS_DIR/import-map.json"
 
 step "the corpus against the recorded baselines"
-python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate" unmapped
-python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate-map" mapped
+run "same unmapped" python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate" unmapped
+run "same mapped" python3 tools/corpus/same.py --baseline "$RUN_DIR/candidate-map" mapped
 
 step "the mutation suites"
 for suite in mutation-v6p4 mutation-v6p4map mutation-p2b; do
@@ -125,16 +135,16 @@ for suite in mutation-v6p4 mutation-v6p4map mutation-p2b; do
   if [ "$suite" = "mutation-v6p4map" ]; then
     args=(--import-map "$FS_CORPUS_DIR/import-map.json")
   fi
-  python3 tools/corpus/mutate.py --relint "runs/$suite" --out "$RUN_DIR/$suite" \
+  run "relint $suite" python3 tools/corpus/mutate.py --relint "runs/$suite" --out "$RUN_DIR/$suite" \
     --bin "$FSCRIPT_BIN" --jobs 2 "${args[@]}"
-  python3 tools/corpus/same.py --baseline "$RUN_DIR/$suite/results.json" "$suite"
+  run "same $suite" python3 tools/corpus/same.py --baseline "$RUN_DIR/$suite/results.json" "$suite"
 done
-python3 tools/corpus/mutate.py --base "$FS_CORPUS_DIR/dcowden-featurescript-fs" \
+run "mutation-ops" python3 tools/corpus/mutate.py --base "$FS_CORPUS_DIR/dcowden-featurescript-fs" \
   --import-map "$FS_CORPUS_DIR/import-map.json" --std "$FS_STD_DIR" \
   --bin "$FSCRIPT_BIN" --jobs 2 --seed 1 --cap 20 --per-file 2 \
   --classes pattern-name-mismatch,query-union-id,std-const-collision,changed-duplicate-const,missing-conditional-field,control-reformat \
   --require-complete-recall --out "$RUN_DIR/mutation-ops"
-python3 tools/corpus/same.py --baseline "$RUN_DIR/mutation-ops/results.json" mutation-ops
+run "same mutation-ops" python3 tools/corpus/same.py --baseline "$RUN_DIR/mutation-ops/results.json" mutation-ops
 
 step "peak memory"
 if command -v /usr/bin/time > /dev/null; then

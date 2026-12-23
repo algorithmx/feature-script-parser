@@ -1080,6 +1080,35 @@ linter says today.
   lines still describe the linter before the rule and are rewritten at the check's next live run.
   A header is rewritten only together with a run of the file's final bytes.
 
+## A gate that can be watched (2026-12-23)
+
+The owner stopped, by hand, a wait of nine hours on the corpus measurement of step 4a, and asked
+that the measurement report its progress and write its output during the run. Two things were
+wrong, and both are mended.
+
+* **A wait without a limit is not a wait.** Two background loops of the session waited for a line
+  the measurement script never wrote where they looked: it wrote `measure 04a: done in N s` to its
+  log and `measure 04a done in N s` to its output, and each loop watched the other place. Neither
+  could end. The measurement itself had finished, in 440 s, and its result was read from its own
+  output afterwards. Now the script writes one wording to both, and names at its end the steps
+  that failed. A loop that waits on a run carries a time limit, and the condition is checked once
+  by hand before the loop runs.
+* **A gate that prints nothing between its headings cannot be told from a hung one.** The gate
+  wrote each step's output to a log file or a task's output and nothing else; a step that ran for
+  an hour looked like a step that had stopped. Now every command of `tools/gate.sh` runs through
+  `tools/step.py`: the output is written as it comes; every 20 seconds a line says how long the
+  step has run, the CPU time of its processes and its last line, and flags a step with neither;
+  at `FS_STEP_TIMEOUT` (two hours) the step's process group is stopped and the gate exits 124.
+  The command runs in a session of its own and ends when the runner ends, however the runner
+  ends, so a gate that is killed leaves no build behind in the build directory. `measure.py` names
+  each set before it lints it; `mutate.py` counts what it has linted.
+* **Evidence.** Seven tests (`tools/tests/test_step.py`): the output arrives during the run, a
+  step that does nothing is said to, the time limit stops the command and what it started, the
+  exit code is the command's own, a missing command is 127, the log holds what was printed, a
+  killed runner's command is gone. No report, digest or exit code of a passing gate changed. The
+  step measurement of the release binary as it stands, run watched, took 431 s: the corpus is
+  identical to `v22` / `v22map`, the four mutation suites to theirs.
+
 ## The live session of 2026-12-13 (parser 3149)
 
 The session was held to conclude the three items the refactor left open: whether Onshape accepts

@@ -233,8 +233,9 @@ and fourth rounds as three commits (`ad2ed6d`, `6c34c3f`, `316363a`), on 2026-12
 round as eleven step commits (`f9fb6f9`, `68d116e`, `ce1b802`, `c5c6337`, `3326c67`,
 `29188d7`, `4489728`, `4e5a05d`, `8287850`, `afbd9bb`, `66cebad`), its record (`bb43ebf`), the
 evidence of its live session (`77a418a`), the two steps that session decided (`3a430a3`,
-`8d0f21f`) and its follow-up of 2026-12-23 (`-`); each after a commit was asked for, and none pushed; a round
-otherwise stays in the working tree until one is asked for.
+`8d0f21f`) and the follow-up of 2026-12-23 (`e105b6d`), on 2026-12-22 and 2026-12-23; each
+after a commit was asked for, and none pushed; a round otherwise stays in the working tree
+until one is asked for.
 
 #### Phase 1: immediate correctness (Layers 2.1, 3.1, 4.1–4.2) — complete (2026-12-13)
 
